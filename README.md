@@ -176,8 +176,9 @@ Midnight Galaxy; above it is in Vintage Beige. In English and German.
   v1.0 to v1.93, EGA and CGA, FormGen, GT Interactive and id Anthology
   releases, and even the betas and demos (also in Discover). A renamed
   executable doesn't fool it.
-- Several versions of a game side by side. Mods go on the copy they fit best,
-  and you can switch.
+- Several versions of a game side by side, shown as one game with its
+  versions, each with its own page and saves. Mods go on the copy they fit
+  best, and you can switch.
 - A mod made for Keen 1, Keen 4 or Keen Dreams brings their free shareware
   episode along when you don't have it; any other mod can be installed
   before its game, waits and tells you where to get it.
