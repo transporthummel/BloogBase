@@ -50,9 +50,53 @@ pub fn usage(paths: &AppPaths) -> StorageUsage {
     }
 }
 
+/// Bytes free for this user on the disk holding `path`, or the nearest
+/// folder above it that exists; `None` where that can't be told.
+pub fn free_space(path: &Path) -> Option<u64> {
+    let existing = path.ancestors().find(|p| p.exists())?;
+    free_space_at(existing)
+}
+
+#[cfg(windows)]
+fn free_space_at(dir: &Path) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+    let wide: Vec<u16> = dir.as_os_str().encode_wide().chain([0]).collect();
+    let mut free = 0u64;
+    // SAFETY: `wide` is NUL-terminated and outlives the call; the other
+    // out-parameters may be null.
+    let ok = unsafe {
+        GetDiskFreeSpaceExW(
+            wide.as_ptr(),
+            &mut free,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    };
+    (ok != 0).then_some(free)
+}
+
+#[cfg(unix)]
+fn free_space_at(dir: &Path) -> Option<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let c = std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?;
+    // SAFETY: `c` is NUL-terminated; `stat` is plain data statvfs fills.
+    let mut stat: libc::statvfs = unsafe { std::mem::zeroed() };
+    let ok = unsafe { libc::statvfs(c.as_ptr(), &mut stat) } == 0;
+    #[allow(clippy::unnecessary_cast)]
+    ok.then(|| stat.f_bavail as u64 * stat.f_frsize as u64)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tells_free_space_of_a_folder_yet_to_be_made() {
+        let tmp = tempfile::tempdir().unwrap();
+        let free = free_space(&tmp.path().join("not").join("yet")).unwrap();
+        assert!(free > 0);
+    }
 
     #[test]
     fn sums_each_area_and_the_whole_folder() {

@@ -81,6 +81,8 @@ pub enum Error {
     OtherGame(String),
     #[error("the world's files are missing")]
     WorldIncomplete,
+    #[error("not enough free space: {needed} bytes needed, {free} free")]
+    NotEnoughSpace { needed: u64, free: u64 },
 }
 
 pub type Result<T, E = Error> = std::result::Result<T, E>;
@@ -142,6 +144,7 @@ impl Error {
             Error::NoSavesFound => ErrorKind::NoSavesFound,
             Error::OtherGame(_) => ErrorKind::OtherGame,
             Error::WorldIncomplete => ErrorKind::WorldIncomplete,
+            Error::NotEnoughSpace { .. } => ErrorKind::NotEnoughSpace,
         }
     }
 }
@@ -183,6 +186,7 @@ pub enum ErrorKind {
     NoSavesFound,
     OtherGame,
     WorldIncomplete,
+    NotEnoughSpace,
 }
 
 /// The error shape every command returns to the frontend.
@@ -205,6 +209,11 @@ impl From<Error> for CommandError {
 impl CommandError {
     /// For failures that were already logged, e.g. as a warning.
     pub fn from_quiet(err: Error) -> Self {
+        CommandError::of(&err)
+    }
+
+    /// For an error that is passed on as well.
+    pub fn of(err: &Error) -> Self {
         CommandError {
             kind: err.kind(),
             message: err.detail(),

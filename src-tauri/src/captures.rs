@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::error::{Error, Result};
-use crate::paths::AppPaths;
+use crate::paths::{AppPaths, free_file, safe_name};
 
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -228,10 +228,10 @@ pub fn copy_to(
         if files.is_empty() {
             continue;
         }
-        let dir = dest.join(folder_name(name, profile_id));
+        let dir = dest.join(safe_name(name, profile_id));
         fs::create_dir_all(&dir)?;
         for file in files {
-            fs::copy(&file.path, free_name(&dir, &file.file))?;
+            fs::copy(&file.path, free_file(&dir, &file.file))?;
             copied += 1;
         }
         folders.push(dir.display().to_string());
@@ -241,39 +241,6 @@ pub fn copy_to(
         files: copied,
         folders,
     })
-}
-
-/// A name that's safe as a folder name on every system, else `fallback`.
-fn folder_name(name: &str, fallback: &str) -> String {
-    let safe: String = name
-        .chars()
-        .map(|c| {
-            if c.is_control() || r#"<>:"/\|?*"#.contains(c) {
-                '_'
-            } else {
-                c
-            }
-        })
-        .collect();
-    let safe = safe.trim().trim_end_matches('.').trim();
-    if safe.is_empty() {
-        fallback.to_string()
-    } else {
-        safe.to_string()
-    }
-}
-
-/// `file` in `dir`, or "name (2).ext" and so on if that's taken.
-fn free_name(dir: &Path, file: &str) -> PathBuf {
-    let path = dir.join(file);
-    if !path.exists() {
-        return path;
-    }
-    let (stem, ext) = file.rsplit_once('.').unwrap_or((file, ""));
-    (2..)
-        .map(|n| dir.join(format!("{stem} ({n}).{ext}")))
-        .find(|p| !p.exists())
-        .expect("a free name")
 }
 
 pub fn video_index(paths: &AppPaths, profile_id: &str, file: &str) -> Result<VideoIndex> {
@@ -592,7 +559,6 @@ mod tests {
         assert_eq!(only.files, 1);
         assert!(out.join("video0001 (3).avi").is_file());
         assert!(!out.join("image0001 (3).png").exists());
-        assert_eq!(folder_name(" .. ", "keen4-1"), "keen4-1");
     }
 
     #[test]

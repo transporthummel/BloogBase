@@ -229,6 +229,55 @@ pub fn mod_files_in(mod_dir: &Path, variant: Option<&str>) -> PathBuf {
     }
 }
 
+/// A name that's safe as a file or folder name on every system, else
+/// `fallback`.
+pub fn safe_name(name: &str, fallback: &str) -> String {
+    let safe: String = name
+        .chars()
+        .map(|c| {
+            if c.is_control() || r#"<>:"/\|?*"#.contains(c) {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let safe = safe.trim().trim_end_matches('.').trim();
+    if safe.is_empty() {
+        fallback.to_string()
+    } else {
+        safe.to_string()
+    }
+}
+
+/// File `file` in `dir`, or "name (2).ext" and so on if that's taken.
+pub fn free_file(dir: &Path, file: &str) -> PathBuf {
+    let path = dir.join(file);
+    if !path.exists() {
+        return path;
+    }
+    let (stem, ext) = match file.rsplit_once('.') {
+        Some((stem, ext)) if !stem.is_empty() => (stem, format!(".{ext}")),
+        _ => (file, String::new()),
+    };
+    (2..)
+        .map(|n| dir.join(format!("{stem} ({n}){ext}")))
+        .find(|p| !p.exists())
+        .expect("a free name")
+}
+
+/// The name `name`, or "name (2)" and so on, whichever `taken` doesn't
+/// take; for folders, whose names have no extension.
+pub fn free_folder_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
+    if !taken(name) {
+        return name.to_string();
+    }
+    (2..)
+        .map(|n| format!("{name} ({n})"))
+        .find(|n| !taken(n))
+        .expect("a free name")
+}
+
 fn is_empty_dir(dir: &Path) -> bool {
     std::fs::read_dir(dir).map_or(true, |mut entries| entries.next().is_none())
 }
@@ -257,6 +306,27 @@ mod tests {
         assert_eq!(paths.database, tmp.path().join("data").join("bloogbase.db"));
         // Idempotent.
         paths.ensure().unwrap();
+    }
+
+    #[test]
+    fn safe_and_free_names() {
+        assert_eq!(safe_name("Keen: \"Dreams\"?", "x"), "Keen_ _Dreams__");
+        assert_eq!(safe_name(" .. ", "keen4-1"), "keen4-1");
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::write(tmp.path().join("a.png"), b"").unwrap();
+        std::fs::write(tmp.path().join("README"), b"").unwrap();
+        assert_eq!(free_file(tmp.path(), "a.png"), tmp.path().join("a (2).png"));
+        assert_eq!(
+            free_file(tmp.path(), "README"),
+            tmp.path().join("README (2)")
+        );
+        assert_eq!(free_file(tmp.path(), "b.png"), tmp.path().join("b.png"));
+        let taken = ["Clouds Unseen", "Clouds Unseen (2)"];
+        assert_eq!(
+            free_folder_name("Clouds Unseen", |n| taken.contains(&n)),
+            "Clouds Unseen (3)"
+        );
+        assert_eq!(free_folder_name("Other", |n| taken.contains(&n)), "Other");
     }
 
     #[test]

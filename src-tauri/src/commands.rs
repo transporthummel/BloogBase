@@ -18,6 +18,7 @@ use crate::db::Db;
 use crate::diagnostics;
 use crate::dosconf::{self, ConfigView, ConfigWarning, Machine};
 use crate::error::{CommandResult, Error, Result};
+use crate::export;
 use crate::firing::{self, Firing};
 use crate::free_games::{self, FreeGame};
 use crate::jobs::{self, Job, JobKind, JobPhase, Jobs};
@@ -811,6 +812,66 @@ pub fn delete_backup(db: State<'_, Db>, backup_id: u32) -> CommandResult<()> {
 #[specta::specta]
 pub async fn export_backup(app: AppHandle, backup_id: u32, path: String) -> CommandResult<()> {
     blocking(move || backups::export(&app.state::<Db>(), backup_id, Path::new(&path))).await
+}
+
+/// What exporting a game or mod would write, and with `dest` the folder
+/// it would go to there and the space free.
+#[tauri::command]
+#[specta::specta]
+pub async fn export_preview(
+    app: AppHandle,
+    profile_id: String,
+    dest: Option<String>,
+) -> CommandResult<export::ExportPreview> {
+    blocking(move || {
+        export::preview(
+            &app.state::<AppPaths>(),
+            &app.state::<Db>(),
+            &profile_id,
+            dest.as_deref().map(Path::new),
+        )
+    })
+    .await
+}
+
+/// Exports a game or mod into a new folder in `dest`, as a job; the
+/// folder's path. Not while it runs, and it can't start meanwhile.
+#[tauri::command]
+#[specta::specta]
+pub async fn export_profile(
+    app: AppHandle,
+    profile_id: String,
+    dest: String,
+) -> CommandResult<String> {
+    let _claim = app.state::<Running>().claim(&profile_id)?;
+    let version = app.package_info().version.to_string();
+    let a = app.clone();
+    let id = profile_id.clone();
+    let folder = jobs::run(&app, JobKind::Export, Some(profile_id), move |reporter| {
+        let (paths, db) = (a.state::<AppPaths>(), a.state::<Db>());
+        // Not half of a switch of variants or worlds.
+        crate::variants::recover(&paths, &db, &id)?;
+        crate::worlds::recover(&paths, &db, &id)?;
+        // A job's progress in whole percent, so a game's many files don't
+        // flood the frontend with events.
+        let mut shown = None;
+        export::export(
+            &paths,
+            &db,
+            &id,
+            Path::new(&dest),
+            &version,
+            |done, total| {
+                let percent = (done * 100).checked_div(total).unwrap_or(0);
+                if shown != Some(percent) {
+                    shown = Some(percent);
+                    reporter.progress(JobPhase::Copying, done, total);
+                }
+            },
+        )
+    })
+    .await?;
+    Ok(folder.display().to_string())
 }
 
 /// The saves lying in a folder, such as an old copy of the game.

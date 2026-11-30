@@ -41,23 +41,28 @@ export function JobRow({ job, label }: { job: Job; label: string }) {
       </div>
     );
   }
-  const downloading = job.phase === "downloading" && job.total > 0;
+  const counting = (job.phase === "downloading" || job.phase === "copying") && job.total > 0;
   return (
     <>
       <p className="text-sm">{label}</p>
       <Progress
         label={label}
-        value={downloading ? job.received : undefined}
-        max={downloading ? job.total : undefined}
+        value={counting ? job.received : undefined}
+        max={counting ? job.total : undefined}
       />
       <p role="status" className="text-xs text-muted">
         {job.phase === "installing"
           ? t("jobs.installing")
           : job.phase === "waiting"
             ? t("jobs.waiting")
-            : downloading
-              ? t("jobs.progress", formatDownloadProgress(i18n.language, job.received, job.total))
-              : t("jobs.starting")}
+            : counting
+              ? t(
+                  job.phase === "copying" ? "jobs.copying" : "jobs.progress",
+                  formatDownloadProgress(i18n.language, job.received, job.total),
+                )
+              : job.phase === "copying"
+                ? t("jobs.copyingStart")
+                : t("jobs.starting")}
       </p>
     </>
   );

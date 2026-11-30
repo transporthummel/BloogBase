@@ -26,6 +26,12 @@ pub fn deleted_name(name: &str) -> Option<&str> {
     strip_prefix_ci(name, OVERLAY_DELETED_FILE_PREFIX)
 }
 
+/// The directory a removal marker hides, e.g. `SAVES` for
+/// `DBOVERLAY_RMD_SAVES`.
+pub fn removed_dir_name(name: &str) -> Option<&str> {
+    strip_prefix_ci(name, OVERLAY_REMOVED_DIR_PREFIX)
+}
+
 // Byte-wise so non-ASCII host names can't hit a char boundary panic.
 fn starts_with_ci(name: &str, prefix: &str) -> bool {
     name.as_bytes()

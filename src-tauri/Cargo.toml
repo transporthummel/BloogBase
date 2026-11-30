@@ -56,9 +56,13 @@ cfb = "0.16.0"
 memchr = "2.8.3"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Registry", "Win32_UI_Input", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Input_XboxController", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Storage_FileSystem", "Win32_System_Registry", "Win32_UI_Input", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Input_XboxController", "Win32_UI_WindowsAndMessaging"] }
 webview2-com = "0.39.1"
 windows-core = "0.62.2"
+
+# Free disk space (`storage::free_space`).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 # The keyboard layout's letters (`keymap::host`); the GDK Tauri runs on.
 [target.'cfg(target_os = "linux")'.dependencies]

@@ -767,6 +767,14 @@ pub fn bring_back(
     Ok(())
 }
 
+/// Finishes a switch of worlds cut short, before anything reads `state/`.
+pub fn recover(paths: &AppPaths, db: &Db, profile_id: &str) -> Result<()> {
+    match definition(db, profile_id)? {
+        Some(def) => Ctx::new(paths, db, profile_id, &def)?.recover(),
+        None => Ok(()),
+    }
+}
+
 /// The world played now, if any.
 pub fn active_world(db: &Db, profile_id: &str) -> Result<Option<u32>> {
     active(db, profile_id)

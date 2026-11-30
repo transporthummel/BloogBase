@@ -11,7 +11,7 @@ use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
-use crate::error::{CommandError, Result};
+use crate::error::{CommandError, Error, Result};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -22,6 +22,8 @@ pub enum JobKind {
     FreeGame,
     /// Installing or updating a mod from the index; the subject is its index id.
     Mod,
+    /// Exporting a game or mod into a folder; the subject is its profile id.
+    Export,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -31,6 +33,8 @@ pub enum JobPhase {
     /// Waiting for the game it changes to end.
     Waiting,
     Installing,
+    /// Copying files; `received` and `total` count bytes.
+    Copying,
     Done,
     Failed,
 }
@@ -135,11 +139,15 @@ impl Reporter {
     }
 
     fn finish(&self, result: Result<()>) {
-        self.set(|j| match result {
-            Ok(()) => j.phase = JobPhase::Done,
-            Err(err) => {
+        self.finish_with(result.err().map(CommandError::from));
+    }
+
+    fn finish_with(&self, error: Option<CommandError>) {
+        self.set(|j| match error {
+            None => j.phase = JobPhase::Done,
+            Some(err) => {
                 j.phase = JobPhase::Failed;
-                j.error = Some(err.into());
+                j.error = Some(err);
             }
         });
     }
@@ -176,6 +184,35 @@ where
         tauri::async_runtime::spawn(async move { reporter.finish(work.await) });
     }
     job
+}
+
+/// Runs blocking `work` as a job shown in the jobs panel and waits for its
+/// result; `Busy` if the same job is under way.
+pub async fn run<T: Send + 'static>(
+    app: &AppHandle,
+    kind: JobKind,
+    subject: Option<String>,
+    work: impl FnOnce(Reporter) -> Result<T> + Send + 'static,
+) -> Result<T> {
+    let (job, fresh) = app.state::<Jobs>().begin(kind, subject);
+    if !fresh {
+        return Err(Error::Busy);
+    }
+    let _ = JobUpdated(job.clone()).emit(app);
+    let reporter = Reporter {
+        app: app.clone(),
+        id: job.id,
+    };
+    let worker = reporter.clone();
+    let result = match tauri::async_runtime::spawn_blocking(move || work(worker)).await {
+        Ok(result) => result,
+        Err(err) => Err(Error::from(err)),
+    };
+    match &result {
+        Ok(_) => reporter.finish_with(None),
+        Err(err) => reporter.finish_with(Some(CommandError::of(err))),
+    }
+    result
 }
 
 #[cfg(test)]

@@ -90,6 +90,16 @@ export const commands = {
 	answerEarlierBackup: (profileId: string, backupId: number, restore: boolean) => typedError<null, CommandError>(__TAURI_INVOKE("answer_earlier_backup", { profileId, backupId, restore })),
 	deleteBackup: (backupId: number) => typedError<null, CommandError>(__TAURI_INVOKE("delete_backup", { backupId })),
 	exportBackup: (backupId: number, path: string) => typedError<null, CommandError>(__TAURI_INVOKE("export_backup", { backupId, path })),
+	/**
+	 *  What exporting a game or mod would write, and with `dest` the folder
+	 *  it would go to there and the space free.
+	 */
+	exportPreview: (profileId: string, dest: string | null) => typedError<ExportPreview, CommandError>(__TAURI_INVOKE("export_preview", { profileId, dest })),
+	/**
+	 *  Exports a game or mod into a new folder in `dest`, as a job; the
+	 *  folder's path. Not while it runs, and it can't start meanwhile.
+	 */
+	exportProfile: (profileId: string, dest: string) => typedError<string, CommandError>(__TAURI_INVOKE("export_profile", { profileId, dest })),
 	/**  Adds a ZIP of saves as a new backup of the profile. */
 	importBackup: (profileId: string, path: string) => typedError<Backup, CommandError>(__TAURI_INVOKE("import_backup", { profileId, path })),
 	/**  The saves lying in a folder, such as an old copy of the game. */
@@ -521,7 +531,28 @@ export type EarlierBackup = {
 export type Engine = "vorticons" | "galaxy" | "dreams";
 
 /**  Error category the frontend can branch on (e.g. to pick a translated message). */
-export type ErrorKind = "database" | "io" | "internal" | "archive" | "unsupportedSource" | "noGamesFound" | "alreadyInLibrary" | "network" | "checksumMismatch" | "unsupportedPlatform" | "runtimeMissing" | "invalidRuntime" | "runtimeTooOld" | "busy" | "alreadyRunning" | "changingFiles" | "notFound" | "invalidLocation" | "invalidSetting" | "noModFound" | "incompatibleInstall" | "missingGame" | "badSignature" | "olderIndex" | "notKeenWikiLink" | "notAModPage" | "deadLink" | "tooLarge" | "webPage" | "unsupportedDownload" | "noSavesFound" | "otherGame" | "worldIncomplete";
+export type ErrorKind = "database" | "io" | "internal" | "archive" | "unsupportedSource" | "noGamesFound" | "alreadyInLibrary" | "network" | "checksumMismatch" | "unsupportedPlatform" | "runtimeMissing" | "invalidRuntime" | "runtimeTooOld" | "busy" | "alreadyRunning" | "changingFiles" | "notFound" | "invalidLocation" | "invalidSetting" | "noModFound" | "incompatibleInstall" | "missingGame" | "badSignature" | "olderIndex" | "notKeenWikiLink" | "notAModPage" | "deadLink" | "tooLarge" | "webPage" | "unsupportedDownload" | "noSavesFound" | "otherGame" | "worldIncomplete" | "notEnoughSpace";
+
+/**  What is exported. */
+export type ExportKind = "game" | "mod";
+
+/**  What the export dialog shows before anything is written. */
+export type ExportPreview = {
+	kind: ExportKind,
+	/**  The folder's name, before a number makes it free. */
+	name: string,
+	/**  The folder it goes to in the destination given. */
+	folder: string | null,
+	/**
+	 *  Bytes free there; `None` without a destination or where that can't
+	 *  be told.
+	 */
+	free: number | null,
+	/**  Saves, those of the variants and worlds not played included. */
+	saves: number,
+	/**  Bytes. */
+	size: number | null,
+};
 
 /**
  *  The files of a download's mod root that make its version (levels,
@@ -877,11 +908,15 @@ export type JobKind =
 /**  Downloading a free game version; the subject is the version id. */
 "freeGame" | 
 /**  Installing or updating a mod from the index; the subject is its index id. */
-"mod";
+"mod" | 
+/**  Exporting a game or mod into a folder; the subject is its profile id. */
+"export";
 
 export type JobPhase = "downloading" | 
 /**  Waiting for the game it changes to end. */
-"waiting" | "installing" | "done" | "failed";
+"waiting" | "installing" | 
+/**  Copying files; `received` and `total` count bytes. */
+"copying" | "done" | "failed";
 
 /**  Sent whenever a job starts, makes progress or finishes. */
 export type JobUpdated = Job;

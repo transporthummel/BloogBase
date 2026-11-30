@@ -2,12 +2,14 @@ import { useTranslation } from "react-i18next";
 import type { Job } from "../bindings";
 import { gameTitle, useGames } from "../catalog";
 import { useIndexMods } from "../discover/queries";
+import { useProfiles } from "../library/queries";
 
 /** What a job is about, for lists and progress bars. */
 export function useJobLabel() {
   const { t } = useTranslation();
   const games = useGames();
   const mods = useIndexMods();
+  const profiles = useProfiles();
   return (job: Job) => {
     const subject = job.subject ?? "";
     switch (job.kind) {
@@ -23,6 +25,10 @@ export function useJobLabel() {
       }
       case "mod":
         return mods.data?.find((m) => m.entry.id === subject)?.entry.name ?? subject;
+      case "export":
+        return t("jobs.export", {
+          name: profiles.data?.find((p) => p.id === subject)?.label ?? subject,
+        });
     }
   };
 }

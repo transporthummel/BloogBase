@@ -15,6 +15,7 @@ mod dosconf;
 mod downloads;
 mod error;
 mod exit_screen;
+mod export;
 mod firing;
 mod free_games;
 mod game_settings;
@@ -105,6 +106,8 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::answer_earlier_backup,
             commands::delete_backup,
             commands::export_backup,
+            commands::export_preview,
+            commands::export_profile,
             commands::import_backup,
             commands::folder_saves,
             commands::restore_folder,

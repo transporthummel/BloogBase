@@ -59,7 +59,7 @@ pub enum Reason {
 const REASON_PREFIX: &str = "bloogbase:";
 
 impl Reason {
-    fn key(self) -> &'static str {
+    pub(crate) fn key(self) -> &'static str {
         match self {
             Reason::BeforeLaunch => "before-launch",
             Reason::BeforeOverwrite => "before-overwrite",

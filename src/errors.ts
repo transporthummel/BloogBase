@@ -33,6 +33,7 @@ const translated: ErrorKind[] = [
   "noSavesFound",
   "otherGame",
   "worldIncomplete",
+  "notEnoughSpace",
 ];
 
 export function errorMessage(t: TFunction, err: unknown): string {
