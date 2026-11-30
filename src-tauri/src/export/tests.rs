@@ -902,3 +902,75 @@ fn tells_what_an_import_is_missing() {
     // Not an export.
     assert!(manifest_in(other.tmp.path()).unwrap().is_none());
 }
+
+#[test]
+fn worlds_imported_into_their_own_profile_stay_the_same_worlds() {
+    let t = setup();
+    let generator: &[(&str, &[u8])] = &[
+        ("GEN.BAT", b"GEN\r\n"),
+        ("CK4PATCH.EXE", b"MZ"),
+        ("MOD.PAT", b"%ext ck4\n%version 1.4\n"),
+    ];
+    let profile = t.install("Generator", generator);
+    t.db.conn()
+        .execute("UPDATE mods SET worlds_json = ?1", [WORLDS_DEF])
+        .unwrap();
+    let first = new_world(&t, &profile, 5, "first");
+    let second = new_world(&t, &profile, 6, "second");
+    let out = t.export(&profile);
+    // Played on since: both worlds' saves changed.
+    fs::write(t.state(&profile).join("SAVEGAM0.CK4"), keen4_save("later")).unwrap();
+    let parked = worlds::dir(&t.paths, &profile).join(first.to_string());
+    fs::write(parked.join("SAVEGAM0.CK4"), keen4_save("first later")).unwrap();
+
+    let m = manifest_in(&out).unwrap().unwrap();
+    restore(
+        &t.paths,
+        &t.db,
+        &profile,
+        &out,
+        &m,
+        &ImportOptions::default(),
+    )
+    .unwrap();
+    let list = worlds::list(&t.paths, &t.db, &profile).unwrap().unwrap();
+    let mut ids: Vec<u32> = list.worlds.iter().map(|w| w.id).collect();
+    ids.sort();
+    assert_eq!(ids, [first, second]);
+    assert_eq!(list.active, Some(second));
+    assert_eq!(
+        fs::read(t.state(&profile).join("SAVEGAM0.CK4")).unwrap(),
+        keen4_save("second")
+    );
+    assert_eq!(
+        fs::read(parked.join("SAVEGAM0.CK4")).unwrap(),
+        keen4_save("first")
+    );
+    // What they had is in backups, of each world.
+    let kept = backups::list(&t.db, &profile).unwrap();
+    assert!(kept.iter().any(|b| b.world == Some(first)));
+    assert!(kept.iter().any(|b| b.world == Some(second)));
+}
+
+#[test]
+fn an_import_counts_the_saves_an_export_counted() {
+    let t = setup();
+    let profile = install_variants(
+        &t,
+        r#"[{"id": "hard", "default": true, "name": "Hard", "root": "HARD"},
+            {"id": "easy", "name": "Easy", "root": "EASY"}]"#,
+        &[
+            ("EASY/CK4PATCH.EXE", b"patcher"),
+            ("EASY/x.pat", b"%ext ck4\n%version 1.4\n"),
+            ("EASY/SAVEGAM1.CK4", b"the author's"),
+            ("HARD/CK4PATCH.EXE", b"patcher"),
+            ("HARD/x.pat", b"%ext ck4\n%version 1.4\n"),
+        ],
+    );
+    save_in_variant(&t, &profile, "hard", "hard one");
+    let counted = preview(&t.paths, &t.db, &profile, None).unwrap().saves;
+    assert_eq!(counted, 2);
+    let out = t.export(&profile);
+    let m = manifest_in(&out).unwrap().unwrap();
+    assert_eq!(summary(&t.db, &out, &m).unwrap().saves, counted);
+}

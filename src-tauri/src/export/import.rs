@@ -237,10 +237,24 @@ fn game_to_import(db: &Db, m: &Manifest) -> Result<bool> {
 /// What `dir`, an export, holds, for the import dialog.
 pub fn summary(db: &Db, dir: &Path, m: &Manifest) -> Result<ExportSummary> {
     let game = saves::game_of(&m.game_id)?;
+    // As the export counted them: those a mod came with too.
+    let own = own_folders(m);
     let count = |folder: &str| -> Result<u32> {
-        Ok(written_in(dir, m, folder, game)?
+        let prefix = match folder {
+            "" => String::new(),
+            f => format!("{f}/"),
+        };
+        let others: Vec<String> = own
             .iter()
-            .filter(|f| saves::is_save(game, &f.rel))
+            .filter(|f| f.as_str() != folder)
+            .map(|f| format!("{}/", f.to_ascii_uppercase()))
+            .collect();
+        Ok(walk(&dir.join(folder))?
+            .iter()
+            .filter(|(rel, _, _)| {
+                let whole = format!("{prefix}{rel}").to_ascii_uppercase();
+                !others.iter().any(|o| whole.starts_with(o)) && saves::is_save(game, rel)
+            })
             .count() as u32)
     };
     let mut saves = count("")?;
@@ -501,6 +515,8 @@ pub fn restore(
     let mut world_ids = BTreeMap::new();
     if let Some(def) = worlds::definition(db, profile_id)? {
         let mut played = None;
+        let active = worlds::active_world(db, profile_id)?;
+        back_up(paths, db, profile_id)?;
         for w in &m.worlds {
             let kept = worlds::KeptWorld {
                 id: w.id,
@@ -511,9 +527,34 @@ pub fn restore(
                 last_played_at: w.last_played_at,
                 favourite: w.favourite,
             };
-            let id = worlds::add(db, profile_id, &kept)?;
+            // A world brought in again stays the one it is.
+            let id = match worlds::same_as(db, profile_id, &kept)? {
+                Some(id) => id,
+                None => worlds::add(db, profile_id, &kept)?,
+            };
             world_ids.insert(w.id, id);
-            let slot = worlds::dir(paths, profile_id).join(id.to_string());
+            // The one played has its files in `state/`, backed up above;
+            // another one's are backed up before they're replaced.
+            let slot = match active == Some(id) {
+                true => upper.clone(),
+                false => worlds::dir(paths, profile_id).join(id.to_string()),
+            };
+            if active != Some(id) {
+                let mut had = Vec::new();
+                for (rel, src, _) in walk(&slot)? {
+                    had.push((rel, fs::read(src)?));
+                }
+                if !had.is_empty() {
+                    backups::create_of_world(
+                        paths,
+                        db,
+                        profile_id,
+                        had,
+                        Reason::BeforeRestore,
+                        id,
+                    )?;
+                }
+            }
             let found = match &w.folder {
                 Some(folder) => written_in(dir, m, folder, game)?,
                 None => {
@@ -530,10 +571,13 @@ pub fn restore(
             };
             for f in theirs {
                 placed.insert(f.rel.to_ascii_uppercase());
+                if slot == upper {
+                    overlay_view::prepare_write(&upper, &f.rel)?;
+                }
                 put(&f.src, &slot.join(&f.rel))?;
             }
         }
-        if let Some(id) = played {
+        if let Some(id) = played.filter(|id| active != Some(*id)) {
             worlds::activate(paths, db, profile_id, id)?;
         }
     }

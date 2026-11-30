@@ -543,6 +543,17 @@ fn next_id(conn: &rusqlite::Connection, profile_id: &str) -> Result<u32> {
     )?)
 }
 
+/// The world of a profile that is `world` brought in again: made with the
+/// same seed and options at the same time.
+pub fn same_as(db: &Db, profile_id: &str, world: &KeptWorld) -> Result<Option<u32>> {
+    Ok(records(db, profile_id)?
+        .into_iter()
+        .find(|w| {
+            w.seed == world.seed && w.options == world.options && w.created_at == world.created_at
+        })
+        .map(|w| w.id))
+}
+
 /// Records a world brought in from elsewhere, such as an export, under a
 /// new id, which it returns; `world.id` is ignored. Its files go into
 /// [`dir`]`/<id>/` until it's played.
