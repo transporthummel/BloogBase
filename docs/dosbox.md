@@ -79,6 +79,9 @@ one wins for every setting it sets:
   (`mute_when_inactive`, `pause_when_inactive`) and the legacy PC mode
   (`[dosbox] hard_disk_speed = slow` and `[disknoise] hard_disk_noise = on`,
   else `maximum` and `off`).
+  The app's language goes there too: `language = de` for German, else `en`,
+  so DOS messages (errors after the game, say) match the app. Staging 0.83.1
+  no longer follows the system's language.
   If the global override sets the same setting, the settings page says so
   and disables the switch.
 - **Global and profile overrides** are the player's own DOSBox settings,

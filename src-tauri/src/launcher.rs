@@ -334,6 +334,7 @@ pub fn prepare(
         profile_id,
         &dosconf::window_title(&profile, game, Some(language)),
         fullscreen,
+        language,
     )?;
 
     // DOSBox Staging 0.83 crashes on mount paths with non-ASCII characters
