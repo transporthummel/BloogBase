@@ -84,7 +84,7 @@ fn own_folders(m: &Manifest) -> Vec<String> {
             .filter(|f| {
                 matches!(
                     f.origin,
-                    Origin::Screenshot | Origin::Video | Origin::Backup
+                    Origin::Screenshot | Origin::Video | Origin::Backup | Origin::Archive
                 )
             })
             .filter_map(|f| f.path.rsplit_once('/').map(|(d, _)| d.to_string())),
@@ -92,6 +92,54 @@ fn own_folders(m: &Manifest) -> Vec<String> {
     out.sort();
     out.dedup();
     out
+}
+
+/// The files of the mod's original download in the export, as they were
+/// exported: path, file name and SHA-256. Changed ones are left out.
+pub fn archives(dir: &Path, m: &Manifest) -> Vec<(PathBuf, String, String)> {
+    m.files
+        .iter()
+        .filter(|f| f.origin == Origin::Archive)
+        .filter_map(|f| {
+            let src = dir.join(&f.path);
+            let data = fs::read(&src).ok()?;
+            let sha = crate::detect::sha256_hex(&data);
+            let name = f.path.rsplit('/').next().unwrap_or(&f.path).to_string();
+            sha.eq_ignore_ascii_case(&f.sha256)
+                .then_some((src, name, sha))
+        })
+        .collect()
+}
+
+/// Gives `mod_id` the original download of the export where it keeps none,
+/// and the download's SHA-256 where it knows none and that's the one.
+fn restore_archives(
+    paths: &AppPaths,
+    db: &Db,
+    mod_id: &str,
+    dir: &Path,
+    m: &Manifest,
+) -> Result<()> {
+    let found = archives(dir, m);
+    let source = paths.mods.join(mod_id).join("source");
+    if found.is_empty() || !walk(&source)?.is_empty() {
+        return Ok(());
+    }
+    for (src, name, _) in &found {
+        put(src, &source.join(name))?;
+    }
+    if let Some(sha) = m
+        .mod_details
+        .as_ref()
+        .and_then(|d| d.archive_sha256.as_ref())
+        && found.iter().any(|(_, _, s)| s.eq_ignore_ascii_case(sha))
+    {
+        db.conn().execute(
+            "UPDATE mods SET archive_sha256 = ?2 WHERE id = ?1 AND archive_sha256 IS NULL",
+            [mod_id, sha.as_str()],
+        )?;
+    }
+    Ok(())
 }
 
 /// A file of the export the game wrote or a generator made.
@@ -495,6 +543,9 @@ pub fn restore(
     variants::recover(paths, db, profile_id)?;
     worlds::recover(paths, db, profile_id)?;
     let (profile, layers) = profiles::get(db, profile_id)?;
+    if let Some(mod_id) = &profile.mod_id {
+        restore_archives(paths, db, mod_id, dir, m)?;
+    }
     let game = saves::profile_game(&profile.game_id, &layers)?;
     let upper = layers.upper.clone();
     fs::create_dir_all(&upper)?;

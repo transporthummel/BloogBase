@@ -62,6 +62,7 @@ const preview: ExportPreview = {
   videos: 1,
   backups: 3,
   autoBackups: 10,
+  archives: 2,
   sizes: {
     main: 2 * MB,
     game: 1 * MB,
@@ -69,6 +70,7 @@ const preview: ExportPreview = {
     captures: 4 * MB,
     backups: 0.5 * MB,
     autoBackups: 1 * MB,
+    archive: 2 * MB,
   },
 };
 
@@ -111,11 +113,12 @@ test("exports into a chosen folder with what the player ticked", async () => {
   expect(screen.getByRole("checkbox", { name: /Screenshots and videos \(3/ })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: /^Backups \(3/ })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: /Automatic backups \(10/ })).not.toBeChecked();
-  // Main, game, base mod, captures and backups.
-  expect(screen.getByText(/10\.5 MB/)).toBeInTheDocument();
+  expect(screen.getByRole("checkbox", { name: /original download \(2 MB/ })).toBeChecked();
+  // Main, game, base mod, captures, backups and the original download.
+  expect(screen.getByText(/12\.5 MB/)).toBeInTheDocument();
 
   await user.click(screen.getByRole("checkbox", { name: /Screenshots and videos/ }));
-  expect(screen.getByText(/6\.5 MB/)).toBeInTheDocument();
+  expect(screen.getByText(/8\.5 MB/)).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Choose folder…" }));
   expect(await screen.findByText("D:\\Keen\\Lego Levels (2)")).toBeInTheDocument();
   expect(screen.getByText(/100 MB free/)).toBeInTheDocument();
@@ -127,6 +130,7 @@ test("exports into a chosen folder with what the player ticked", async () => {
     captures: false,
     backups: true,
     autoBackups: false,
+    archive: true,
   });
   expect(await screen.findByText(/Exported to/)).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Open folder" }));
@@ -137,7 +141,7 @@ test("won't export where there isn't room", async () => {
   const user = userEvent.setup();
   vi.mocked(open).mockResolvedValue("E:\\");
   vi.mocked(commands.exportPreview).mockImplementation((_, dest) =>
-    ok(dest === null ? preview : { ...preview, folder: "E:\\Lego Levels", free: 5 * MB }),
+    ok(dest === null ? preview : { ...preview, folder: "E:\\Lego Levels", free: 6 * MB }),
   );
   show();
   await user.click(await screen.findByRole("button", { name: "Choose folder…" }));
@@ -162,6 +166,7 @@ test("a game offers only what it has", async () => {
       screenshots: 0,
       videos: 0,
       autoBackups: 0,
+      archives: 0,
     }),
   );
   show({ ...profile, modId: null, playedOver: null, label: "Commander Keen 4" });

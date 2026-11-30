@@ -21,6 +21,7 @@ const defaults: ExportOptions = {
   captures: true,
   backups: true,
   autoBackups: false,
+  archive: true,
 };
 
 /** The options as far as the export has those parts. */
@@ -31,6 +32,7 @@ function effective(preview: ExportPreview, o: ExportOptions): ExportOptions {
     captures: o.captures && preview.screenshots + preview.videos > 0,
     backups: o.backups && preview.backups > 0,
     autoBackups: o.autoBackups && preview.autoBackups > 0,
+    archive: o.archive && preview.archives > 0,
   };
 }
 
@@ -44,7 +46,8 @@ function size(preview: ExportPreview, o: ExportOptions): number {
     on(o.withBaseMod, s.baseMod) +
     on(o.captures, s.captures) +
     on(o.backups, s.backups) +
-    on(o.autoBackups, s.autoBackups)
+    on(o.autoBackups, s.autoBackups) +
+    on(o.archive, s.archive)
   );
 }
 
@@ -160,6 +163,13 @@ export function ExportDialog({ profile, onClose }: { profile: Profile; onClose: 
                   count: p.autoBackups,
                   size: fmt(p.sizes.autoBackups),
                 })}
+              />
+            )}
+            {p.archives > 0 && (
+              <Option
+                checked={chosen.archive}
+                onChange={set("archive")}
+                label={t("export.archive", { size: fmt(p.sizes.archive) })}
               />
             )}
           </fieldset>

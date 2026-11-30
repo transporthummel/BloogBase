@@ -4,8 +4,8 @@
 //! never counts as a file of the game or mod.
 
 use super::{
-    BACKUPS, ExportKind, Item, MANIFEST, Manifest, Origin, SCREENSHOTS, VIDEOS, VariantFolder,
-    WORLDS,
+    ARCHIVE, BACKUPS, ExportKind, Item, MANIFEST, Manifest, Origin, SCREENSHOTS, VIDEOS,
+    VariantFolder, WORLDS,
 };
 use crate::catalog::Game;
 use crate::recipe::Recipe;
@@ -240,6 +240,13 @@ impl Info<'_> {
             line("");
             line(&format!(
                 "{SCREENSHOTS}/, {VIDEOS}/: what was recorded while playing."
+            ));
+        }
+        if let Some(f) = self.items.iter().find(|i| i.origin == Origin::Archive) {
+            let folder = f.rel.split_once('/').map_or(ARCHIVE, |(d, _)| d);
+            line("");
+            line(&format!(
+                "{folder}/: the mod as it was downloaded, before BloogBase installed it."
             ));
         }
         if !m.backups.is_empty() {

@@ -1366,16 +1366,22 @@ pub async fn import_export(
     Ok(ImportedExport { profile_id, games })
 }
 
-/// Installs the mod of an export: as its index entry where the files are
-/// one of its downloads, getting the other variants as an install from
-/// the player's files does, else with the recipe it was played with. Its
-/// profile.
+/// Installs the mod of an export: as its index entry from the original
+/// download the export holds, where that is the entry's newest; else where
+/// the files are one of its downloads, getting the other variants as an
+/// install from the player's files does; else with the recipe it was played
+/// with. Its profile.
 async fn import_mod(app: &AppHandle, dir: &Path, m: &export::Manifest) -> Result<String> {
     let entry = m
         .mod_details
         .as_ref()
         .and_then(|d| d.index_id.as_deref())
         .and_then(|id| app.state::<ModIndex>().entry(id));
+    if let Some(entry) = &entry
+        && let Some(installed) = import_from_archive(app, dir, m, entry).await?
+    {
+        return Ok(installed);
+    }
     let (a, d, mm) = (app.clone(), dir.to_path_buf(), m.clone());
     let staging = tauri::async_runtime::spawn_blocking(move || {
         export::stage(&a.state::<AppPaths>(), &d, &mm, &[export::Origin::Mod])
@@ -1417,6 +1423,61 @@ async fn import_mod(app: &AppHandle, dir: &Path, m: &export::Manifest) -> Result
         tracing::warn!("mod {} gets its variants later: {e}", installed.id);
     }
     Ok(installed.profile_id)
+}
+
+/// Installs an export's index mod from the original download it holds, as
+/// a download from the index would, with every variant; the further
+/// archives from the export too, else downloaded. `None` where it holds
+/// none, or not the entry's newest.
+async fn import_from_archive(
+    app: &AppHandle,
+    dir: &Path,
+    m: &export::Manifest,
+    entry: &mod_index::IndexEntry,
+) -> Result<Option<String>> {
+    let Some(newest) = entry.downloads.first() else {
+        return Ok(None);
+    };
+    let (d, mm) = (dir.to_path_buf(), m.clone());
+    let found = tauri::async_runtime::spawn_blocking(move || export::archives(&d, &mm)).await?;
+    let Some((main, _, _)) = found
+        .iter()
+        .find(|(_, _, sha)| sha.eq_ignore_ascii_case(&newest.sha256))
+    else {
+        return Ok(None);
+    };
+    let own = found
+        .iter()
+        .map(|(path, _, sha)| (sha.to_ascii_lowercase(), path.clone()))
+        .collect();
+    let paths = app.state::<AppPaths>().inner().clone();
+    let mut curated = Curated::new(entry, 0);
+    let parts = match entry.variants.is_empty() {
+        true => std::collections::BTreeMap::new(),
+        false => mod_index::parts(&paths.cache, entry, &own, &|_, _| {}).await?,
+    };
+    curated.part_files = parts.clone();
+    let (a, mm, main) = (app.clone(), m.clone(), main.clone());
+    let installed = tauri::async_runtime::spawn_blocking(move || {
+        let db = a.state::<Db>();
+        let install_id = export::install_for(&db, &mm)?;
+        let without_game = install_id.is_none();
+        mods::install_curated(
+            &a.state::<AppPaths>(),
+            &db,
+            &main,
+            &curated,
+            install_id.as_deref(),
+            without_game,
+        )
+    })
+    .await
+    .map_err(Error::from)
+    .and_then(|r| r);
+    for path in parts.values() {
+        let _ = std::fs::remove_file(path);
+    }
+    Ok(Some(installed?.profile_id))
 }
 
 /// The game lying next to the mod, when the library has no copy of it.
@@ -1822,7 +1883,13 @@ async fn convert_mod(
         Some(_) => None,
         None => Some(mod_index::archive(&paths.cache, entry, None, progress).await?),
     };
-    let parts = mod_index::parts(&paths.cache, entry, progress).await?;
+    let parts = mod_index::parts(
+        &paths.cache,
+        entry,
+        &std::collections::BTreeMap::new(),
+        progress,
+    )
+    .await?;
     c.part_files = parts.clone();
     // A copy: the kept one's folder gets replaced while it's read.
     let main = paths.cache.join(format!("mod-{mod_id}-variants.zip"));
@@ -1937,9 +2004,12 @@ async fn install_entry(
             .await?;
             // The variants' further archives (§9.7).
             if !entry.variants.is_empty() {
-                archive.parts = mod_index::parts(cache, &entry, &|r, t| {
-                    report.progress(JobPhase::Downloading, r, t)
-                })
+                archive.parts = mod_index::parts(
+                    cache,
+                    &entry,
+                    &std::collections::BTreeMap::new(),
+                    &|r, t| report.progress(JobPhase::Downloading, r, t),
+                )
                 .await?;
             }
             report.progress(JobPhase::Installing, archive.size, archive.size);

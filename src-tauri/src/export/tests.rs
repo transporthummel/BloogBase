@@ -532,6 +532,7 @@ fn takes_the_game_the_base_mod_captures_and_backups_where_asked() {
         captures: true,
         backups: true,
         auto_backups: true,
+        archive: true,
     };
     let out = t.export_with(&profile, &all);
     let m = read_manifest(&out);
@@ -686,6 +687,7 @@ fn a_mod_comes_back_with_its_game_saves_captures_and_backups() {
         captures: true,
         backups: true,
         auto_backups: true,
+        archive: true,
     };
     let out = t.export_with(&profile, &all);
     // Played on outside BloogBase: a new save.
@@ -1153,4 +1155,125 @@ fn a_game_starts_its_episode_and_a_mod_keeps_its_own_note() {
         b"the mod's own"
     );
     assert!(files_in(&out).contains(&"bloogbase.txt".to_string()));
+}
+
+#[test]
+fn the_original_download_goes_along_and_comes_back() {
+    let t = setup();
+    let zip = t.tmp.path().join("clouds.zip");
+    write_zip(&zip, MOD);
+    let profile = mods::install(
+        &t.paths,
+        &t.db,
+        &InstallModRequest {
+            path: zip.display().to_string(),
+            name: "Clouds Unseen".into(),
+            recipe: Recipe::Patch {
+                patcher: "CK4PATCH.EXE".into(),
+                patch: "MOD.PAT".into(),
+                args: Vec::new(),
+            },
+            install_id: Some("keen4-1".into()),
+            keenwiki: None,
+            extends: None,
+            replace: None,
+        },
+    )
+    .unwrap()
+    .profile_id;
+    let sha = sha256_hex(&fs::read(&zip).unwrap());
+    let p = preview(&t.paths, &t.db, &profile, None).unwrap();
+    assert_eq!(p.archives, 1);
+    assert_eq!(p.sizes.archive, fs::metadata(&zip).unwrap().len() as f64);
+
+    // Left out unless asked for.
+    let out = t.export(&profile);
+    assert!(!files_in(&out).iter().any(|f| f.starts_with(ARCHIVE)));
+    let out = t.export_with(
+        &profile,
+        &ExportOptions {
+            archive: true,
+            ..ExportOptions::default()
+        },
+    );
+    let m = read_manifest(&out);
+    let kept = m
+        .files
+        .iter()
+        .find(|f| f.origin == Origin::Archive)
+        .unwrap();
+    assert_eq!(kept.path, format!("{ARCHIVE}/clouds.zip"));
+    assert_eq!(kept.sha256, sha);
+    let info = fs::read_to_string(out.join(info::INFO)).unwrap();
+    assert!(info.contains(&format!("{ARCHIVE}/: the mod as it was downloaded")));
+
+    // Into a library without it: the mod keeps its download again, and
+    // the archive isn't a save or a file of the mod.
+    let other = setup();
+    let imported = import_here(&other, &out, &ALL_IN);
+    let (p, layers) = profiles::get(&other.db, &imported).unwrap();
+    let mod_id = p.mod_id.unwrap();
+    let source = other.paths.mods.join(&mod_id).join("source");
+    assert_eq!(
+        fs::read(source.join("clouds.zip")).unwrap(),
+        fs::read(&zip).unwrap()
+    );
+    let stored: Option<String> = other
+        .db
+        .conn()
+        .query_row(
+            "SELECT archive_sha256 FROM mods WHERE id = ?1",
+            [&mod_id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(stored, Some(sha));
+    assert!(!layers.upper.join(ARCHIVE).exists());
+    assert!(!other.paths.mod_files(&mod_id, None).join(ARCHIVE).exists());
+}
+
+#[test]
+fn the_download_folder_takes_a_number_beside_a_mod_folder_of_its_name() {
+    let t = setup();
+    let zip = t.tmp.path().join("odd.zip");
+    let mut files = MOD.to_vec();
+    files.push(("Original download/NOTE.TXT", b"the mod's own"));
+    write_zip(&zip, &files);
+    let profile = mods::install(
+        &t.paths,
+        &t.db,
+        &InstallModRequest {
+            path: zip.display().to_string(),
+            name: "Odd".into(),
+            recipe: Recipe::Patch {
+                patcher: "CK4PATCH.EXE".into(),
+                patch: "MOD.PAT".into(),
+                args: Vec::new(),
+            },
+            install_id: Some("keen4-1".into()),
+            keenwiki: None,
+            extends: None,
+            replace: None,
+        },
+    )
+    .unwrap()
+    .profile_id;
+    let out = t.export_with(
+        &profile,
+        &ExportOptions {
+            archive: true,
+            ..ExportOptions::default()
+        },
+    );
+    let m = read_manifest(&out);
+    let kept = m
+        .files
+        .iter()
+        .find(|f| f.origin == Origin::Archive)
+        .unwrap();
+    assert_eq!(kept.path, format!("{ARCHIVE} (2)/odd.zip"));
+    assert_eq!(
+        fs::read(out.join(ARCHIVE).join("NOTE.TXT")).unwrap(),
+        b"the mod's own"
+    );
 }

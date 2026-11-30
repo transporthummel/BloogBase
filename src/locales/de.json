@@ -722,6 +722,7 @@
     "captures": "Screenshots und Videos ({{count}}, {{size}})",
     "backups": "Sicherungen ({{count}}, {{size}})",
     "autoBackups": "Automatische Sicherungen ({{count}}, {{size}})",
+    "archive": "Der Original-Download der Mod ({{size}}), damit sie sich genau so und ohne Internet wieder importieren lässt",
     "choose": "Ordner wählen…",
     "chooseOther": "Anderen Ordner wählen…",
     "target": "Es landet in diesem Ordner:",

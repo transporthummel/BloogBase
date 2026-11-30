@@ -561,6 +561,8 @@ export type ExportOptions = {
 	backups: boolean,
 	/**  The backups BloogBase made on its own, e.g. before each start. */
 	autoBackups: boolean,
+	/**  The mod's original download, so it imports again exactly and offline. */
+	archive: boolean,
 };
 
 /**  What the export dialog shows before anything is written. */
@@ -588,6 +590,8 @@ export type ExportPreview = {
 	videos: number,
 	backups: number,
 	autoBackups: number,
+	/**  Files of the mod's original download BloogBase keeps. */
+	archives: number,
 	sizes: ExportSizes,
 };
 
@@ -603,6 +607,7 @@ export type ExportSizes = {
 	captures: number | null,
 	backups: number | null,
 	autoBackups: number | null,
+	archive: number | null,
 };
 
 /**  What the import dialog shows of an export. */

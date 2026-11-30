@@ -618,7 +618,16 @@ test("a game's page exports it with its saves", async () => {
       videos: 0,
       backups: 0,
       autoBackups: 0,
-      sizes: { main: 1000, game: 0, baseMod: 0, captures: 0, backups: 0, autoBackups: 0 },
+      archives: 0,
+      sizes: {
+        main: 1000,
+        game: 0,
+        baseMod: 0,
+        captures: 0,
+        backups: 0,
+        autoBackups: 0,
+        archive: 0,
+      },
     }),
   );
   renderDetail();
@@ -626,6 +635,44 @@ test("a game's page exports it with its saves", async () => {
   expect(await screen.findByRole("dialog", { name: /Export/ })).toBeInTheDocument();
   expect(await screen.findByText("2 saved games")).toBeInTheDocument();
   expect(commands.exportPreview).toHaveBeenCalledWith("keen4-1", null);
+});
+
+test("removing a game offers to export it first and comes back after", async () => {
+  vi.mocked(commands.listJobs).mockResolvedValue([]);
+  vi.mocked(commands.exportPreview).mockResolvedValue(
+    ok({
+      kind: "game",
+      name: "Commander Keen 4",
+      folder: null,
+      free: null,
+      saves: 2,
+      variants: 0,
+      worlds: 0,
+      canIncludeGame: false,
+      baseMod: null,
+      screenshots: 0,
+      videos: 0,
+      backups: 0,
+      autoBackups: 0,
+      archives: 0,
+      sizes: {
+        main: 1000,
+        game: 0,
+        baseMod: 0,
+        captures: 0,
+        backups: 0,
+        autoBackups: 0,
+        archive: 0,
+      },
+    }),
+  );
+  renderDetail();
+  await pick("Remove");
+  await userEvent.click(await screen.findByRole("button", { name: "Export first…" }));
+  expect(await screen.findByText("2 saved games")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(await screen.findByRole("button", { name: "Export first…" })).toBeInTheDocument();
+  expect(commands.removeGame).not.toHaveBeenCalled();
 });
 
 test("a game is removed from its page, with its mods if asked", async () => {

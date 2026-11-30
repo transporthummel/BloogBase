@@ -1307,9 +1307,11 @@ impl Drop for Archive {
 
 /// Downloads the `parts` of `entry`'s newest download into `cache`, which
 /// its variants come from: key → file. Deleted when the archive is dropped.
+/// One `own` has (by lower-case SHA-256) is copied instead.
 pub async fn parts(
     cache: &Path,
     entry: &IndexEntry,
+    own: &BTreeMap<String, PathBuf>,
     progress: &impl Fn(u64, u64),
 ) -> Result<BTreeMap<String, PathBuf>> {
     let Some(download) = entry.downloads.first() else {
@@ -1322,14 +1324,22 @@ pub async fn parts(
         let path = cache
             .join("downloads")
             .join(format!("index-{}-{key}.zip", entry.id));
-        let fetched = downloads::fetch(
-            &part.url,
-            &part.sha256,
-            u64::from(part.size),
-            &path,
-            &|r, _| progress(done + r, total),
-        )
-        .await;
+        let fetched = match own.get(&part.sha256.to_ascii_lowercase()) {
+            Some(copy) => tokio::fs::copy(copy, &path)
+                .await
+                .map(drop)
+                .map_err(Error::from),
+            None => {
+                downloads::fetch(
+                    &part.url,
+                    &part.sha256,
+                    u64::from(part.size),
+                    &path,
+                    &|r, _| progress(done + r, total),
+                )
+                .await
+            }
+        };
         if let Err(e) = fetched {
             for path in out.values() {
                 let _ = std::fs::remove_file(path);

@@ -40,6 +40,9 @@ const WORLDS: &str = "Worlds";
 const SCREENSHOTS: &str = "Screenshots";
 const VIDEOS: &str = "Videos";
 const BACKUPS: &str = "Backups";
+/// The mod's original download as BloogBase keeps it; spaced, so it hardly
+/// meets a mod's own folder (some ship a `SOURCE`).
+const ARCHIVE: &str = "Original download";
 
 /// What is exported.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -67,6 +70,8 @@ pub enum Origin {
     Video,
     /// A backup's archive.
     Backup,
+    /// The mod's original download, or a further archive of it (§9.7).
+    Archive,
 }
 
 /// What the player may leave out of an export.
@@ -83,6 +88,8 @@ pub struct ExportOptions {
     pub backups: bool,
     /// The backups BloogBase made on its own, e.g. before each start.
     pub auto_backups: bool,
+    /// The mod's original download, so it imports again exactly and offline.
+    pub archive: bool,
 }
 
 impl ExportOptions {
@@ -92,6 +99,7 @@ impl ExportOptions {
         captures: true,
         backups: true,
         auto_backups: true,
+        archive: true,
     };
 }
 
@@ -105,6 +113,7 @@ enum Part {
     Captures,
     Backups,
     AutoBackups,
+    Archive,
 }
 
 /// A file of an export, as the manifest lists it.
@@ -271,6 +280,8 @@ pub struct ExportPreview {
     pub videos: u32,
     pub backups: u32,
     pub auto_backups: u32,
+    /// Files of the mod's original download BloogBase keeps.
+    pub archives: u32,
     pub sizes: ExportSizes,
 }
 
@@ -286,6 +297,7 @@ pub struct ExportSizes {
     pub captures: f64,
     pub backups: f64,
     pub auto_backups: f64,
+    pub archive: f64,
 }
 
 /// A file to copy into the export.
@@ -327,6 +339,7 @@ struct Counts {
     videos: u32,
     backups: u32,
     auto_backups: u32,
+    archives: u32,
 }
 
 /// The files of a drive as DOS sees them: layers copied over each other,
@@ -744,6 +757,24 @@ fn plan(
         }
     }
     let mut counts = Counts::default();
+    if let Some(mod_id) = profile.mod_id.as_deref().filter(|_| options.archive) {
+        // Named so no folder of the main one has the name.
+        let roots: BTreeSet<String> = items
+            .iter()
+            .filter_map(|i| i.rel.split_once('/').map(|(d, _)| d.to_ascii_uppercase()))
+            .collect();
+        let folder = free_folder_name(ARCHIVE, |n| roots.contains(&n.to_ascii_uppercase()));
+        for (rel, src, size) in walk(&paths.mods.join(mod_id).join("source"))? {
+            counts.archives += 1;
+            items.push(Item {
+                src,
+                rel: format!("{folder}/{rel}"),
+                origin: Origin::Archive,
+                size,
+                part: Part::Archive,
+            });
+        }
+    }
     if options.captures {
         let screenshots = captures::screenshots(paths, profile_id)?;
         let videos = captures::videos(paths, profile_id)?;
@@ -920,6 +951,7 @@ pub fn preview(
             Part::Captures => sizes.captures += size,
             Part::Backups => sizes.backups += size,
             Part::AutoBackups => sizes.auto_backups += size,
+            Part::Archive => sizes.archive += size,
         }
     }
     let m = &plan.manifest;
@@ -936,6 +968,7 @@ pub fn preview(
         videos: plan.counts.videos,
         backups: plan.counts.backups,
         auto_backups: plan.counts.auto_backups,
+        archives: plan.counts.archives,
         sizes,
         name,
     })

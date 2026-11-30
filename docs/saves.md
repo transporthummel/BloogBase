@@ -356,6 +356,9 @@ taken, first as `Name.part`, renamed when complete:
 - Optionally `Screenshots/`, `Videos/`, and `Backups/` (in the main folder or
   in that of the variant or world a backup was made of), the automatic ones
   apart.
+- Optionally (on by default) `Original download/`: what the mod keeps in
+  `mods/<id>/source/`, its download and the further archives of its
+  variants, "Original download (2)" where the mod has a folder of that name.
 - `bloogbase-export.json` lists every file with its origin (game, base mod,
   mod, state, world, screenshot, video, backup), size and SHA-256, the mod
   as installed (index entry, source, recipe), the variant and world played,
@@ -378,4 +381,9 @@ it's played) and world (each a new one, the one played made current),
 settings, captures and backups with their dates, variants and (renumbered)
 worlds. Files the game writes that the player saved in the folder after the
 export count too. A game or mod already in the library keeps its profile;
-what it had is backed up before (`before-restore`).
+what it had is backed up before (`before-restore`). Where the export holds
+the original download unchanged and it is the index entry's newest, the mod
+installs from it as from the index, with every variant, the further
+archives from the export too (`import_from_archive`), so nothing is
+downloaded. Any other mod gets the download back into `source/` where it
+keeps none, and its `archive_sha256` where it had none.

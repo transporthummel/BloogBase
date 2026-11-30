@@ -722,6 +722,7 @@
     "captures": "Screenshots and videos ({{count}}, {{size}})",
     "backups": "Backups ({{count}}, {{size}})",
     "autoBackups": "Automatic backups ({{count}}, {{size}})",
+    "archive": "The mod’s original download ({{size}}), so it imports again exactly and offline",
     "choose": "Choose folder…",
     "chooseOther": "Choose another folder…",
     "target": "It goes into this folder:",
