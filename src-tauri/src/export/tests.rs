@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::fs;
 
 use super::*;
@@ -202,4 +203,219 @@ fn removes_what_it_wrote_when_it_fails() {
     assert!(t.dest().is_dir());
     assert!(!t.dest().join("Broken.part").exists());
     assert!(!t.dest().join("Broken").exists());
+}
+
+/// An index mod of Keen 4 with these variants; its profile.
+fn install_variants(t: &T, variants: &str, archive: &[(&str, &[u8])]) -> String {
+    let zip = t.tmp.path().join("variants.zip");
+    write_zip(&zip, archive);
+    let entry = format!(
+        r#"{{
+        "id": "levels", "name": "Levels", "game": "keen4", "requires": [], "authors": ["A"],
+        "added": "2026-11-20", "type": "episode", "links": {{}},
+        "downloads": [{{"url": "https://example.com/levels.zip", "sha256": "00", "size": 1}}],
+        "recipe": {{"type": "patch", "patcher": "CK4PATCH.EXE", "patch": "x.pat", "args": []}},
+        "variants": {variants}
+    }}"#
+    );
+    let entry: crate::mod_index::IndexEntry = serde_json::from_str(&entry).unwrap();
+    mods::install_curated(
+        &t.paths,
+        &t.db,
+        &zip,
+        &mods::Curated::new(&entry, 0),
+        None,
+        false,
+    )
+    .unwrap()
+    .profile_id
+}
+
+/// Saves `text` in the variant `id`, which is played afterwards.
+fn save_in_variant(t: &T, profile: &str, id: &str, text: &str) {
+    variants::switch(&t.paths, &t.db, profile, id).unwrap();
+    fs::write(t.state(profile).join("SAVEGAM0.CK4"), keen4_save(text)).unwrap();
+}
+
+#[test]
+fn variants_with_their_own_files_take_them_along() {
+    let t = setup();
+    let profile = install_variants(
+        &t,
+        r#"[{"id": "hard", "default": true, "name": "Hard", "root": "HARD"},
+            {"id": "easy", "name": "Easy", "root": "EASY"}]"#,
+        &[
+            ("EASY/CK4PATCH.EXE", b"patcher"),
+            ("EASY/x.pat", b"%ext ck4\n%version 1.4\n"),
+            ("EASY/LEVEL01.CK4", b"easy"),
+            ("HARD/CK4PATCH.EXE", b"patcher"),
+            ("HARD/x.pat", b"%ext ck4\n%version 1.4\n"),
+            ("HARD/LEVEL01.CK4", b"hard"),
+        ],
+    );
+    save_in_variant(&t, &profile, "easy", "easy one");
+    save_in_variant(&t, &profile, "hard", "hard one");
+
+    let p = preview(&t.paths, &t.db, &profile, None).unwrap();
+    assert_eq!((p.variants, p.worlds, p.saves), (1, 0, 2));
+    let out = t.export(&profile);
+    assert_eq!(
+        files_in(&out),
+        [
+            "CK4PATCH.EXE",
+            "LEVEL01.CK4",
+            "SAVEGAM0.CK4",
+            "Variants/Easy/CK4PATCH.EXE",
+            "Variants/Easy/LEVEL01.CK4",
+            "Variants/Easy/SAVEGAM0.CK4",
+            "Variants/Easy/x.pat",
+            "x.pat",
+        ]
+    );
+    assert_eq!(fs::read(out.join("LEVEL01.CK4")).unwrap(), b"hard");
+    assert_eq!(
+        fs::read(out.join("Variants/Easy/LEVEL01.CK4")).unwrap(),
+        b"easy"
+    );
+    assert_eq!(
+        fs::read(out.join("Variants/Easy/SAVEGAM0.CK4")).unwrap(),
+        keen4_save("easy one")
+    );
+    let m = read_manifest(&out);
+    assert_eq!(m.variant.as_deref(), Some("hard"));
+    assert_eq!(
+        m.variants,
+        [VariantFolder {
+            id: "easy".into(),
+            name: "Easy".into(),
+            folder: "Variants/Easy".into(),
+            own_files: true,
+        }]
+    );
+}
+
+#[test]
+fn variants_with_the_same_files_take_only_their_saves() {
+    let t = setup();
+    let profile = install_variants(
+        &t,
+        r#"[{"id": "normal", "default": true, "name": "Normal"},
+            {"id": "dash", "name": "Dash",
+             "recipe": {"type": "patch", "patcher": "CK4PATCH.EXE", "patch": "y.pat", "args": []}}]"#,
+        &[
+            ("CK4PATCH.EXE", b"patcher"),
+            ("x.pat", b"%ext ck4\n%version 1.4\n"),
+            ("y.pat", b"%ext ck4\n%version 1.4\n%end\n"),
+            ("LEVEL01.CK4", b"level"),
+        ],
+    );
+    save_in_variant(&t, &profile, "dash", "dashing");
+    save_in_variant(&t, &profile, "normal", "normal");
+
+    let out = t.export(&profile);
+    let files = files_in(&out);
+    let dash: Vec<&String> = files
+        .iter()
+        .filter(|f| f.starts_with("Variants/"))
+        .collect();
+    assert_eq!(dash, ["Variants/Dash/SAVEGAM0.CK4"]);
+    assert_eq!(
+        fs::read(out.join("Variants/Dash/SAVEGAM0.CK4")).unwrap(),
+        keen4_save("dashing")
+    );
+    let m = read_manifest(&out);
+    assert!(!m.variants[0].own_files);
+    let origin = |path: &str| m.files.iter().find(|f| f.path == path).unwrap().origin;
+    assert_eq!(origin("Variants/Dash/SAVEGAM0.CK4"), Origin::State);
+}
+
+const WORLDS_DEF: &str = r#"{
+    "new": {"type": "batch", "file": "GEN.BAT"},
+    "play": {"type": "patch", "patcher": "CK4PATCH.EXE", "patch": "WORLD.PAT", "args": []},
+    "files": ["WLEVEL*.CK4", "WORLD.PAT"],
+    "seed": {"arg": "/SEED", "max": 65535, "read": {"file": "WORLD.PAT", "after": "Seed: "}}
+}"#;
+
+/// A world generated with `seed`, played and saved in.
+fn new_world(t: &T, profile: &str, seed: u32, save: &str) -> u32 {
+    let start = worlds::WorldStart::New {
+        seed: None,
+        options: BTreeMap::new(),
+    };
+    let run = worlds::prepare(&t.paths, &t.db, profile, Some(start))
+        .unwrap()
+        .unwrap();
+    let state = t.state(profile);
+    fs::write(state.join("WLEVEL01.CK4"), format!("level of {seed}")).unwrap();
+    fs::write(state.join("WORLD.PAT"), format!("Seed: {seed}\n")).unwrap();
+    fs::write(state.join("SAVEGAM0.CK4"), keen4_save(save)).unwrap();
+    worlds::after_session(&t.paths, &t.db, profile, run.new.as_ref().unwrap())
+        .unwrap()
+        .unwrap()
+}
+
+#[test]
+fn worlds_not_played_go_into_folders_named_after_them() {
+    let t = setup();
+    let profile = t.install(
+        "Generator",
+        &[
+            ("GEN.BAT", b"GEN\r\n"),
+            ("CK4PATCH.EXE", b"MZ"),
+            ("MOD.PAT", b"%ext ck4\n%version 1.4\n"),
+        ],
+    );
+    t.db.conn()
+        .execute("UPDATE mods SET worlds_json = ?1", [WORLDS_DEF])
+        .unwrap();
+    let first = new_world(&t, &profile, 5, "first");
+    let second = new_world(&t, &profile, 6, "second");
+    let third = new_world(&t, &profile, 7, "third");
+    worlds::rename(&t.db, &profile, second, Some("Mine")).unwrap();
+    worlds::rename(&t.db, &profile, third, Some("mine")).unwrap();
+    worlds::activate(&t.paths, &t.db, &profile, second).unwrap();
+
+    let p = preview(&t.paths, &t.db, &profile, None).unwrap();
+    assert_eq!((p.variants, p.worlds, p.saves), (0, 2, 3));
+    let out = t.export(&profile);
+    assert_eq!(
+        files_in(&out),
+        [
+            "CK4PATCH.EXE",
+            "GEN.BAT",
+            "MOD.PAT",
+            "SAVEGAM0.CK4",
+            "WLEVEL01.CK4",
+            "WORLD.PAT",
+            "Worlds/Seed 5/SAVEGAM0.CK4",
+            "Worlds/Seed 5/WLEVEL01.CK4",
+            "Worlds/Seed 5/WORLD.PAT",
+            "Worlds/mine/SAVEGAM0.CK4",
+            "Worlds/mine/WLEVEL01.CK4",
+            "Worlds/mine/WORLD.PAT",
+        ]
+    );
+    assert_eq!(fs::read(out.join("WLEVEL01.CK4")).unwrap(), b"level of 6");
+    let m = read_manifest(&out);
+    assert_eq!(m.world, Some(second));
+    let folder = |id: u32| m.worlds.iter().find(|w| w.id == id).unwrap().folder.clone();
+    assert_eq!(folder(first).as_deref(), Some("Worlds/Seed 5"));
+    assert_eq!(folder(second), None);
+    assert_eq!(folder(third).as_deref(), Some("Worlds/mine"));
+    let w = m.worlds.iter().find(|w| w.id == first).unwrap();
+    assert_eq!((w.seed, w.name.as_deref()), (Some(5), None));
+    let origin = |path: &str| m.files.iter().find(|f| f.path == path).unwrap().origin;
+    assert_eq!(origin("WLEVEL01.CK4"), Origin::World);
+    assert_eq!(origin("SAVEGAM0.CK4"), Origin::State);
+    assert_eq!(origin("Worlds/Seed 5/WORLD.PAT"), Origin::World);
+    assert_eq!(origin("Worlds/Seed 5/SAVEGAM0.CK4"), Origin::State);
+}
+
+#[test]
+fn folders_of_the_same_name_get_a_number() {
+    let mut folders = Subfolders::default();
+    assert_eq!(folders.take(WORLDS, "Mine", "1"), "Worlds/Mine");
+    assert_eq!(folders.take(WORLDS, "mine", "2"), "Worlds/mine (2)");
+    assert_eq!(folders.take(VARIANTS, "Mine", "a"), "Variants/Mine");
+    assert_eq!(folders.take(WORLDS, "  ", "3"), "Worlds/3");
 }

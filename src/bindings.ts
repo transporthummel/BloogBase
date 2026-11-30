@@ -550,6 +550,9 @@ export type ExportPreview = {
 	free: number | null,
 	/**  Saves, those of the variants and worlds not played included. */
 	saves: number,
+	/**  Variants and worlds not played, each in a folder. */
+	variants: number,
+	worlds: number,
 	/**  Bytes. */
 	size: number | null,
 };
