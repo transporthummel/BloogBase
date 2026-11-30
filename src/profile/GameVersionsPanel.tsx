@@ -1,0 +1,140 @@
+import { Link } from "@tanstack/react-router";
+import { Play } from "lucide-react";
+import { Fragment } from "react";
+import { useTranslation } from "react-i18next";
+import type { Game, Profile } from "../bindings";
+import { formatPlayTime, looseDateText } from "../format";
+import { Cover } from "../library/Cover";
+import { useCover } from "../library/covers";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
+import { RelativeTime } from "../ui/RelativeTime";
+
+/**
+ * A game's versions, each a copy of its own (its own page, saves and
+ * settings), in the catalog's order: when it came out, how much it was
+ * played, and Play. The one this page is about and the one played last
+ * are marked.
+ */
+export function GameVersionsPanel({
+  profile,
+  game,
+  versions,
+  current,
+  labels,
+  canPlay,
+  onPlay,
+}: {
+  /** The version this page is about. */
+  profile: Profile;
+  game?: Game;
+  versions: Profile[];
+  /** What Play in the library starts. */
+  current: Profile;
+  labels: Map<string, string>;
+  canPlay: boolean;
+  onPlay: (version: Profile) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  return (
+    <div className="grid gap-4">
+      <p className="max-w-prose text-sm text-muted">{t("gameVersions.intro")}</p>
+      <ul className="grid gap-2 @6xl:grid-cols-2">
+        {versions.map((p) => {
+          const version = game?.versions.find((v) => v.id === p.versionId);
+          const name = labels.get(p.id) ?? p.label;
+          const here = p.id === profile.id;
+          const kind = version?.kind ?? "release";
+          const details = [
+            version?.released &&
+              looseDateText(t, i18n.language, "mods.releasedOn", version.released),
+            p.sessionCount === 0
+              ? t("library.neverPlayed")
+              : t("library.played", { time: formatPlayTime(t, p.playSeconds) }),
+            p.lastPlayedAt !== null && (
+              <RelativeTime at={p.lastPlayedAt}>
+                {(date) => t("library.lastPlayedOn", { date })}
+              </RelativeTime>
+            ),
+            p.saveCount > 0 && t("library.saveCount", { count: p.saveCount }),
+          ].filter(Boolean);
+          return (
+            <li key={p.id}>
+              <Card className="flex flex-wrap items-center gap-3 p-3">
+                <VersionCover profile={p} game={game} className="mr-3 w-40" />
+                <div className="grid min-w-0 flex-1 gap-0.5">
+                  {/* Next below the page's title: the tab has no heading of its own. */}
+                  <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                    {here ? (
+                      <span className="select-text">{name}</span>
+                    ) : (
+                      <Link
+                        to="/profiles/$profileId"
+                        params={{ profileId: p.id }}
+                        search={{ show: "versions" }}
+                        className="underline-offset-2 hover:text-accent hover:underline"
+                      >
+                        {name}
+                      </Link>
+                    )}
+                    {kind !== "release" && <Badge>{t(`discover.free.kind.${kind}`)}</Badge>}
+                    {version?.shareware && <Badge>{t("profile.shareware")}</Badge>}
+                    {here && <Badge tone="status">{t("gameVersions.thisPage")}</Badge>}
+                    {p.id === current.id && p.lastPlayedAt !== null && (
+                      <Badge>{t("gameVersions.lastPlayed")}</Badge>
+                    )}
+                  </h2>
+                  <p className="text-xs text-muted">
+                    {details.map((d, i) => (
+                      <Fragment key={i}>
+                        {i > 0 && " · "}
+                        <span className="whitespace-nowrap">{d}</span>
+                      </Fragment>
+                    ))}
+                  </p>
+                </div>
+                <Button
+                  variant="secondary"
+                  disabled={!canPlay || p.running}
+                  onClick={() => onPlay(p)}
+                  aria-label={t("gameVersions.playNamed", { name })}
+                >
+                  <Play className="size-4" aria-hidden />
+                  {p.running ? t("library.running") : t("gameVersions.play")}
+                </Button>
+              </Card>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function VersionCover({
+  profile,
+  game,
+  className,
+}: {
+  profile: Profile;
+  game?: Game;
+  className: string;
+}) {
+  const cover = useCover(profile.id, profile.installId, null);
+  return (
+    <span className={`shrink-0 overflow-hidden rounded ${className}`}>
+      {cover.isPending ? (
+        <span className="block aspect-[4/3] w-full" />
+      ) : (
+        <Cover
+          gameId={profile.gameId}
+          game={game}
+          src={cover.data?.src}
+          onError={cover.onError}
+          className="block aspect-[4/3] w-full text-2xl"
+        />
+      )}
+    </span>
+  );
+}

@@ -53,7 +53,11 @@ import { SplitButton } from "../ui/SplitButton";
 import { oneButtonFiringKey, profileFiringKey } from "./firing";
 import { ExportDialog } from "./ExportDialog";
 import { RemoveGameDialog } from "./RemoveGameDialog";
-import { usePlayChoices } from "./playChoices";
+import { type OtherVersions, usePlayChoices } from "./playChoices";
+import { byVersion, currentGameVersion } from "../library/gameVersions";
+
+/** A game's versions on its page: all of them, this one too. */
+export type PageVersions = OtherVersions & { current: Profile };
 
 type Open =
   | "removing"
@@ -73,6 +77,7 @@ export function ProfileActions({
   canPlay,
   onPlay,
   modCount,
+  versions,
 }: {
   profile: Profile;
   game?: Game;
@@ -82,6 +87,8 @@ export function ProfileActions({
   onPlay: (world: WorldStart | null, variant?: string) => void;
   /** For a game: the mods played on it. */
   modCount: number;
+  /** A game's versions, where it has more than one: the arrow starts the others. */
+  versions?: PageVersions;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -107,7 +114,10 @@ export function ProfileActions({
   // Its update is swapping the files: Play waits for it.
   const updating = useUpdatingMods().has(profile.modId ?? "");
   const check = useModUpdateCheck(mod);
-  const choices = usePlayChoices(profile, onPlay);
+  const others = versions?.profiles.filter((p) => p.id !== profile.id) ?? [];
+  const choices = usePlayChoices(profile, onPlay, {
+    versions: versions && { ...versions, profiles: others },
+  });
   // A KeenWiki mod's page may have a newer version; the index's shows by itself.
   const checkable = checksKeenwiki(mod);
 
@@ -257,13 +267,20 @@ export function ProfileActions({
           profile={profile}
           installId={profile.installId}
           modCount={modCount}
+          version={versions?.labels.get(profile.id)}
           onClose={close}
           onExport={() => setOpen("exportingFirst")}
           onRemoved={() => {
             forgetRemovedCovers(queryClient);
             queryClient.invalidateQueries({ queryKey: modsKey });
             queryClient.invalidateQueries({ queryKey: installsKey });
-            navigate({ to: "/" });
+            // On to the game's version current now, if one is left.
+            const next =
+              others.length > 0
+                ? currentGameVersion([...others].sort(byVersion(game)), game)
+                : undefined;
+            if (next) navigate({ to: "/profiles/$profileId", params: { profileId: next.id } });
+            else navigate({ to: "/" });
           }}
         />
       )}

@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { ArrowLeft, Info } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, events, type WorldStart } from "../bindings";
+import { commands, events, type Profile, type WorldStart } from "../bindings";
 import { useGames } from "../catalog";
 import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
+import { gameVersionLabels, useGameVersions } from "../library/gameVersions";
 import { scroller } from "../library/scroll";
 import { profilesKey, useProfiles } from "../library/queries";
 import { useRuntimeStatus } from "../runtime/queries";
@@ -14,6 +15,7 @@ import { Notice } from "../ui/Notice";
 import { Tabs, type TabItem } from "../ui/Tabs";
 import { ConfigPanel } from "./ConfigPanel";
 import { ControlsSheet } from "./Controls";
+import { GameVersionsPanel } from "./GameVersionsPanel";
 import { useControlsGate } from "./controlsGate";
 import { Hero } from "./Hero";
 import { ReadmePanel } from "./ReadmePanel";
@@ -30,7 +32,15 @@ import { screenshotsKey, useScreenshots, useVideos, videosKey } from "./captures
 import { backupsKey, savesKey, useSaves } from "./saves";
 
 type Tab =
-  "readme" | "controls" | "worlds" | "variants" | "saves" | "screenshots" | "videos" | "config";
+  | "versions"
+  | "readme"
+  | "controls"
+  | "worlds"
+  | "variants"
+  | "saves"
+  | "screenshots"
+  | "videos"
+  | "config";
 
 export function ProfileRoute() {
   const { profileId } = useParams({ from: "/profiles/$profileId" });
@@ -48,18 +58,20 @@ export function ProfileDetail({
   profileId: string;
   /**
    * The library card's links: `variant` opens on the Variants tab, at the
-   * variant played; `saves` on the Saves tab.
+   * variant played; `saves` on the Saves tab; `versions` on a game's
+   * Versions tab.
    */
-  show?: "variant" | "saves";
+  show?: "variant" | "saves" | "versions";
 }) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const games = useGames();
   const runtime = useRuntimeStatus();
   const profiles = useProfiles();
   // Until the player picks one: the README if the mod has one, else saves.
   const [picked, setTab] = useState<Tab | null>(
-    show === "variant" ? "variants" : show === "saves" ? "saves" : null,
+    show === "variant" ? "variants" : show === "saves" ? "saves" : (show ?? null),
   );
   // The Variants tab scrolls to the variant played, once, when asked to.
   const [seekVariant, setSeekVariant] = useState(show === "variant");
@@ -88,16 +100,28 @@ export function ProfileDetail({
   }, [queryClient, profileId]);
 
   const launch = useMutation({
-    mutationFn: ({ world, variant }: { world: WorldStart | null; variant: string | null }) =>
-      unwrap(commands.launchProfile(profileId, world, variant, i18n.language)),
-    onSettled: () => {
+    // This page's game or mod, or another version of the game.
+    mutationFn: ({
+      id,
+      world,
+      variant,
+    }: {
+      id: string;
+      world: WorldStart | null;
+      variant: string | null;
+    }) => unwrap(commands.launchProfile(id, world, variant, i18n.language)),
+    onSettled: (_, __, { id }) => {
       queryClient.invalidateQueries({ queryKey: profilesKey });
-      queryClient.invalidateQueries({ queryKey: backupsKey(profileId) });
+      queryClient.invalidateQueries({ queryKey: backupsKey(id) });
       // Starting a world swaps the saves the game sees.
-      queryClient.invalidateQueries({ queryKey: savesKey(profileId) });
-      queryClient.invalidateQueries({ queryKey: worldsKey(profileId) });
+      queryClient.invalidateQueries({ queryKey: savesKey(id) });
+      queryClient.invalidateQueries({ queryKey: worldsKey(id) });
       // Starting another variant swaps them too.
-      queryClient.invalidateQueries({ queryKey: variantsKey(profileId) });
+      queryClient.invalidateQueries({ queryKey: variantsKey(id) });
+    },
+    // Another version started goes on on its own page.
+    onSuccess: (_, { id }) => {
+      if (id !== profileId) navigate({ to: "/profiles/$profileId", params: { profileId: id } });
     },
   });
   // The world and variant to start once the controls have been shown, if they are.
@@ -106,9 +130,14 @@ export function ProfileDetail({
 
   const profile = profiles.data?.find((p) => p.id === profileId);
   const game = games.data?.find((g) => g.id === profile?.gameId);
+  // A game's other copies, its versions; each has a page like this one.
+  const allVersions = useGameVersions(profiles.data, games.data);
+  const group = profile?.modId === null ? allVersions.get(profile.gameId) : undefined;
+  const versions = group && group.versions.length > 1 ? group : undefined;
+  const versionLabels = versions && gameVersionLabels(versions.versions, game, t, i18n.language);
   // The first start of a series shows its keys first.
-  const gate = useControlsGate(() =>
-    launch.mutate({ world: world.current, variant: variant.current }),
+  const gate = useControlsGate((id) =>
+    launch.mutate({ id, world: world.current, variant: variant.current }),
   );
   // A mod with variants asks which one until the player has chosen (§9.7).
   const variantGate = useVariantGate((p, picked) => {
@@ -129,6 +158,13 @@ export function ProfileDetail({
     variantGate.play(profile, pick);
   }
 
+  /** Another version of the game, whose page then opens. */
+  function playVersion(other: Profile) {
+    world.current = null;
+    variant.current = null;
+    gate.play(other, game);
+  }
+
   // A mod just installed opens before the list has been fetched again.
   if (profiles.data && !profile && !profiles.isFetching) {
     return (
@@ -143,7 +179,10 @@ export function ProfileDetail({
   const gameKeys = !!game && !profile?.modId;
   const controls = { id: "controls" as const, label: t("profile.tabControls") };
   const tabs: TabItem<Tab>[] = [
-    // What to play comes first for a mod with worlds or variants.
+    // What to play comes first: a game's versions, a mod's worlds or variants.
+    ...(versions
+      ? [{ id: "versions" as const, label: t("gameVersions.tab"), count: versions.versions.length }]
+      : []),
     ...(profile?.worlds
       ? [
           {
@@ -178,7 +217,8 @@ export function ProfileDetail({
     ...(game && profile?.modId ? [controls] : []),
     { id: "config", label: t("profile.tabConfig") },
   ];
-  // Opens on the first: the worlds or variants, else the README, else the saves.
+  // Opens on the first: the versions, worlds or variants, else the README,
+  // else the saves.
   const tab = tabs.find((x) => x.id === picked)?.id ?? tabs[0].id;
   // Wait for the README so the first tab doesn't change under the player.
   const tabsReady = !(readmes.isEnabled && readmes.isPending);
@@ -196,6 +236,15 @@ export function ProfileDetail({
             setTab("variants");
             setSeekVariant(true);
           }}
+          versions={
+            versions &&
+            versionLabels && {
+              profiles: versions.versions,
+              current: versions.current,
+              labels: versionLabels,
+              play: playVersion,
+            }
+          }
           modCount={
             profiles.data?.filter((p) => p.modId !== null && p.installId === profile.installId)
               .length ?? 0
@@ -237,6 +286,17 @@ export function ProfileDetail({
                 )}
               </>
             )}
+            {tab === "versions" && versions && versionLabels && (
+              <GameVersionsPanel
+                profile={profile}
+                game={game}
+                versions={versions.versions}
+                current={versions.current}
+                labels={versionLabels}
+                canPlay={!!runtime.data?.active && !launch.isPending}
+                onPlay={(p) => (p.id === profile.id ? play(null) : playVersion(p))}
+              />
+            )}
             {tab === "controls" && game && <ControlsSheet profile={profile} game={game} />}
             {tab === "worlds" && (
               <WorldsPanel
@@ -260,6 +320,8 @@ export function ProfileDetail({
                 game={game}
                 onShowWorlds={() => setTab("worlds")}
                 onShowVariants={() => setTab("variants")}
+                version={versionLabels?.get(profile.id)}
+                onShowVersions={() => setTab("versions")}
               />
             )}
             {tab === "screenshots" && <ScreenshotsPanel profile={profile} />}

@@ -46,6 +46,8 @@ export function SavesPanel({
   game,
   onShowWorlds,
   onShowVariants,
+  version,
+  onShowVersions,
 }: {
   profile: Profile;
   game?: Game;
@@ -53,6 +55,10 @@ export function SavesPanel({
   onShowWorlds?: () => void;
   /** Goes to the Variants tab. */
   onShowVariants?: () => void;
+  /** A game's version, where it has several: each keeps its own saves. */
+  version?: string;
+  /** Goes to the Versions tab. */
+  onShowVersions?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
@@ -377,6 +383,23 @@ export function SavesPanel({
                   onClick={onShowVariants}
                 >
                   {t("variants.showAll")}
+                </button>
+              </>
+            )}
+          </p>
+        )}
+        {version && (
+          <p className="text-sm text-muted">
+            {t("gameVersions.savesOf")} <span className="font-semibold text-ink">{version}</span>
+            {onShowVersions && (
+              <>
+                {" · "}
+                <button
+                  type="button"
+                  className="text-ink underline underline-offset-2"
+                  onClick={onShowVersions}
+                >
+                  {t("gameVersions.showAll")}
                 </button>
               </>
             )}

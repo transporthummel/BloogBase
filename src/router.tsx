@@ -33,9 +33,13 @@ const profileRoute = createRoute({
   path: "/profiles/$profileId",
   component: ProfileRoute,
   // `show=variant`: the Variants tab, at the variant played; `show=saves`:
-  // the Saves tab.
-  validateSearch: (search: Record<string, unknown>): { show?: "variant" | "saves" } => ({
-    ...((search.show === "variant" || search.show === "saves") && { show: search.show }),
+  // the Saves tab; `show=versions`: a game's Versions tab.
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { show?: "variant" | "saves" | "versions" } => ({
+    ...((search.show === "variant" || search.show === "saves" || search.show === "versions") && {
+      show: search.show,
+    }),
   }),
 });
 

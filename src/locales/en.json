@@ -1292,6 +1292,15 @@
     "switchedFor": "{{name}} is the world played now."
   },
   "gameVersions": {
+    "tab": "Versions",
+    "intro": "Each version is a copy of its own, with its own saves, settings, screenshots and videos. Play in the library starts the one played last.",
+    "more": "Other versions",
+    "play": "Play",
+    "playNamed": "Play: {{name}}",
+    "thisPage": "This page",
+    "lastPlayed": "Played last",
+    "savesOf": "Saves of",
+    "showAll": "All versions",
     "badge_one": "{{count}} version",
     "badge_other": "{{count}} versions",
     "unknownAdded": "Unknown version, added {{date}}"

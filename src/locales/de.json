@@ -1292,6 +1292,15 @@
     "switchedFor": "{{name}} ist jetzt die gespielte Welt."
   },
   "gameVersions": {
+    "tab": "Versionen",
+    "intro": "Jede Version ist eine eigene Kopie mit eigenen Spielständen, Einstellungen, Screenshots und Videos. „Spielen“ in der Bibliothek startet die zuletzt gespielte.",
+    "more": "Andere Versionen",
+    "play": "Spielen",
+    "playNamed": "Spielen: {{name}}",
+    "thisPage": "Diese Seite",
+    "lastPlayed": "Zuletzt gespielt",
+    "savesOf": "Spielstände von",
+    "showAll": "Alle Versionen",
     "badge_one": "{{count}} Version",
     "badge_other": "{{count}} Versionen",
     "unknownAdded": "Unbekannte Version, hinzugefügt am {{date}}"

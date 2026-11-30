@@ -20,6 +20,7 @@ export function RemoveGameDialog({
   profile,
   installId,
   modCount,
+  version,
   onClose,
   onRemoved,
   onExport,
@@ -28,6 +29,8 @@ export function RemoveGameDialog({
   installId: string;
   /** Mods played on this install. */
   modCount: number;
+  /** The version, where the game has several: only this one goes. */
+  version?: string;
   onClose: () => void;
   onRemoved: () => void;
   onExport: () => void;
@@ -49,7 +52,12 @@ export function RemoveGameDialog({
   });
 
   return (
-    <Dialog title={t("profile.removeGameTitle", { name: profile.label })} onClose={onClose}>
+    <Dialog
+      title={t("profile.removeGameTitle", {
+        name: version ? `${profile.label} (${version})` : profile.label,
+      })}
+      onClose={onClose}
+    >
       <p className="text-sm text-muted">{t("profile.removeGameHint")}</p>
       <KeepSaves profile={profile} checked={keepSaves} onChange={setKeepSaves} />
       {modCount > 0 && (

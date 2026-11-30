@@ -2051,3 +2051,112 @@ test("saves imported from a folder go into the variant or world played, as the d
     within(worldDialog).getByText(/^The saves go into the world you’re playing, “.+”\./),
   ).toBeInTheDocument();
 });
+
+const versionsGame: Game = {
+  ...keen4,
+  versions: [
+    { id: "keen4-v14e", label: "v1.4 EGA", files: {}, shareware: false },
+    { id: "keen4-v10e", label: "v1.0 EGA", files: {}, shareware: false },
+    { id: "keen4-demo", label: "Special demo", files: {}, shareware: false, kind: "demo" },
+  ],
+};
+/** This page's: v1.4. The other release was played last, the demo never. */
+const v14 = { ...profile, versionId: "keen4-v14e" };
+const v10 = {
+  ...profile,
+  id: "keen4-2",
+  installId: "keen4-2",
+  versionId: "keen4-v10e",
+  lastPlayedAt: 1_800_000_000,
+  saveCount: 0,
+};
+const demo = {
+  ...profile,
+  id: "keen4-3",
+  installId: "keen4-3",
+  versionId: "keen4-demo",
+  sessionCount: 0,
+  playSeconds: 0,
+  lastPlayedAt: null,
+  saveCount: 0,
+};
+
+function withVersions() {
+  vi.mocked(commands.listGames).mockResolvedValue([versionsGame]);
+  vi.mocked(commands.listProfiles).mockResolvedValue(ok([v10, v14, demo]));
+}
+
+test("a game with several versions opens on them, each leading to its page", async () => {
+  withVersions();
+  renderDetail();
+  const tab = await screen.findByRole("tab", { name: /Versions/ });
+  expect(tab).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByText("3 versions")).toBeInTheDocument();
+  const rows = screen.getAllByRole("listitem");
+  expect(rows.map((r) => within(r).getByRole("heading").textContent)).toEqual([
+    "v1.4 EGAThis page",
+    "v1.0 EGAPlayed last",
+    "Special demoDemo",
+  ]);
+  // The others link to their pages; this one is here.
+  expect(within(rows[0]).getByText("v1.4 EGA").closest("a")).toBeNull();
+  expect(within(rows[1]).getByText("v1.0 EGA").closest("a")).not.toBeNull();
+  expect(rows[2]).toHaveTextContent("Not played yet");
+  // Each keeps its own saves, as the Saves tab says.
+  await userEvent.click(screen.getByRole("tab", { name: /Saves/ }));
+  expect(
+    (await screen.findByRole("button", { name: "All versions" })).parentElement,
+  ).toHaveTextContent(/^Saves of v1.4 EGA · All versions$/);
+  await userEvent.click(screen.getByRole("button", { name: "All versions" }));
+  expect(screen.getByRole("tab", { name: /Versions/ })).toHaveAttribute("aria-selected", "true");
+});
+
+test("a game with one version has no Versions tab", async () => {
+  renderDetail();
+  await screen.findByRole("tab", { name: /Saves/ });
+  expect(screen.queryByRole("tab", { name: /Versions/ })).not.toBeInTheDocument();
+  expect(screen.queryByText(/versions$/)).not.toBeInTheDocument();
+});
+
+test("Play starts this page's version, the arrow another, whose page then opens", async () => {
+  setControlsShown("galaxy");
+  withVersions();
+  vi.mocked(commands.launchProfile).mockResolvedValue(ok(null));
+  renderDetail();
+  await userEvent.click(await screen.findByRole("button", { name: "Play" }));
+  await vi.waitFor(() =>
+    expect(commands.launchProfile).toHaveBeenCalledWith("keen4-1", null, null, "en"),
+  );
+  expect(navigate).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "Other versions" }));
+  const items = screen.getAllByRole("menuitem");
+  expect(items.map((i) => i.textContent)).toEqual(["v1.0 EGA", "Special demo"]);
+  await userEvent.click(items[1]);
+  await vi.waitFor(() =>
+    expect(commands.launchProfile).toHaveBeenLastCalledWith("keen4-3", null, null, "en"),
+  );
+  await vi.waitFor(() =>
+    expect(navigate).toHaveBeenCalledWith({
+      to: "/profiles/$profileId",
+      params: { profileId: "keen4-3" },
+    }),
+  );
+});
+
+test("removing a version names it and goes on to the version current then", async () => {
+  withVersions();
+  vi.mocked(commands.removeGame).mockResolvedValue(ok(null));
+  renderDetail();
+  await pick("Remove");
+  const dialog = screen.getByRole("dialog", {
+    name: `Remove ${keen4.title} (v1.4 EGA)?`,
+  });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+  expect(commands.removeGame).toHaveBeenCalledWith("keen4-1", true, false);
+  await vi.waitFor(() =>
+    expect(navigate).toHaveBeenCalledWith({
+      to: "/profiles/$profileId",
+      params: { profileId: "keen4-2" },
+    }),
+  );
+});

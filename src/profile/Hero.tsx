@@ -30,7 +30,7 @@ import {
 } from "../series/series";
 import { screenshotSrc, useScreenshots } from "./captures";
 import { usePictureWidth } from "./heroPicture";
-import { ProfileActions } from "./ProfileActions";
+import { type PageVersions, ProfileActions } from "./ProfileActions";
 import { variantName } from "./variants";
 
 /** Picture, title, credits, description, links and stats; Play, and the rest in a menu. */
@@ -41,10 +41,13 @@ export function Hero({
   onPlay,
   onShowVariant,
   modCount,
+  versions,
 }: {
   profile: Profile;
   game?: Game;
   canPlay: boolean;
+  /** A game's versions, where it has more than one. */
+  versions?: PageVersions;
   /** Goes to the variant played in the Variants tab. */
   onShowVariant: () => void;
   /** With the world to play, for a mod that keeps worlds. */
@@ -125,6 +128,7 @@ export function Hero({
             entry={entry}
             extensions={extensions}
             onShowVariant={onShowVariant}
+            versionCount={versions?.profiles.length ?? 0}
           />
           {description && <Description key={profile.id} text={description} />}
           {cover.data?.scrambled && (
@@ -142,6 +146,7 @@ export function Hero({
           canPlay={canPlay}
           onPlay={onPlay}
           modCount={modCount}
+          versions={versions}
         />
       </div>
     </Card>
@@ -240,8 +245,11 @@ function Credits({
   entry,
   extensions,
   onShowVariant,
+  versionCount,
 }: {
   profile: Profile;
+  /** A game's versions, 0 for a mod. */
+  versionCount: number;
   /** In a series, the episode's own title. */
   title: string;
   place?: SeriesPlace;
@@ -311,6 +319,8 @@ function Credits({
         <StatusBadge status={entry?.status ?? mod?.status} />
         {profile.modId === null && <Badge>{version?.label ?? t("library.unknownVersion")}</Badge>}
         {profile.modId === null && version?.shareware && <Badge>{t("profile.shareware")}</Badge>}
+        {versionCount > 1 && <Badge>{t("gameVersions.badge", { count: versionCount })}</Badge>}
+
         {mod?.version && (
           // "v2.0" like the game versions; versions with words stay as written.
           <Badge>{/^\d/.test(mod.version) ? `v${mod.version}` : mod.version}</Badge>
