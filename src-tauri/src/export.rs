@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use specta::Type;
 use walkdir::WalkDir;
 
-use crate::catalog::Game;
+use crate::catalog::{Game, glob_match};
 use crate::db::Db;
 use crate::error::{Error, Result};
 use crate::library::now;
@@ -25,7 +25,7 @@ use crate::overlay_view;
 use crate::paths::{AppPaths, free_folder_name, safe_name};
 use crate::profiles::{self, Layers, Profile};
 use crate::recipe::{Recipe, VersionRecipes};
-use crate::{saves, variants, worlds};
+use crate::{backups, captures, saves, variants, worlds};
 
 /// The manifest in an export's main folder.
 pub const MANIFEST: &str = "bloogbase-export.json";
@@ -36,6 +36,9 @@ const PART: &str = ".part";
 /// Where the variants and worlds not played go, each in a folder.
 const VARIANTS: &str = "Variants";
 const WORLDS: &str = "Worlds";
+const SCREENSHOTS: &str = "Screenshots";
+const VIDEOS: &str = "Videos";
+const BACKUPS: &str = "Backups";
 
 /// What is exported.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -59,6 +62,48 @@ pub enum Origin {
     State,
     /// What a mod's generator wrote for a world (§9.6).
     World,
+    Screenshot,
+    Video,
+    /// A backup's archive.
+    Backup,
+}
+
+/// What the player may leave out of an export.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportOptions {
+    /// The game's files under a mod's, so the folder plays as it is.
+    pub with_game: bool,
+    /// The files of the mod a mod is played over under its own.
+    pub with_base_mod: bool,
+    /// Screenshots and videos.
+    pub captures: bool,
+    /// The backups the player made.
+    pub backups: bool,
+    /// The backups BloogBase made on its own, e.g. before each start.
+    pub auto_backups: bool,
+}
+
+impl ExportOptions {
+    const ALL: ExportOptions = ExportOptions {
+        with_game: true,
+        with_base_mod: true,
+        captures: true,
+        backups: true,
+        auto_backups: true,
+    };
+}
+
+/// What an export is made of, each part with its own size in the dialog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Part {
+    /// The mod or game, saves and settings, variants and worlds.
+    Main,
+    Game,
+    BaseMod,
+    Captures,
+    Backups,
+    AutoBackups,
 }
 
 /// A file of an export, as the manifest lists it.
@@ -114,6 +159,10 @@ pub struct Manifest {
     pub version_id: Option<String>,
     #[serde(rename = "mod")]
     pub mod_details: Option<ModDetails>,
+    /// The mod a mod is played over, whose files are in the main folder
+    /// if they have the origin `baseMod`.
+    #[serde(default)]
+    pub base_mod: Option<BaseModRef>,
     /// The DOSBox settings the player changed for it
     /// (`config/override.conf`).
     pub dosbox_override: Option<String>,
@@ -133,8 +182,36 @@ pub struct Manifest {
     /// All worlds; those not played in a folder each.
     #[serde(default)]
     pub worlds: Vec<WorldEntry>,
+    /// The backups, each with what it was made of.
+    #[serde(default)]
+    pub backups: Vec<BackupEntry>,
     /// Every file but the manifest.
     pub files: Vec<FileEntry>,
+}
+
+/// The mod another one is played over.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BaseModRef {
+    pub id: String,
+    pub name: String,
+    pub index_id: Option<String>,
+}
+
+/// A backup's archive in the export.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupEntry {
+    /// `/`-separated, from the main folder.
+    pub path: String,
+    pub created_at: u32,
+    pub label: Option<String>,
+    /// Why BloogBase made it, for one it made on its own
+    /// (`backups::Reason`'s key).
+    pub reason: Option<String>,
+    pub auto: bool,
+    pub variant: Option<String>,
+    pub world: Option<u32>,
 }
 
 /// A variant not played, in its own folder.
@@ -185,8 +262,29 @@ pub struct ExportPreview {
     /// Variants and worlds not played, each in a folder.
     pub variants: u32,
     pub worlds: u32,
-    /// Bytes.
-    pub size: f64,
+    /// The game's copy may go along: the mod needs one and has one.
+    pub can_include_game: bool,
+    /// The name of the mod it's played over, which may go along.
+    pub base_mod: Option<String>,
+    pub screenshots: u32,
+    pub videos: u32,
+    pub backups: u32,
+    pub auto_backups: u32,
+    pub sizes: ExportSizes,
+}
+
+/// Bytes of each part of an export; floats, as JavaScript numbers can't
+/// hold every u64.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportSizes {
+    /// What always goes along.
+    pub main: f64,
+    pub game: f64,
+    pub base_mod: f64,
+    pub captures: f64,
+    pub backups: f64,
+    pub auto_backups: f64,
 }
 
 /// A file to copy into the export.
@@ -197,6 +295,7 @@ struct Item {
     rel: String,
     origin: Origin,
     size: u64,
+    part: Part,
 }
 
 impl Item {
@@ -214,6 +313,17 @@ struct Plan {
     items: Vec<Item>,
     manifest: Manifest,
     saves: u32,
+    can_include_game: bool,
+    counts: Counts,
+}
+
+/// What the parts the player may leave out hold.
+#[derive(Default)]
+struct Counts {
+    screenshots: u32,
+    videos: u32,
+    backups: u32,
+    auto_backups: u32,
 }
 
 /// The files of a drive as DOS sees them: layers copied over each other,
@@ -226,7 +336,13 @@ struct Drive {
 
 impl Drive {
     /// Puts the files below `root` over those there, `keep` taking which.
-    fn layer(&mut self, root: &Path, origin: Origin, keep: impl Fn(&str) -> bool) -> Result<()> {
+    fn layer(
+        &mut self,
+        root: &Path,
+        origin: Origin,
+        part: Part,
+        keep: impl Fn(&str) -> bool,
+    ) -> Result<()> {
         for (rel, src, size) in walk(root)? {
             if keep(&rel) {
                 self.files.insert(
@@ -236,6 +352,7 @@ impl Drive {
                         rel,
                         origin,
                         size,
+                        part,
                     },
                 );
             }
@@ -265,6 +382,7 @@ impl Drive {
                         rel,
                         origin: Origin::State,
                         size,
+                        part: Part::Main,
                     },
                 );
             }
@@ -315,17 +433,34 @@ fn walk(root: &Path) -> Result<Vec<(String, PathBuf, u64)>> {
 }
 
 /// The profile's files as DOS sees them: the game's or the mod's, with
-/// `state/` over them.
-fn main_folder(profile: &Profile, layers: &Layers) -> Result<Drive> {
+/// `state/` over them. A mod's go over those of the mod it's played over,
+/// but not that one's saves (as `compose` does), and those over the
+/// game's, as far as `options` take them.
+fn main_folder(
+    profile: &Profile,
+    layers: &Layers,
+    game: &Game,
+    options: &ExportOptions,
+) -> Result<Drive> {
     let mut drive = Drive::default();
     match &layers.mod_layer {
-        Some(m) => drive.layer(&m.files, Origin::Mod, |_| true)?,
+        Some(m) => {
+            if let Some(lower) = layers.lower.as_deref().filter(|_| options.with_game) {
+                drive.layer(lower, Origin::Game, Part::Game, |_| true)?;
+            }
+            if let Some(below) = m.base.as_deref().filter(|_| options.with_base_mod) {
+                drive.layer(below, Origin::BaseMod, Part::BaseMod, |rel| {
+                    !game.saves.iter().any(|p| glob_match(p, rel))
+                })?;
+            }
+            drive.layer(&m.files, Origin::Mod, Part::Main, |_| true)?;
+        }
         None => {
             let base = layers
                 .lower
                 .as_deref()
                 .ok_or_else(|| Error::NotFound(format!("files of {}", profile.id)))?;
-            drive.layer(base, Origin::Game, |_| true)?;
+            drive.layer(base, Origin::Game, Part::Main, |_| true)?;
         }
     }
     drive.overlay(&layers.upper)?;
@@ -371,6 +506,67 @@ fn mod_details(db: &Db, mod_id: &str) -> Result<ModDetails> {
         )
         .optional()?
         .ok_or_else(|| Error::NotFound(format!("mod {mod_id}")))
+}
+
+/// The mod `mod_id` is played over, if any.
+fn base_mod_of(db: &Db, mod_id: &str) -> Result<Option<BaseModRef>> {
+    Ok(db
+        .conn()
+        .query_row(
+            "SELECT b.id, b.name, b.index_id FROM mods m JOIN mods b ON b.id = m.extends
+             WHERE m.id = ?1",
+            [mod_id],
+            |r| {
+                Ok(BaseModRef {
+                    id: r.get(0)?,
+                    name: r.get(1)?,
+                    index_id: r.get(2)?,
+                })
+            },
+        )
+        .optional()?)
+}
+
+/// A backup's file name: its date, and its label or why BloogBase made it,
+/// in English as all names of an export.
+fn backup_file_name(b: &backups::Backup) -> String {
+    let date = crate::mods::date_of(u64::from(b.created_at) / 86_400);
+    let what = match (&b.label, b.reason) {
+        (Some(label), _) => label.clone(),
+        (None, Some(reason)) => reason_text(reason).to_string(),
+        (None, None) => "Backup".to_string(),
+    };
+    format!("{}.zip", safe_name(&format!("{date} {what}"), &date))
+}
+
+fn reason_text(reason: backups::Reason) -> &'static str {
+    use backups::Reason::*;
+    match reason {
+        BeforeLaunch => "Before playing",
+        BeforeOverwrite => "Before a save was overwritten",
+        BeforeRestore => "Before restoring",
+        BeforeDelete => "Before deleting a save",
+        ModRemoved => "Mod removed",
+        GameRemoved => "Game removed",
+        LauncherReset => "Launcher reset",
+        BeforeWorlds => "Before worlds",
+        WorldDeleted => "World deleted",
+    }
+}
+
+/// `file`, or "name (2).ext" and so on, whichever isn't in `taken` (upper
+/// case); takes it.
+fn free_file_name(file: &str, taken: &mut BTreeSet<String>) -> String {
+    let (stem, ext) = match file.rsplit_once('.') {
+        Some((stem, ext)) if !stem.is_empty() => (stem, format!(".{ext}")),
+        _ => (file, String::new()),
+    };
+    let free = std::iter::once(file.to_string())
+        .chain((2..).map(|n| format!("{stem} ({n}){ext}")))
+        .find(|n| !taken.contains(&n.to_ascii_uppercase()))
+        .expect("a free name");
+    taken.insert(free.to_ascii_uppercase());
+    free
 }
 
 /// The saves among `items`.
@@ -440,14 +636,23 @@ fn root_hash(dir: &Path, game: &Game) -> Result<String> {
 }
 
 /// What exporting `profile_id` copies, and its manifest without the files.
-fn plan(paths: &AppPaths, db: &Db, profile_id: &str, app_version: &str) -> Result<Plan> {
+fn plan(
+    paths: &AppPaths,
+    db: &Db,
+    profile_id: &str,
+    options: &ExportOptions,
+    app_version: &str,
+) -> Result<Plan> {
     let (profile, layers) = profiles::get(db, profile_id)?;
     let game = saves::profile_game(&profile.game_id, &layers)?;
     let kind = match profile.mod_id {
         Some(_) => ExportKind::Mod,
         None => ExportKind::Game,
     };
-    let mut items: Vec<Item> = main_folder(&profile, &layers)?.into_items().collect();
+    let can_include_game = profile.mod_id.is_some() && layers.lower.is_some();
+    let mut items: Vec<Item> = main_folder(&profile, &layers, game, options)?
+        .into_items()
+        .collect();
     let mut saves = count_saves(game, &items);
     let mut subfolders = Subfolders::default();
 
@@ -463,7 +668,7 @@ fn plan(paths: &AppPaths, db: &Db, profile_id: &str, app_version: &str) -> Resul
             let v_game = variants::variant_game(db, profile_id, &v.id)?;
             let own_files = !same_files(active, &v, &active_files, &files, game, v_game)?;
             let mut drive = Drive::default();
-            drive.layer(&files, Origin::Mod, |_| true)?;
+            drive.layer(&files, Origin::Mod, Part::Main, |_| true)?;
             drive.overlay(&variants::dir(paths, profile_id).join(&v.id))?;
             let folder = subfolders.take(VARIANTS, &v.name, &v.id);
             let these: Vec<Item> = drive
@@ -510,6 +715,7 @@ fn plan(paths: &AppPaths, db: &Db, profile_id: &str, app_version: &str) -> Resul
                             src,
                             rel,
                             size,
+                            part: Part::Main,
                         })
                         .collect();
                     saves += count_saves(game, &these);
@@ -529,8 +735,93 @@ fn plan(paths: &AppPaths, db: &Db, profile_id: &str, app_version: &str) -> Resul
             });
         }
     }
+    let mut counts = Counts::default();
+    if options.captures {
+        let screenshots = captures::screenshots(paths, profile_id)?;
+        let videos = captures::videos(paths, profile_id)?;
+        counts.screenshots = screenshots.len() as u32;
+        counts.videos = videos.len() as u32;
+        let shots = screenshots.into_iter().map(|s| (s.path, s.file, s.size));
+        let shots = shots.map(|c| (c, SCREENSHOTS, Origin::Screenshot));
+        let films = videos.into_iter().map(|v| (v.path, v.file, v.size));
+        let films = films.map(|c| (c, VIDEOS, Origin::Video));
+        for ((path, file, size), folder, origin) in shots.chain(films) {
+            items.push(Item {
+                src: PathBuf::from(path),
+                rel: format!("{folder}/{file}"),
+                origin,
+                size: size.into(),
+                part: Part::Captures,
+            });
+        }
+    }
+
+    let mut backup_entries = Vec::new();
+    if options.backups || options.auto_backups {
+        // Each in the folder of its variant or world, if that has one.
+        let mut names: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for b in backups::list(db, profile_id)? {
+            if !(if b.auto {
+                options.auto_backups
+            } else {
+                options.backups
+            }) {
+                continue;
+            }
+            let in_variant = b.variant.as_ref().and_then(|id| {
+                variant_folders
+                    .iter()
+                    .find(|v| &v.id == id)
+                    .map(|v| v.folder.clone())
+            });
+            let in_world = b.world.and_then(|id| {
+                world_entries
+                    .iter()
+                    .find(|w| w.id == id)
+                    .and_then(|w| w.folder.clone())
+            });
+            let folder = match in_variant.or(in_world) {
+                Some(f) => format!("{f}/{BACKUPS}"),
+                None => BACKUPS.to_string(),
+            };
+            let taken = names.entry(folder.clone()).or_default();
+            let file = free_file_name(&backup_file_name(&b), taken);
+            let src = backups::archive(db, b.id)?;
+            let size = fs::metadata(&src)?.len();
+            let path = format!("{folder}/{file}");
+            match b.auto {
+                true => counts.auto_backups += 1,
+                false => counts.backups += 1,
+            }
+            items.push(Item {
+                src,
+                rel: path.clone(),
+                origin: Origin::Backup,
+                size,
+                part: if b.auto {
+                    Part::AutoBackups
+                } else {
+                    Part::Backups
+                },
+            });
+            backup_entries.push(BackupEntry {
+                path,
+                created_at: b.created_at,
+                label: b.label,
+                reason: b.reason.map(|r| r.key().to_string()),
+                auto: b.auto,
+                variant: b.variant,
+                world: b.world,
+            });
+        }
+    }
+
     let mod_details = match &profile.mod_id {
         Some(id) => Some(mod_details(db, id)?),
+        None => None,
+    };
+    let base_mod = match profile.mod_id.as_deref().map(|id| base_mod_of(db, id)) {
+        Some(found) => found?,
         None => None,
     };
     let custom_patches = match &profile.install_id {
@@ -552,6 +843,7 @@ fn plan(paths: &AppPaths, db: &Db, profile_id: &str, app_version: &str) -> Resul
         game_id: profile.game_id.clone(),
         version_id: profile.version_id.clone(),
         mod_details,
+        base_mod,
         dosbox_override,
         custom_patches,
         one_button_firing: crate::firing::enabled(db)?,
@@ -559,12 +851,15 @@ fn plan(paths: &AppPaths, db: &Db, profile_id: &str, app_version: &str) -> Resul
         variants: variant_folders,
         world,
         worlds: world_entries,
+        backups: backup_entries,
         files: Vec::new(),
     };
     Ok(Plan {
         items,
         manifest,
         saves,
+        can_include_game,
+        counts,
     })
 }
 
@@ -577,43 +872,60 @@ fn folder_in(dest: &Path, name: &str) -> PathBuf {
     }))
 }
 
-/// What exporting `profile_id` to `dest` would write.
+/// What exporting `profile_id` to `dest` would write, with every part the
+/// player may leave out.
 pub fn preview(
     paths: &AppPaths,
     db: &Db,
     profile_id: &str,
     dest: Option<&Path>,
 ) -> Result<ExportPreview> {
-    let plan = plan(paths, db, profile_id, "")?;
+    let plan = plan(paths, db, profile_id, &ExportOptions::ALL, "")?;
     let name = safe_name(&plan.manifest.name, "Export");
+    let mut sizes = ExportSizes::default();
+    for item in &plan.items {
+        let size = item.size as f64;
+        match item.part {
+            Part::Main => sizes.main += size,
+            Part::Game => sizes.game += size,
+            Part::BaseMod => sizes.base_mod += size,
+            Part::Captures => sizes.captures += size,
+            Part::Backups => sizes.backups += size,
+            Part::AutoBackups => sizes.auto_backups += size,
+        }
+    }
+    let m = &plan.manifest;
     Ok(ExportPreview {
-        kind: plan.manifest.kind,
+        kind: m.kind,
         folder: dest.map(|d| folder_in(d, &name).display().to_string()),
         free: dest.and_then(crate::storage::free_space).map(|f| f as f64),
         saves: plan.saves,
-        variants: plan.manifest.variants.len() as u32,
-        worlds: plan
-            .manifest
-            .worlds
-            .iter()
-            .filter(|w| w.folder.is_some())
-            .count() as u32,
-        size: plan.items.iter().map(|i| i.size).sum::<u64>() as f64,
+        variants: m.variants.len() as u32,
+        worlds: m.worlds.iter().filter(|w| w.folder.is_some()).count() as u32,
+        can_include_game: plan.can_include_game,
+        base_mod: m.base_mod.as_ref().map(|b| b.name.clone()),
+        screenshots: plan.counts.screenshots,
+        videos: plan.counts.videos,
+        backups: plan.counts.backups,
+        auto_backups: plan.counts.auto_backups,
+        sizes,
         name,
     })
 }
 
 /// Exports `profile_id` into a new folder in `dest`, named after it, and
-/// returns that folder. `progress` hears bytes written and to write. Not while the game runs: the caller holds the profile.
+/// returns that folder. `progress` hears bytes written and to write. Not
+/// while the game runs: the caller holds the profile.
 pub fn export(
     paths: &AppPaths,
     db: &Db,
     profile_id: &str,
     dest: &Path,
+    options: &ExportOptions,
     app_version: &str,
     mut progress: impl FnMut(u64, u64),
 ) -> Result<PathBuf> {
-    let plan = plan(paths, db, profile_id, app_version)?;
+    let plan = plan(paths, db, profile_id, options, app_version)?;
     let total: u64 = plan.items.iter().map(|i| i.size).sum();
     if let Some(free) = crate::storage::free_space(dest)
         && free < total

@@ -220,7 +220,7 @@ fn today() -> String {
 }
 
 /// The date `days` after 1970-01-01 (Hinnant's `civil_from_days`).
-fn date_of(days: u64) -> String {
+pub(crate) fn date_of(days: u64) -> String {
     let z = days + 719_468;
     let era = z / 146_097;
     let doe = z % 146_097;

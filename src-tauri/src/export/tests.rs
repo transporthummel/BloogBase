@@ -64,11 +64,17 @@ impl T {
     }
 
     fn export(&self, profile: &str) -> PathBuf {
+        self.export_with(profile, &ExportOptions::default())
+    }
+
+    fn export_with(&self, profile: &str, options: &ExportOptions) -> PathBuf {
+        let dest = self.dest();
         export(
             &self.paths,
             &self.db,
             profile,
-            &self.dest(),
+            &dest,
+            options,
             "1.2.3",
             |_, _| {},
         )
@@ -183,7 +189,8 @@ fn exports_a_game_with_its_saves_and_numbers_a_taken_name() {
         assert_eq!(f.origin, expected, "{}", f.path);
     }
     let size: u64 = m.files.iter().map(|f| f.size).sum();
-    assert_eq!(preview.size, size as f64);
+    assert_eq!(preview.sizes.main, size as f64);
+    assert!(!preview.can_include_game);
 }
 
 #[test]
@@ -196,7 +203,7 @@ fn removes_what_it_wrote_when_it_fails() {
         .mod_layer
         .unwrap()
         .files;
-    let plan = plan(&t.paths, &t.db, &profile, "1").unwrap();
+    let plan = plan(&t.paths, &t.db, &profile, &ExportOptions::default(), "1").unwrap();
     // A file vanishes while the export is under way.
     fs::remove_file(files.join("README.TXT")).unwrap();
     assert!(write_export(&plan, &t.dest(), 0, &mut |_, _| {}).is_err());
@@ -418,4 +425,200 @@ fn folders_of_the_same_name_get_a_number() {
     assert_eq!(folders.take(WORLDS, "mine", "2"), "Worlds/mine (2)");
     assert_eq!(folders.take(VARIANTS, "Mine", "a"), "Variants/Mine");
     assert_eq!(folders.take(WORLDS, "  ", "3"), "Worlds/3");
+}
+
+/// Lego Levels over Lego Keen, both manual mods of Keen 4; the profile of
+/// Lego Levels.
+fn mod_over_mod(t: &T) -> String {
+    let base = t.install(
+        "Lego Keen",
+        &[
+            ("CK4PATCH.EXE", b"patcher"),
+            ("MOD.PAT", b"%ext ck4\n%version 1.4\n"),
+            ("LEVEL01.CK4", b"base 1"),
+            ("LEVEL02.CK4", b"base 2"),
+        ],
+    );
+    let base_mod = profiles::get(&t.db, &base).unwrap().0.mod_id.unwrap();
+    // The base mod's saves are for its own levels: they stay behind.
+    fs::write(
+        t.paths.mod_files(&base_mod, None).join("SAVEGAM5.CK4"),
+        keen4_save("base"),
+    )
+    .unwrap();
+    let levels = t.install(
+        "Lego Levels",
+        &[
+            ("CK4PATCH.EXE", b"patcher"),
+            ("MOD.PAT", b"%ext ck4\n%version 1.4\n"),
+            ("LEVEL01.CK4", b"child 1"),
+            ("GAMEMAPS.CK4", b"child maps"),
+        ],
+    );
+    let child = profiles::get(&t.db, &levels).unwrap().0.mod_id.unwrap();
+    t.db.conn()
+        .execute(
+            "UPDATE mods SET extends = ?1 WHERE id = ?2",
+            [&base_mod, &child],
+        )
+        .unwrap();
+    levels
+}
+
+#[test]
+fn takes_the_game_the_base_mod_captures_and_backups_where_asked() {
+    let t = setup();
+    let profile = mod_over_mod(&t);
+    let state = t.state(&profile);
+    fs::write(state.join("SAVEGAM0.CK4"), keen4_save("first")).unwrap();
+    // The game's sounds, deleted as DOS does.
+    fs::write(state.join("DBOVERLAY_DEL_AUDIO.CK4"), b"").unwrap();
+    let capture = t.paths.profile(&profile).capture;
+    fs::create_dir_all(&capture).unwrap();
+    fs::write(capture.join("image0001.png"), b"png").unwrap();
+    fs::write(capture.join("video0001.avi"), b"avi").unwrap();
+    backups::create(
+        &t.paths,
+        &t.db,
+        &profile,
+        backups::Contents::State,
+        backups::Origin::User(Some("Boss")),
+    )
+    .unwrap()
+    .unwrap();
+    fs::write(state.join("SAVEGAM0.CK4"), keen4_save("second")).unwrap();
+    backups::create(
+        &t.paths,
+        &t.db,
+        &profile,
+        backups::Contents::State,
+        backups::Reason::BeforeLaunch,
+    )
+    .unwrap()
+    .unwrap();
+
+    let p = preview(&t.paths, &t.db, &profile, None).unwrap();
+    assert!(p.can_include_game);
+    assert_eq!(p.base_mod.as_deref(), Some("Lego Keen"));
+    assert_eq!(
+        (p.screenshots, p.videos, p.backups, p.auto_backups),
+        (1, 1, 1, 1)
+    );
+    // Not the game's files the mod replaces or the player deleted, nor the
+    // base mod's the mod replaces or its saves.
+    assert_eq!(p.sizes.game, (b"exe".len() + b"gfx".len()) as f64);
+    assert_eq!(p.sizes.base_mod, b"base 2".len() as f64);
+    assert_eq!(p.sizes.captures, 6.0);
+    assert!(p.sizes.backups > 0.0 && p.sizes.auto_backups > 0.0);
+
+    let bare = t.export(&profile);
+    assert_eq!(
+        files_in(&bare),
+        [
+            "CK4PATCH.EXE",
+            "GAMEMAPS.CK4",
+            "LEVEL01.CK4",
+            "MOD.PAT",
+            "SAVEGAM0.CK4"
+        ]
+    );
+    let m = read_manifest(&bare);
+    assert_eq!(m.base_mod.as_ref().unwrap().name, "Lego Keen");
+    assert!(m.backups.is_empty());
+
+    let all = ExportOptions {
+        with_game: true,
+        with_base_mod: true,
+        captures: true,
+        backups: true,
+        auto_backups: true,
+    };
+    let out = t.export_with(&profile, &all);
+    let m = read_manifest(&out);
+    let date = crate::mods::date_of(m.backups[0].created_at as u64 / 86_400);
+    let mut expected = vec![
+        format!("Backups/{date} Before playing.zip"),
+        format!("Backups/{date} Boss.zip"),
+        "CK4PATCH.EXE".to_string(),
+        "EGAGRAPH.CK4".to_string(),
+        "GAMEMAPS.CK4".to_string(),
+        "KEEN4E.EXE".to_string(),
+        "LEVEL01.CK4".to_string(),
+        "LEVEL02.CK4".to_string(),
+        "MOD.PAT".to_string(),
+        "SAVEGAM0.CK4".to_string(),
+        "Screenshots/image0001.png".to_string(),
+        "Videos/video0001.avi".to_string(),
+    ];
+    expected.sort();
+    assert_eq!(files_in(&out), expected);
+    assert_eq!(fs::read(out.join("LEVEL01.CK4")).unwrap(), b"child 1");
+    let origin = |path: &str| m.files.iter().find(|f| f.path == path).unwrap().origin;
+    assert_eq!(origin("KEEN4E.EXE"), Origin::Game);
+    assert_eq!(origin("GAMEMAPS.CK4"), Origin::Mod);
+    assert_eq!(origin("LEVEL02.CK4"), Origin::BaseMod);
+    assert_eq!(origin("Screenshots/image0001.png"), Origin::Screenshot);
+    assert_eq!(origin("Videos/video0001.avi"), Origin::Video);
+    let auto = m.backups.iter().find(|b| b.auto).unwrap();
+    assert_eq!(auto.reason.as_deref(), Some("before-launch"));
+    assert_eq!(origin(&auto.path), Origin::Backup);
+    let mine = m.backups.iter().find(|b| !b.auto).unwrap();
+    assert_eq!(
+        (mine.label.as_deref(), mine.reason.as_deref()),
+        (Some("Boss"), None)
+    );
+}
+
+#[test]
+fn backups_go_with_their_variant() {
+    let t = setup();
+    let profile = install_variants(
+        &t,
+        r#"[{"id": "hard", "default": true, "name": "Hard", "root": "HARD"},
+            {"id": "easy", "name": "Easy", "root": "EASY"}]"#,
+        &[
+            ("EASY/CK4PATCH.EXE", b"patcher"),
+            ("EASY/x.pat", b"%ext ck4\n%version 1.4\n"),
+            ("HARD/CK4PATCH.EXE", b"patcher"),
+            ("HARD/x.pat", b"%ext ck4\n%version 1.4\n"),
+        ],
+    );
+    save_in_variant(&t, &profile, "easy", "easy one");
+    let mine = backups::Origin::User(None);
+    backups::create(&t.paths, &t.db, &profile, backups::Contents::State, mine).unwrap();
+    save_in_variant(&t, &profile, "hard", "hard one");
+    for _ in 0..2 {
+        backups::create(
+            &t.paths,
+            &t.db,
+            &profile,
+            backups::Contents::State,
+            backups::Origin::User(None),
+        )
+        .unwrap();
+    }
+
+    let options = ExportOptions {
+        backups: true,
+        ..ExportOptions::default()
+    };
+    let out = t.export_with(&profile, &options);
+    let m = read_manifest(&out);
+    let date = crate::mods::date_of(m.backups[0].created_at as u64 / 86_400);
+    let mut paths: Vec<&str> = m.backups.iter().map(|b| b.path.as_str()).collect();
+    paths.sort();
+    assert_eq!(
+        paths,
+        [
+            format!("Backups/{date} Backup (2).zip"),
+            format!("Backups/{date} Backup.zip"),
+            format!("Variants/Easy/Backups/{date} Backup.zip"),
+        ]
+    );
+    let easy = m
+        .backups
+        .iter()
+        .find(|b| b.path.starts_with("Variants"))
+        .unwrap();
+    assert_eq!(easy.variant.as_deref(), Some("easy"));
 }

@@ -99,7 +99,7 @@ export const commands = {
 	 *  Exports a game or mod into a new folder in `dest`, as a job; the
 	 *  folder's path. Not while it runs, and it can't start meanwhile.
 	 */
-	exportProfile: (profileId: string, dest: string) => typedError<string, CommandError>(__TAURI_INVOKE("export_profile", { profileId, dest })),
+	exportProfile: (profileId: string, dest: string, options: ExportOptions) => typedError<string, CommandError>(__TAURI_INVOKE("export_profile", { profileId, dest, options })),
 	/**  Adds a ZIP of saves as a new backup of the profile. */
 	importBackup: (profileId: string, path: string) => typedError<Backup, CommandError>(__TAURI_INVOKE("import_backup", { profileId, path })),
 	/**  The saves lying in a folder, such as an old copy of the game. */
@@ -536,6 +536,20 @@ export type ErrorKind = "database" | "io" | "internal" | "archive" | "unsupporte
 /**  What is exported. */
 export type ExportKind = "game" | "mod";
 
+/**  What the player may leave out of an export. */
+export type ExportOptions = {
+	/**  The game's files under a mod's, so the folder plays as it is. */
+	withGame: boolean,
+	/**  The files of the mod a mod is played over under its own. */
+	withBaseMod: boolean,
+	/**  Screenshots and videos. */
+	captures: boolean,
+	/**  The backups the player made. */
+	backups: boolean,
+	/**  The backups BloogBase made on its own, e.g. before each start. */
+	autoBackups: boolean,
+};
+
 /**  What the export dialog shows before anything is written. */
 export type ExportPreview = {
 	kind: ExportKind,
@@ -553,8 +567,29 @@ export type ExportPreview = {
 	/**  Variants and worlds not played, each in a folder. */
 	variants: number,
 	worlds: number,
-	/**  Bytes. */
-	size: number | null,
+	/**  The game's copy may go along: the mod needs one and has one. */
+	canIncludeGame: boolean,
+	/**  The name of the mod it's played over, which may go along. */
+	baseMod: string | null,
+	screenshots: number,
+	videos: number,
+	backups: number,
+	autoBackups: number,
+	sizes: ExportSizes,
+};
+
+/**
+ *  Bytes of each part of an export; floats, as JavaScript numbers can't
+ *  hold every u64.
+ */
+export type ExportSizes = {
+	/**  What always goes along. */
+	main: number | null,
+	game: number | null,
+	baseMod: number | null,
+	captures: number | null,
+	backups: number | null,
+	autoBackups: number | null,
 };
 
 /**

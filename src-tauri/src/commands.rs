@@ -842,6 +842,7 @@ pub async fn export_profile(
     app: AppHandle,
     profile_id: String,
     dest: String,
+    options: export::ExportOptions,
 ) -> CommandResult<String> {
     let _claim = app.state::<Running>().claim(&profile_id)?;
     let version = app.package_info().version.to_string();
@@ -860,6 +861,7 @@ pub async fn export_profile(
             &db,
             &id,
             Path::new(&dest),
+            &options,
             &version,
             |done, total| {
                 let percent = (done * 100).checked_div(total).unwrap_or(0);

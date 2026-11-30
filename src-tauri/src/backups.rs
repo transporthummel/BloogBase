@@ -1037,6 +1037,11 @@ fn existing_ci(dir: &Path, rel: &str) -> Option<PathBuf> {
     Some(path)
 }
 
+/// Where backup `id`'s archive is.
+pub(crate) fn archive(db: &Db, id: u32) -> Result<PathBuf> {
+    Ok(PathBuf::from(get_with_archive(db, id)?.1))
+}
+
 pub fn export(db: &Db, id: u32, dest: &Path) -> Result<()> {
     let (_, archive) = get_with_archive(db, id)?;
     fs::copy(archive, dest)?;
