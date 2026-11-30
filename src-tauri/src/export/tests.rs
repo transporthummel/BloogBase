@@ -1041,3 +1041,41 @@ fn worlds_imported_anew_need_no_backup() {
     .unwrap();
     assert_eq!(backups::list(&other.db, &theirs).unwrap().len(), 0);
 }
+
+#[test]
+fn refuses_a_manifest_whose_paths_leave_the_folder() {
+    let t = setup();
+    let profile = t.install("Clouds Unseen", MOD);
+    let out = t.export(&profile);
+    let manifest = out.join(MANIFEST);
+    let good = fs::read_to_string(&manifest).unwrap();
+    for bad in [
+        "../evil.exe",
+        "/etc/passwd",
+        "C:/Windows/evil.exe",
+        "a/../../evil",
+    ] {
+        let text = good.replacen(
+            "\"path\": \"CK4PATCH.EXE\"",
+            &format!("\"path\": \"{bad}\""),
+            1,
+        );
+        assert_ne!(text, good);
+        fs::write(&manifest, text).unwrap();
+        assert!(
+            matches!(manifest_in(&out), Err(Error::UnexpectedContent(_))),
+            "{bad}"
+        );
+    }
+    let text = good.replacen(
+        "\"variants\": []",
+        "\"variants\": [{\"id\": \"x\", \"name\": \"x\", \"folder\": \"..\", \"ownFiles\": false}]",
+        1,
+    );
+    assert_ne!(text, good);
+    fs::write(&manifest, text).unwrap();
+    assert!(matches!(
+        manifest_in(&out),
+        Err(Error::UnexpectedContent(_))
+    ));
+}

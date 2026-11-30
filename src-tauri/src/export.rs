@@ -1017,6 +1017,16 @@ fn copy_file(src: &Path, dest: &Path) -> Result<String> {
     Ok(crate::detect::hex(&hasher.finalize()))
 }
 
+/// Whether a path from a manifest stays inside the export's folder:
+/// relative, `/`-separated, without `..` or a drive.
+fn inside(path: &str) -> bool {
+    !path.is_empty()
+        && !path.contains(['\\', ':'])
+        && path
+            .split('/')
+            .all(|part| !part.is_empty() && part != "." && part != "..")
+}
+
 /// Reads an export's manifest; `None` for a file that isn't one.
 fn read_manifest_file(path: &Path) -> Result<Option<Manifest>> {
     let data = match fs::read(path) {
@@ -1025,7 +1035,24 @@ fn read_manifest_file(path: &Path) -> Result<Option<Manifest>> {
         Err(e) => return Err(e.into()),
     };
     match serde_json::from_slice::<Manifest>(&data) {
-        Ok(m) if m.format <= FORMAT => Ok(Some(m)),
+        Ok(m) if m.format <= FORMAT => {
+            // A folder from anywhere: its paths must stay inside it.
+            let paths = m.files.iter().map(|f| f.path.as_str());
+            let folders = m.variants.iter().map(|v| v.folder.as_str());
+            let worlds = m.worlds.iter().filter_map(|w| w.folder.as_deref());
+            let backups = m.backups.iter().map(|b| b.path.as_str());
+            match paths
+                .chain(folders)
+                .chain(worlds)
+                .chain(backups)
+                .find(|p| !inside(p))
+            {
+                Some(bad) => Err(Error::UnexpectedContent(format!(
+                    "a path outside the export: {bad}"
+                ))),
+                None => Ok(Some(m)),
+            }
+        }
         Ok(m) => Err(Error::UnsupportedDownload(format!(
             "export format {} of BloogBase {}",
             m.format, m.app_version
