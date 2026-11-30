@@ -2138,15 +2138,33 @@ pub fn install_runtime(app: AppHandle) -> Job {
         runtime::install(paths, &a.state::<Db>(), |phase, received, total| {
             report.progress(phase, received, total)
         })
-        .await
-        .map(drop)
+        .await?;
+        remove_old_runtimes(&a).await;
+        Ok(())
     })
 }
 
+/// Removes managed DOSBox versions the pinned one replaced, unless a game
+/// runs; then the next check does (`keep_runtime_current`).
+async fn remove_old_runtimes(app: &AppHandle) {
+    if !app.state::<Playing>().profile_ids().is_empty() {
+        return;
+    }
+    let a = app.clone();
+    let removed = tauri::async_runtime::spawn_blocking(move || {
+        runtime::remove_old_managed(&a.state::<AppPaths>(), &a.state::<Db>())
+    })
+    .await;
+    if let Ok(Err(e)) = removed {
+        tracing::warn!("could not remove old DOSBox versions: {e}");
+    }
+}
+
 /// Installs the pinned DOSBox Staging build when the managed one in use is
-/// older (`runtime::wants_update`), as a job in the Downloads panel. Games
-/// keep running on the old one; the next start takes the new one.
-pub fn update_runtime_if_outdated(app: &AppHandle) {
+/// older (`runtime::wants_update`), as a job in the Downloads panel, which
+/// then removes the old one. Games keep running on the old one; the next
+/// start takes the new one, and a later check removes the old one.
+pub async fn keep_runtime_current(app: &AppHandle) {
     match runtime::status(&app.state::<Db>()) {
         Ok(s) if runtime::wants_update(&s) => {
             tracing::info!(
@@ -2156,7 +2174,7 @@ pub fn update_runtime_if_outdated(app: &AppHandle) {
             );
             install_runtime(app.clone());
         }
-        Ok(_) => {}
+        Ok(_) => remove_old_runtimes(app).await,
         Err(e) => tracing::warn!("could not check the DOSBox version: {e}"),
     }
 }

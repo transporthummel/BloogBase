@@ -198,6 +198,61 @@ fn register(db: &Db, rt: &Runtime) -> Result<()> {
     Ok(())
 }
 
+/// Once the pinned build is installed, removes the other managed versions:
+/// their folders and their records. A version whose DOSBox still runs (a game
+/// left running when BloogBase quit) stays for the next try. Returns the
+/// versions removed.
+pub fn remove_old_managed(paths: &AppPaths, db: &Db) -> Result<Vec<String>> {
+    if !list(db)?
+        .iter()
+        .any(|r| r.managed && r.version == pinned_version())
+    {
+        return Ok(Vec::new());
+    }
+    let old: Vec<(String, String, PathBuf)> = {
+        let conn = db.conn();
+        let mut stmt = conn.prepare(
+            "SELECT id, version, path FROM runtimes WHERE kind = ?1 AND managed AND version != ?2",
+        )?;
+        stmt.query_map(params![KIND, pinned_version()], |r| {
+            Ok((r.get(0)?, r.get(1)?, db.resolve(&r.get::<_, String>(2)?)))
+        })?
+        .collect::<rusqlite::Result<_>>()?
+    };
+    let parent = paths.runtimes.join(KIND);
+    let mut removed = Vec::new();
+    for (id, version, exe) in old {
+        if in_use(&exe) {
+            tracing::info!("DOSBox Staging {version} still runs, kept for now");
+            continue;
+        }
+        // Aside first, so a removal cut short leaves no broken version
+        // behind; leftovers go at the next try.
+        let dir = parent.join(&version);
+        let aside = parent.join(format!(".{version}.old"));
+        let _ = fs::remove_dir_all(&aside);
+        if dir.exists() {
+            fs::rename(&dir, &aside)?;
+        }
+        db.conn()
+            .execute("DELETE FROM runtimes WHERE id = ?1", [&id])?;
+        if let Err(e) = fs::remove_dir_all(&aside)
+            && aside.exists()
+        {
+            tracing::warn!("could not remove {}: {e}", aside.display());
+        }
+        tracing::info!("removed DOSBox Staging {version}");
+        removed.push(version);
+    }
+    Ok(removed)
+}
+
+/// Whether a program runs from `exe`: Windows (and Linux) refuse to open a
+/// running executable for writing. Nothing is written.
+fn in_use(exe: &Path) -> bool {
+    exe.is_file() && fs::OpenOptions::new().write(true).open(exe).is_err()
+}
+
 // ---------------------------------------------------------------------------
 // Custom executable
 
@@ -782,6 +837,70 @@ mod tests {
 
         managed(pinned_version());
         assert!(!wants_update(&status(&db).unwrap()));
+    }
+
+    #[test]
+    fn old_managed_versions_go_once_the_pinned_one_is_there() {
+        let (tmp, paths, db) = setup();
+        let managed = |version: &str| {
+            let dir = paths.runtimes.join(KIND).join(version);
+            fs::create_dir_all(dir.join("resources")).unwrap();
+            fs::write(dir.join("resources").join("x.txt"), b"x").unwrap();
+            let exe = dir.join("dosbox.exe");
+            fs::write(&exe, b"").unwrap();
+            register(
+                &db,
+                &Runtime {
+                    id: format!("dosbox-staging-{version}"),
+                    version: version.into(),
+                    path: exe.display().to_string(),
+                    managed: true,
+                },
+            )
+            .unwrap();
+            dir
+        };
+        let old = managed("0.1");
+        let own = tmp.path().join("my-dosbox.exe");
+        fs::write(&own, b"").unwrap();
+        register(
+            &db,
+            &Runtime {
+                id: CUSTOM_ID.into(),
+                version: "0.83.0".into(),
+                path: own.display().to_string(),
+                managed: false,
+            },
+        )
+        .unwrap();
+
+        // Not while the old one is all there is.
+        assert!(remove_old_managed(&paths, &db).unwrap().is_empty());
+        assert!(old.is_dir());
+
+        let pinned = managed(pinned_version());
+        assert_eq!(remove_old_managed(&paths, &db).unwrap(), ["0.1"]);
+        assert!(!old.exists());
+        assert!(!paths.runtimes.join(KIND).join(".0.1.old").exists());
+        assert!(pinned.is_dir());
+        assert!(own.is_file());
+        let left: Vec<String> = list(&db).unwrap().into_iter().map(|r| r.id).collect();
+        assert_eq!(left.len(), 2);
+        assert!(left.contains(&CUSTOM_ID.to_string()));
+        assert!(remove_old_managed(&paths, &db).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_running_program_is_in_use() {
+        let (tmp, ..) = setup();
+        let idle = tmp.path().join("dosbox.exe");
+        fs::write(&idle, b"MZ").unwrap();
+        assert!(!in_use(&idle));
+        assert_eq!(fs::read(&idle).unwrap(), b"MZ");
+        assert!(!in_use(&tmp.path().join("gone.exe")));
+        // This test runs from it.
+        #[cfg(any(windows, target_os = "linux"))]
+        assert!(in_use(&std::env::current_exe().unwrap()));
     }
 
     #[test]

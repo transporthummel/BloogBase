@@ -356,14 +356,15 @@ pub fn run() {
 
             // On start and every few hours (§10.2); usually a 304. Once
             // online, an older managed DOSBox is brought up to the pinned
-            // build, so offline starts don't fail a download every time.
+            // build (offline starts don't fail a download every time), and
+            // versions it replaced are removed.
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 loop {
                     let status = handle.state::<ModIndex>().refresh(false).await;
                     commands::link_installed(&handle);
                     if status.error.is_none() {
-                        commands::update_runtime_if_outdated(&handle);
+                        commands::keep_runtime_current(&handle).await;
                     }
                     let _ = IndexUpdated(status).emit(&handle);
                     tokio::time::sleep(mod_index::REFRESH_EVERY).await;

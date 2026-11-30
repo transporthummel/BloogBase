@@ -41,7 +41,11 @@ every few hours, so offline starts don't fail a download each time), the
 pinned build is installed as a job in the Downloads panel. A player's own
 DOSBox is left alone; the settings page offers the update then, once they
 switch back. Games already running keep the old version, the next start
-takes the new one. The old version's folder stays.
+takes the new one. Once the pinned version is installed, older managed ones
+are removed, folder and record, right after the install and at every later
+check, but not while a game runs; a DOSBox still running from one (a game
+left running when BloogBase quit, its `dosbox.exe` can't be opened for
+writing) keeps that version until the next check.
 
 ### Custom executable
 
