@@ -1,10 +1,12 @@
 {
   "unreleased": {
     "en": [
+      "Games and mods can be exported into a folder with their saves.",
       "Mods of a series show their series and lead to the other parts.",
       "The library's groups can be collapsed."
     ],
     "de": [
+      "Spiele und Mods lassen sich mit ihren Spielständen in einen Ordner exportieren.",
       "Mods einer Serie zeigen ihre Serie und führen zu den anderen Teilen.",
       "Die Gruppen der Bibliothek lassen sich einklappen."
     ]

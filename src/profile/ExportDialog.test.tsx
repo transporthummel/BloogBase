@@ -1,0 +1,171 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { open } from "@tauri-apps/plugin-dialog";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test, vi } from "vitest";
+import { commands, type ExportPreview, type Profile } from "../bindings";
+import { ExportDialog } from "./ExportDialog";
+
+vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
+vi.mock("../bindings", () => ({
+  commands: {
+    exportPreview: vi.fn(),
+    exportProfile: vi.fn(),
+    openExportFolder: vi.fn(),
+    listJobs: vi.fn(() => Promise.resolve([])),
+  },
+}));
+
+const ok = <T,>(data: T) => Promise.resolve({ status: "ok" as const, data });
+
+const profile: Profile = {
+  id: "lego-levels",
+  installId: "keen4-1",
+  gameId: "keen4",
+  versionId: null,
+  modId: "lego-levels",
+  label: "Lego Levels",
+  sessionCount: 3,
+  playSeconds: 600,
+  lastPlayedAt: null,
+  addedAt: 1_700_000_000,
+  saveCount: 4,
+  running: false,
+  missingGame: null,
+  missingVersions: [],
+  standalone: false,
+  sourceMod: false,
+  saveDirs: [],
+  playedOver: { profileId: "lego-keen", name: "Lego Keen" },
+  gameProfileId: "keen4-1",
+  worlds: false,
+  activeWorld: null,
+  modStatus: null,
+  variantCount: 2,
+  activeVariant: null,
+  variantChosen: true,
+};
+
+const MB = 1_000_000;
+
+const preview: ExportPreview = {
+  kind: "mod",
+  name: "Lego Levels",
+  folder: null,
+  free: null,
+  saves: 4,
+  variants: 1,
+  worlds: 0,
+  canIncludeGame: true,
+  baseMod: "Lego Keen",
+  screenshots: 2,
+  videos: 1,
+  backups: 3,
+  autoBackups: 10,
+  sizes: {
+    main: 2 * MB,
+    game: 1 * MB,
+    baseMod: 3 * MB,
+    captures: 4 * MB,
+    backups: 0.5 * MB,
+    autoBackups: 1 * MB,
+  },
+};
+
+function show(p: Profile = profile) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const onClose = vi.fn();
+  render(
+    <QueryClientProvider client={client}>
+      <ExportDialog profile={p} onClose={onClose} />
+    </QueryClientProvider>,
+  );
+  return { onClose };
+}
+
+beforeEach(() => {
+  vi.mocked(commands.exportPreview).mockReset();
+  vi.mocked(commands.exportProfile).mockReset();
+  vi.mocked(commands.openExportFolder).mockReset();
+  vi.mocked(open).mockReset();
+  vi.mocked(commands.exportPreview).mockImplementation((_, dest) =>
+    ok(
+      dest === null ? preview : { ...preview, folder: `${dest}\\Lego Levels (2)`, free: 100 * MB },
+    ),
+  );
+});
+
+test("exports into a chosen folder with what the player ticked", async () => {
+  const user = userEvent.setup();
+  vi.mocked(open).mockResolvedValue("D:\\Keen");
+  vi.mocked(commands.exportProfile).mockReturnValue(ok("D:\\Keen\\Lego Levels (2)"));
+  vi.mocked(commands.openExportFolder).mockReturnValue(ok(null));
+  show();
+
+  expect(await screen.findByText(/4 saved games/)).toBeInTheDocument();
+  expect(screen.getByText(/1 other variant/)).toBeInTheDocument();
+  const exportButton = screen.getByRole("button", { name: "Export" });
+  expect(exportButton).toBeDisabled();
+  expect(screen.getByRole("checkbox", { name: /The game itself/ })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: /Lego Keen/ })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: /Screenshots and videos \(3/ })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: /^Backups \(3/ })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: /Automatic backups \(10/ })).not.toBeChecked();
+  // Main, game, base mod, captures and backups.
+  expect(screen.getByText(/10\.5 MB/)).toBeInTheDocument();
+
+  await user.click(screen.getByRole("checkbox", { name: /Screenshots and videos/ }));
+  expect(screen.getByText(/6\.5 MB/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Choose folder…" }));
+  expect(await screen.findByText("D:\\Keen\\Lego Levels (2)")).toBeInTheDocument();
+  expect(screen.getByText(/100 MB free/)).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Export" }));
+  expect(commands.exportProfile).toHaveBeenCalledWith("lego-levels", "D:\\Keen", {
+    withGame: true,
+    withBaseMod: true,
+    captures: false,
+    backups: true,
+    autoBackups: false,
+  });
+  expect(await screen.findByText(/Exported to/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Open folder" }));
+  expect(commands.openExportFolder).toHaveBeenCalledWith("D:\\Keen\\Lego Levels (2)");
+});
+
+test("won't export where there isn't room", async () => {
+  const user = userEvent.setup();
+  vi.mocked(open).mockResolvedValue("E:\\");
+  vi.mocked(commands.exportPreview).mockImplementation((_, dest) =>
+    ok(dest === null ? preview : { ...preview, folder: "E:\\Lego Levels", free: 5 * MB }),
+  );
+  show();
+  await user.click(await screen.findByRole("button", { name: "Choose folder…" }));
+  expect(await screen.findByText(/isn’t enough free space/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
+  // Less to copy makes room.
+  await user.click(screen.getByRole("checkbox", { name: /Screenshots and videos/ }));
+  await user.click(screen.getByRole("checkbox", { name: /Lego Keen/ }));
+  expect(screen.queryByText(/isn’t enough free space/)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Export" })).toBeEnabled();
+});
+
+test("a game offers only what it has", async () => {
+  vi.mocked(commands.exportPreview).mockReturnValue(
+    ok({
+      ...preview,
+      kind: "game",
+      name: "Commander Keen 4",
+      variants: 0,
+      canIncludeGame: false,
+      baseMod: null,
+      screenshots: 0,
+      videos: 0,
+      autoBackups: 0,
+    }),
+  );
+  show({ ...profile, modId: null, playedOver: null, label: "Commander Keen 4" });
+  expect(await screen.findByText(/Copies the game/)).toBeInTheDocument();
+  expect(await screen.findAllByRole("checkbox")).toHaveLength(1);
+  expect(screen.getByRole("checkbox", { name: /^Backups/ })).toBeChecked();
+});

@@ -8,6 +8,7 @@ import {
   Download,
   FileArchive,
   FolderOpen,
+  FolderOutput,
   Keyboard,
   MonitorCog,
   PackagePlus,
@@ -50,10 +51,11 @@ import { Notice } from "../ui/Notice";
 import { PlayButton } from "../ui/PlayButton";
 import { SplitButton } from "../ui/SplitButton";
 import { oneButtonFiringKey, profileFiringKey } from "./firing";
+import { ExportDialog } from "./ExportDialog";
 import { RemoveGameDialog } from "./RemoveGameDialog";
 import { usePlayChoices } from "./playChoices";
 
-type Open = "removing" | "replacing" | "reporting" | "picking" | null;
+type Open = "removing" | "replacing" | "reporting" | "picking" | "exporting" | null;
 
 /** Play, the More menu with its dialogs, and what the player should know before playing. */
 export function ProfileActions({
@@ -147,13 +149,20 @@ export function ProfileActions({
       onSelect: () => openFolder.mutate({ installId }),
     });
   }
+  // A folder that plays without BloogBase, saves and all.
+  actions.push({
+    label: t("profile.export"),
+    icon: <FolderOutput className="size-4" />,
+    onSelect: () => setOpen("exporting"),
+    disabled: profile.running,
+  });
   actions.push({
     label: mod ? t("mods.remove") : t("profile.removeGame"),
     icon: <Trash2 className="size-4" />,
     onSelect: () => setOpen("removing"),
     disabled: profile.running,
     danger: true,
-    separated: actions.length > 0,
+    separated: true,
   });
 
   return (
@@ -262,6 +271,7 @@ export function ProfileActions({
         />
       )}
       {choices.dialog}
+      {open === "exporting" && <ExportDialog profile={profile} onClose={close} />}
       {open === "reporting" && (
         <ModReportDialog profileId={profile.id} name={profile.label} onClose={close} />
       )}

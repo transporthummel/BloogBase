@@ -1,0 +1,239 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { open } from "@tauri-apps/plugin-dialog";
+import { FolderOpen } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { commands, type ExportOptions, type ExportPreview, type Profile } from "../bindings";
+import { errorMessage } from "../errors";
+import { formatBytes } from "../format";
+import { unwrap } from "../ipc";
+import { useJob } from "../jobs/queries";
+import { profilesKey } from "../library/queries";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
+import { Notice } from "../ui/Notice";
+import { Progress } from "../ui/Progress";
+
+/** Ticked when the dialog opens: all but the automatic backups. */
+const defaults: ExportOptions = {
+  withGame: true,
+  withBaseMod: true,
+  captures: true,
+  backups: true,
+  autoBackups: false,
+};
+
+/** The options as far as the export has those parts. */
+function effective(preview: ExportPreview, o: ExportOptions): ExportOptions {
+  return {
+    withGame: o.withGame && preview.canIncludeGame,
+    withBaseMod: o.withBaseMod && preview.baseMod !== null,
+    captures: o.captures && preview.screenshots + preview.videos > 0,
+    backups: o.backups && preview.backups > 0,
+    autoBackups: o.autoBackups && preview.autoBackups > 0,
+  };
+}
+
+/** Bytes an export with `o` writes. */
+function size(preview: ExportPreview, o: ExportOptions): number {
+  const s = preview.sizes;
+  const on = (yes: boolean, bytes: number | null) => (yes ? (bytes ?? 0) : 0);
+  return (
+    on(true, s.main) +
+    on(o.withGame, s.game) +
+    on(o.withBaseMod, s.baseMod) +
+    on(o.captures, s.captures) +
+    on(o.backups, s.backups) +
+    on(o.autoBackups, s.autoBackups)
+  );
+}
+
+/**
+ * "Export…" from a game's or mod's Options: a folder that plays without
+ * BloogBase, with the saves, which BloogBase can import again (PLAN.md §9.5).
+ */
+export function ExportDialog({ profile, onClose }: { profile: Profile; onClose: () => void }) {
+  const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
+  const [dest, setDest] = useState<string | null>(null);
+  const [options, setOptions] = useState(defaults);
+  const preview = useQuery({
+    queryKey: ["exportPreview", profile.id, dest],
+    queryFn: () => unwrap(commands.exportPreview(profile.id, dest)),
+    // The parts stay while the folder chosen is looked at.
+    placeholderData: keepPreviousData,
+  });
+  const job = useJob("export", profile.id);
+  const run = useMutation({
+    mutationFn: (o: ExportOptions) => unwrap(commands.exportProfile(profile.id, dest!, o)),
+    // It showed as running meanwhile.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: profilesKey }),
+  });
+  const openFolder = useMutation({
+    mutationFn: (path: string) => unwrap(commands.openExportFolder(path)),
+  });
+  const choose = useMutation({
+    mutationFn: () => open({ directory: true, title: t("export.choose") }),
+    onSuccess: (picked) => {
+      if (picked) setDest(picked);
+    },
+  });
+
+  const p = preview.data;
+  const chosen = p && effective(p, options);
+  const bytes = p && chosen ? size(p, chosen) : 0;
+  const noSpace = !!p && p.free !== null && dest !== null && p.free < bytes;
+  const fmt = (n: number | null) => formatBytes(i18n.language, n ?? 0);
+  const set = (key: keyof ExportOptions) => (on: boolean) => setOptions({ ...options, [key]: on });
+  const done = run.data;
+
+  const footer = done ? (
+    <div className="flex justify-end gap-3">
+      <Button variant="secondary" onClick={() => openFolder.mutate(done)}>
+        <FolderOpen className="size-4" aria-hidden />
+        {t("export.openFolder")}
+      </Button>
+      <Button onClick={onClose} data-autofocus>
+        {t("common.close")}
+      </Button>
+    </div>
+  ) : (
+    <div className="flex justify-end gap-3">
+      <Button variant="ghost" onClick={onClose} disabled={run.isPending}>
+        {t("common.cancel")}
+      </Button>
+      <Button
+        onClick={() => chosen && run.mutate(chosen)}
+        disabled={!chosen || dest === null || noSpace || run.isPending || profile.running}
+      >
+        {run.isPending ? t("export.exporting") : t("export.export")}
+      </Button>
+    </div>
+  );
+
+  return (
+    <Dialog title={t("export.title", { name: profile.label })} onClose={onClose} footer={footer}>
+      <p className="text-sm text-muted">
+        {t("export.intro", { context: profile.modId === null ? "game" : "mod" })}
+      </p>
+      {preview.error && <Notice tone="error">{errorMessage(t, preview.error)}</Notice>}
+      {p && chosen && !done && (
+        <>
+          <Contents preview={p} />
+          <fieldset className="grid gap-2" disabled={run.isPending}>
+            {p.canIncludeGame && (
+              <Option
+                checked={chosen.withGame}
+                onChange={set("withGame")}
+                label={t("export.withGame", { size: fmt(p.sizes.game) })}
+              />
+            )}
+            {p.baseMod !== null && (
+              <Option
+                checked={chosen.withBaseMod}
+                onChange={set("withBaseMod")}
+                label={t("export.withBaseMod", { name: p.baseMod, size: fmt(p.sizes.baseMod) })}
+              />
+            )}
+            {p.screenshots + p.videos > 0 && (
+              <Option
+                checked={chosen.captures}
+                onChange={set("captures")}
+                label={t("export.captures", {
+                  count: p.screenshots + p.videos,
+                  size: fmt(p.sizes.captures),
+                })}
+              />
+            )}
+            {p.backups > 0 && (
+              <Option
+                checked={chosen.backups}
+                onChange={set("backups")}
+                label={t("export.backups", { count: p.backups, size: fmt(p.sizes.backups) })}
+              />
+            )}
+            {p.autoBackups > 0 && (
+              <Option
+                checked={chosen.autoBackups}
+                onChange={set("autoBackups")}
+                label={t("export.autoBackups", {
+                  count: p.autoBackups,
+                  size: fmt(p.sizes.autoBackups),
+                })}
+              />
+            )}
+          </fieldset>
+          <div className="grid justify-items-start gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => choose.mutate()}
+              disabled={choose.isPending || run.isPending}
+            >
+              <FolderOpen className="size-4" aria-hidden />
+              {dest === null ? t("export.choose") : t("export.chooseOther")}
+            </Button>
+            {dest !== null && p.folder !== null && (
+              <p className="grid gap-0.5 text-sm">
+                <span className="text-muted">{t("export.target")}</span>
+                <span className="select-text break-all">{p.folder}</span>
+              </p>
+            )}
+          </div>
+          <p className="text-sm text-muted">
+            {t("export.size", { size: fmt(bytes) })}
+            {dest !== null && p.free !== null && <> · {t("export.free", { size: fmt(p.free) })}</>}
+          </p>
+          {noSpace && <Notice tone="error">{t("export.noSpace")}</Notice>}
+        </>
+      )}
+      {run.isPending && job && (
+        <Progress
+          label={t("export.exporting")}
+          value={job.phase === "copying" && job.total > 0 ? job.received : undefined}
+          max={job.phase === "copying" && job.total > 0 ? job.total : undefined}
+        />
+      )}
+      {done && (
+        <Notice>
+          {t("export.done")} <span className="select-text break-all">{done}</span>
+        </Notice>
+      )}
+      {run.error && <Notice tone="error">{errorMessage(t, run.error)}</Notice>}
+      {openFolder.error && <Notice tone="error">{errorMessage(t, openFolder.error)}</Notice>}
+    </Dialog>
+  );
+}
+
+/** What always goes along: saves, and the variants and worlds not played. */
+function Contents({ preview }: { preview: ExportPreview }) {
+  const { t } = useTranslation();
+  const lines = [
+    t("export.saves", { count: preview.saves }),
+    preview.variants > 0 && t("export.variants", { count: preview.variants }),
+    preview.worlds > 0 && t("export.worlds", { count: preview.worlds }),
+  ].filter((l): l is string => !!l);
+  return (
+    <ul className="grid list-disc gap-0.5 pl-5 text-sm">
+      {lines.map((l) => (
+        <li key={l}>{l}</li>
+      ))}
+    </ul>
+  );
+}
+
+function Option({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+}) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {label}
+    </label>
+  );
+}

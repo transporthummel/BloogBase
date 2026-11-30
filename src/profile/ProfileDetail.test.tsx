@@ -112,6 +112,10 @@ vi.mock("../bindings", () => {
     "activateWorld",
     "listVariants",
     "setVariant",
+    "exportPreview",
+    "exportProfile",
+    "openExportFolder",
+    "listJobs",
   ];
   return {
     commands: Object.fromEntries(names.map((n) => [n, vi.fn()])),
@@ -595,6 +599,33 @@ test("a game's page opens the folder with its files", async () => {
   // No mod folder for a game.
   await userEvent.click(screen.getByRole("button", { name: "Options" }));
   expect(screen.queryByRole("menuitem", { name: "Open mod folder" })).not.toBeInTheDocument();
+});
+
+test("a game's page exports it with its saves", async () => {
+  vi.mocked(commands.listJobs).mockResolvedValue([]);
+  vi.mocked(commands.exportPreview).mockResolvedValue(
+    ok({
+      kind: "game",
+      name: "Commander Keen 4",
+      folder: null,
+      free: null,
+      saves: 2,
+      variants: 0,
+      worlds: 0,
+      canIncludeGame: false,
+      baseMod: null,
+      screenshots: 0,
+      videos: 0,
+      backups: 0,
+      autoBackups: 0,
+      sizes: { main: 1000, game: 0, baseMod: 0, captures: 0, backups: 0, autoBackups: 0 },
+    }),
+  );
+  renderDetail();
+  await pick("Export…");
+  expect(await screen.findByRole("dialog", { name: /Export/ })).toBeInTheDocument();
+  expect(await screen.findByText("2 saved games")).toBeInTheDocument();
+  expect(commands.exportPreview).toHaveBeenCalledWith("keen4-1", null);
 });
 
 test("a game is removed from its page, with its mods if asked", async () => {

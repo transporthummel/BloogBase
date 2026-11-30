@@ -100,6 +100,8 @@ export const commands = {
 	 *  folder's path. Not while it runs, and it can't start meanwhile.
 	 */
 	exportProfile: (profileId: string, dest: string, options: ExportOptions) => typedError<string, CommandError>(__TAURI_INVOKE("export_profile", { profileId, dest, options })),
+	/**  Opens a folder an export wrote, known by its manifest. */
+	openExportFolder: (path: string) => typedError<null, CommandError>(__TAURI_INVOKE("open_export_folder", { path })),
 	/**  Adds a ZIP of saves as a new backup of the profile. */
 	importBackup: (profileId: string, path: string) => typedError<Backup, CommandError>(__TAURI_INVOKE("import_backup", { profileId, path })),
 	/**  The saves lying in a folder, such as an old copy of the game. */

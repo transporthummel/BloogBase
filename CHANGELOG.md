@@ -6,6 +6,8 @@
 
 - Mods of a series name it above their own title, on their card in Discover and the library and on their page, with the part's number ("The Universe is Toast! · 2") or "Bonus" for a level pack; Keen 1–3 count as the series "Invasion of the Vorticons" and Keen 4–5 as "Goodbye, Galaxy!". On the page that line also says how many episodes there are ("· 2/3"), and arrows beside it lead to the parts before and after: to their page or, when one isn't installed, to its card on the series' page. The series' name leads to that page, which lists all episodes in order and the bonus parts as cards like the library's, with their cover, each to open and play or to install, with the authors, the years it came out in and how many have been played. Both searches find mods by their series. The index keeps the series in `series/`, one file each, and lists only complete ones.
 
+- "Export…" in the Options of a game or mod copies it into a folder that plays without BloogBase, named after it ("Name (2)" when taken), with its saves, settings and high scores as DOS sees them: the variant and world played in the folder itself, the others in `Variants/` and `Worlds/`, each in a folder named after it. Optionally the game's files (so a mod plays as it is), the mod it's played over, screenshots and videos, and backups, the automatic ones apart. The dialog shows what goes along, the size and the space free, and the export runs in the Downloads panel; a `bloogbase-export.json` lists every file for importing it again.
+
 ### Improvements
 
 - The library's groups, sorted by game or by type, fold away by their heading and stay so; a search shows everything it finds.

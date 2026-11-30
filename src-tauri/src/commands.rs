@@ -876,6 +876,17 @@ pub async fn export_profile(
     Ok(folder.display().to_string())
 }
 
+/// Opens a folder an export wrote, known by its manifest.
+#[tauri::command]
+#[specta::specta]
+pub fn open_export_folder(app: AppHandle, path: String) -> CommandResult<()> {
+    let dir = Path::new(&path);
+    if !dir.join(export::MANIFEST).is_file() {
+        return Err(Error::NotFound(format!("export in {path}")).into());
+    }
+    open_path(&app, dir)
+}
+
 /// The saves lying in a folder, such as an old copy of the game.
 #[tauri::command]
 #[specta::specta]
