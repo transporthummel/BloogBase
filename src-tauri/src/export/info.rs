@@ -191,11 +191,19 @@ impl Info<'_> {
             line("");
             line(&note);
         }
-        if let Some(conf) = &m.dosbox_override {
+        // The settings without the template's comments; none, none shown.
+        let settings: Vec<&str> = m
+            .dosbox_override
+            .iter()
+            .flat_map(|c| c.lines())
+            .map(str::trim_end)
+            .filter(|l| !l.trim().is_empty() && !l.trim_start().starts_with(['#', ';']))
+            .collect();
+        if settings.iter().any(|l| !l.trim_start().starts_with('[')) {
             line("");
             line("DOSBox settings changed for it in BloogBase:");
             line("");
-            for l in conf.lines() {
+            for l in settings {
                 line(&format!("    {l}"));
             }
         }

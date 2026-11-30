@@ -1091,10 +1091,11 @@ fn tells_a_person_what_the_export_is_and_how_to_start_it() {
     fs::write(t.state(&profile).join("SAVEGAM0.CK4"), keen4_save("mine")).unwrap();
     let dirs = t.paths.profile(&profile);
     fs::create_dir_all(&dirs.config).unwrap();
-    fs::write(dirs.override_conf, "[cpu]\ncycles = 3000\n").unwrap();
+    fs::write(dirs.override_conf, "# Yours.\n[cpu]\ncycles = 3000\n").unwrap();
 
     let out = t.export(&profile);
     let info = fs::read_to_string(out.join(info::INFO)).unwrap();
+    assert!(!info.contains("# Yours."), "{info}");
     assert!(
         info.starts_with("Clouds Unseen\r\nA mod for Commander Keen 4"),
         "{info}"
@@ -1125,6 +1126,14 @@ fn tells_a_person_what_the_export_is_and_how_to_start_it() {
         .copied()
         .collect();
     let bare = t.install("Bare", &bare);
+    // Only the template's comments: nothing changed, nothing said.
+    let dirs = t.paths.profile(&bare);
+    fs::create_dir_all(&dirs.config).unwrap();
+    fs::write(
+        dirs.override_conf,
+        "# Your settings.\n# [autoexec] is ignored.\n",
+    )
+    .unwrap();
     let out = t.export_with(
         &bare,
         &ExportOptions {
@@ -1135,6 +1144,7 @@ fn tells_a_person_what_the_export_is_and_how_to_start_it() {
     let info = fs::read_to_string(out.join(info::INFO)).unwrap();
     assert!(!info.contains("The game's own files"), "{info}");
     assert!(info.contains("CK4PATCH.EXE isn't in this folder"), "{info}");
+    assert!(!info.contains("DOSBox settings"), "{info}");
 }
 
 #[test]
