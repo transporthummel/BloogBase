@@ -100,7 +100,13 @@ impl BaseCandidate {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Dropped {
     Games,
-    Mod { info: Box<ModInfo> },
+    Mod {
+        info: Box<ModInfo>,
+    },
+    /// A folder BloogBase exported a game or mod to.
+    Export {
+        summary: Box<crate::export::ExportSummary>,
+    },
     Nothing,
 }
 

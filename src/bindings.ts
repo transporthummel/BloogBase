@@ -102,6 +102,15 @@ export const commands = {
 	exportProfile: (profileId: string, dest: string, options: ExportOptions) => typedError<string, CommandError>(__TAURI_INVOKE("export_profile", { profileId, dest, options })),
 	/**  Opens a folder an export wrote, known by its manifest. */
 	openExportFolder: (path: string) => typedError<null, CommandError>(__TAURI_INVOKE("open_export_folder", { path })),
+	/**
+	 *  Imports a folder BloogBase exported a game or mod to: the game if the
+	 *  library has no copy and `options` take it, the mod (from the index where
+	 *  the files are an entry's, with its variants), and the saves of every
+	 *  variant and world, captures and backups into its profile. A game or mod
+	 *  in the library already keeps its profile; what it had is backed up
+	 *  first.
+	 */
+	importExport: (path: string, options: ImportOptions) => typedError<ImportedExport, CommandError>(__TAURI_INVOKE("import_export", { path, options })),
 	/**  Adds a ZIP of saves as a new backup of the profile. */
 	importBackup: (profileId: string, path: string) => typedError<Backup, CommandError>(__TAURI_INVOKE("import_backup", { profileId, path })),
 	/**  The saves lying in a folder, such as an old copy of the game. */
@@ -518,7 +527,9 @@ export type Download = {
 };
 
 /**  What a folder or ZIP dropped on the window holds. */
-export type Dropped = { kind: "games" } | { kind: "mod"; info: ModInfo } | { kind: "nothing" };
+export type Dropped = { kind: "games" } | { kind: "mod"; info: ModInfo } | 
+/**  A folder BloogBase exported a game or mod to. */
+{ kind: "export"; summary: ExportSummary } | { kind: "nothing" };
 
 /**
  *  The backup made when this mod or game was removed before, offered when
@@ -592,6 +603,38 @@ export type ExportSizes = {
 	captures: number | null,
 	backups: number | null,
 	autoBackups: number | null,
+};
+
+/**  What the import dialog shows of an export. */
+export type ExportSummary = {
+	kind: ExportKind,
+	name: string,
+	gameId: string,
+	versionId: string | null,
+	/**  The BloogBase that wrote it. */
+	appVersion: string,
+	/**  Unix epoch seconds. */
+	exportedAt: number,
+	indexId: string | null,
+	/**  Saves, those of the variants and worlds in their folders included. */
+	saves: number,
+	variants: number,
+	worlds: number,
+	captures: number,
+	backups: number,
+	/**  The game's files are in it and the library has no copy to play on. */
+	gameToImport: boolean,
+	/**
+	 *  The profile of the game or mod in the library already, whose saves
+	 *  the export's replace, after a backup.
+	 */
+	existing: string | null,
+	/**  The mod it's played over, which isn't installed. */
+	missingBaseMod: string | null,
+	/**  The game a mod waits for, with no copy in the library or the export. */
+	missingGame: boolean,
+	/**  Files of the game or mod changed or gone since the export. */
+	changed: number,
 };
 
 /**
@@ -759,6 +802,22 @@ export type GameVersion = {
 	 *  so patches fit too.
 	 */
 	repackaged?: boolean,
+};
+
+/**  What to bring in besides the game or mod and its saves. */
+export type ImportOptions = {
+	/**  The game's files, when the library has no copy. */
+	withGame: boolean,
+	captures: boolean,
+	backups: boolean,
+};
+
+/**  What [`import_export`] brought in. */
+export type ImportedExport = {
+	/**  The profile the saves went into. */
+	profileId: string,
+	/**  Copies of the game added to the library. */
+	games: Install[],
 };
 
 export type IndexEntry = {

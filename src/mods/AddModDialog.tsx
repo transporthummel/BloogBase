@@ -16,6 +16,7 @@ import { commands, type Dropped, type Install, type Mod, type ModInfo } from "..
 import { useIndexInstalled, useIndexMods } from "../discover/queries";
 import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
+import { ImportExport } from "../library/ImportExport";
 import { importPaths } from "../library/importPaths";
 import { installsKey, profilesKey } from "../library/queries";
 import { Button } from "../ui/Button";
@@ -149,6 +150,14 @@ export function AddModDialog({
           replacing={replacing}
           onCancel={onClose}
           onInstalled={installed}
+        />
+      ) : path && inspect.data?.kind === "export" ? (
+        // A folder BloogBase exported to: the game or mod with its saves.
+        <ImportExport
+          path={path}
+          summary={inspect.data.summary}
+          onCancel={onClose}
+          onDone={onClose}
         />
       ) : path && inspect.data?.kind === "mod" && ask(inspect.data.info) ? (
         <GameAndMod path={path} info={inspect.data.info} onCancel={onClose} onPicked={picked} />

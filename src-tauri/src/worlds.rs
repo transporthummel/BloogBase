@@ -512,14 +512,7 @@ pub fn after_session(
     let seed = read.or(new.seed);
     let id = {
         let conn = db.conn();
-        // Not the id of a deleted world that backups still name.
-        let id: u32 = conn.query_row(
-            "SELECT MAX(COALESCE((SELECT MAX(id) FROM worlds WHERE profile_id = ?1), 0),
-                        COALESCE((SELECT MAX(world_id) FROM save_backups WHERE profile_id = ?1), 0))
-                    + 1",
-            [profile_id],
-            |r| r.get(0),
-        )?;
+        let id = next_id(&conn, profile_id)?;
         conn.execute(
             "INSERT INTO worlds (profile_id, id, seed, options_json, created_at, last_played_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?5)",
@@ -536,6 +529,42 @@ pub fn after_session(
     set_active(db, profile_id, Some(id))?;
     tracing::info!("{profile_id}: new world {id} with seed {seed:?}");
     Ok(Some(id))
+}
+
+/// The id of a profile's next world: not that of a deleted world that
+/// backups still name.
+fn next_id(conn: &rusqlite::Connection, profile_id: &str) -> Result<u32> {
+    Ok(conn.query_row(
+        "SELECT MAX(COALESCE((SELECT MAX(id) FROM worlds WHERE profile_id = ?1), 0),
+                    COALESCE((SELECT MAX(world_id) FROM save_backups WHERE profile_id = ?1), 0))
+                + 1",
+        [profile_id],
+        |r| r.get(0),
+    )?)
+}
+
+/// Records a world brought in from elsewhere, such as an export, under a
+/// new id, which it returns; `world.id` is ignored. Its files go into
+/// [`dir`]`/<id>/` until it's played.
+pub fn add(db: &Db, profile_id: &str, world: &KeptWorld) -> Result<u32> {
+    let conn = db.conn();
+    let id = next_id(&conn, profile_id)?;
+    conn.execute(
+        "INSERT INTO worlds
+             (profile_id, id, name, seed, options_json, created_at, last_played_at, favourite)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        params![
+            profile_id,
+            id,
+            world.name,
+            world.seed,
+            serde_json::to_string(&world.options).expect("options serialize"),
+            world.created_at,
+            world.last_played_at,
+            world.favourite
+        ],
+    )?;
+    Ok(id)
 }
 
 /// A profile's worlds, or `None` if its mod has none. Only reads, so it

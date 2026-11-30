@@ -1,0 +1,601 @@
+//! Brings an export (see the module above) back in: the game if the
+//! library has no copy, the mod, and into its profile the saves of every
+//! variant and world, screenshots and videos, backups and DOSBox settings.
+//! The manifest alone says what is what. Files the player saved in the
+//! folder after the export count as long as they look like the game's.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+use super::{ExportKind, MANIFEST, Manifest, Origin, read_manifest_file, walk};
+use crate::backups::{self, Contents, Reason};
+use crate::catalog::{self, Game};
+use crate::db::Db;
+use crate::error::{Error, Result};
+use crate::library::{self, Install, InstallSource};
+use crate::mods::{self, InstallModRequest, KeenwikiOrigin, Mod};
+use crate::overlay_view;
+use crate::paths::{AppPaths, free_file};
+use crate::profiles;
+use crate::{saves, variants, worlds};
+
+/// What the import dialog shows of an export.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportSummary {
+    pub kind: ExportKind,
+    pub name: String,
+    pub game_id: String,
+    pub version_id: Option<String>,
+    /// The BloogBase that wrote it.
+    pub app_version: String,
+    /// Unix epoch seconds.
+    pub exported_at: u32,
+    pub index_id: Option<String>,
+    /// Saves, those of the variants and worlds in their folders included.
+    pub saves: u32,
+    pub variants: u32,
+    pub worlds: u32,
+    pub captures: u32,
+    pub backups: u32,
+    /// The game's files are in it and the library has no copy to play on.
+    pub game_to_import: bool,
+    /// The profile of the game or mod in the library already, whose saves
+    /// the export's replace, after a backup.
+    pub existing: Option<String>,
+    /// The mod it's played over, which isn't installed.
+    pub missing_base_mod: Option<String>,
+    /// The game a mod waits for, with no copy in the library or the export.
+    pub missing_game: bool,
+    /// Files of the game or mod changed or gone since the export.
+    pub changed: u32,
+}
+
+/// What to bring in besides the game or mod and its saves.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportOptions {
+    /// The game's files, when the library has no copy.
+    pub with_game: bool,
+    pub captures: bool,
+    pub backups: bool,
+}
+
+/// The export's manifest in `dir`, if it is one.
+pub fn manifest_in(dir: &Path) -> Result<Option<Manifest>> {
+    if !dir.is_dir() {
+        return Ok(None);
+    }
+    read_manifest_file(&dir.join(MANIFEST))
+}
+
+/// The folders of an export that aren't part of what DOS sees.
+fn own_folders(m: &Manifest) -> Vec<String> {
+    let mut out: Vec<String> = m.variants.iter().map(|v| v.folder.clone()).collect();
+    out.extend(m.worlds.iter().filter_map(|w| w.folder.clone()));
+    out.extend(
+        m.files
+            .iter()
+            .filter(|f| {
+                matches!(
+                    f.origin,
+                    Origin::Screenshot | Origin::Video | Origin::Backup
+                )
+            })
+            .filter_map(|f| f.path.rsplit_once('/').map(|(d, _)| d.to_string())),
+    );
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// A file of the export the game wrote or a generator made.
+struct Found {
+    /// `/`-separated, from its folder.
+    rel: String,
+    src: PathBuf,
+}
+
+/// The files of `folder` (`""` for the main one) the game wrote or a
+/// generator made: those the manifest lists as such and still there, and
+/// any the player saved since that look like the game's.
+fn written_in(dir: &Path, m: &Manifest, folder: &str, game: &Game) -> Result<Vec<Found>> {
+    let prefix = match folder {
+        "" => String::new(),
+        f => format!("{f}/"),
+    };
+    let others: Vec<String> = own_folders(m)
+        .into_iter()
+        .filter(|f| f != folder)
+        .map(|f| format!("{}/", f.to_ascii_uppercase()))
+        .collect();
+    let listed: BTreeMap<String, Origin> = m
+        .files
+        .iter()
+        .filter_map(|f| {
+            let rel = f.path.strip_prefix(&prefix)?;
+            Some((rel.to_ascii_uppercase(), f.origin))
+        })
+        .collect();
+    let mut out = Vec::new();
+    for (rel, src, _) in walk(&dir.join(folder))? {
+        let whole = format!("{prefix}{rel}").to_ascii_uppercase();
+        if rel == MANIFEST || others.iter().any(|o| whole.starts_with(o)) {
+            continue;
+        }
+        let written = match listed.get(&rel.to_ascii_uppercase()) {
+            Some(o) => matches!(o, Origin::State | Origin::World),
+            None => game.is_state_file(&rel),
+        };
+        if written {
+            out.push(Found { rel, src });
+        }
+    }
+    Ok(out)
+}
+
+/// The files of the main folder with these origins, as listed.
+fn listed_main(dir: &Path, m: &Manifest, origins: &[Origin]) -> Vec<(String, PathBuf, String)> {
+    let own = own_folders(m);
+    m.files
+        .iter()
+        .filter(|f| origins.contains(&f.origin))
+        .filter(|f| !own.iter().any(|o| f.path.starts_with(&format!("{o}/"))))
+        .map(|f| (f.path.clone(), dir.join(&f.path), f.sha256.clone()))
+        .collect()
+}
+
+/// How many of the game's or mod's files are changed or gone.
+fn changed(dir: &Path, m: &Manifest) -> u32 {
+    listed_main(dir, m, &[Origin::Game, Origin::Mod, Origin::BaseMod])
+        .iter()
+        .filter(|(_, src, sha)| {
+            fs::read(src).map_or(true, |d| {
+                !crate::detect::sha256_hex(&d).eq_ignore_ascii_case(sha)
+            })
+        })
+        .count() as u32
+}
+
+/// The copies of the export's game in the library.
+fn copies(db: &Db, game_id: &str) -> Result<Vec<Install>> {
+    Ok(library::list(db)?
+        .into_iter()
+        .filter(|i| i.game_id == game_id)
+        .collect())
+}
+
+/// The profile the export's saves go into, if the library has its game or
+/// mod already: a game's copy of the same version, a mod from the same
+/// index entry, or else of the same game and name.
+pub fn existing(db: &Db, m: &Manifest) -> Result<Option<String>> {
+    match &m.mod_details {
+        None => Ok(copies(db, &m.game_id)?
+            .into_iter()
+            .find(|i| i.version_id == m.version_id)
+            .and_then(|i| game_profile(db, &i.id).ok().flatten())),
+        Some(d) => {
+            let all = mods::list(db)?;
+            let found = match &d.index_id {
+                Some(index) => all.iter().find(|x| x.index_id.as_deref() == Some(index)),
+                None => all.iter().find(|x| {
+                    x.index_id.is_none()
+                        && x.game_id == m.game_id
+                        && x.name.eq_ignore_ascii_case(&m.name)
+                }),
+            };
+            Ok(found.map(|x| x.profile_id.clone()))
+        }
+    }
+}
+
+/// The game profile of a copy in the library.
+fn game_profile(db: &Db, install_id: &str) -> Result<Option<String>> {
+    use rusqlite::OptionalExtension;
+    Ok(db
+        .conn()
+        .query_row(
+            "SELECT id FROM profiles WHERE install_id = ?1 AND mod_id IS NULL",
+            [install_id],
+            |r| r.get(0),
+        )
+        .optional()?)
+}
+
+/// The installed mod a mod is played over, by its index entry or name.
+fn installed_base(db: &Db, m: &Manifest) -> Result<Option<Mod>> {
+    let Some(base) = &m.base_mod else {
+        return Ok(None);
+    };
+    Ok(mods::list(db)?.into_iter().find(|x| match &base.index_id {
+        Some(index) => x.index_id.as_deref() == Some(index),
+        None => x.game_id == m.game_id && x.name.eq_ignore_ascii_case(&base.name),
+    }))
+}
+
+fn has_game_files(m: &Manifest) -> bool {
+    m.files.iter().any(|f| f.origin == Origin::Game)
+}
+
+/// Whether the game's files from the export are needed: for a game, when
+/// the library has no copy of its version; for a mod, of the game at all.
+fn game_to_import(db: &Db, m: &Manifest) -> Result<bool> {
+    if !has_game_files(m) {
+        return Ok(false);
+    }
+    let copies = copies(db, &m.game_id)?;
+    Ok(match m.kind {
+        ExportKind::Game => !copies.iter().any(|i| i.version_id == m.version_id),
+        ExportKind::Mod => copies.is_empty(),
+    })
+}
+
+/// What `dir`, an export, holds, for the import dialog.
+pub fn summary(db: &Db, dir: &Path, m: &Manifest) -> Result<ExportSummary> {
+    let game = saves::game_of(&m.game_id)?;
+    let count = |folder: &str| -> Result<u32> {
+        Ok(written_in(dir, m, folder, game)?
+            .iter()
+            .filter(|f| saves::is_save(game, &f.rel))
+            .count() as u32)
+    };
+    let mut saves = count("")?;
+    for v in &m.variants {
+        saves += count(&v.folder)?;
+    }
+    for w in m.worlds.iter().filter_map(|w| w.folder.as_deref()) {
+        saves += count(w)?;
+    }
+    let captures = m
+        .files
+        .iter()
+        .filter(|f| matches!(f.origin, Origin::Screenshot | Origin::Video))
+        .count() as u32;
+    let standalone = m.mod_details.as_ref().is_some_and(|d| d.standalone);
+    let game_to_import = game_to_import(db, m)?;
+    Ok(ExportSummary {
+        kind: m.kind,
+        name: m.name.clone(),
+        game_id: m.game_id.clone(),
+        version_id: m.version_id.clone(),
+        app_version: m.app_version.clone(),
+        exported_at: m.exported_at.clamp(0, i64::from(u32::MAX)) as u32,
+        index_id: m.mod_details.as_ref().and_then(|d| d.index_id.clone()),
+        saves,
+        variants: m.variants.len() as u32,
+        worlds: m.worlds.iter().filter(|w| w.folder.is_some()).count() as u32,
+        captures,
+        backups: m.backups.len() as u32,
+        game_to_import,
+        existing: existing(db, m)?,
+        missing_base_mod: match &m.base_mod {
+            Some(b) if installed_base(db, m)?.is_none() => Some(b.name.clone()),
+            _ => None,
+        },
+        missing_game: m.kind == ExportKind::Mod
+            && !standalone
+            && !game_to_import
+            && copies(db, &m.game_id)?.is_empty(),
+        changed: changed(dir, m),
+    })
+}
+
+/// A fresh folder in the cache with the main folder's files of these
+/// origins, to install from.
+pub fn stage(paths: &AppPaths, dir: &Path, m: &Manifest, origins: &[Origin]) -> Result<PathBuf> {
+    let staging =
+        paths
+            .cache
+            .join("import")
+            .join(format!("{}-{:?}", crate::library::now(), origins.first()));
+    let _ = fs::remove_dir_all(&staging);
+    fs::create_dir_all(&staging)?;
+    for (rel, src, _) in listed_main(dir, m, origins) {
+        if !src.is_file() {
+            continue;
+        }
+        let to = staging.join(&rel);
+        if let Some(parent) = to.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::copy(&src, &to)?;
+    }
+    Ok(staging)
+}
+
+/// Adds the export's game to the library when it has no copy to play on;
+/// the copies added.
+pub fn import_game(
+    paths: &AppPaths,
+    db: &Db,
+    dir: &Path,
+    m: &Manifest,
+    options: &ImportOptions,
+) -> Result<Vec<Install>> {
+    if !options.with_game || !game_to_import(db, m)? {
+        return Ok(Vec::new());
+    }
+    let staging = stage(paths, dir, m, &[Origin::Game])?;
+    let only = [m.game_id.clone()];
+    let origin = dir.display().to_string();
+    let imported = library::import_from(
+        paths,
+        db,
+        &staging,
+        InstallSource::Folder,
+        &origin,
+        Some(&only),
+    );
+    let _ = fs::remove_dir_all(&staging);
+    let imported = imported?;
+    if let (Some(text), Some(install)) = (&m.custom_patches, imported.first())
+        && crate::custom_patches::set(db, &install.id, text)?.is_some()
+    {
+        tracing::warn!("the custom patches of the export don't fit {}", install.id);
+    }
+    Ok(imported)
+}
+
+/// The copy of the game a mod from the export plays on: the version it
+/// was played on, else any.
+pub fn install_for(db: &Db, m: &Manifest) -> Result<Option<String>> {
+    let copies = copies(db, &m.game_id)?;
+    Ok(copies
+        .iter()
+        .find(|i| i.version_id == m.version_id)
+        .or(copies.first())
+        .map(|i| i.id.clone()))
+}
+
+/// The profile of a game export: that of the copy of its version.
+pub fn game_target(db: &Db, m: &Manifest) -> Result<String> {
+    copies(db, &m.game_id)?
+        .iter()
+        .find(|i| i.version_id == m.version_id)
+        .and_then(|i| game_profile(db, &i.id).ok().flatten())
+        .ok_or_else(|| {
+            Error::MissingGame(
+                catalog::game(&m.game_id).map_or(m.game_id.clone(), |g| g.title.clone()),
+            )
+        })
+}
+
+/// Installs a mod from the export's files as a manual or KeenWiki mod,
+/// with the recipe it was played with; with `replace`, over that mod.
+pub fn install_mod(
+    paths: &AppPaths,
+    db: &Db,
+    staging: &Path,
+    m: &Manifest,
+    replace: Option<String>,
+) -> Result<Mod> {
+    let d = m
+        .mod_details
+        .as_ref()
+        .ok_or_else(|| Error::NotFound("the mod of the export".into()))?;
+    let extends = match &m.base_mod {
+        Some(b) => Some(
+            installed_base(db, m)?
+                .ok_or_else(|| Error::MissingGame(b.name.clone()))?
+                .id,
+        ),
+        None => None,
+    };
+    let keenwiki = d.keenwiki_url.as_ref().map(|page| KeenwikiOrigin {
+        page_url: page.clone(),
+        download_url: d.source_url.clone().unwrap_or_default(),
+        game_id: Some(m.game_id.clone()),
+        authors: d.authors.clone(),
+        author_links: d.author_links.clone(),
+        version: d.version.clone(),
+        description: d.description.clone(),
+        released: d.released.clone(),
+        homepage: d.homepage.clone(),
+        pckf: d.pckf.clone(),
+        keenmodding: d.keenmodding.clone(),
+        status: d.status.clone(),
+    });
+    mods::install(
+        paths,
+        db,
+        &InstallModRequest {
+            path: staging.display().to_string(),
+            name: m.name.clone(),
+            recipe: d.recipe.clone(),
+            install_id: install_for(db, m)?,
+            keenwiki,
+            extends,
+            replace,
+        },
+    )
+}
+
+/// Copies `src` to `dest`, keeping its time.
+fn put(src: &Path, dest: &Path) -> Result<()> {
+    if let Some(parent) = dest.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::copy(src, dest)?;
+    if let Ok(time) = fs::metadata(src).and_then(|m| m.modified()) {
+        fs::File::options()
+            .write(true)
+            .open(dest)?
+            .set_modified(time)?;
+    }
+    Ok(())
+}
+
+/// Writes files into `state/`, past the deletion markers that would hide
+/// them.
+fn put_in_state(upper: &Path, files: &[&Found]) -> Result<()> {
+    for f in files {
+        overlay_view::prepare_write(upper, &f.rel)?;
+        put(&f.src, &upper.join(&f.rel))?;
+    }
+    Ok(())
+}
+
+/// Backs up what the slot played has in `state/` before the export's saves
+/// go there.
+fn back_up(paths: &AppPaths, db: &Db, profile_id: &str) -> Result<()> {
+    backups::create(
+        paths,
+        db,
+        profile_id,
+        Contents::State,
+        Reason::BeforeRestore,
+    )?;
+    Ok(())
+}
+
+/// Brings the saves of the export in `dir` into `profile_id`: those of each
+/// variant and world, settings and high scores, and as `options` say,
+/// screenshots, videos and backups, and the DOSBox settings. What the
+/// profile had is backed up first. Not while the game runs: the caller
+/// holds the profile.
+pub fn restore(
+    paths: &AppPaths,
+    db: &Db,
+    profile_id: &str,
+    dir: &Path,
+    m: &Manifest,
+    options: &ImportOptions,
+) -> Result<()> {
+    variants::recover(paths, db, profile_id)?;
+    worlds::recover(paths, db, profile_id)?;
+    let (profile, layers) = profiles::get(db, profile_id)?;
+    let game = saves::profile_game(&profile.game_id, &layers)?;
+    let upper = layers.upper.clone();
+    fs::create_dir_all(&upper)?;
+    let main = written_in(dir, m, "", game)?;
+
+    // The variants: each one's saves while it's played, the one played in
+    // the export last.
+    let def = variants::definition(db, profile_id)?;
+    let has = |id: &str| def.iter().any(|v| v.id == id);
+    let mut placed: BTreeSet<String> = BTreeSet::new();
+    if !def.is_empty() {
+        for v in m.variants.iter().filter(|v| has(&v.id)) {
+            variants::switch(paths, db, profile_id, &v.id)?;
+            back_up(paths, db, profile_id)?;
+            let v_game = variants::variant_game(db, profile_id, &v.id)?;
+            let found = written_in(dir, m, &v.folder, v_game)?;
+            let saves: Vec<&Found> = found
+                .iter()
+                .filter(|f| saves::is_save(v_game, &f.rel))
+                .collect();
+            put_in_state(&upper, &saves)?;
+        }
+        if let Some(id) = m.variant.as_deref().filter(|id| has(id)) {
+            variants::switch(paths, db, profile_id, id)?;
+            variants::set_chosen(db, profile_id)?;
+        }
+    }
+
+    // The worlds: new ones each, never in place of the profile's own; the
+    // one played in the export becomes the one played.
+    let mut world_ids = BTreeMap::new();
+    if let Some(def) = worlds::definition(db, profile_id)? {
+        let mut played = None;
+        for w in &m.worlds {
+            let kept = worlds::KeptWorld {
+                id: w.id,
+                name: w.name.clone(),
+                seed: w.seed,
+                options: w.options.clone(),
+                created_at: w.created_at,
+                last_played_at: w.last_played_at,
+                favourite: w.favourite,
+            };
+            let id = worlds::add(db, profile_id, &kept)?;
+            world_ids.insert(w.id, id);
+            let slot = worlds::dir(paths, profile_id).join(id.to_string());
+            let found = match &w.folder {
+                Some(folder) => written_in(dir, m, folder, game)?,
+                None => {
+                    played = Some(id);
+                    Vec::new()
+                }
+            };
+            let theirs = match &w.folder {
+                Some(_) => found.iter().collect::<Vec<_>>(),
+                None => main
+                    .iter()
+                    .filter(|f| def.holds(&f.rel) || saves::is_save(game, &f.rel))
+                    .collect(),
+            };
+            for f in theirs {
+                placed.insert(f.rel.to_ascii_uppercase());
+                put(&f.src, &slot.join(&f.rel))?;
+            }
+        }
+        if let Some(id) = played {
+            worlds::activate(paths, db, profile_id, id)?;
+        }
+    }
+
+    // What's left of the main folder: the saves of the variant or game
+    // played, settings and high scores.
+    back_up(paths, db, profile_id)?;
+    let rest: Vec<&Found> = main
+        .iter()
+        .filter(|f| !placed.contains(&f.rel.to_ascii_uppercase()))
+        .collect();
+    put_in_state(&upper, &rest)?;
+
+    let dirs = paths.profile(profile_id);
+    if let Some(conf) = &m.dosbox_override {
+        fs::create_dir_all(&dirs.config)?;
+        fs::write(&dirs.override_conf, conf)?;
+    }
+    if options.captures {
+        fs::create_dir_all(&dirs.capture)?;
+        for f in m
+            .files
+            .iter()
+            .filter(|f| matches!(f.origin, Origin::Screenshot | Origin::Video))
+        {
+            let src = dir.join(&f.path);
+            let name = f.path.rsplit('/').next().unwrap_or(&f.path);
+            if src.is_file() {
+                put(&src, &free_file(&dirs.capture, name))?;
+            }
+        }
+    }
+    if options.backups {
+        for b in &m.backups {
+            let src = dir.join(&b.path);
+            if !src.is_file() {
+                continue;
+            }
+            let imported = match backups::import(paths, db, profile_id, &src) {
+                Ok(i) => i,
+                Err(e) => {
+                    tracing::warn!("backup {} not imported: {e}", b.path);
+                    continue;
+                }
+            };
+            let world = b.world.and_then(|w| world_ids.get(&w).copied());
+            backups::set_origin(
+                db,
+                imported.id,
+                b.created_at,
+                b.label.as_deref(),
+                b.reason.as_deref(),
+                b.auto,
+                b.variant.as_deref(),
+                world,
+            )?;
+        }
+    }
+    db.conn().execute(
+        "UPDATE profiles SET composed_hash = NULL WHERE id = ?1",
+        [profile_id],
+    )?;
+    tracing::info!("{profile_id}: imported the saves of {}", dir.display());
+    Ok(())
+}

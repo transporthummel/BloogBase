@@ -622,3 +622,283 @@ fn backups_go_with_their_variant() {
         .unwrap();
     assert_eq!(easy.variant.as_deref(), Some("easy"));
 }
+
+/// What `import_export` does for a manual mod or a game, without the app:
+/// the game, the mod (in place of one already there), the saves.
+fn import_here(t: &T, dir: &Path, options: &ImportOptions) -> String {
+    let m = manifest_in(dir).unwrap().unwrap();
+    import_game(&t.paths, &t.db, dir, &m, options).unwrap();
+    let profile = match (&m.mod_details, existing(&t.db, &m).unwrap()) {
+        (None, _) => game_target(&t.db, &m).unwrap(),
+        (Some(_), found) => {
+            let replace = found
+                .as_ref()
+                .map(|p| profiles::get(&t.db, p).unwrap().0.mod_id.unwrap());
+            let staging = stage(&t.paths, dir, &m, &[Origin::Mod]).unwrap();
+            let installed = install_mod(&t.paths, &t.db, &staging, &m, replace).unwrap();
+            installed.profile_id
+        }
+    };
+    restore(&t.paths, &t.db, &profile, dir, &m, options).unwrap();
+    profile
+}
+
+const ALL_IN: ImportOptions = ImportOptions {
+    with_game: true,
+    captures: true,
+    backups: true,
+};
+
+/// A library without games.
+fn empty() -> T {
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = AppPaths::new(tmp.path().join("data"));
+    paths.ensure().unwrap();
+    let db = Db::open_in_memory().unwrap();
+    T { tmp, paths, db }
+}
+
+#[test]
+fn a_mod_comes_back_with_its_game_saves_captures_and_backups() {
+    let t = setup();
+    let profile = t.install("Clouds Unseen", MOD);
+    let state = t.state(&profile);
+    fs::write(state.join("SAVEGAM0.CK4"), keen4_save("mine")).unwrap();
+    fs::write(state.join("CONFIG.CK4"), b"keys").unwrap();
+    let capture = t.paths.profile(&profile).capture;
+    fs::create_dir_all(&capture).unwrap();
+    fs::write(capture.join("image0001.png"), b"png").unwrap();
+    let made = backups::create(
+        &t.paths,
+        &t.db,
+        &profile,
+        backups::Contents::State,
+        backups::Origin::User(Some("Boss")),
+    )
+    .unwrap()
+    .unwrap();
+    let dirs = t.paths.profile(&profile);
+    fs::create_dir_all(&dirs.config).unwrap();
+    fs::write(&dirs.override_conf, "[cpu]\ncycles = 3000\n").unwrap();
+    let all = ExportOptions {
+        with_game: true,
+        with_base_mod: true,
+        captures: true,
+        backups: true,
+        auto_backups: true,
+    };
+    let out = t.export_with(&profile, &all);
+    // Played on outside BloogBase: a new save.
+    fs::write(out.join("SAVEGAM1.CK4"), keen4_save("outside")).unwrap();
+
+    let other = empty();
+    let m = manifest_in(&out).unwrap().unwrap();
+    let s = summary(&other.db, &out, &m).unwrap();
+    assert!(s.game_to_import && !s.missing_game);
+    assert_eq!(s.existing, None);
+    assert_eq!((s.saves, s.captures, s.backups, s.changed), (2, 1, 1, 0));
+
+    let imported = import_here(&other, &out, &ALL_IN);
+    let (p, layers) = profiles::get(&other.db, &imported).unwrap();
+    assert_eq!(p.label, "Clouds Unseen");
+    assert!(p.install_id.is_some(), "plays on the game from the export");
+    let state = layers.upper;
+    assert_eq!(
+        fs::read(state.join("SAVEGAM0.CK4")).unwrap(),
+        keen4_save("mine")
+    );
+    assert_eq!(
+        fs::read(state.join("SAVEGAM1.CK4")).unwrap(),
+        keen4_save("outside")
+    );
+    assert_eq!(fs::read(state.join("CONFIG.CK4")).unwrap(), b"keys");
+    // The mod's files went to the mod, not the saves.
+    assert!(!state.join("MOD.PAT").exists());
+    let theirs = other.paths.profile(&imported);
+    assert!(theirs.capture.join("image0001.png").is_file());
+    assert_eq!(
+        fs::read_to_string(theirs.override_conf).unwrap(),
+        "[cpu]\ncycles = 3000\n"
+    );
+    let kept = backups::list(&other.db, &imported).unwrap();
+    assert_eq!(kept.len(), 1);
+    assert_eq!(
+        (kept[0].label.as_deref(), kept[0].created_at, kept[0].auto),
+        (Some("Boss"), made.created_at, false)
+    );
+}
+
+#[test]
+fn a_game_comes_back_into_its_copy_and_backs_up_what_it_had() {
+    let t = setup();
+    let state = t.state("keen4-1");
+    fs::write(state.join("SAVEGAM1.CK4"), keen4_save("exported")).unwrap();
+    let out = t.export("keen4-1");
+
+    // Into another library, which has no copy of it.
+    let other = empty();
+    let m = manifest_in(&out).unwrap().unwrap();
+    assert!(summary(&other.db, &out, &m).unwrap().game_to_import);
+    let profile = import_here(
+        &other,
+        &out,
+        &ImportOptions {
+            with_game: true,
+            ..ImportOptions::default()
+        },
+    );
+    let state = profiles::get(&other.db, &profile).unwrap().1.upper;
+    assert_eq!(
+        fs::read(state.join("SAVEGAM1.CK4")).unwrap(),
+        keen4_save("exported")
+    );
+
+    // Into the same one: the game stays, its saves are replaced after a
+    // backup.
+    fs::write(t.state("keen4-1").join("SAVEGAM1.CK4"), keen4_save("newer")).unwrap();
+    let s = summary(&t.db, &out, &m).unwrap();
+    assert_eq!(s.existing.as_deref(), Some("keen4-1"));
+    assert!(!s.game_to_import);
+    assert_eq!(import_here(&t, &out, &ALL_IN), "keen4-1");
+    assert_eq!(library::list(&t.db).unwrap().len(), 1);
+    assert_eq!(
+        fs::read(t.state("keen4-1").join("SAVEGAM1.CK4")).unwrap(),
+        keen4_save("exported")
+    );
+    let backed_up = backups::list(&t.db, "keen4-1").unwrap();
+    assert_eq!(backed_up[0].reason, Some(backups::Reason::BeforeRestore));
+}
+
+#[test]
+fn variants_and_worlds_get_their_saves_back() {
+    let t = setup();
+    let variants_def = r#"[{"id": "hard", "default": true, "name": "Hard", "root": "HARD"},
+            {"id": "easy", "name": "Easy", "root": "EASY"}]"#;
+    let archive: &[(&str, &[u8])] = &[
+        ("EASY/CK4PATCH.EXE", b"patcher"),
+        ("EASY/x.pat", b"%ext ck4\n%version 1.4\n"),
+        ("HARD/CK4PATCH.EXE", b"patcher"),
+        ("HARD/x.pat", b"%ext ck4\n%version 1.4\n"),
+        ("HARD/LEVEL01.CK4", b"hard"),
+    ];
+    let profile = install_variants(&t, variants_def, archive);
+    save_in_variant(&t, &profile, "hard", "hard one");
+    save_in_variant(&t, &profile, "easy", "easy one");
+    let out = t.export(&profile);
+
+    // The other library installs the mod from the index as it would.
+    let other = setup();
+    let theirs = install_variants(&other, variants_def, archive);
+    let m = manifest_in(&out).unwrap().unwrap();
+    assert_eq!(
+        existing(&other.db, &m).unwrap().as_deref(),
+        Some(theirs.as_str())
+    );
+    restore(
+        &other.paths,
+        &other.db,
+        &theirs,
+        &out,
+        &m,
+        &ImportOptions::default(),
+    )
+    .unwrap();
+    let list = variants::list(&other.paths, &other.db, &theirs)
+        .unwrap()
+        .unwrap();
+    assert_eq!(list.active.as_deref(), Some("easy"));
+    assert!(list.chosen);
+    let state = other.state(&theirs);
+    assert_eq!(
+        fs::read(state.join("SAVEGAM0.CK4")).unwrap(),
+        keen4_save("easy one")
+    );
+    variants::switch(&other.paths, &other.db, &theirs, "hard").unwrap();
+    assert_eq!(
+        fs::read(state.join("SAVEGAM0.CK4")).unwrap(),
+        keen4_save("hard one")
+    );
+
+    // Worlds come back as new ones, the one played in the export played.
+    let t = setup();
+    let generator: &[(&str, &[u8])] = &[
+        ("GEN.BAT", b"GEN\r\n"),
+        ("CK4PATCH.EXE", b"MZ"),
+        ("MOD.PAT", b"%ext ck4\n%version 1.4\n"),
+    ];
+    let profile = t.install("Generator", generator);
+    t.db.conn()
+        .execute("UPDATE mods SET worlds_json = ?1", [WORLDS_DEF])
+        .unwrap();
+    let first = new_world(&t, &profile, 5, "first");
+    new_world(&t, &profile, 6, "second");
+    worlds::rename(&t.db, &profile, first, Some("Mine")).unwrap();
+    let out = t.export(&profile);
+
+    let other = setup();
+    let theirs = other.install("Generator", generator);
+    other
+        .db
+        .conn()
+        .execute("UPDATE mods SET worlds_json = ?1", [WORLDS_DEF])
+        .unwrap();
+    // One world of its own, which stays.
+    let own = new_world(&other, &theirs, 9, "own");
+    let m = manifest_in(&out).unwrap().unwrap();
+    restore(
+        &other.paths,
+        &other.db,
+        &theirs,
+        &out,
+        &m,
+        &ImportOptions::default(),
+    )
+    .unwrap();
+    let list = worlds::list(&other.paths, &other.db, &theirs)
+        .unwrap()
+        .unwrap();
+    assert_eq!(list.worlds.len(), 3);
+    let played = list.worlds.iter().find(|w| w.active).unwrap();
+    assert_eq!(played.seed, Some(6));
+    assert_ne!(played.id, own);
+    let state = other.state(&theirs);
+    assert_eq!(fs::read(state.join("WLEVEL01.CK4")).unwrap(), b"level of 6");
+    assert_eq!(
+        fs::read(state.join("SAVEGAM0.CK4")).unwrap(),
+        keen4_save("second")
+    );
+    let mine = list
+        .worlds
+        .iter()
+        .find(|w| w.name.as_deref() == Some("Mine"))
+        .unwrap();
+    worlds::activate(&other.paths, &other.db, &theirs, mine.id).unwrap();
+    assert_eq!(fs::read(state.join("WLEVEL01.CK4")).unwrap(), b"level of 5");
+    assert_eq!(
+        fs::read(state.join("SAVEGAM0.CK4")).unwrap(),
+        keen4_save("first")
+    );
+}
+
+#[test]
+fn tells_what_an_import_is_missing() {
+    let t = setup();
+    let profile = mod_over_mod(&t);
+    let out = t.export(&profile);
+    fs::write(out.join("LEVEL01.CK4"), b"edited").unwrap();
+    fs::remove_file(out.join("MOD.PAT")).unwrap();
+
+    let other = empty();
+    let m = manifest_in(&out).unwrap().unwrap();
+    let s = summary(&other.db, &out, &m).unwrap();
+    assert_eq!(s.missing_base_mod.as_deref(), Some("Lego Keen"));
+    assert!(s.missing_game && !s.game_to_import);
+    assert_eq!(s.changed, 2);
+    let staging = stage(&other.paths, &out, &m, &[Origin::Mod]).unwrap();
+    assert!(matches!(
+        install_mod(&other.paths, &other.db, &staging, &m, None),
+        Err(Error::MissingGame(name)) if name == "Lego Keen"
+    ));
+    // Not an export.
+    assert!(manifest_in(other.tmp.path()).unwrap().is_none());
+}

@@ -733,6 +733,24 @@
     "done": "Exportiert nach",
     "openFolder": "Ordner öffnen"
   },
+  "import": {
+    "title": "{{name}} importieren",
+    "intro": "{{name}}, exportiert von BloogBase {{version}} am {{date}}, mit:",
+    "withGame_mod": "Auch das Spiel zur Bibliothek hinzufügen, auf dem die Mod läuft",
+    "withGame_game": "Das Spiel zur Bibliothek hinzufügen",
+    "captures": "Screenshots und Videos ({{count}})",
+    "backups": "Sicherungen ({{count}})",
+    "existing_mod": "{{name}} ist schon in deiner Bibliothek. Ihre Spielstände werden gesichert und dann durch die aus dem Export ersetzt.",
+    "existing_game": "{{name}} ist schon in deiner Bibliothek. Seine Spielstände werden gesichert und dann durch die aus dem Export ersetzt.",
+    "changed_mod_one": "1 Datei der Mod hat sich seit dem Export geändert.",
+    "changed_mod_other": "{{count}} Dateien der Mod haben sich seit dem Export geändert.",
+    "changed_game_one": "1 Datei des Spiels hat sich seit dem Export geändert.",
+    "changed_game_other": "{{count}} Dateien des Spiels haben sich seit dem Export geändert.",
+    "missingGame": "Deine Bibliothek hat das Spiel noch nicht: Die Mod wartet darauf.",
+    "missingBaseMod": "Diese Mod wird über {{name}} gespielt und braucht deshalb {{name}}. Füge die zuerst hinzu.",
+    "import": "Importieren",
+    "importing": "Wird importiert…"
+  },
   "copyCaptures": {
     "copy": "In einen Ordner kopieren…",
     "files_one": "1 Datei",

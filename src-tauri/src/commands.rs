@@ -1272,6 +1272,13 @@ fn find_base_mods(app: &AppHandle, info: &mut ModInfo) {
 #[specta::specta]
 pub async fn inspect_dropped(app: AppHandle, path: String) -> CommandResult<Dropped> {
     blocking(move || {
+        // Recognised by its manifest before anything else.
+        if let Some(m) = export::manifest_in(Path::new(&path))? {
+            let summary = export::summary(&app.state::<Db>(), Path::new(&path), &m)?;
+            return Ok(Dropped::Export {
+                summary: Box::new(summary),
+            });
+        }
         let known = files_match(&app, &path);
         let mut dropped = match &known {
             // Its own programs and data, which may not look like a mod.
@@ -1288,6 +1295,127 @@ pub async fn inspect_dropped(app: AppHandle, path: String) -> CommandResult<Drop
         Ok(dropped)
     })
     .await
+}
+
+/// What [`import_export`] brought in.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportedExport {
+    /// The profile the saves went into.
+    pub profile_id: String,
+    /// Copies of the game added to the library.
+    pub games: Vec<Install>,
+}
+
+/// Imports a folder BloogBase exported a game or mod to: the game if the
+/// library has no copy and `options` take it, the mod (from the index where
+/// the files are an entry's, with its variants), and the saves of every
+/// variant and world, captures and backups into its profile. A game or mod
+/// in the library already keeps its profile; what it had is backed up
+/// first.
+#[tauri::command]
+#[specta::specta]
+pub async fn import_export(
+    app: AppHandle,
+    path: String,
+    options: export::ImportOptions,
+) -> CommandResult<ImportedExport> {
+    let dir = PathBuf::from(&path);
+    let d = dir.clone();
+    let m = blocking(move || export::manifest_in(&d)?.ok_or(Error::UnsupportedSource(d))).await?;
+    let (a, d, mm) = (app.clone(), dir.clone(), m.clone());
+    let games = blocking(move || {
+        export::import_game(&a.state::<AppPaths>(), &a.state::<Db>(), &d, &mm, &options)
+    })
+    .await?;
+    let (a, mm) = (app.clone(), m.clone());
+    let existing = blocking(move || export::existing(&a.state::<Db>(), &mm)).await?;
+    let profile_id = match (&m.mod_details, existing) {
+        (None, _) => {
+            let (a, mm) = (app.clone(), m.clone());
+            blocking(move || export::game_target(&a.state::<Db>(), &mm)).await?
+        }
+        // An index mod updates from the index; another one takes the
+        // export's files over its own.
+        (Some(details), Some(profile_id)) => {
+            if details.index_id.is_none() {
+                let mod_id = profiles::get(&app.state::<Db>(), &profile_id)?.0.mod_id;
+                let (a, d, mm) = (app.clone(), dir.clone(), m.clone());
+                blocking(move || {
+                    let _claim = a.state::<Running>().claim_all(mod_id.clone())?;
+                    let paths = a.state::<AppPaths>();
+                    let staging = export::stage(&paths, &d, &mm, &[export::Origin::Mod])?;
+                    let installed =
+                        export::install_mod(&paths, &a.state::<Db>(), &staging, &mm, mod_id);
+                    let _ = std::fs::remove_dir_all(&staging);
+                    installed
+                })
+                .await?;
+            }
+            profile_id
+        }
+        (Some(_), None) => import_mod(&app, &dir, &m).await?,
+    };
+    let (d, mm, id) = (dir.clone(), m.clone(), profile_id.clone());
+    with_profile_locked(&app, &profile_id, move |paths, db| {
+        export::restore(paths, db, &id, &d, &mm, &options)
+    })
+    .await?;
+    link_installed(&app);
+    Ok(ImportedExport { profile_id, games })
+}
+
+/// Installs the mod of an export: as its index entry where the files are
+/// one of its downloads, getting the other variants as an install from
+/// the player's files does, else with the recipe it was played with. Its
+/// profile.
+async fn import_mod(app: &AppHandle, dir: &Path, m: &export::Manifest) -> Result<String> {
+    let entry = m
+        .mod_details
+        .as_ref()
+        .and_then(|d| d.index_id.as_deref())
+        .and_then(|id| app.state::<ModIndex>().entry(id));
+    let (a, d, mm) = (app.clone(), dir.to_path_buf(), m.clone());
+    let staging = tauri::async_runtime::spawn_blocking(move || {
+        export::stage(&a.state::<AppPaths>(), &d, &mm, &[export::Origin::Mod])
+    })
+    .await??;
+    let download = entry
+        .as_ref()
+        .and_then(|e| mod_index::players_download(e, &staging));
+    let (a, s, mm, e) = (app.clone(), staging.clone(), m.clone(), entry.clone());
+    let installed = tauri::async_runtime::spawn_blocking(move || {
+        let (paths, db) = (a.state::<AppPaths>(), a.state::<Db>());
+        match (e, download) {
+            (Some(entry), Some(download)) => {
+                let curated = Curated::new(&entry, download).without_variants();
+                let install_id = export::install_for(&db, &mm)?;
+                let without_game = install_id.is_none();
+                mods::install_players_files(
+                    &paths,
+                    &db,
+                    &s,
+                    &curated,
+                    install_id.as_deref(),
+                    without_game,
+                )
+            }
+            _ => export::install_mod(&paths, &db, &s, &mm, None),
+        }
+    })
+    .await
+    .map_err(Error::from)
+    .and_then(|r| r);
+    let _ = std::fs::remove_dir_all(&staging);
+    let installed = installed?;
+    if let (Some(entry), Some(0)) = (&entry, download)
+        && !entry.variants.is_empty()
+        && let Err(e) = convert_mod(app, &installed.id, entry, &|_, _| {}).await
+    {
+        // It's installed; the next index check tries again.
+        tracing::warn!("mod {} gets its variants later: {e}", installed.id);
+    }
+    Ok(installed.profile_id)
 }
 
 /// The game lying next to the mod, when the library has no copy of it.

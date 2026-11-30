@@ -1017,5 +1017,28 @@ fn copy_file(src: &Path, dest: &Path) -> Result<String> {
     Ok(crate::detect::hex(&hasher.finalize()))
 }
 
+/// Reads an export's manifest; `None` for a file that isn't one.
+fn read_manifest_file(path: &Path) -> Result<Option<Manifest>> {
+    let data = match fs::read(path) {
+        Ok(d) => d,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e.into()),
+    };
+    match serde_json::from_slice::<Manifest>(&data) {
+        Ok(m) if m.format <= FORMAT => Ok(Some(m)),
+        Ok(m) => Err(Error::UnsupportedDownload(format!(
+            "export format {} of BloogBase {}",
+            m.format, m.app_version
+        ))),
+        Err(e) => {
+            tracing::warn!("unreadable {}: {e}", path.display());
+            Ok(None)
+        }
+    }
+}
+
+mod import;
+pub use import::*;
+
 #[cfg(test)]
 mod tests;

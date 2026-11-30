@@ -4,11 +4,12 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { FolderInput } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, type Install, type Mod, type ModInfo } from "../bindings";
+import { commands, type ExportSummary, type Install, type Mod, type ModInfo } from "../bindings";
 import { AddedDialog, type Outcome } from "./AddedDialog";
 import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
 import { AddModDialog } from "../mods/AddModDialog";
+import { ImportExportDialog } from "./ImportExport";
 import { onImportPaths } from "./importPaths";
 import { installsKey, profilesKey, profilesQuery } from "./queries";
 
@@ -26,6 +27,8 @@ export function DropImport() {
   const [hovering, setHovering] = useState(false);
   const [busy, setBusy] = useState(false);
   const [mods, setMods] = useState<{ path: string; info: ModInfo }[]>([]);
+  // Folders BloogBase exported to, each imported after asking.
+  const [exports, setExports] = useState<{ path: string; summary: ExportSummary }[]>([]);
   // How many mods were found, for "(2/5)" while confirming them.
   const [queued, setQueued] = useState(0);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -35,6 +38,7 @@ export function DropImport() {
       setBusy(true);
       const result: Outcome = { games: [], mods: [], failed: [] };
       const found: { path: string; info: ModInfo }[] = [];
+      const exported: { path: string; summary: ExportSummary }[] = [];
       for (const path of paths) {
         try {
           const dropped = await unwrap(commands.inspectDropped(path));
@@ -42,6 +46,8 @@ export function DropImport() {
             result.games.push(...(await unwrap(commands.importGames(path))));
           } else if (dropped.kind === "mod") {
             found.push({ path, info: dropped.info });
+          } else if (dropped.kind === "export") {
+            exported.push({ path, summary: dropped.summary });
           } else {
             result.failed.push([fileName(path), t("drop.nothing")]);
           }
@@ -55,6 +61,7 @@ export function DropImport() {
       }
       setBusy(false);
       setMods(found);
+      setExports(exported);
       setQueued(found.length);
       setOutcome(result);
     }
@@ -78,7 +85,7 @@ export function DropImport() {
     }
     setMods((m) => m.slice(1));
   };
-  const done = outcome && mods.length === 0;
+  const done = outcome && mods.length === 0 && exports.length === 0;
   const anything =
     outcome && (outcome.games.length || outcome.mods.length || outcome.failed.length);
 
@@ -117,6 +124,15 @@ export function DropImport() {
             setOutcome((o) => o && { ...o, games: [...o.games, ...games] });
             nextMod();
           }}
+        />
+      )}
+      {exports[0] && mods.length === 0 && (
+        <ImportExportDialog
+          key={exports[0].path}
+          path={exports[0].path}
+          summary={exports[0].summary}
+          onCancel={() => setExports((e) => e.slice(1))}
+          onDone={() => setExports((e) => e.slice(1))}
         />
       )}
       {done && anything ? (

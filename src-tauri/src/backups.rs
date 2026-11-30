@@ -1264,6 +1264,33 @@ pub fn import(paths: &AppPaths, db: &Db, profile_id: &str, src: &Path) -> Result
     get(db, id)
 }
 
+/// Gives an imported backup back what it was: when, with which label or
+/// reason (`Reason`'s key), whether automatic, and of which variant or
+/// world.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn set_origin(
+    db: &Db,
+    id: u32,
+    created_at: u32,
+    label: Option<&str>,
+    reason: Option<&str>,
+    auto: bool,
+    variant: Option<&str>,
+    world: Option<u32>,
+) -> Result<()> {
+    let label = match reason {
+        Some(key) => Some(format!("{REASON_PREFIX}{key}")),
+        None => label.map(String::from),
+    };
+    db.conn().execute(
+        "UPDATE save_backups SET created_at = ?2, label = ?3, auto = ?4, variant = ?5,
+                                 world_id = ?6
+         WHERE id = ?1",
+        params![id, created_at, label, auto, variant, world],
+    )?;
+    Ok(())
+}
+
 /// The automatic backup before a launch (§6.2 step 3), if switched on; its
 /// id, for [`after_session`]. Failing to back up must not keep anyone from
 /// playing: it's logged only.

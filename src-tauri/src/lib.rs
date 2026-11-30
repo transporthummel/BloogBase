@@ -109,6 +109,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::export_preview,
             commands::export_profile,
             commands::open_export_folder,
+            commands::import_export,
             commands::import_backup,
             commands::folder_saves,
             commands::restore_folder,
