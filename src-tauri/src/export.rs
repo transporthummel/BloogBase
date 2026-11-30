@@ -4,6 +4,7 @@
 //! mod's files with the profile's `state/` over them, deletion markers
 //! applied. A manifest (`bloogbase-export.json`) lets BloogBase import the
 //! folder again; the import goes by the manifest alone, not by folder names.
+//! `BLOOGBASE.txt` next to it tells a person what it is and how to start it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
@@ -185,7 +186,7 @@ pub struct Manifest {
     /// The backups, each with what it was made of.
     #[serde(default)]
     pub backups: Vec<BackupEntry>,
-    /// Every file but the manifest.
+    /// Every file but the manifest and `BLOOGBASE.txt`.
     pub files: Vec<FileEntry>,
 }
 
@@ -312,6 +313,8 @@ impl Item {
 struct Plan {
     items: Vec<Item>,
     manifest: Manifest,
+    /// `BLOOGBASE.txt`; none where the game or mod has a file of that name.
+    info: Option<String>,
     saves: u32,
     can_include_game: bool,
     counts: Counts,
@@ -658,6 +661,8 @@ fn plan(
 
     let variant = profile.active_variant.as_ref().map(|v| v.id.clone());
     let mut variant_folders = Vec::new();
+    // The command each one's own files start with, where it has its own.
+    let mut variant_commands = BTreeMap::new();
     if let (Some(mod_id), Some(active)) = (&profile.mod_id, &profile.active_variant) {
         let active_files = paths.mod_files(mod_id, Some(&active.id));
         for v in variants::definition(db, profile_id)? {
@@ -677,6 +682,9 @@ fn plan(
                 .collect();
             saves += count_saves(v_game, &these);
             items.extend(these.into_iter().map(|i| i.in_folder(&folder)));
+            if own_files {
+                variant_commands.insert(v.id.clone(), v.recipe.as_ref().and_then(Recipe::command));
+            }
             variant_folders.push(VariantFolder {
                 id: v.id.clone(),
                 name: v.name.clone(),
@@ -854,9 +862,29 @@ fn plan(
         backups: backup_entries,
         files: Vec::new(),
     };
+    let has_info_file = items.iter().any(|i| i.rel.eq_ignore_ascii_case(info::INFO));
+    let info = (!has_info_file).then(|| {
+        info::Info {
+            manifest: &manifest,
+            game,
+            recipe: layers.mod_layer.as_ref().map(|m| &m.recipe),
+            items: &items,
+            saves,
+            variants: manifest
+                .variants
+                .iter()
+                .map(|folder| info::VariantStart {
+                    folder,
+                    command: variant_commands.get(&folder.id).cloned().flatten(),
+                })
+                .collect(),
+        }
+        .text()
+    });
     Ok(Plan {
         items,
         manifest,
+        info,
         saves,
         can_include_game,
         counts,
@@ -990,6 +1018,9 @@ fn write(plan: &Plan, dir: &Path, total: u64, progress: &mut impl FnMut(u64, u64
     }
     let json = serde_json::to_vec_pretty(&manifest).expect("manifest serializes");
     fs::write(dir.join(MANIFEST), json)?;
+    if let Some(info) = &plan.info {
+        fs::write(dir.join(info::INFO), info)?;
+    }
     Ok(())
 }
 
@@ -1065,6 +1096,7 @@ fn read_manifest_file(path: &Path) -> Result<Option<Manifest>> {
 }
 
 mod import;
+mod info;
 pub use import::*;
 
 #[cfg(test)]

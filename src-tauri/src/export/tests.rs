@@ -93,13 +93,13 @@ fn read_manifest(dir: &Path) -> Manifest {
     serde_json::from_slice(&fs::read(dir.join(MANIFEST)).unwrap()).unwrap()
 }
 
-/// The files of an export, `/`-separated, without the manifest.
+/// The files of an export, `/`-separated, without the manifest and the note.
 fn files_in(dir: &Path) -> Vec<String> {
     walk(dir)
         .unwrap()
         .into_iter()
         .map(|(rel, _, _)| rel)
-        .filter(|rel| rel != MANIFEST)
+        .filter(|rel| rel != MANIFEST && rel != info::INFO)
         .collect()
 }
 
@@ -1078,4 +1078,79 @@ fn refuses_a_manifest_whose_paths_leave_the_folder() {
         manifest_in(&out),
         Err(Error::UnexpectedContent(_))
     ));
+}
+
+#[test]
+fn tells_a_person_what_the_export_is_and_how_to_start_it() {
+    let t = setup();
+    let profile = t.install("Clouds Unseen", MOD);
+    fs::write(t.state(&profile).join("SAVEGAM0.CK4"), keen4_save("mine")).unwrap();
+    let dirs = t.paths.profile(&profile);
+    fs::create_dir_all(&dirs.config).unwrap();
+    fs::write(dirs.override_conf, "[cpu]\ncycles = 3000\n").unwrap();
+
+    let out = t.export(&profile);
+    let info = fs::read_to_string(out.join(info::INFO)).unwrap();
+    assert!(
+        info.starts_with("Clouds Unseen\r\nA mod for Commander Keen 4"),
+        "{info}"
+    );
+    assert!(info.contains("1.2.3"), "{info}");
+    assert!(info.contains("with 1 saved game."), "{info}");
+    assert!(info.contains("\r\n    CK4PATCH.EXE MOD.PAT\r\n"), "{info}");
+    assert!(info.contains("    cycles = 3000"), "{info}");
+    // A manual mod's source is a path here, no link.
+    assert!(
+        !info.contains(&t.tmp.path().display().to_string()),
+        "{info}"
+    );
+    // Without the game's files, it says so; the patcher is there.
+    assert!(
+        info.contains("The game's own files aren't in this folder"),
+        "{info}"
+    );
+    assert!(!info.contains("CKPatch"), "{info}");
+    // Not a file of the mod, and not a save when it comes back.
+    let m = read_manifest(&out);
+    assert!(!m.files.iter().any(|f| f.path == info::INFO));
+
+    // With the game, only the patcher is missing for one that leaves it out.
+    let bare: Vec<_> = MOD
+        .iter()
+        .filter(|(n, _)| *n != "CK4PATCH.EXE")
+        .copied()
+        .collect();
+    let bare = t.install("Bare", &bare);
+    let out = t.export_with(
+        &bare,
+        &ExportOptions {
+            with_game: true,
+            ..ExportOptions::default()
+        },
+    );
+    let info = fs::read_to_string(out.join(info::INFO)).unwrap();
+    assert!(!info.contains("The game's own files"), "{info}");
+    assert!(info.contains("CK4PATCH.EXE isn't in this folder"), "{info}");
+}
+
+#[test]
+fn a_game_starts_its_episode_and_a_mod_keeps_its_own_note() {
+    let t = setup();
+    let info = fs::read_to_string(t.export("keen4-1").join(info::INFO)).unwrap();
+    let exe = KEEN4
+        .iter()
+        .map(|(n, _)| *n)
+        .find(|n| n.to_ascii_uppercase().ends_with(".EXE"))
+        .unwrap();
+    assert!(info.contains(&format!("\r\n    {exe}\r\n")), "{info}");
+
+    let mut files = MOD.to_vec();
+    files.push(("bloogbase.txt", b"the mod's own"));
+    let profile = t.install("Own Note", &files);
+    let out = t.export(&profile);
+    assert_eq!(
+        fs::read(out.join("bloogbase.txt")).unwrap(),
+        b"the mod's own"
+    );
+    assert!(files_in(&out).contains(&"bloogbase.txt".to_string()));
 }

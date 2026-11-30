@@ -361,6 +361,13 @@ taken, first as `Name.part`, renamed when complete:
   as installed (index entry, source, recipe), the variant and world played,
   every world's seed and options, every backup's date, reason, variant and
   world, and the DOSBox override and custom patches.
+- `BLOOGBASE.txt` (`export/info.rs`), always in English, tells a person
+  what it is (name, game, authors, version, web link), how to start it in
+  DOSBox (the recipe as a command line, the episode's program for a game),
+  what has to come in first (the game's or base mod's files left out, the
+  patcher BloogBase brings itself), the DOSBox override and what the
+  folders hold. It isn't in the manifest's files, so it never counts as a
+  file of the game or mod; a mod with a file of that name keeps its own.
 
 Adding the folder again (`inspect_dropped` finds the manifest first,
 `import_export`) brings the game when the library has no copy, the mod (as

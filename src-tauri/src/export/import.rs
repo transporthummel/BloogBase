@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use super::info::INFO;
 use super::{ExportKind, MANIFEST, Manifest, Origin, read_manifest_file, walk};
 use crate::backups::{self, Contents, Reason};
 use crate::catalog::{self, Game};
@@ -129,7 +130,8 @@ fn written_in(dir: &Path, m: &Manifest, folder: &str, game: &Game) -> Result<Vec
         }
         let written = match listed.get(&rel.to_ascii_uppercase()) {
             Some(o) => matches!(o, Origin::State | Origin::World),
-            None => game.is_state_file(&rel),
+            // The export's note isn't the game's.
+            None => !rel.eq_ignore_ascii_case(INFO) && game.is_state_file(&rel),
         };
         if written {
             out.push(Found { rel, src });
