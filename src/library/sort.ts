@@ -1,25 +1,31 @@
-import type { Game, Profile } from "../bindings";
+import type { Game, IndexSeries, Profile } from "../bindings";
+import type { SeriesPlace } from "../series/series";
 
-export const librarySorts = ["recent", "name", "added", "game", "type"] as const;
+export const librarySorts = ["recent", "name", "added", "game", "type", "series"] as const;
 export type LibrarySort = (typeof librarySorts)[number];
 
 /** The heading of source mods when grouped by game: they need none. */
 export const STANDALONE = "standalone";
 
+/** The heading of games and mods in no series when grouped by series. */
+export const NO_SERIES = "noSeries";
+
 /** Profiles under one heading; `key` is a game id or {@link STANDALONE},
- * "games" or "mods", or "all". */
-export type Group = { key: string; profiles: Profile[] };
+ * "games" or "mods", `series:<id>` (with its `series`) or {@link NO_SERIES},
+ * or "all". */
+export type Group = { key: string; profiles: Profile[]; series?: IndexSeries };
 
 /**
  * The library in the chosen order. `profiles` come most recently played
  * first; grouped sorts keep base games before mods and the catalog's game
- * order.
+ * order. `placeOf` gives a profile's place in a series, for grouping by series.
  */
 export function arrange(
   profiles: Profile[],
   sort: LibrarySort,
   games: Game[],
   language: string,
+  placeOf: (p: Profile) => SeriesPlace | undefined = () => undefined,
 ): Group[] {
   const collator = new Intl.Collator(language, { numeric: true, sensitivity: "base" });
   // Copies of one game share a name: they keep the catalog's version order
@@ -76,6 +82,46 @@ export function arrange(
         { key: "games", profiles: sorted.filter((p) => p.modId === null) },
         { key: "mods", profiles: sorted.filter((p) => p.modId !== null) },
       ].filter((g) => g.profiles.length > 0);
+    }
+    case "series": {
+      const bySeries = new Map<string, { series: IndexSeries; items: [number, Profile][] }>();
+      const rest: Profile[] = [];
+      for (const p of profiles) {
+        const place = placeOf(p);
+        if (!place) {
+          rest.push(p);
+          continue;
+        }
+        const entry = bySeries.get(place.series.id) ?? { series: place.series, items: [] };
+        entry.items.push([place.index, p]);
+        bySeries.set(place.series.id, entry);
+      }
+      // The games' series first, in the catalog's order of their first game;
+      // then the mods' series by name.
+      // As `seriesName`; series.ts isn't imported here, it brings the queries along.
+      const name = (series: IndexSeries) => series.translations?.[language]?.name ?? series.name;
+      const firstGame = (series: IndexSeries) => {
+        const indices = [...series.episodes, ...(series.bonus ?? [])].flatMap((part) => {
+          const i = part.game ? games.findIndex((g) => g.id === part.game) : -1;
+          return i === -1 ? [] : [i];
+        });
+        return indices.length > 0 ? Math.min(...indices) : games.length;
+      };
+      const groups: Group[] = [...bySeries.values()]
+        .sort(
+          (a, b) =>
+            firstGame(a.series) - firstGame(b.series) ||
+            collator.compare(name(a.series), name(b.series)) ||
+            a.series.id.localeCompare(b.series.id),
+        )
+        .map(({ series, items }) => ({
+          key: `series:${series.id}`,
+          series,
+          // In the series' order: episodes, then bonus parts; copies of a game together.
+          profiles: items.sort(([a, pa], [b, pb]) => a - b || byName(pa, pb)).map(([, p]) => p),
+        }));
+      if (rest.length > 0) groups.push({ key: NO_SERIES, profiles: rest.sort(gamesFirst) });
+      return groups;
     }
   }
 }

@@ -67,12 +67,14 @@
       "name": "Alphabetisch",
       "added": "Zuletzt hinzugefügt",
       "game": "Nach Spiel gruppiert",
-      "type": "Nach Typ gruppiert"
+      "type": "Nach Typ gruppiert",
+      "series": "Nach Serie gruppiert"
     },
     "group": {
       "games": "Spiele",
       "mods": "Mods",
-      "standalone": "Allein lauffähig"
+      "standalone": "Allein lauffähig",
+      "noSeries": "Ohne Serie"
     },
     "status": {
       "games_one": "{{n}} Spiel",

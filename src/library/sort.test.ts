@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
 import type { Game, Profile } from "../bindings";
+import { seriesPlaces } from "../series/series";
+import { galaxy, toast } from "../test/series";
 import { arrange } from "./sort";
 
 const game = (id: string): Game => ({
@@ -89,4 +91,26 @@ test("standalone mods get their own group after the games", () => {
   const grouped = arrange([foray, ...profiles], "game", games, "en");
   expect(grouped.map((g) => g.key)).toEqual(["keen1", "keen4", "kdreams", "standalone"]);
   expect(grouped[3].profiles.map((p) => p.id)).toEqual(["foray"]);
+});
+
+test("grouping by series follows the series' order and ends with the rest", () => {
+  const places = seriesPlaces([toast, { ...galaxy, episodes: [{ game: "keen4" }] }]);
+  const placeOf = (p: Profile) =>
+    places.get(p.modId === null ? `game:${p.gameId}` : `mod:${p.modId}`);
+  const list = [
+    profile("desert-pack", "keen4", "A Pack", 1, true),
+    profile("brains", "keen4", "Brains", 2, true),
+    profile("keys", "keen4", "Keys", 3, true),
+    ...profiles,
+  ];
+  const grouped = arrange(list, "series", games, "de", placeOf);
+  expect(grouped.map((g) => [g.key, g.profiles.map((p) => p.id)])).toEqual([
+    // A series of games before the mods' series.
+    ["series:keen-4-6", ["keen4-1"]],
+    ["series:toast", ["keys", "brains", "desert-pack"]],
+    ["noSeries", ["keen1-1", "kdreams-1", "aurora", "fire", "keen10"]],
+  ]);
+  expect(grouped[1].series).toBe(toast);
+  // Nothing in a series: one group.
+  expect(arrange(profiles, "series", games, "en").map((g) => g.key)).toEqual(["noSeries"]);
 });

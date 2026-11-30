@@ -619,6 +619,21 @@ test("sorting by type groups games and mods and is remembered", async () => {
   localStorage.removeItem("bloogbase.librarySort");
 });
 
+test("sorting by series groups the parts of each series", async () => {
+  vi.mocked(commands.indexSeries).mockResolvedValue([galaxy]);
+  const mod: Profile = { ...profile, id: "aurora", modId: "aurora", label: "Aurora Bliss" };
+  vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [mod, profile] });
+  localStorage.setItem("bloogbase.librarySort", "series");
+  renderLibrary();
+  const series = await screen.findByRole("region", { name: "Commander Keen 4–6" });
+  expect(
+    within(series).getByRole("heading", { name: "The Armageddon Machine" }),
+  ).toBeInTheDocument();
+  const rest = screen.getByRole("region", { name: "No series" });
+  expect(within(rest).getByRole("heading", { name: "Aurora Bliss" })).toBeInTheDocument();
+  localStorage.removeItem("bloogbase.librarySort");
+});
+
 test("a group folds away and stays so, but a search shows what it finds", async () => {
   const mod: Profile = { ...profile, id: "aurora", modId: "aurora", label: "Aurora Bliss" };
   vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [mod, profile] });

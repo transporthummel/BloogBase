@@ -20,9 +20,9 @@ import {
   setCollapsedGroups,
   setLibrarySort,
 } from "../preferences";
-import { arrange, librarySorts, STANDALONE, type LibrarySort } from "./sort";
+import { arrange, librarySorts, NO_SERIES, STANDALONE, type LibrarySort } from "./sort";
 import { StatusBar } from "./StatusBar";
-import { seriesOf, seriesSearchText, useSeriesPlaces } from "../series/series";
+import { seriesName, seriesOf, seriesSearchText, useSeriesPlaces } from "../series/series";
 import { leaveLibrary, returnToLibrary } from "./scroll";
 import { ProfileCard } from "./ProfileCard";
 import { useCardPlay } from "./useCardPlay";
@@ -160,7 +160,7 @@ export function Library() {
       ...seriesSearchText(placeOf(p), i18n.language),
     ].some((s) => s?.toLowerCase().includes(needle));
   });
-  const groups = arrange(shown, sort, games.data ?? [], i18n.language);
+  const groups = arrange(shown, sort, games.data ?? [], i18n.language, placeOf);
   // Names on more than one card, e.g. two copies of the same game.
   const labels = (profiles.data ?? []).map((p) => p.label);
   const shared = new Set(labels.filter((label, i) => labels.indexOf(label) !== i));
@@ -308,8 +308,12 @@ export function Library() {
       <div ref={list} className="grid gap-3">
         {groups.map((group) => {
           const grouped = group.key !== "all";
-          const title =
-            group.key === "games" || group.key === "mods" || group.key === STANDALONE
+          const title = group.series
+            ? seriesName(group.series, i18n.language)
+            : group.key === "games" ||
+                group.key === "mods" ||
+                group.key === STANDALONE ||
+                group.key === NO_SERIES
               ? t(`library.group.${group.key}`)
               : (gameById.get(group.key)?.title ?? group.key);
           // A search shows what it found, folded away or not.
