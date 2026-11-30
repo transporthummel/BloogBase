@@ -221,21 +221,32 @@ fn has_game_files(m: &Manifest) -> bool {
     m.files.iter().any(|f| f.origin == Origin::Game)
 }
 
-/// Whether the game's files from the export are needed: for a game, when
-/// the library has no copy of its version; for a mod, of the game at all.
-fn game_to_import(db: &Db, m: &Manifest) -> Result<bool> {
+/// Whether the game's files from the export are needed and make a game:
+/// for a game, when the library has no copy of its version; for a mod, of
+/// the game at all. The game's files a mod replaced aren't in the export,
+/// and what's left may be no game any more.
+fn game_to_import(paths: &AppPaths, db: &Db, dir: &Path, m: &Manifest) -> Result<bool> {
     if !has_game_files(m) {
         return Ok(false);
     }
     let copies = copies(db, &m.game_id)?;
-    Ok(match m.kind {
+    let needed = match m.kind {
         ExportKind::Game => !copies.iter().any(|i| i.version_id == m.version_id),
         ExportKind::Mod => copies.is_empty(),
-    })
+    };
+    if !needed {
+        return Ok(false);
+    }
+    let staging = stage(paths, dir, m, &[Origin::Game])?;
+    let found = crate::source::Source::open(&staging)
+        .and_then(|s| crate::detect::detect(&s))
+        .map(|d| d.iter().any(|d| d.game_id == m.game_id));
+    let _ = fs::remove_dir_all(&staging);
+    found
 }
 
 /// What `dir`, an export, holds, for the import dialog.
-pub fn summary(db: &Db, dir: &Path, m: &Manifest) -> Result<ExportSummary> {
+pub fn summary(paths: &AppPaths, db: &Db, dir: &Path, m: &Manifest) -> Result<ExportSummary> {
     let game = saves::game_of(&m.game_id)?;
     // As the export counted them: those a mod came with too.
     let own = own_folders(m);
@@ -270,7 +281,7 @@ pub fn summary(db: &Db, dir: &Path, m: &Manifest) -> Result<ExportSummary> {
         .filter(|f| matches!(f.origin, Origin::Screenshot | Origin::Video))
         .count() as u32;
     let standalone = m.mod_details.as_ref().is_some_and(|d| d.standalone);
-    let game_to_import = game_to_import(db, m)?;
+    let game_to_import = game_to_import(paths, db, dir, m)?;
     Ok(ExportSummary {
         kind: m.kind,
         name: m.name.clone(),
@@ -330,7 +341,7 @@ pub fn import_game(
     m: &Manifest,
     options: &ImportOptions,
 ) -> Result<Vec<Install>> {
-    if !options.with_game || !game_to_import(db, m)? {
+    if !options.with_game || !game_to_import(paths, db, dir, m)? {
         return Ok(Vec::new());
     }
     let staging = stage(paths, dir, m, &[Origin::Game])?;
@@ -513,7 +524,8 @@ pub fn restore(
     // The worlds: new ones each, never in place of the profile's own; the
     // one played in the export becomes the one played.
     let mut world_ids = BTreeMap::new();
-    if let Some(def) = worlds::definition(db, profile_id)? {
+    let has_worlds = worlds::definition(db, profile_id)?;
+    if let Some(def) = &has_worlds {
         let mut played = None;
         let active = worlds::active_world(db, profile_id)?;
         back_up(paths, db, profile_id)?;
@@ -583,8 +595,11 @@ pub fn restore(
     }
 
     // What's left of the main folder: the saves of the variant or game
-    // played, settings and high scores.
-    back_up(paths, db, profile_id)?;
+    // played, settings and high scores; with worlds, `state/` was backed
+    // up before them.
+    if has_worlds.is_none() {
+        back_up(paths, db, profile_id)?;
+    }
     let rest: Vec<&Found> = main
         .iter()
         .filter(|f| !placed.contains(&f.rel.to_ascii_uppercase()))

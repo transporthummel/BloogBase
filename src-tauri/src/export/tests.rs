@@ -693,7 +693,7 @@ fn a_mod_comes_back_with_its_game_saves_captures_and_backups() {
 
     let other = empty();
     let m = manifest_in(&out).unwrap().unwrap();
-    let s = summary(&other.db, &out, &m).unwrap();
+    let s = summary(&other.paths, &other.db, &out, &m).unwrap();
     assert!(s.game_to_import && !s.missing_game);
     assert_eq!(s.existing, None);
     assert_eq!((s.saves, s.captures, s.backups, s.changed), (2, 1, 1, 0));
@@ -738,7 +738,11 @@ fn a_game_comes_back_into_its_copy_and_backs_up_what_it_had() {
     // Into another library, which has no copy of it.
     let other = empty();
     let m = manifest_in(&out).unwrap().unwrap();
-    assert!(summary(&other.db, &out, &m).unwrap().game_to_import);
+    assert!(
+        summary(&other.paths, &other.db, &out, &m)
+            .unwrap()
+            .game_to_import
+    );
     let profile = import_here(
         &other,
         &out,
@@ -756,7 +760,7 @@ fn a_game_comes_back_into_its_copy_and_backs_up_what_it_had() {
     // Into the same one: the game stays, its saves are replaced after a
     // backup.
     fs::write(t.state("keen4-1").join("SAVEGAM1.CK4"), keen4_save("newer")).unwrap();
-    let s = summary(&t.db, &out, &m).unwrap();
+    let s = summary(&t.paths, &t.db, &out, &m).unwrap();
     assert_eq!(s.existing.as_deref(), Some("keen4-1"));
     assert!(!s.game_to_import);
     assert_eq!(import_here(&t, &out, &ALL_IN), "keen4-1");
@@ -890,7 +894,7 @@ fn tells_what_an_import_is_missing() {
 
     let other = empty();
     let m = manifest_in(&out).unwrap().unwrap();
-    let s = summary(&other.db, &out, &m).unwrap();
+    let s = summary(&other.paths, &other.db, &out, &m).unwrap();
     assert_eq!(s.missing_base_mod.as_deref(), Some("Lego Keen"));
     assert!(s.missing_game && !s.game_to_import);
     assert_eq!(s.changed, 2);
@@ -972,5 +976,68 @@ fn an_import_counts_the_saves_an_export_counted() {
     assert_eq!(counted, 2);
     let out = t.export(&profile);
     let m = manifest_in(&out).unwrap().unwrap();
-    assert_eq!(summary(&t.db, &out, &m).unwrap().saves, counted);
+    assert_eq!(summary(&t.paths, &t.db, &out, &m).unwrap().saves, counted);
+}
+
+#[test]
+fn a_game_the_mod_replaced_files_of_waits_instead() {
+    let t = setup();
+    let profile = t.install(
+        "Rewrite",
+        &[
+            ("CK4PATCH.EXE", b"patcher"),
+            ("MOD.PAT", b"%ext ck4\n%version 1.4\n"),
+            ("KEEN4E.EXE", b"modded exe"),
+            ("GAMEMAPS.CK4", b"modded maps"),
+        ],
+    );
+    let all = ExportOptions {
+        with_game: true,
+        ..ExportOptions::default()
+    };
+    let out = t.export_with(&profile, &all);
+    let m = manifest_in(&out).unwrap().unwrap();
+    assert!(m.files.iter().any(|f| f.origin == Origin::Game));
+
+    // What's left of the game is no game: the mod waits for one.
+    let other = empty();
+    let s = summary(&other.paths, &other.db, &out, &m).unwrap();
+    assert!(!s.game_to_import && s.missing_game);
+    let none = import_game(&other.paths, &other.db, &out, &m, &ALL_IN).unwrap();
+    assert!(none.is_empty());
+}
+
+#[test]
+fn worlds_imported_anew_need_no_backup() {
+    let t = setup();
+    let generator: &[(&str, &[u8])] = &[
+        ("GEN.BAT", b"GEN\r\n"),
+        ("CK4PATCH.EXE", b"MZ"),
+        ("MOD.PAT", b"%ext ck4\n%version 1.4\n"),
+    ];
+    let profile = t.install("Generator", generator);
+    t.db.conn()
+        .execute("UPDATE mods SET worlds_json = ?1", [WORLDS_DEF])
+        .unwrap();
+    new_world(&t, &profile, 5, "first");
+    let out = t.export(&profile);
+
+    let other = setup();
+    let theirs = other.install("Generator", generator);
+    other
+        .db
+        .conn()
+        .execute("UPDATE mods SET worlds_json = ?1", [WORLDS_DEF])
+        .unwrap();
+    let m = manifest_in(&out).unwrap().unwrap();
+    restore(
+        &other.paths,
+        &other.db,
+        &theirs,
+        &out,
+        &m,
+        &ImportOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(backups::list(&other.db, &theirs).unwrap().len(), 0);
 }

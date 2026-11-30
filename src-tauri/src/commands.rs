@@ -1274,7 +1274,8 @@ pub async fn inspect_dropped(app: AppHandle, path: String) -> CommandResult<Drop
     blocking(move || {
         // Recognised by its manifest before anything else.
         if let Some(m) = export::manifest_in(Path::new(&path))? {
-            let summary = export::summary(&app.state::<Db>(), Path::new(&path), &m)?;
+            let paths = app.state::<AppPaths>();
+            let summary = export::summary(&paths, &app.state::<Db>(), Path::new(&path), &m)?;
             return Ok(Dropped::Export {
                 summary: Box::new(summary),
             });
