@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate } from "@tanstack/react-router";
-import { Compass, PackagePlus, Search } from "lucide-react";
+import { ChevronRight, Compass, PackagePlus, Search } from "lucide-react";
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Install, type Profile } from "../bindings";
@@ -13,7 +13,13 @@ import { AddModDialog } from "../mods/AddModDialog";
 import { useIndexMods } from "../discover/queries";
 import { useUpdatingMods } from "../jobs/queries";
 import { profilesKey, profilesQuery, useProfiles } from "./queries";
-import { getLibrarySort, getShowTrivia, setLibrarySort } from "../preferences";
+import {
+  getCollapsedGroups,
+  getLibrarySort,
+  getShowTrivia,
+  setCollapsedGroups,
+  setLibrarySort,
+} from "../preferences";
 import { arrange, librarySorts, STANDALONE, type LibrarySort } from "./sort";
 import { StatusBar } from "./StatusBar";
 import { seriesOf, seriesSearchText, useSeriesPlaces } from "../series/series";
@@ -68,6 +74,13 @@ export function Library() {
   // A mod added with its game: both listed, as when several are dropped.
   const [added, setAdded] = useState<Outcome | null>(null);
   const [sort, setSort] = useState(getLibrarySort);
+  const [collapsed, setCollapsed] = useState(getCollapsedGroups);
+  function toggleGroup(key: string) {
+    const next = new Set(collapsed);
+    if (!next.delete(key)) next.add(key);
+    setCollapsed(next);
+    setCollapsedGroups(next);
+  }
   const [query, setQuery] = useState(lastQuery);
   // Filtered a moment behind the typing, so the field keeps up with the keys.
   const searched = useDeferredValue(query);
@@ -298,40 +311,71 @@ export function Library() {
             group.key === "games" || group.key === "mods" || group.key === STANDALONE
               ? t(`library.group.${group.key}`)
               : (gameById.get(group.key)?.title ?? group.key);
+          // A search shows what it found, folded away or not.
+          const open = !grouped || !!needle || !collapsed.has(group.key);
+          const count = (
+            <span className="min-w-6 rounded-full border border-border bg-surface-raised px-2 text-center font-pixel text-[0.6rem] leading-5 text-muted">
+              {group.profiles.length}
+            </span>
+          );
+          const listId = `library-group-${group.key}`;
           return (
             <section key={group.key} aria-label={grouped ? title : undefined}>
               {grouped && (
-                <h2 className="mb-3 flex items-center gap-2 font-semibold">
-                  {title}
-                  <span className="min-w-6 rounded-full border border-border bg-surface-raised px-2 text-center font-pixel text-[0.6rem] leading-5 text-muted">
-                    {group.profiles.length}
-                  </span>
+                <h2 className="mb-3 font-semibold">
+                  {needle ? (
+                    <span className="flex items-center gap-2">
+                      {title}
+                      {count}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      aria-controls={open ? listId : undefined}
+                      onClick={() => toggleGroup(group.key)}
+                      className="-ml-1 flex cursor-pointer items-center gap-2 rounded-md px-1 select-none hover:text-accent"
+                    >
+                      <ChevronRight
+                        className={`size-4 text-muted transition-transform ${open ? "rotate-90" : ""}`}
+                        aria-hidden
+                      />
+                      {title}
+                      {count}
+                    </button>
+                  )}
                 </h2>
               )}
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-4">
-                {group.profiles.map((profile) => (
-                  <li
-                    key={profile.id}
-                    data-profile-id={profile.id}
-                    // Cards out of view skip layout and paint; big libraries have hundreds.
-                    className="[contain-intrinsic-size:auto_20rem] [content-visibility:auto]"
-                    onClickCapture={(e) => {
-                      if ((e.target as Element).closest("a")) leaveLibrary(profile.id);
-                    }}
-                  >
-                    <ProfileCard
-                      profile={profile}
-                      game={gameById.get(profile.gameId)}
-                      heading={grouped ? "h3" : "h2"}
-                      sharedLabel={shared.has(profile.label)}
-                      canPlay={!!runtime.data?.active && !launch.isPending}
-                      updating={profile.modId !== null && updating.has(profile.modId)}
-                      series={placeOf(profile)}
-                      onPlay={playCard}
-                    />
-                  </li>
-                ))}
-              </ul>
+              {/* Folded away, the cards aren't rendered at all. */}
+              {open && (
+                <ul
+                  id={listId}
+                  className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-4"
+                >
+                  {group.profiles.map((profile) => (
+                    <li
+                      key={profile.id}
+                      data-profile-id={profile.id}
+                      // Cards out of view skip layout and paint; big libraries have hundreds.
+                      className="[contain-intrinsic-size:auto_20rem] [content-visibility:auto]"
+                      onClickCapture={(e) => {
+                        if ((e.target as Element).closest("a")) leaveLibrary(profile.id);
+                      }}
+                    >
+                      <ProfileCard
+                        profile={profile}
+                        game={gameById.get(profile.gameId)}
+                        heading={grouped ? "h3" : "h2"}
+                        sharedLabel={shared.has(profile.label)}
+                        canPlay={!!runtime.data?.active && !launch.isPending}
+                        updating={profile.modId !== null && updating.has(profile.modId)}
+                        series={placeOf(profile)}
+                        onPlay={playCard}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           );
         })}

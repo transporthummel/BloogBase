@@ -1,7 +1,13 @@
 {
   "unreleased": {
-    "en": ["Mods of a series show their series and lead to the other parts."],
-    "de": ["Mods einer Serie zeigen ihre Serie und führen zu den anderen Teilen."]
+    "en": [
+      "Mods of a series show their series and lead to the other parts.",
+      "The library's groups can be collapsed."
+    ],
+    "de": [
+      "Mods einer Serie zeigen ihre Serie und führen zu den anderen Teilen.",
+      "Die Gruppen der Bibliothek lassen sich einklappen."
+    ]
   },
   "releases": [
     {

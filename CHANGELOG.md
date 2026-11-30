@@ -8,6 +8,8 @@
 
 ### Improvements
 
+- The library's groups, sorted by game or by type, fold away by their heading and stay so; a search shows everything it finds.
+
 ### Bug Fixes
 
 ### Misc

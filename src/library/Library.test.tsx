@@ -619,6 +619,33 @@ test("sorting by type groups games and mods and is remembered", async () => {
   localStorage.removeItem("bloogbase.librarySort");
 });
 
+test("a group folds away and stays so, but a search shows what it finds", async () => {
+  const mod: Profile = { ...profile, id: "aurora", modId: "aurora", label: "Aurora Bliss" };
+  vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [mod, profile] });
+  localStorage.setItem("bloogbase.librarySort", "type");
+  const { unmount } = renderLibrary();
+  const toggle = await screen.findByRole("button", { name: /^Mods/ });
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await userEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByRole("heading", { name: "Aurora Bliss" })).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: keen5.title })).toBeInTheDocument();
+  unmount();
+
+  renderLibrary();
+  expect(await screen.findByRole("button", { name: /^Mods/ })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search library" }), "aurora");
+  expect(screen.getByRole("heading", { name: "Aurora Bliss" })).toBeInTheDocument();
+  await userEvent.clear(screen.getByRole("searchbox", { name: "Search library" }));
+  await userEvent.click(screen.getByRole("button", { name: /^Mods/ }));
+  expect(screen.getByRole("heading", { name: "Aurora Bliss" })).toBeInTheDocument();
+  expect(localStorage.getItem("bloogbase.collapsedGroups")).toBeNull();
+  localStorage.removeItem("bloogbase.librarySort");
+});
+
 test("the search filters by name, game and version, and can be cleared", async () => {
   const mod: Profile = { ...profile, id: "aurora", modId: "aurora", label: "Aurora Bliss" };
   vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [mod, profile] });

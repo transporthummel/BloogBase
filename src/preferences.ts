@@ -74,6 +74,22 @@ export function setLibrarySort(sort: LibrarySort) {
   write(LIBRARY_SORT_KEY, sort);
 }
 
+const COLLAPSED_GROUPS_KEY = "bloogbase.collapsedGroups";
+
+/** The library's groups folded away, by their key (a game id, "games", …). */
+export function getCollapsedGroups(): Set<string> {
+  try {
+    const value: unknown = JSON.parse(read(COLLAPSED_GROUPS_KEY) ?? "[]");
+    return new Set(Array.isArray(value) ? value.filter((v) => typeof v === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function setCollapsedGroups(keys: Set<string>) {
+  write(COLLAPSED_GROUPS_KEY, keys.size > 0 ? JSON.stringify([...keys]) : null);
+}
+
 const SEEN_TRIVIA_KEY = "bloogbase.seenTrivia";
 
 /** The library fun facts this device has shown already. */
