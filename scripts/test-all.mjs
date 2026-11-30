@@ -21,7 +21,7 @@ const env = {
   BLOOGBASE_E2E_GAME: process.env.BLOOGBASE_E2E_GAME ?? join(local, "games", "test", "keen4"),
   BLOOGBASE_E2E_DOSBOX:
     process.env.BLOOGBASE_E2E_DOSBOX ??
-    join(local, "tmp", "dosbox", "dosbox-staging-v0.83.0", "dosbox.exe"),
+    join(local, "tmp", "dosbox", "dosbox-staging-v0.83.1", "dosbox.exe"),
   BLOOGBASE_MOD_CACHE: process.env.BLOOGBASE_MOD_CACHE ?? join(local, "mods"),
   KEEN_GAMES: process.env.KEEN_GAMES ?? join(local, "games"),
   KEEN_MODS: join(app, "target", "covers-mods"),

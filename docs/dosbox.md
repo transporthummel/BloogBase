@@ -11,7 +11,7 @@ session from start to end, `session.rs`.
 
 ### Managed install
 
-BloogBase pins one DOSBox Staging version, currently 0.83.0, in
+BloogBase pins one DOSBox Staging version, currently 0.83.1, in
 `src-tauri/runtimes/dosbox-staging.json`: for Windows, Linux and macOS the
 URL of the official GitHub release, its SHA-256, size, archive type and
 where the executable is inside. The setup wizard and the settings page offer
