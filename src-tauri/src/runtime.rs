@@ -124,6 +124,17 @@ pub fn status(db: &Db) -> Result<RuntimeStatus> {
     })
 }
 
+/// Whether the DOSBox in use is a managed one older than the pinned build,
+/// which is then installed without asking. A player's own DOSBox is left
+/// alone, and a first install is the setup wizard's.
+pub fn wants_update(status: &RuntimeStatus) -> bool {
+    status.download_available
+        && status
+            .active
+            .as_ref()
+            .is_some_and(|a| a.managed && a.version != status.pinned_version)
+}
+
 /// The runtime to launch with, or `RuntimeMissing`.
 pub fn active(db: &Db) -> Result<Runtime> {
     status(db)?.active.ok_or(Error::RuntimeMissing)
@@ -728,6 +739,49 @@ mod tests {
         assert!(limited.crt_switch_ignored);
 
         assert!(!own("0.83.0").crt_switch_ignored);
+    }
+
+    #[test]
+    fn only_an_older_managed_dosbox_in_use_is_updated() {
+        let (tmp, paths, db) = setup();
+        // Nothing installed yet: the setup wizard asks.
+        assert!(!wants_update(&status(&db).unwrap()));
+
+        let managed = |version: &str| {
+            let exe = paths.runtimes.join(format!("dosbox-{version}.exe"));
+            fs::write(&exe, b"").unwrap();
+            register(
+                &db,
+                &Runtime {
+                    id: format!("dosbox-staging-{version}"),
+                    version: version.into(),
+                    path: exe.display().to_string(),
+                    managed: true,
+                },
+            )
+            .unwrap();
+        };
+        managed("0.1");
+        assert!(wants_update(&status(&db).unwrap()) == current_download().is_some());
+
+        // The player's own DOSBox is left alone.
+        let custom = tmp.path().join("my-dosbox.exe");
+        fs::write(&custom, b"").unwrap();
+        register(
+            &db,
+            &Runtime {
+                id: CUSTOM_ID.into(),
+                version: "0.83.0".into(),
+                path: custom.display().to_string(),
+                managed: false,
+            },
+        )
+        .unwrap();
+        assert!(!wants_update(&status(&db).unwrap()));
+        set_custom(&db, None).unwrap();
+
+        managed(pinned_version());
+        assert!(!wants_update(&status(&db).unwrap()));
     }
 
     #[test]

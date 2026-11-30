@@ -35,6 +35,14 @@ to install it:
 Only one install runs at a time. Platforms without a pinned build (e.g.
 Linux on ARM) can only use their own DOSBox.
 
+When a new BloogBase pins a newer version, a managed DOSBox in use is updated
+without asking: after each successful check of the mod list (at start and
+every few hours, so offline starts don't fail a download each time), the
+pinned build is installed as a job in the Downloads panel. A player's own
+DOSBox is left alone; the settings page offers the update then, once they
+switch back. Games already running keep the old version, the next start
+takes the new one. The old version's folder stays.
+
 ### Custom executable
 
 On the settings page the player can pick their own DOSBox Staging instead.

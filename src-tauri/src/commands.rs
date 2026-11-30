@@ -2143,6 +2143,24 @@ pub fn install_runtime(app: AppHandle) -> Job {
     })
 }
 
+/// Installs the pinned DOSBox Staging build when the managed one in use is
+/// older (`runtime::wants_update`), as a job in the Downloads panel. Games
+/// keep running on the old one; the next start takes the new one.
+pub fn update_runtime_if_outdated(app: &AppHandle) {
+    match runtime::status(&app.state::<Db>()) {
+        Ok(s) if runtime::wants_update(&s) => {
+            tracing::info!(
+                "updating the managed DOSBox Staging from {} to {}",
+                s.active.map(|a| a.version).unwrap_or_default(),
+                s.pinned_version
+            );
+            install_runtime(app.clone());
+        }
+        Ok(_) => {}
+        Err(e) => tracing::warn!("could not check the DOSBox version: {e}"),
+    }
+}
+
 /// Uses the given DOSBox Staging executable instead of the managed one;
 /// `None` switches back.
 #[tauri::command]
