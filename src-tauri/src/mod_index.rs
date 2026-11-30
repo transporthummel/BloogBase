@@ -1325,10 +1325,14 @@ pub async fn parts(
             .join("downloads")
             .join(format!("index-{}-{key}.zip", entry.id));
         let fetched = match own.get(&part.sha256.to_ascii_lowercase()) {
-            Some(copy) => tokio::fs::copy(copy, &path)
+            Some(copy) => {
+                async {
+                    tokio::fs::create_dir_all(cache.join("downloads")).await?;
+                    tokio::fs::copy(copy, &path).await?;
+                    Ok(())
+                }
                 .await
-                .map(drop)
-                .map_err(Error::from),
+            }
             None => {
                 downloads::fetch(
                     &part.url,
