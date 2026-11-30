@@ -175,3 +175,35 @@ test("goes when the game fails or ends before, or on a click", async () => {
   fireEvent.mouseDown(await screen.findByRole("status"));
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });
+
+test("names a game's version in brackets when it has several", async () => {
+  const game = (id: string, versionId: string, addedAt: number) => ({
+    id,
+    label: "Commander Keen 4",
+    gameId: "keen4",
+    installId: id,
+    versionId,
+    modId: null,
+    addedAt,
+    lastPlayedAt: null,
+  });
+  vi.mocked(commands.listGames).mockResolvedValue([
+    {
+      id: "keen4",
+      title: "Commander Keen 4",
+      versions: [
+        { id: "v14", label: "v1.4 EGA" },
+        { id: "v10", label: "v1.0 EGA" },
+      ],
+    },
+  ] as never);
+  vi.mocked(commands.listProfiles).mockResolvedValue({
+    status: "ok",
+    data: [game("pak-een", "v10", 2), game("keen4-2", "v14", 1)],
+  } as never);
+  renderOverlay();
+  launch("starting");
+  await vi.waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent("Starting Commander Keen 4 (v1.0 EGA)…"),
+  );
+});

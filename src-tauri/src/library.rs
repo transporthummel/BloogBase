@@ -491,6 +491,15 @@ pub fn has_origin(db: &Db, game_id: &str, origin: &str) -> Result<bool> {
     )?)
 }
 
+/// How many copies of `game_id` the library has: its versions.
+pub fn copies(db: &Db, game_id: &str) -> Result<u32> {
+    Ok(db.conn().query_row(
+        "SELECT COUNT(*) FROM installs WHERE game_id = ?1",
+        [game_id],
+        |r| r.get(0),
+    )?)
+}
+
 /// Whether the library has an install of this exact game version.
 pub fn has_version(db: &Db, version_id: &str) -> Result<bool> {
     Ok(db.conn().query_row(

@@ -332,7 +332,12 @@ pub fn prepare(
         dosconf::mod_defaults(&layers),
         &dosconf::options(db)?,
         profile_id,
-        &dosconf::window_title(&profile, game, Some(language)),
+        &dosconf::window_title(
+            &profile,
+            game,
+            Some(language),
+            crate::library::copies(db, &profile.game_id)?,
+        ),
         fullscreen,
         language,
     )?;

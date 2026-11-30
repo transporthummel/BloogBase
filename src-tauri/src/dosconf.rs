@@ -275,16 +275,35 @@ fn capture_dir() -> String {
 
 /// What the DOSBox window is named after: the mod's name for a mod, with
 /// the variant played in brackets (in `language`, the app's, else in
-/// English), else the game's title.
+/// English), else the game's title, with the version in brackets where the
+/// library has more than one copy of the game (`copies`, see
+/// [`library::copies`](crate::library::copies)): its versions look alike.
 pub fn window_title(
     profile: &profiles::Profile,
     game: &catalog::Game,
     language: Option<&str>,
+    copies: u32,
 ) -> String {
     match (&profile.mod_id, &profile.active_variant) {
         (Some(_), Some(v)) => format!("{} ({})", profile.label, v.name_in(language)),
         (Some(_), None) => profile.label.clone(),
+        (None, _) if copies > 1 => format!(
+            "{} ({})",
+            game.title,
+            version_label(game, profile.version_id.as_deref(), language)
+        ),
         (None, _) => game.title.clone(),
+    }
+}
+
+/// A version's label from the catalog, which has them in English only;
+/// "Unknown version" in `language`, as the app says it.
+fn version_label(game: &catalog::Game, version_id: Option<&str>, language: Option<&str>) -> String {
+    let known = version_id.and_then(|id| game.versions.iter().find(|v| v.id == id));
+    match known {
+        Some(v) => v.label.clone(),
+        None if dos_language(language.unwrap_or("en")) == "de" => "Unbekannte Version".into(),
+        None => "Unknown version".into(),
     }
 }
 
@@ -539,7 +558,9 @@ pub fn view(
             let defaults = &profile_defaults(engine, mod_defaults(&layers));
             let dirs = paths.profile(id);
             let text = read_or(&dirs.override_conf, PROFILE_TEMPLATE)?;
-            let launch = launch_conf(&window_title(&profile, game, Some(language)), false);
+            let copies = crate::library::copies(db, &profile.game_id)?;
+            let title = window_title(&profile, game, Some(language), copies);
+            let launch = launch_conf(&title, false);
             let options = options_conf(&options(db)?, language);
             let effective = merge(&[
                 (defaults, ConfigLayer::Defaults),
@@ -847,6 +868,31 @@ pause_when_inactive = off
         assert_eq!(layer("de"), ("de".into(), ConfigLayer::Options));
         save(&paths, &db, None, "[dosbox]\nlanguage = fr\n").unwrap();
         assert_eq!(layer("de"), ("fr".into(), ConfigLayer::Global));
+    }
+
+    #[test]
+    fn window_names_the_version_when_the_game_has_several() {
+        let (_tmp, _paths, db) = crate::saves::tests::setup();
+        let (mut profile, _) = profiles::get(&db, "keen4-1").unwrap();
+        let game = catalog::game("keen4").unwrap();
+        assert_eq!(window_title(&profile, game, Some("en"), 1), game.title);
+        profile.version_id = None;
+        assert_eq!(
+            window_title(&profile, game, Some("de"), 2),
+            format!("{} (Unbekannte Version)", game.title)
+        );
+        assert_eq!(
+            window_title(&profile, game, None, 2),
+            format!("{} (Unknown version)", game.title)
+        );
+        let version = &game.versions[0];
+        profile.version_id = Some(version.id.clone());
+        assert_eq!(
+            window_title(&profile, game, Some("de"), 2),
+            format!("{} ({})", game.title, version.label)
+        );
+        assert_eq!(crate::library::copies(&db, "keen4").unwrap(), 1);
+        assert_eq!(crate::library::copies(&db, "keen5").unwrap(), 0);
     }
 
     #[test]

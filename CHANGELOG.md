@@ -16,6 +16,7 @@
 - The library's groups, sorted by game or by type, fold away by their heading and stay so; a search shows everything it finds.
 - DOSBox Staging 0.83.1, a bug fix release (among others: joysticks after changing `joysticktype` at runtime, CRT shader masks at any window size, screenshots with vsync on, `..\GAME` without an extension). BloogBase installs it by itself once it's online.
 - A DOSBox Staging installed by BloogBase is brought up to the version this release was tested with by itself, shown in the Downloads panel, and the old version removed once no game runs on it; a player's own DOSBox is left alone.
+- The DOSBox window and the screen shown while a game starts put its version in brackets after the title when the library has more than one copy of the game, as for a mod's variant.
 - DOS speaks the app's language: in German, its messages (such as an error shown after the game) are German, also with DOSBox Staging 0.83.1, which no longer takes the system's.
 
 ### Bug Fixes

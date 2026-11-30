@@ -4,6 +4,7 @@ import { events, type Profile } from "../bindings";
 import { useGames } from "../catalog";
 import { Cover } from "../library/Cover";
 import { useCover } from "../library/covers";
+import { byVersion, gameVersionLabels } from "../library/gameVersions";
 import { useProfiles } from "../library/queries";
 import { useVariants, variantName } from "../profile/variants";
 import { Bloog } from "../ui/Bloog";
@@ -43,9 +44,15 @@ export function LaunchOverlay() {
 
   const profile = profiles.data?.find((p) => p.id === starting?.id);
   if (!profile) return null;
+  // A game's other versions, which it's told apart from.
+  const versions =
+    profile.modId === null
+      ? (profiles.data ?? []).filter((p) => p.modId === null && p.gameId === profile.gameId)
+      : [];
   return (
     <Starting
       profile={profile}
+      versions={versions}
       variant={starting?.variant ?? profile.activeVariant?.id ?? null}
       onClose={() => setStarting(null)}
     />
@@ -54,10 +61,13 @@ export function LaunchOverlay() {
 
 function Starting({
   profile,
+  versions,
   variant,
   onClose,
 }: {
   profile: Profile;
+  /** A game's versions, `profile` among them. */
+  versions: Profile[];
   variant: string | null;
   onClose: () => void;
 }) {
@@ -65,15 +75,24 @@ function Starting({
   const games = useGames();
   const cover = useCover(profile.id, profile.installId, variant);
   const game = games.data?.find((g) => g.id === profile.gameId);
-  // The variant starting in brackets, as in DOSBox's window title.
+  // The variant starting in brackets, as in DOSBox's window title; for a
+  // game with several versions, the version.
   const variants = useVariants(profile);
   const starting =
     variant === profile.activeVariant?.id
       ? profile.activeVariant
       : variants.data?.variants.find((v) => v.variant.id === variant)?.variant;
+  const version =
+    versions.length > 1
+      ? gameVersionLabels([...versions].sort(byVersion(game)), game, t, i18n.language).get(
+          profile.id,
+        )
+      : undefined;
   const name = starting
     ? `${profile.label} (${variantName(starting, i18n.language)})`
-    : profile.label;
+    : version
+      ? `${profile.label} (${version})`
+      : profile.label;
   return (
     <div
       role="status"
