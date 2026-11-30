@@ -340,7 +340,11 @@ remembered for that profile; a profile added again later is asked again.
 
 "Export…" in a game's or mod's Options (`src-tauri/src/export.rs`) writes a
 folder named after it into the folder the player picks, "Name (2)" when
-taken, first as `Name.part`, renamed when complete:
+taken, first as `Name.part`, renamed when complete. Asked to, it writes the
+same layout into one ZIP file instead, `Name.zip` ("Name (2).zip"), first as
+`Name.zip.part`; each entry keeps its file's time as Info-ZIP's extended
+timestamp (and as DOS time in UTC), files already packed (ZIP, PNG, AVI, …)
+are stored:
 
 - The main folder is what DOS sees as C: (as above): the mod's files (of the
   variant played) or the game's, with `state/` over them and its deletion
@@ -371,6 +375,11 @@ taken, first as `Name.part`, renamed when complete:
   patcher BloogBase brings itself), the DOSBox override and what the
   folders hold. It isn't in the manifest's files, so it never counts as a
   file of the game or mod; a mod with a file of that name keeps its own.
+
+A ZIP added (`export::unpack`) counts as an export when its manifest is at
+its top or in its one folder there, as Explorer zips a folder; it is
+unpacked into `cache/import/zip-<key>` once, used for the summary and the
+import, and removed after the import (or when another ZIP is unpacked).
 
 Adding the folder again (`inspect_dropped` finds the manifest first,
 `import_export`) brings the game when the library has no copy, the mod (as

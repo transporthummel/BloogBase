@@ -90,6 +90,8 @@ pub struct ExportOptions {
     pub auto_backups: bool,
     /// The mod's original download, so it imports again exactly and offline.
     pub archive: bool,
+    /// One ZIP file with the same layout instead of a folder.
+    pub zip: bool,
 }
 
 impl ExportOptions {
@@ -100,6 +102,7 @@ impl ExportOptions {
         backups: true,
         auto_backups: true,
         archive: true,
+        zip: false,
     };
 }
 
@@ -264,6 +267,8 @@ pub struct ExportPreview {
     pub name: String,
     /// The folder it goes to in the destination given.
     pub folder: Option<String>,
+    /// The ZIP file it goes to there instead, as one.
+    pub zip: Option<String>,
     /// Bytes free there; `None` without a destination or where that can't
     /// be told.
     pub free: Option<f64>,
@@ -931,6 +936,15 @@ fn folder_in(dest: &Path, name: &str) -> PathBuf {
     }))
 }
 
+/// The export's ZIP file in `dest`: the profile's name, numbered when taken.
+fn zip_in(dest: &Path, name: &str) -> PathBuf {
+    let name = safe_name(name, "Export");
+    let free = free_folder_name(&name, |n| {
+        dest.join(format!("{n}.zip")).exists() || dest.join(format!("{n}.zip{PART}")).exists()
+    });
+    dest.join(format!("{free}.zip"))
+}
+
 /// What exporting `profile_id` to `dest` would write, with every part the
 /// player may leave out.
 pub fn preview(
@@ -958,6 +972,7 @@ pub fn preview(
     Ok(ExportPreview {
         kind: m.kind,
         folder: dest.map(|d| folder_in(d, &name).display().to_string()),
+        zip: dest.map(|d| zip_in(d, &name).display().to_string()),
         free: dest.and_then(crate::storage::free_space).map(|f| f as f64),
         saves: plan.saves,
         variants: m.variants.len() as u32,
@@ -974,8 +989,8 @@ pub fn preview(
     })
 }
 
-/// Exports `profile_id` into a new folder in `dest`, named after it, and
-/// returns that folder. `progress` hears bytes written and to write. Not
+/// Exports `profile_id` into a new folder in `dest`, named after it, or a
+/// ZIP file as `options` say, and returns that folder or file. `progress` hears bytes written and to write. Not
 /// while the game runs: the caller holds the profile.
 pub fn export(
     paths: &AppPaths,
@@ -996,7 +1011,10 @@ pub fn export(
             free,
         });
     }
-    let target = write_export(&plan, dest, total, &mut progress)?;
+    let target = match options.zip {
+        true => write_zip_export(&plan, dest, total, &mut progress)?,
+        false => write_export(&plan, dest, total, &mut progress)?,
+    };
     tracing::info!("exported {profile_id} to {}", target.display());
     Ok(target)
 }
@@ -1055,6 +1073,125 @@ fn write(plan: &Plan, dir: &Path, total: u64, progress: &mut impl FnMut(u64, u64
         fs::write(dir.join(info::INFO), info)?;
     }
     Ok(())
+}
+
+/// Writes `plan` into a new ZIP file in `dest`, laid out as the folder:
+/// `<name>.zip.part` first, renamed when complete, removed when anything
+/// fails.
+fn write_zip_export(
+    plan: &Plan,
+    dest: &Path,
+    total: u64,
+    progress: &mut impl FnMut(u64, u64),
+) -> Result<PathBuf> {
+    fs::create_dir_all(dest)?;
+    let target = zip_in(dest, &plan.manifest.name);
+    let part = PathBuf::from(format!("{}{PART}", target.display()));
+    let written = zip_into(plan, &part, total, progress).and_then(|()| {
+        // Another export may have taken the name meanwhile.
+        let target = match target.exists() {
+            true => zip_in(dest, &plan.manifest.name),
+            false => target,
+        };
+        fs::rename(&part, &target)?;
+        Ok(target)
+    });
+    if written.is_err()
+        && let Err(err) = fs::remove_file(&part)
+        && err.kind() != io::ErrorKind::NotFound
+    {
+        tracing::warn!("could not remove {}: {err}", part.display());
+    }
+    written
+}
+
+fn zip_into(
+    plan: &Plan,
+    file: &Path,
+    total: u64,
+    progress: &mut impl FnMut(u64, u64),
+) -> Result<()> {
+    let mut zip = zip::ZipWriter::new(io::BufWriter::new(File::create_new(file)?));
+    let mut manifest = plan.manifest.clone();
+    let mut done = 0;
+    progress(done, total);
+    let mut buf = vec![0; 64 * 1024];
+    for item in &plan.items {
+        let mut from = File::open(&item.src)?;
+        let modified = from.metadata()?.modified().ok();
+        zip.start_file(item.rel.as_str(), zip_options(&item.rel, modified)?)?;
+        let mut hasher = Sha256::new();
+        loop {
+            let n = from.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            hasher.update(&buf[..n]);
+            zip.write_all(&buf[..n])?;
+        }
+        done += item.size;
+        progress(done, total);
+        manifest.files.push(FileEntry {
+            path: item.rel.clone(),
+            origin: item.origin,
+            size: item.size,
+            sha256: crate::detect::hex(&hasher.finalize()),
+        });
+    }
+    let json = serde_json::to_vec_pretty(&manifest).expect("manifest serializes");
+    let now = Some(std::time::SystemTime::now());
+    zip.start_file(MANIFEST, zip_options(MANIFEST, now)?)?;
+    zip.write_all(&json)?;
+    if let Some(info) = &plan.info {
+        zip.start_file(info::INFO, zip_options(info::INFO, now)?)?;
+        zip.write_all(info.as_bytes())?;
+    }
+    zip.finish()?.flush()?;
+    Ok(())
+}
+
+/// How a file goes into an export's ZIP: packed unless it is already, with
+/// its time, which saves show: Info-ZIP's extended timestamp (UTC, read
+/// back exactly) and the DOS time every entry has, taken as UTC as
+/// `Source` reads it.
+fn zip_options(
+    rel: &str,
+    modified: Option<std::time::SystemTime>,
+) -> Result<zip::write::FullFileOptions<'static, 'static>> {
+    let packed = ["zip", "png", "jpg", "avi", "mp4", "mkv", "webm", "gif"];
+    let method = match rel.rsplit_once('.') {
+        Some((_, ext)) if packed.iter().any(|p| ext.eq_ignore_ascii_case(p)) => {
+            zip::CompressionMethod::Stored
+        }
+        _ => zip::CompressionMethod::Deflated,
+    };
+    let mut options = zip::write::FullFileOptions::default()
+        .compression_method(method)
+        .large_file(false);
+    let secs = modified
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_secs());
+    if let Some(secs) = secs.filter(|s| *s <= u64::from(u32::MAX)) {
+        let date = crate::mods::date_of(secs / 86_400);
+        let ymd: Vec<u16> = date.split('-').filter_map(|p| p.parse().ok()).collect();
+        let time = secs % 86_400;
+        if let [y, m, d] = ymd[..]
+            && let Ok(dos) = zip::DateTime::from_date_and_time(
+                y,
+                m as u8,
+                d as u8,
+                (time / 3600) as u8,
+                (time / 60 % 60) as u8,
+                (time % 60) as u8,
+            )
+        {
+            options = options.last_modified_time(dos);
+        }
+        let mut extended = vec![1u8];
+        extended.extend_from_slice(&(secs as u32).to_le_bytes());
+        options.add_extra_field(0x5455, extended, false)?;
+    }
+    Ok(options)
 }
 
 /// Copies `src` to `dest`, keeping its time (saves show it), and returns

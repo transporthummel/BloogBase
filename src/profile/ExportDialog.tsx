@@ -22,6 +22,7 @@ const defaults: ExportOptions = {
   backups: true,
   autoBackups: false,
   archive: true,
+  zip: false,
 };
 
 /** The options as far as the export has those parts. */
@@ -33,6 +34,7 @@ function effective(preview: ExportPreview, o: ExportOptions): ExportOptions {
     backups: o.backups && preview.backups > 0,
     autoBackups: o.autoBackups && preview.autoBackups > 0,
     archive: o.archive && preview.archives > 0,
+    zip: o.zip,
   };
 }
 
@@ -174,6 +176,12 @@ export function ExportDialog({ profile, onClose }: { profile: Profile; onClose: 
             )}
           </fieldset>
           <div className="grid justify-items-start gap-2">
+            <Option
+              checked={options.zip}
+              onChange={set("zip")}
+              label={t("export.zip")}
+              disabled={run.isPending}
+            />
             <Button
               variant="secondary"
               onClick={() => choose.mutate()}
@@ -182,10 +190,12 @@ export function ExportDialog({ profile, onClose }: { profile: Profile; onClose: 
               <FolderOpen className="size-4" aria-hidden />
               {dest === null ? t("export.choose") : t("export.chooseOther")}
             </Button>
-            {dest !== null && p.folder !== null && (
+            {dest !== null && (options.zip ? p.zip : p.folder) !== null && (
               <p className="grid gap-0.5 text-sm">
-                <span className="text-muted">{t("export.target")}</span>
-                <span className="select-text break-all">{p.folder}</span>
+                <span className="text-muted">
+                  {options.zip ? t("export.targetZip") : t("export.target")}
+                </span>
+                <span className="select-text break-all">{options.zip ? p.zip : p.folder}</span>
               </p>
             )}
           </div>
@@ -235,14 +245,21 @@ function Option({
   checked,
   onChange,
   label,
+  disabled,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
+  disabled?: boolean;
 }) {
   return (
     <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
       {label}
     </label>
   );

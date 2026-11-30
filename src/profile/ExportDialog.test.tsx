@@ -52,6 +52,7 @@ const preview: ExportPreview = {
   kind: "mod",
   name: "Lego Levels",
   folder: null,
+  zip: null,
   free: null,
   saves: 4,
   variants: 1,
@@ -92,7 +93,14 @@ beforeEach(() => {
   vi.mocked(open).mockReset();
   vi.mocked(commands.exportPreview).mockImplementation((_, dest) =>
     ok(
-      dest === null ? preview : { ...preview, folder: `${dest}\\Lego Levels (2)`, free: 100 * MB },
+      dest === null
+        ? preview
+        : {
+            ...preview,
+            folder: `${dest}\\Lego Levels (2)`,
+            zip: `${dest}\\Lego Levels (2).zip`,
+            free: 100 * MB,
+          },
     ),
   );
 });
@@ -131,6 +139,7 @@ test("exports into a chosen folder with what the player ticked", async () => {
     backups: true,
     autoBackups: false,
     archive: true,
+    zip: false,
   });
   expect(await screen.findByText(/Exported to/)).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Open folder" }));
@@ -171,6 +180,24 @@ test("a game offers only what it has", async () => {
   );
   show({ ...profile, modId: null, playedOver: null, label: "Commander Keen 4" });
   expect(await screen.findByText(/Copies the game/)).toBeInTheDocument();
-  expect(await screen.findAllByRole("checkbox")).toHaveLength(1);
+  // Backups, and a ZIP file instead of a folder.
+  expect(await screen.findAllByRole("checkbox")).toHaveLength(2);
   expect(screen.getByRole("checkbox", { name: /^Backups/ })).toBeChecked();
+});
+
+test("exports into one ZIP file when asked", async () => {
+  const user = userEvent.setup();
+  vi.mocked(open).mockResolvedValue("D:\\Keen");
+  vi.mocked(commands.exportProfile).mockReturnValue(ok("D:\\Keen\\Lego Levels (2).zip"));
+  show();
+  await user.click(await screen.findByRole("checkbox", { name: /ZIP file/ }));
+  await user.click(screen.getByRole("button", { name: "Choose folder…" }));
+  expect(await screen.findByText("D:\\Keen\\Lego Levels (2).zip")).toBeInTheDocument();
+  expect(screen.getByText("It goes into this file:")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Export" }));
+  expect(commands.exportProfile).toHaveBeenCalledWith(
+    "lego-levels",
+    "D:\\Keen",
+    expect.objectContaining({ zip: true }),
+  );
 });

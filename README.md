@@ -128,9 +128,9 @@ save is in its final place the moment the game writes it. When a session
 overwrites a save, BloogBase keeps the earlier one; any save can go back to an
 earlier version, and removed games and mods offer their saves back when you
 add them again. Saves from an old copy of a game or mod come over from its
-folder. Export a game or mod into a folder with all its saves to play it
-without BloogBase or take it to another computer; adding that folder again
-brings everything back.
+folder. Export a game or mod into a folder or ZIP file with all its saves to
+play it without BloogBase or take it to another computer; adding that folder
+or ZIP again brings everything back.
 
 ### A fan museum for your collection
 

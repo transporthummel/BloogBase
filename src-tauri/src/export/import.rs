@@ -74,6 +74,77 @@ pub fn manifest_in(dir: &Path) -> Result<Option<Manifest>> {
     read_manifest_file(&dir.join(MANIFEST))
 }
 
+/// A ZIP an export was written to, or a folder export zipped by hand (its
+/// manifest at the top or in the one folder there), unpacked into the
+/// cache: the folder with the manifest. `None` for any other path. The same
+/// ZIP unchanged is unpacked once; another one's folder goes.
+pub fn unpack(paths: &AppPaths, zip: &Path) -> Result<Option<PathBuf>> {
+    let is_zip = zip.is_file()
+        && zip
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("zip"));
+    if !is_zip {
+        return Ok(None);
+    }
+    let source = crate::source::Source::open(zip)?;
+    let files = source.files()?;
+    let top = files
+        .iter()
+        .filter_map(|f| match f.rsplit_once('/') {
+            None if f == MANIFEST => Some(String::new()),
+            Some((dir, MANIFEST)) if !dir.contains('/') => Some(format!("{dir}/")),
+            _ => None,
+        })
+        .min_by_key(String::len);
+    let Some(top) = top else {
+        return Ok(None);
+    };
+    let meta = fs::metadata(zip)?;
+    let key = crate::detect::sha256_hex(
+        format!(
+            "{}|{}|{:?}",
+            zip.display(),
+            meta.len(),
+            meta.modified().ok()
+        )
+        .as_bytes(),
+    );
+    let base = paths.cache.join("import");
+    let name = format!("zip-{}", &key[..16]);
+    let dir = base.join(&name);
+    let done = base.join(format!("{name}.done"));
+    if done.is_file() && dir.is_dir() {
+        return Ok(Some(dir));
+    }
+    // One at a time: what another ZIP left goes.
+    if let Ok(entries) = fs::read_dir(&base) {
+        for e in entries.flatten() {
+            if e.file_name().to_string_lossy().starts_with("zip-") {
+                let path = e.path();
+                let _ = match path.is_dir() {
+                    true => fs::remove_dir_all(&path),
+                    false => fs::remove_file(&path),
+                };
+            }
+        }
+    }
+    for f in &files {
+        if let Some(rel) = f.strip_prefix(&top) {
+            source.copy_to(f, &dir.join(rel))?;
+        }
+    }
+    fs::write(&done, b"")?;
+    Ok(Some(dir))
+}
+
+/// Removes what [`unpack`] made of a ZIP.
+pub fn forget_unpacked(dir: &Path) {
+    let _ = fs::remove_dir_all(dir);
+    let mut done = dir.as_os_str().to_owned();
+    done.push(".done");
+    let _ = fs::remove_file(PathBuf::from(done));
+}
+
 /// The folders of an export that aren't part of what DOS sees.
 fn own_folders(m: &Manifest) -> Vec<String> {
     let mut out: Vec<String> = m.variants.iter().map(|v| v.folder.clone()).collect();
@@ -383,11 +454,12 @@ pub fn stage(paths: &AppPaths, dir: &Path, m: &Manifest, origins: &[Origin]) -> 
 }
 
 /// Adds the export's game to the library when it has no copy to play on;
-/// the copies added.
+/// the copies added, as added from `origin` (the folder or ZIP dropped).
 pub fn import_game(
     paths: &AppPaths,
     db: &Db,
     dir: &Path,
+    origin: &Path,
     m: &Manifest,
     options: &ImportOptions,
 ) -> Result<Vec<Install>> {
@@ -396,7 +468,7 @@ pub fn import_game(
     }
     let staging = stage(paths, dir, m, &[Origin::Game])?;
     let only = [m.game_id.clone()];
-    let origin = dir.display().to_string();
+    let origin = origin.display().to_string();
     let imported = library::import_from(
         paths,
         db,

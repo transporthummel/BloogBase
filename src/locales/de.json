@@ -726,6 +726,8 @@
     "choose": "Ordner wählen…",
     "chooseOther": "Anderen Ordner wählen…",
     "target": "Es landet in diesem Ordner:",
+    "targetZip": "Es landet in dieser Datei:",
+    "zip": "Als eine ZIP-Datei statt als Ordner, etwa zum Weitergeben",
     "size": "Größe: {{size}}",
     "free": "{{size}} frei",
     "noSpace": "Dort ist nicht genug Platz frei. Wähle einen anderen Ordner oder lass etwas weg.",

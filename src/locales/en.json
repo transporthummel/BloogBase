@@ -726,6 +726,8 @@
     "choose": "Choose folder…",
     "chooseOther": "Choose another folder…",
     "target": "It goes into this folder:",
+    "targetZip": "It goes into this file:",
+    "zip": "As one ZIP file instead of a folder, say to pass it on",
     "size": "Size: {{size}}",
     "free": "{{size}} free there",
     "noSpace": "There isn’t enough free space there. Choose another folder or leave something out.",

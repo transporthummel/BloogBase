@@ -880,11 +880,23 @@ pub async fn export_profile(
 #[tauri::command]
 #[specta::specta]
 pub fn open_export_folder(app: AppHandle, path: String) -> CommandResult<()> {
-    let dir = Path::new(&path);
-    if !dir.join(export::MANIFEST).is_file() {
+    let at = Path::new(&path);
+    // A ZIP export: the folder it's in, with it selected.
+    if at.is_file()
+        && at
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("zip"))
+    {
+        use tauri_plugin_opener::OpenerExt;
+        app.opener()
+            .reveal_item_in_dir(at)
+            .map_err(|e| Error::from(std::io::Error::other(e.to_string())))?;
+        return Ok(());
+    }
+    if !at.join(export::MANIFEST).is_file() {
         return Err(Error::NotFound(format!("export in {path}")).into());
     }
-    open_path(&app, dir)
+    open_path(&app, at)
 }
 
 /// The saves lying in a folder, such as an old copy of the game.
@@ -1272,10 +1284,11 @@ fn find_base_mods(app: &AppHandle, info: &mut ModInfo) {
 #[specta::specta]
 pub async fn inspect_dropped(app: AppHandle, path: String) -> CommandResult<Dropped> {
     blocking(move || {
-        // Recognised by its manifest before anything else.
-        if let Some(m) = export::manifest_in(Path::new(&path))? {
-            let paths = app.state::<AppPaths>();
-            let summary = export::summary(&paths, &app.state::<Db>(), Path::new(&path), &m)?;
+        // Recognised by its manifest before anything else, also in a ZIP.
+        let paths = app.state::<AppPaths>();
+        let dir = export::unpack(&paths, Path::new(&path))?.unwrap_or_else(|| PathBuf::from(&path));
+        if let Some(m) = export::manifest_in(&dir)? {
+            let summary = export::summary(&paths, &app.state::<Db>(), &dir, &m)?;
             return Ok(Dropped::Export {
                 summary: Box::new(summary),
             });
@@ -1321,12 +1334,38 @@ pub async fn import_export(
     path: String,
     options: export::ImportOptions,
 ) -> CommandResult<ImportedExport> {
-    let dir = PathBuf::from(&path);
+    let origin = PathBuf::from(&path);
+    let (a, o) = (app.clone(), origin.clone());
+    // A ZIP's as unpacked when it was dropped.
+    let unpacked = blocking(move || export::unpack(&a.state::<AppPaths>(), &o)).await?;
+    let dir = unpacked.clone().unwrap_or_else(|| origin.clone());
+    let imported = import_export_from(&app, &dir, &origin, options).await;
+    if let Some(dir) = unpacked {
+        export::forget_unpacked(&dir);
+    }
+    imported
+}
+
+/// [`import_export`] from the export's folder `dir`, dropped as `origin`.
+async fn import_export_from(
+    app: &AppHandle,
+    dir: &Path,
+    origin: &Path,
+    options: export::ImportOptions,
+) -> CommandResult<ImportedExport> {
+    let (app, dir) = (app.clone(), dir.to_path_buf());
     let d = dir.clone();
     let m = blocking(move || export::manifest_in(&d)?.ok_or(Error::UnsupportedSource(d))).await?;
-    let (a, d, mm) = (app.clone(), dir.clone(), m.clone());
+    let (a, d, o, mm) = (app.clone(), dir.clone(), origin.to_path_buf(), m.clone());
     let games = blocking(move || {
-        export::import_game(&a.state::<AppPaths>(), &a.state::<Db>(), &d, &mm, &options)
+        export::import_game(
+            &a.state::<AppPaths>(),
+            &a.state::<Db>(),
+            &d,
+            &o,
+            &mm,
+            &options,
+        )
     })
     .await?;
     let (a, mm) = (app.clone(), m.clone());

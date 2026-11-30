@@ -12,7 +12,7 @@ import { Notice } from "../ui/Notice";
 import { installsKey, modsKey, profilesKey } from "./queries";
 
 /**
- * A folder BloogBase exported a game or mod to, added again: what it holds,
+ * A folder or ZIP BloogBase exported a game or mod to, added again: what it holds,
  * what to bring along, and the import, which ends on its page.
  */
 export function ImportExport({
@@ -110,7 +110,7 @@ export function ImportExport({
   );
 }
 
-/** [`ImportExport`] on its own, for a folder dropped on the window. */
+/** [`ImportExport`] on its own, for a folder or ZIP dropped on the window. */
 export function ImportExportDialog(props: {
   path: string;
   summary: ExportSummary;

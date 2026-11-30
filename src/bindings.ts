@@ -563,6 +563,8 @@ export type ExportOptions = {
 	autoBackups: boolean,
 	/**  The mod's original download, so it imports again exactly and offline. */
 	archive: boolean,
+	/**  One ZIP file with the same layout instead of a folder. */
+	zip: boolean,
 };
 
 /**  What the export dialog shows before anything is written. */
@@ -572,6 +574,8 @@ export type ExportPreview = {
 	name: string,
 	/**  The folder it goes to in the destination given. */
 	folder: string | null,
+	/**  The ZIP file it goes to there instead, as one. */
+	zip: string | null,
 	/**
 	 *  Bytes free there; `None` without a destination or where that can't
 	 *  be told.

@@ -533,6 +533,7 @@ fn takes_the_game_the_base_mod_captures_and_backups_where_asked() {
         backups: true,
         auto_backups: true,
         archive: true,
+        zip: false,
     };
     let out = t.export_with(&profile, &all);
     let m = read_manifest(&out);
@@ -628,7 +629,7 @@ fn backups_go_with_their_variant() {
 /// the game, the mod (in place of one already there), the saves.
 fn import_here(t: &T, dir: &Path, options: &ImportOptions) -> String {
     let m = manifest_in(dir).unwrap().unwrap();
-    import_game(&t.paths, &t.db, dir, &m, options).unwrap();
+    import_game(&t.paths, &t.db, dir, dir, &m, options).unwrap();
     let profile = match (&m.mod_details, existing(&t.db, &m).unwrap()) {
         (None, _) => game_target(&t.db, &m).unwrap(),
         (Some(_), found) => {
@@ -688,6 +689,7 @@ fn a_mod_comes_back_with_its_game_saves_captures_and_backups() {
         backups: true,
         auto_backups: true,
         archive: true,
+        zip: false,
     };
     let out = t.export_with(&profile, &all);
     // Played on outside BloogBase: a new save.
@@ -1005,7 +1007,7 @@ fn a_game_the_mod_replaced_files_of_waits_instead() {
     let other = empty();
     let s = summary(&other.paths, &other.db, &out, &m).unwrap();
     assert!(!s.game_to_import && s.missing_game);
-    let none = import_game(&other.paths, &other.db, &out, &m, &ALL_IN).unwrap();
+    let none = import_game(&other.paths, &other.db, &out, &out, &m, &ALL_IN).unwrap();
     assert!(none.is_empty());
 }
 
@@ -1276,4 +1278,82 @@ fn the_download_folder_takes_a_number_beside_a_mod_folder_of_its_name() {
         fs::read(out.join(ARCHIVE).join("NOTE.TXT")).unwrap(),
         b"the mod's own"
     );
+}
+
+#[test]
+fn an_export_as_a_zip_comes_back_as_a_folder_does() {
+    let t = setup();
+    let profile = t.install("Clouds Unseen", MOD);
+    let save = t.state(&profile).join("SAVEGAM0.CK4");
+    fs::write(&save, keen4_save("mine")).unwrap();
+    let saved_at = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
+    File::options()
+        .write(true)
+        .open(&save)
+        .unwrap()
+        .set_modified(saved_at)
+        .unwrap();
+    let as_zip = ExportOptions {
+        zip: true,
+        ..ExportOptions::default()
+    };
+    let p = preview(&t.paths, &t.db, &profile, Some(&t.dest())).unwrap();
+    let zip = t.export_with(&profile, &as_zip);
+    assert_eq!(zip, t.dest().join("Clouds Unseen.zip"));
+    assert_eq!(p.zip.as_deref(), Some(zip.display().to_string().as_str()));
+    assert!(!t.dest().join("Clouds Unseen.zip.part").exists());
+    assert_eq!(
+        t.export_with(&profile, &as_zip),
+        t.dest().join("Clouds Unseen (2).zip")
+    );
+
+    // Laid out as the folder, the manifest's hashes those of the files.
+    let source = crate::source::Source::open(&zip).unwrap();
+    let names = source.files().unwrap();
+    assert!(names.contains(&MANIFEST.to_string()));
+    assert!(names.contains(&info::INFO.to_string()));
+    let unpacked = unpack(&t.paths, &zip).unwrap().unwrap();
+    let m = manifest_in(&unpacked).unwrap().unwrap();
+    for f in &m.files {
+        let data = fs::read(unpacked.join(&f.path)).unwrap();
+        assert_eq!(sha256_hex(&data), f.sha256, "{}", f.path);
+    }
+    // Unpacked once.
+    assert_eq!(unpack(&t.paths, &zip).unwrap().unwrap(), unpacked);
+
+    let other = setup();
+    let imported = import_here(&other, &unpacked, &ALL_IN);
+    let state = profiles::get(&other.db, &imported).unwrap().1.upper;
+    let back = state.join("SAVEGAM0.CK4");
+    assert_eq!(fs::read(&back).unwrap(), keen4_save("mine"));
+    assert_eq!(fs::metadata(&back).unwrap().modified().unwrap(), saved_at);
+    forget_unpacked(&unpacked);
+    assert!(!unpacked.exists());
+}
+
+#[test]
+fn a_folder_export_zipped_by_hand_unpacks_and_other_zips_dont() {
+    let t = setup();
+    let profile = t.install("Clouds Unseen", MOD);
+    let out = t.export(&profile);
+    // As Explorer zips a folder: the folder in it.
+    let files: Vec<(String, Vec<u8>)> = walk(&out)
+        .unwrap()
+        .into_iter()
+        .map(|(rel, src, _)| (format!("Clouds Unseen/{rel}"), fs::read(src).unwrap()))
+        .collect();
+    let entries: Vec<(&str, &[u8])> = files
+        .iter()
+        .map(|(n, d)| (n.as_str(), d.as_slice()))
+        .collect();
+    let zip = t.tmp.path().join("by hand.zip");
+    write_zip(&zip, &entries);
+    let unpacked = unpack(&t.paths, &zip).unwrap().unwrap();
+    assert!(unpacked.join(MANIFEST).is_file());
+    assert!(unpacked.join("MOD.PAT").is_file());
+
+    let plain = t.tmp.path().join("mod.zip");
+    write_zip(&plain, MOD);
+    assert_eq!(unpack(&t.paths, &plain).unwrap(), None);
+    assert_eq!(unpack(&t.paths, &out).unwrap(), None);
 }
