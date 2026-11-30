@@ -304,7 +304,8 @@ export function Library() {
         </div>
       )}
 
-      <div ref={list} className="grid gap-8">
+      {/* Folded groups sit close together; open ones keep room below their cards. */}
+      <div ref={list} className="grid gap-3">
         {groups.map((group) => {
           const grouped = group.key !== "all";
           const title =
@@ -320,9 +321,13 @@ export function Library() {
           );
           const listId = `library-group-${group.key}`;
           return (
-            <section key={group.key} aria-label={grouped ? title : undefined}>
+            <section
+              key={group.key}
+              aria-label={grouped ? title : undefined}
+              className={open ? "pb-5 last:pb-0" : undefined}
+            >
               {grouped && (
-                <h2 className="mb-3 font-semibold">
+                <h2 className={open ? "mb-3 font-semibold" : "font-semibold"}>
                   {needle ? (
                     <span className="flex items-center gap-2">
                       {title}
