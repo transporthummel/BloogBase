@@ -335,3 +335,40 @@ backup made before it was added. A mod must be the same mod (same id), a
 game the same game in any version. Restoring moves the backup, and the
 other backups of the removed profile, to the new one. Either answer is
 remembered for that profile; a profile added again later is asked again.
+
+## Exporting a game or mod
+
+"Export…" in a game's or mod's Options (`src-tauri/src/export.rs`) writes a
+folder named after it into the folder the player picks, "Name (2)" when
+taken, first as `Name.part`, renamed when complete:
+
+- The main folder is what DOS sees as C: (as above): the mod's files (of the
+  variant played) or the game's, with `state/` over them and its deletion
+  markers applied, without BloogBase's own additions (CKPatch, CWSDPMI,
+  unpacked executables), so the files keep their fingerprints. Optionally the
+  game's files and those of the mod it's played over go underneath, as
+  `compose` lays them, the base mod without its saves.
+- `Variants/<name>/` holds each other variant's saves, and all its files
+  where they differ from those of the variant played (by fingerprint, else
+  by its root's files without saves and settings). `Worlds/<name>/` holds
+  each other world's generated files and saves, named after the world, its
+  seed or number. Settings stay in the main folder, as in the profile.
+- Optionally `Screenshots/`, `Videos/`, and `Backups/` (in the main folder or
+  in that of the variant or world a backup was made of), the automatic ones
+  apart.
+- `bloogbase-export.json` lists every file with its origin (game, base mod,
+  mod, state, world, screenshot, video, backup), size and SHA-256, the mod
+  as installed (index entry, source, recipe), the variant and world played,
+  every world's seed and options, every backup's date, reason, variant and
+  world, and the DOSBox override and custom patches.
+
+Adding the folder again (`inspect_dropped` finds the manifest first,
+`import_export`) brings the game when the library has no copy, the mod (as
+its index entry's download where the files fit, which then gets its other
+variants as any install from the player's files does; else with the recipe
+it was played with), and into its profile the saves of each variant (while
+it's played) and world (each a new one, the one played made current),
+settings, captures and backups with their dates, variants and (renumbered)
+worlds. Files the game writes that the player saved in the folder after the
+export count too. A game or mod already in the library keeps its profile;
+what it had is backed up before (`before-restore`).
