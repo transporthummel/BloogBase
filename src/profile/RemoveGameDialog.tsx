@@ -8,16 +8,21 @@ import { useProfiles } from "../library/queries";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Notice } from "../ui/Notice";
+import { ExportFirst } from "./ExportFirst";
 import { KeepSaves } from "./KeepSaves";
 import { LostCaptures } from "./LostCaptures";
 
-/** Asks before uninstalling a game, and whether its mods go too. */
+/**
+ * Asks before uninstalling a game, and whether its mods go too. `onExport`
+ * offers to export it first.
+ */
 export function RemoveGameDialog({
   profile,
   installId,
   modCount,
   onClose,
   onRemoved,
+  onExport,
 }: {
   profile: Profile;
   installId: string;
@@ -25,6 +30,7 @@ export function RemoveGameDialog({
   modCount: number;
   onClose: () => void;
   onRemoved: () => void;
+  onExport: () => void;
 }) {
   const { t } = useTranslation();
   const [keepSaves, setKeepSaves] = useState(true);
@@ -64,6 +70,7 @@ export function RemoveGameDialog({
         </div>
       )}
       <LostCaptures profileIds={[profile.id, ...modProfiles.map((p) => p.id)]} />
+      <ExportFirst onExport={onExport} />
       {remove.error && <Notice tone="error">{errorMessage(t, remove.error)}</Notice>}
       <div className="flex justify-end gap-3">
         <Button variant="ghost" onClick={onClose} data-autofocus>

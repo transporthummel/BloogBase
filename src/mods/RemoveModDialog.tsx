@@ -9,18 +9,24 @@ import { useMods } from "../library/queries";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Notice } from "../ui/Notice";
+import { ExportFirst } from "../profile/ExportFirst";
 import { KeepSaves } from "../profile/KeepSaves";
 import { LostCaptures } from "../profile/LostCaptures";
 
-/** Asks before removing a mod; saves and backups are kept unless unticked. */
+/**
+ * Asks before removing a mod; saves and backups are kept unless unticked.
+ * `onExport` offers to export it first.
+ */
 export function RemoveModDialog({
   profile,
   onClose,
   onRemoved,
+  onExport,
 }: {
   profile: Profile & { modId: string };
   onClose: () => void;
   onRemoved: () => void;
+  onExport: () => void;
 }) {
   const { t } = useTranslation();
   const [keepSaves, setKeepSaves] = useState(true);
@@ -50,6 +56,7 @@ export function RemoveModDialog({
       )}
       <KeepSaves profile={profile} checked={keepSaves} onChange={setKeepSaves} />
       <LostCaptures profileIds={[profile.id, ...extensions.map((m) => m.profileId)]} />
+      <ExportFirst onExport={onExport} />
       {remove.error && <Notice tone="error">{errorMessage(t, remove.error)}</Notice>}
       <div className="flex justify-end gap-3">
         <Button variant="ghost" onClick={onClose} data-autofocus>

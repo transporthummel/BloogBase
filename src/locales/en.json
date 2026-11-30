@@ -731,7 +731,9 @@
     "export": "Export",
     "exporting": "Exporting…",
     "done": "Exported to",
-    "openFolder": "Open folder"
+    "openFolder": "Open folder",
+    "first": "Export first…",
+    "firstHint": "An export puts it all with your saved games into a folder you can add again later."
   },
   "import": {
     "title": "Import {{name}}",

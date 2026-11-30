@@ -55,7 +55,15 @@ import { ExportDialog } from "./ExportDialog";
 import { RemoveGameDialog } from "./RemoveGameDialog";
 import { usePlayChoices } from "./playChoices";
 
-type Open = "removing" | "replacing" | "reporting" | "picking" | "exporting" | null;
+type Open =
+  | "removing"
+  | "replacing"
+  | "reporting"
+  | "picking"
+  | "exporting"
+  /** From the remove dialog, which comes back after it. */
+  | "exportingFirst"
+  | null;
 
 /** Play, the More menu with its dialogs, and what the player should know before playing. */
 export function ProfileActions({
@@ -250,6 +258,7 @@ export function ProfileActions({
           installId={profile.installId}
           modCount={modCount}
           onClose={close}
+          onExport={() => setOpen("exportingFirst")}
           onRemoved={() => {
             forgetRemovedCovers(queryClient);
             queryClient.invalidateQueries({ queryKey: modsKey });
@@ -262,6 +271,7 @@ export function ProfileActions({
         <RemoveModDialog
           profile={{ ...profile, modId: profile.modId }}
           onClose={close}
+          onExport={() => setOpen("exportingFirst")}
           onRemoved={() => {
             // With the mods played over it, removed with it.
             forgetRemovedCovers(queryClient);
@@ -272,6 +282,9 @@ export function ProfileActions({
       )}
       {choices.dialog}
       {open === "exporting" && <ExportDialog profile={profile} onClose={close} />}
+      {open === "exportingFirst" && (
+        <ExportDialog profile={profile} onClose={() => setOpen("removing")} />
+      )}
       {open === "reporting" && (
         <ModReportDialog profileId={profile.id} name={profile.label} onClose={close} />
       )}

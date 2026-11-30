@@ -731,7 +731,9 @@
     "export": "Exportieren",
     "exporting": "Wird exportiert…",
     "done": "Exportiert nach",
-    "openFolder": "Ordner öffnen"
+    "openFolder": "Ordner öffnen",
+    "first": "Vorher exportieren…",
+    "firstHint": "Ein Export legt alles mit deinen Spielständen in einen Ordner, den du später wieder hinzufügen kannst."
   },
   "import": {
     "title": "{{name}} importieren",
