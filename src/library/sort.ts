@@ -30,7 +30,8 @@ export type Group = { key: string; profiles: Profile[]; series?: IndexSeries };
 /**
  * The library in the chosen order. `profiles` come most recently played
  * first; grouped sorts keep base games before mods and the catalog's game
- * order. `placeOf` gives a profile's place in a series, for grouping by series.
+ * order. `placeOf` gives a profile's place in a series, for grouping by series;
+ * `addedOf` when it counts as added (a game's newest version).
  */
 export function arrange(
   profiles: Profile[],
@@ -38,6 +39,7 @@ export function arrange(
   games: Game[],
   language: string,
   placeOf: (p: Profile) => SeriesPlace | undefined = () => undefined,
+  addedOf: (p: Profile) => number = (p) => p.addedAt,
 ): Group[] {
   const collator = new Intl.Collator(language, { numeric: true, sensitivity: "base" });
   // Copies of one game share a name: they keep their version order.
@@ -72,7 +74,7 @@ export function arrange(
       return [
         {
           key: "all",
-          profiles: [...profiles].sort((a, b) => b.addedAt - a.addedAt || byName(a, b)),
+          profiles: [...profiles].sort((a, b) => addedOf(b) - addedOf(a) || byName(a, b)),
         },
       ];
     case "game": {

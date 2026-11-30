@@ -6,7 +6,8 @@
       "The library's groups can be collapsed.",
       "The library can be grouped by series.",
       "BloogBase updates its DOSBox by itself, now to DOSBox Staging 0.83.1.",
-      "DOS messages come in the app's language."
+      "DOS messages come in the app's language.",
+      "Several versions of a game are one game in the library."
     ],
     "de": [
       "Spiele und Mods lassen sich mit ihren Spielständen in einen Ordner oder eine ZIP-Datei exportieren und wieder importieren.",
@@ -14,7 +15,8 @@
       "Die Gruppen der Bibliothek lassen sich einklappen.",
       "Die Bibliothek lässt sich nach Serie gruppieren.",
       "BloogBase aktualisiert sein DOSBox selbst, jetzt auf DOSBox Staging 0.83.1.",
-      "DOS-Meldungen kommen in der Sprache der App."
+      "DOS-Meldungen kommen in der Sprache der App.",
+      "Mehrere Versionen eines Spiels stehen als ein Spiel in der Bibliothek."
     ]
   },
   "releases": [

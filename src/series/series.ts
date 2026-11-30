@@ -7,6 +7,7 @@ import {
 } from "../bindings";
 import { gameTitle } from "../catalog";
 import { useSeries } from "../discover/queries";
+import { byVersion, currentGameVersion } from "../library/gameVersions";
 
 /** Where a mod or game stands in its series. */
 export type SeriesPlace = {
@@ -113,7 +114,7 @@ export type PartState = {
   part: SeriesPart;
   number: string | "bonus";
   title: string;
-  /** The play profile it opens: the mod's, or the copy of the game played last. */
+  /** The play profile it opens: the mod's, or the game's current version. */
   profileId: string | null;
   played: boolean;
   /** The index entry, for a mod. */
@@ -149,15 +150,16 @@ export function partStates(
       };
     }
     const gameId = part.game ?? "";
+    const game = games?.find((g) => g.id === gameId);
     const copies = profiles
       .filter((p) => p.modId === null && p.gameId === gameId)
-      .sort((a, b) => (b.lastPlayedAt ?? 0) - (a.lastPlayedAt ?? 0));
+      .sort(byVersion(game));
     return {
       key: partKey(part),
       part,
       number,
       title: episodeTitle(part, gameTitle(games, gameId)),
-      profileId: copies[0]?.id ?? null,
+      profileId: copies.length > 0 ? currentGameVersion(copies, game).id : null,
       played: copies.some((p) => p.playSeconds > 0),
     };
   });

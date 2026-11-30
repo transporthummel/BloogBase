@@ -44,6 +44,7 @@
     "unknownVersion": "Unbekannte Version",
     "play": "Spielen",
     "playGame": "{{game}} spielen",
+    "gameVersionsMore": "Andere Versionen von {{game}}",
     "variantsMore": "Andere Varianten von {{game}}",
     "worldsMore": "Weitere Startmöglichkeiten für {{game}}",
     "running": "Läuft…",
@@ -1289,6 +1290,11 @@
     "ofWorld": "Welt {{name}}",
     "deletedWorld": "eine gelöschte Welt",
     "switchedFor": "{{name}} ist jetzt die gespielte Welt."
+  },
+  "gameVersions": {
+    "badge_one": "{{count}} Version",
+    "badge_other": "{{count}} Versionen",
+    "unknownAdded": "Unbekannte Version, hinzugefügt am {{date}}"
   },
   "variants": {
     "badge_one": "{{count}} Variante",

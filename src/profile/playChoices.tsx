@@ -10,18 +10,26 @@ import { asksFirst, useWorlds, worldName } from "./worlds";
 /** How many other worlds the arrow beside Continue offers. */
 const RECENT_WORLDS = 5;
 
+/** The other versions of a game, for the arrow beside its Play. */
+export type OtherVersions = {
+  profiles: Profile[];
+  /** Their names, by profile id (`gameVersionLabels`). */
+  labels: Map<string, string>;
+  play: (profile: Profile) => void;
+};
+
 /**
  * What Play does for a mod with variants or worlds, and the other ways to
- * start it for the arrow beside it (§9.6, §9.7); the page's and the library
- * card's. `split` is null where there is nothing to offer beside Play.
- * `short` names Continue without "world", for the narrow library card.
- * Render `dialog` somewhere on the page.
+ * start it for the arrow beside it (§9.6, §9.7); for a game, its other
+ * versions. The page's and the library card's. `split` is null where there
+ * is nothing to offer beside Play. `short` names Continue without "world",
+ * for the narrow library card. Render `dialog` somewhere on the page.
  */
 export function usePlayChoices(
   profile: Profile,
   /** With the world to play, for a mod that keeps worlds, or a variant. */
   onPlay: (world: WorldStart | null, variant?: string) => void,
-  { short = false }: { short?: boolean } = {},
+  { short = false, versions }: { short?: boolean; versions?: OtherVersions } = {},
 ) {
   const { t, i18n } = useTranslation();
   const [asking, setAsking] = useState(false);
@@ -62,6 +70,14 @@ export function usePlayChoices(
   const startItems: MenuItem[] =
     active !== null ? [{ label: t("worlds.newEllipsis"), onSelect: newWorld }, ...recent] : recent;
 
+  // Just the version's name, as with variants; one running can't start again.
+  const otherVersions: MenuItem[] = (versions?.profiles ?? []).map((p) => ({
+    label: versions?.labels.get(p.id) ?? p.label,
+    icon: <Play className="size-4" />,
+    onSelect: () => versions?.play(p),
+    disabled: p.running,
+  }));
+
   const split =
     otherVariants.length > 0
       ? {
@@ -80,7 +96,14 @@ export function usePlayChoices(
             play: () => (active !== null ? onPlay({ type: "continue", id: active }) : newWorld()),
             items: startItems,
           }
-        : null;
+        : otherVersions.length > 0
+          ? {
+              kind: "gameVersions" as const,
+              label: t("library.play"),
+              play: () => onPlay(null),
+              items: otherVersions,
+            }
+          : null;
 
   const dialog = asking && worlds.data && (
     <NewWorldDialog

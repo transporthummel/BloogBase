@@ -11,6 +11,7 @@ import { useFreeGames, useIndexMods, useSeries } from "../discover/queries";
 import { StatusBadge } from "../discover/StatusBadge";
 import { useUpdatingMods } from "../jobs/queries";
 import { Cover } from "../library/Cover";
+import { useGameVersions } from "../library/gameVersions";
 import { LARGE_COVER, ProfileCard } from "../library/ProfileCard";
 import { useInstalls, useProfiles } from "../library/queries";
 import { useCardPlay } from "../library/useCardPlay";
@@ -44,6 +45,8 @@ export function SeriesPage({ seriesId }: { seriesId: string }) {
   const runtime = useRuntimeStatus();
   const updating = useUpdatingMods();
   const { play, launch, dialogs } = useCardPlay(games);
+  // A game's card is its current version's, with the others, as in the library.
+  const gameVersions = useGameVersions(profiles.data, games);
   const hash = useRouterState({ select: (s) => s.location.hash });
   const series = all.data?.find((s) => s.id === seriesId);
   const ready = !!series && indexMods.isSuccess && profiles.isSuccess;
@@ -89,6 +92,8 @@ export function SeriesPage({ seriesId }: { seriesId: string }) {
     const profile = profiles.data?.find((p) => p.id === s.profileId);
     const game = games?.find((g) => g.id === (profile?.gameId ?? s.part.game));
     if (profile) {
+      const versions =
+        profile.modId === null ? gameVersions.get(profile.gameId)?.versions : undefined;
       return (
         <ProfileCard
           profile={profile}
@@ -98,6 +103,7 @@ export function SeriesPage({ seriesId }: { seriesId: string }) {
           canPlay={canPlay}
           updating={profile.modId !== null && updating.has(profile.modId)}
           series={{ series, part: s.part, number: s.number, index }}
+          versions={versions && versions.length > 1 ? versions : undefined}
           seriesLine={false}
           large
           onPlay={play}

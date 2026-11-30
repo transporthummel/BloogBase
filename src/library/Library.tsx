@@ -25,6 +25,7 @@ import { StatusBar } from "./StatusBar";
 import { seriesName, seriesOf, seriesSearchText, useSeriesPlaces } from "../series/series";
 import { leaveLibrary, returnToLibrary } from "./scroll";
 import { ProfileCard } from "./ProfileCard";
+import { useGameVersions } from "./gameVersions";
 import { useCardPlay } from "./useCardPlay";
 import { startupTrivia, triviaText } from "./trivia";
 import { useRuntimeStatus } from "../runtime/queries";
@@ -63,6 +64,8 @@ export function Library() {
     () => new Map((indexMods ?? []).flatMap((m) => (m.modId ? [[m.modId, m.entry.id]] : []))),
     [indexMods],
   );
+  // A game's copies are its versions: one card, the current one's.
+  const gameVersions = useGameVersions(profiles.data, games.data);
   const placeOf = (p: Profile) => {
     const indexId = p.modId === null ? undefined : indexIds.get(p.modId);
     if (p.modId === null) return seriesOf(places, { gameId: p.gameId });
@@ -148,8 +151,20 @@ export function Library() {
   const empty = profiles.data?.length === 0;
   const needsRuntime = !empty && runtime.data && !runtime.data.active;
   const needle = searched.trim().toLowerCase();
-  const shown = (profiles.data ?? []).filter((p) => {
-    if (!needle) return true;
+  // Mods, and a game's current version where its first version was: the
+  // list comes most recently played first, so that's where the game goes.
+  const cards: Profile[] = [];
+  const placed = new Set<string>();
+  for (const p of profiles.data ?? []) {
+    if (p.modId !== null) cards.push(p);
+    else if (!placed.has(p.gameId)) {
+      placed.add(p.gameId);
+      cards.push(gameVersions.get(p.gameId)?.current ?? p);
+    }
+  }
+  const versionsOf = (p: Profile) =>
+    p.modId === null ? (gameVersions.get(p.gameId)?.versions ?? [p]) : [p];
+  const matches = (p: Profile) => {
     const game = gameById.get(p.gameId);
     const version = game?.versions.find((v) => v.id === p.versionId)?.label;
     return [
@@ -159,10 +174,15 @@ export function Library() {
       version,
       ...seriesSearchText(placeOf(p), i18n.language),
     ].some((s) => s?.toLowerCase().includes(needle));
-  });
-  const groups = arrange(shown, sort, games.data ?? [], i18n.language, placeOf);
-  // Names on more than one card, e.g. two copies of the same game.
-  const labels = (profiles.data ?? []).map((p) => p.label);
+  };
+  // A game is found by any of its versions ("demo").
+  const shown = needle ? cards.filter((p) => versionsOf(p).some(matches)) : cards;
+  const groups = arrange(shown, sort, games.data ?? [], i18n.language, placeOf, (p) =>
+    // A version just added brings its game up.
+    Math.max(...versionsOf(p).map((v) => v.addedAt)),
+  );
+  // Names on more than one card, e.g. two mods called the same.
+  const labels = cards.map((p) => p.label);
   const shared = new Set(labels.filter((label, i) => labels.indexOf(label) !== i));
 
   return (
@@ -361,28 +381,35 @@ export function Library() {
                   id={listId}
                   className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-4"
                 >
-                  {group.profiles.map((profile) => (
-                    <li
-                      key={profile.id}
-                      data-profile-id={profile.id}
-                      // Cards out of view skip layout and paint; big libraries have hundreds.
-                      className="[contain-intrinsic-size:auto_20rem] [content-visibility:auto]"
-                      onClickCapture={(e) => {
-                        if ((e.target as Element).closest("a")) leaveLibrary(profile.id);
-                      }}
-                    >
-                      <ProfileCard
-                        profile={profile}
-                        game={gameById.get(profile.gameId)}
-                        heading={grouped ? "h3" : "h2"}
-                        sharedLabel={shared.has(profile.label)}
-                        canPlay={!!runtime.data?.active && !launch.isPending}
-                        updating={profile.modId !== null && updating.has(profile.modId)}
-                        series={placeOf(profile)}
-                        onPlay={playCard}
-                      />
-                    </li>
-                  ))}
+                  {group.profiles.map((profile) => {
+                    const versions = versionsOf(profile);
+                    return (
+                      <li
+                        // The game's, whichever version is current.
+                        key={profile.modId === null ? `game:${profile.gameId}` : profile.id}
+                        // The game's every version: the one the page was left on may
+                        // not be current any more when coming back.
+                        data-profile-ids={versions.map((v) => v.id).join(" ")}
+                        // Cards out of view skip layout and paint; big libraries have hundreds.
+                        className="[contain-intrinsic-size:auto_20rem] [content-visibility:auto]"
+                        onClickCapture={(e) => {
+                          if ((e.target as Element).closest("a")) leaveLibrary(profile.id);
+                        }}
+                      >
+                        <ProfileCard
+                          profile={profile}
+                          game={gameById.get(profile.gameId)}
+                          heading={grouped ? "h3" : "h2"}
+                          sharedLabel={shared.has(profile.label)}
+                          canPlay={!!runtime.data?.active && !launch.isPending}
+                          updating={profile.modId !== null && updating.has(profile.modId)}
+                          series={placeOf(profile)}
+                          versions={versions.length > 1 ? versions : undefined}
+                          onPlay={playCard}
+                        />
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>

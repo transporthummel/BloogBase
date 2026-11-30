@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { useState } from "react";
 import type { Game, Profile } from "../bindings";
 import { bestFit } from "../catalog";
 import { formatDate } from "../format";
@@ -66,6 +67,26 @@ export function groupGameVersions(
     out.set(gameId, same ? old : { current, versions });
   }
   return out;
+}
+
+/**
+ * {@link groupGameVersions}, again only when the list changes, keeping the
+ * groups of the games that didn't.
+ */
+export function useGameVersions(
+  profiles: Profile[] | undefined,
+  games: Game[] | undefined,
+): Map<string, GameVersions> {
+  const [last, setLast] = useState<{
+    profiles: Profile[] | undefined;
+    games: Game[] | undefined;
+    groups: Map<string, GameVersions>;
+  }>(() => ({ profiles, games, groups: groupGameVersions(profiles ?? [], games) }));
+  if (last.profiles === profiles && last.games === games) return last.groups;
+  // Worked out during render, as React suggests for what follows from props.
+  const groups = groupGameVersions(profiles ?? [], games, last.groups);
+  setLast({ profiles, games, groups });
+  return groups;
 }
 
 /**

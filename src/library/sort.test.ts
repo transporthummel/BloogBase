@@ -114,3 +114,16 @@ test("grouping by series follows the series' order and ends with the rest", () =
   // Nothing in a series: one group.
   expect(arrange(profiles, "series", games, "en").map((g) => g.key)).toEqual(["noSeries"]);
 });
+
+test("recently added counts what `addedOf` says, such as a game's newest version", () => {
+  const newest = new Map([["keen1-1", 50]]);
+  const sorted = arrange(
+    profiles,
+    "added",
+    games,
+    "en",
+    undefined,
+    (p) => newest.get(p.id) ?? p.addedAt,
+  );
+  expect(sorted[0].profiles.map((p) => p.id).slice(0, 2)).toEqual(["keen1-1", "fire"]);
+});

@@ -7,7 +7,7 @@ import { StatusBadge } from "../discover/StatusBadge";
 import { useIndexMods } from "../discover/queries";
 import { formatPlayTime } from "../format";
 import { RunsOn } from "../mods/RunsOn";
-import { usePlayChoices } from "../profile/playChoices";
+import { type OtherVersions, usePlayChoices } from "../profile/playChoices";
 import { variantName } from "../profile/variants";
 import { SeriesLine } from "../series/SeriesLine";
 import { episodeTitle, type SeriesPlace } from "../series/series";
@@ -18,6 +18,7 @@ import { RelativeTime } from "../ui/RelativeTime";
 import { SplitButton } from "../ui/SplitButton";
 import { Cover } from "./Cover";
 import { useCover } from "./covers";
+import { gameVersionLabels } from "./gameVersions";
 
 // Memoized so a refetch only redraws the cards whose profile changed.
 export const ProfileCard = memo(function ProfileCard({
@@ -28,10 +29,12 @@ export const ProfileCard = memo(function ProfileCard({
   canPlay,
   updating,
   series,
+  versions,
   seriesLine = true,
   large = false,
   onPlay,
 }: {
+  /** For a game with several versions, the current one. */
   profile: Profile;
   game?: Game;
   /** h3 under a group heading. */
@@ -43,6 +46,11 @@ export const ProfileCard = memo(function ProfileCard({
   updating: boolean;
   /** Its place in a series, the same object while the series don't change. */
   series?: SeriesPlace;
+  /**
+   * A game's versions, `profile` among them, where it has more than one:
+   * the card counts them all. The same array while none changes.
+   */
+  versions?: Profile[];
   /** Off on the series' own page, which says it already. */
   seriesLine?: boolean;
   /** Bigger, with more of the cover: the series' page has only a few parts. */
@@ -55,6 +63,19 @@ export const ProfileCard = memo(function ProfileCard({
     (world: WorldStart | null, variant?: string) => onPlay(profile, world, variant),
     [onPlay, profile],
   );
+  // A game's versions add up: the card is the game's.
+  const all = versions ?? [profile];
+  const stats = {
+    running: all.some((p) => p.running),
+    sessionCount: all.reduce((n, p) => n + p.sessionCount, 0),
+    playSeconds: all.reduce((n, p) => n + p.playSeconds, 0),
+    saveCount: all.reduce((n, p) => n + p.saveCount, 0),
+    lastPlayedAt: all.reduce<number | null>(
+      (at, p) =>
+        p.lastPlayedAt !== null && (at === null || p.lastPlayedAt > at) ? p.lastPlayedAt : at,
+      null,
+    ),
+  };
   const version = game?.versions.find((v) => v.id === profile.versionId);
   const versionLabel = version?.label ?? t("library.unknownVersion");
   // The badge tells copies apart on screen; screen readers hear the version
@@ -148,26 +169,27 @@ export const ProfileCard = memo(function ProfileCard({
           )}
           <StatusBadge status={status} />
           {profile.modId === null && <Badge>{versionLabel}</Badge>}
+          {versions && <Badge>{t("gameVersions.badge", { count: versions.length })}</Badge>}
         </div>
         <dl className="grid gap-0.5 text-xs text-muted">
           <dt className="sr-only">{t("library.playTime")}</dt>
           <dd>
-            {profile.sessionCount === 0
+            {stats.sessionCount === 0
               ? t("library.neverPlayed")
-              : t("library.played", { time: formatPlayTime(t, profile.playSeconds) })}
+              : t("library.played", { time: formatPlayTime(t, stats.playSeconds) })}
           </dd>
-          {profile.lastPlayedAt !== null && (
+          {stats.lastPlayedAt !== null && (
             <>
               <dt className="sr-only">{t("library.lastPlayed")}</dt>
               <dd>
-                <RelativeTime at={profile.lastPlayedAt}>
+                <RelativeTime at={stats.lastPlayedAt}>
                   {(date) => t("library.lastPlayedOn", { date })}
                 </RelativeTime>
               </dd>
             </>
           )}
           {/* No line for no saves: the card says enough without it. */}
-          {profile.saveCount > 0 && (
+          {stats.saveCount > 0 && (
             <>
               <dt className="sr-only">{t("library.saveCountLabel")}</dt>
               <dd>
@@ -180,34 +202,38 @@ export const ProfileCard = memo(function ProfileCard({
                   tabIndex={-1}
                   className="underline-offset-2 hover:underline"
                 >
-                  {t("library.saveCount", { count: profile.saveCount })}
+                  {t("library.saveCount", { count: stats.saveCount })}
                 </Link>
               </dd>
             </>
           )}
         </dl>
         <div className="mt-auto flex gap-2 pt-1.5">
-          {profile.variantCount > 0 || profile.worlds ? (
+          {profile.variantCount > 0 || profile.worlds || versions ? (
             <CardChoices
               profile={profile}
+              game={game}
+              versions={versions}
               name={name}
               canPlay={canPlay}
+              running={stats.running}
               updating={updating}
               play={play}
+              onPlay={onPlay}
             />
           ) : (
             <PlayButton
               variant="card"
               className="flex-1"
               onClick={() => play(null)}
-              disabled={!canPlay || profile.running || updating || profile.missingGame !== null}
+              disabled={!canPlay || stats.running || updating || profile.missingGame !== null}
               aria-label={t("library.playGame", { game: name })}
             >
               {profile.missingGame !== null
                 ? t("mods.gameMissing")
                 : updating
                   ? t("library.updating")
-                  : profile.running
+                  : stats.running
                     ? t("library.running")
                     : t("library.play")}
             </PlayButton>
@@ -222,28 +248,43 @@ export const ProfileCard = memo(function ProfileCard({
 export const LARGE_COVER = "aspect-[4/3] text-7xl";
 
 /**
- * Play with the other variants and worlds beside it, as on the page. Only
- * for cards that have any: the queries and labels behind it cost every one
- * of hundreds of cards.
+ * Play with the other variants, worlds or versions beside it, as on the
+ * page. Only for cards that have any: the queries and labels behind it cost
+ * every one of hundreds of cards.
  */
 function CardChoices({
   profile,
+  game,
+  versions,
   name,
   canPlay,
+  running,
   updating,
   play,
+  onPlay,
 }: {
   profile: Profile;
+  game?: Game;
+  versions?: Profile[];
   name: string;
   canPlay: boolean;
+  /** The game, in any of its versions. */
+  running: boolean;
   updating: boolean;
   play: (world: WorldStart | null, variant?: string) => void;
+  /** Starts another version. */
+  onPlay: (profile: Profile, world: WorldStart | null) => void;
 }) {
-  const { t } = useTranslation();
-  const choices = usePlayChoices(profile, play, { short: true });
+  const { t, i18n } = useTranslation();
+  const others: OtherVersions | undefined = versions && {
+    profiles: versions.filter((p) => p.id !== profile.id),
+    labels: gameVersionLabels(versions, game, t, i18n.language),
+    play: (p) => onPlay(p, null),
+  };
+  const choices = usePlayChoices(profile, play, { short: true, versions: others });
   return (
     <>
-      {choices.split && !profile.running && !updating && profile.missingGame === null ? (
+      {choices.split && !running && !updating && profile.missingGame === null ? (
         <SplitButton
           variant="card"
           // Narrow cards: both halves fit inside, the label on one line.
@@ -262,14 +303,14 @@ function CardChoices({
           variant="card"
           className="flex-1"
           onClick={() => (profile.worlds ? choices.newWorld() : play(null))}
-          disabled={!canPlay || profile.running || updating || profile.missingGame !== null}
+          disabled={!canPlay || running || updating || profile.missingGame !== null}
           aria-label={t("library.playGame", { game: name })}
         >
           {profile.missingGame !== null
             ? t("mods.gameMissing")
             : updating
               ? t("library.updating")
-              : profile.running
+              : running
                 ? t("library.running")
                 : profile.worlds
                   ? choices.newLabel

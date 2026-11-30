@@ -399,7 +399,7 @@ test("the arrow beside Continue world starts another world or a new one", async 
 });
 
 test("coming back from a details page keeps the place and shows the card", async () => {
-  const other = { ...profile, id: "other", label: "Other Game" };
+  const other = { ...profile, id: "other", gameId: "keen4", label: "Other Game" };
   vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [profile, other] });
   const scrolled = vi.fn();
   Element.prototype.scrollIntoView = scrolled;
@@ -416,7 +416,37 @@ test("coming back from a details page keeps the place and shows the card", async
   await vi.waitFor(() => expect(link).toHaveFocus());
   expect(main.scrollTop).toBe(300);
   expect(scrolled).toHaveBeenCalledTimes(1);
-  expect(scrolled.mock.contexts[0]).toHaveAttribute("data-profile-id", "other");
+  expect(scrolled.mock.contexts[0]).toHaveAttribute("data-profile-ids", "other");
+  main.remove();
+});
+
+test("coming back finds a game's card when another version became current", async () => {
+  const older = { ...keen5.versions[0], id: "keen5-1.0", label: "v1.0" };
+  vi.mocked(commands.listGames).mockResolvedValue([
+    { ...keen5, versions: [...keen5.versions, older] },
+  ]);
+  const other = { ...profile, id: "other", gameId: "keen4", label: "Other Game" };
+  const copy = { ...profile, id: "keen5-2", versionId: "keen5-1.0", lastPlayedAt: 1 };
+  vi.mocked(commands.listProfiles).mockResolvedValue({
+    status: "ok",
+    data: [profile, other, copy],
+  });
+  const scrolled = vi.fn();
+  Element.prototype.scrollIntoView = scrolled;
+  const main = document.body.appendChild(document.createElement("main"));
+  const first = renderLibrary(main);
+  await userEvent.click(await screen.findByRole("link", { name: keen5.title }));
+  first.unmount();
+
+  // The older version was played from its page meanwhile.
+  vi.mocked(commands.listProfiles).mockResolvedValue({
+    status: "ok",
+    data: [{ ...copy, lastPlayedAt: 1_800_000_000 }, profile, other],
+  });
+  renderLibrary(main);
+  await screen.findByRole("link", { name: keen5.title });
+  await vi.waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
+  expect(scrolled.mock.contexts[0]).toHaveAttribute("data-profile-ids", "keen5-1 keen5-2");
   main.remove();
 });
 
@@ -505,19 +535,96 @@ test("the controls come again on the next start when the box is cleared, and can
   expect(localStorage.getItem("bloogbase.controlsShown")).toBeNull();
 });
 
-test("copies with the same name are told apart by their version", async () => {
-  const shareware = { ...keen5.versions[0], id: "keen5-1.0", label: "v1.0" };
+test("a game's copies are one card, its versions", async () => {
+  localStorage.setItem("bloogbase.controlsShown", JSON.stringify(["galaxy"]));
+  const older = { ...keen5.versions[0], id: "keen5-1.0", label: "v1.0" };
+  const demo = { ...keen5.versions[0], id: "keen5-demo", label: "Demo", kind: "demo" as const };
   vi.mocked(commands.listGames).mockResolvedValue([
-    { ...keen5, versions: [...keen5.versions, shareware] },
+    { ...keen5, versions: [...keen5.versions, older, demo] },
   ]);
-  const copy = { ...profile, id: "keen5-2", versionId: "keen5-1.0" };
+  vi.mocked(commands.launchProfile).mockResolvedValue({ status: "ok", data: null });
+  // The one played last is the game's; the others count along.
+  const played = { ...profile, id: "keen5-2", versionId: "keen5-1.0", lastPlayedAt: 1_800_000_000 };
+  const unplayed = {
+    ...profile,
+    id: "keen5-3",
+    versionId: "keen5-demo",
+    sessionCount: 0,
+    playSeconds: 0,
+    saveCount: 0,
+    lastPlayedAt: null,
+  };
+  vi.mocked(commands.listProfiles).mockResolvedValue({
+    status: "ok",
+    data: [played, profile, unplayed],
+  });
+  renderLibrary();
+  const card = (await screen.findByRole("heading", { name: keen5.title })).closest("li")!;
+  expect(screen.getAllByRole("heading", { name: keen5.title })).toHaveLength(1);
+  expect(within(card).getByText("v1.0")).toBeInTheDocument();
+  expect(within(card).getByText("3 versions")).toBeInTheDocument();
+  expect(within(card).getByText("Played 2 h 10 min")).toBeInTheDocument();
+  expect(within(card).getByText("2 saved games")).toBeInTheDocument();
+  expect(within(card).getByRole("link", { name: keen5.title })).toHaveAttribute(
+    "href",
+    "/profiles/$profileId",
+  );
+  // A game, not three, in the status bar.
+  expect(within(screen.getByRole("contentinfo")).getByText("1 game")).toBeInTheDocument();
+
+  const play = within(card).getByRole("button", { name: `Play ${keen5.title}` });
+  await vi.waitFor(() => expect(play).toBeEnabled());
+  await userEvent.click(play);
+  expect(commands.launchProfile).toHaveBeenCalledWith("keen5-2", null, null, "en");
+  // The arrow starts the others, in the catalog's order.
+  await userEvent.click(
+    within(card).getByRole("button", { name: `Other versions of ${keen5.title}` }),
+  );
+  const items = await screen.findAllByRole("menuitem");
+  expect(items.map((i) => i.textContent)).toEqual(["v1.4 EGA", "Demo"]);
+  await userEvent.click(items[1]);
+  expect(commands.launchProfile).toHaveBeenLastCalledWith("keen5-3", null, null, "en");
+});
+
+test("a game's card is running while any of its versions is", async () => {
+  const older = { ...keen5.versions[0], id: "keen5-1.0", label: "v1.0" };
+  vi.mocked(commands.listGames).mockResolvedValue([
+    { ...keen5, versions: [...keen5.versions, older] },
+  ]);
+  const copy = {
+    ...profile,
+    id: "keen5-2",
+    versionId: "keen5-1.0",
+    lastPlayedAt: 1,
+    running: true,
+  };
   vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [profile, copy] });
   renderLibrary();
-  expect(
-    await screen.findByRole("button", { name: `Play ${keen5.title} (v1.4 EGA)` }),
-  ).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: `Play ${keen5.title} (v1.0)` })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: `${keen5.title} (v1.0)` })).toBeInTheDocument();
+  const play = await screen.findByRole("button", { name: `Play ${keen5.title}` });
+  expect(play).toHaveTextContent("Running…");
+  expect(play).toBeDisabled();
+});
+
+test("the search finds a game by any of its versions", async () => {
+  const demo = { ...keen5.versions[0], id: "keen5-demo", label: "Demo", kind: "demo" as const };
+  vi.mocked(commands.listGames).mockResolvedValue([
+    { ...keen5, versions: [...keen5.versions, demo] },
+  ]);
+  const copy = { ...profile, id: "keen5-2", versionId: "keen5-demo", lastPlayedAt: null };
+  const mod: Profile = { ...profile, id: "aurora", modId: "aurora", label: "Aurora Bliss" };
+  vi.mocked(commands.listProfiles).mockResolvedValue({
+    status: "ok",
+    data: [profile, mod, copy],
+  });
+  renderLibrary();
+  await userEvent.type(await screen.findByRole("searchbox", { name: "Search library" }), "demo");
+  await vi.waitFor(() =>
+    expect(screen.queryByRole("heading", { name: "Aurora Bliss" })).not.toBeInTheDocument(),
+  );
+  // The game's card, as it is: the current version's.
+  const card = screen.getByRole("heading", { name: keen5.title }).closest("li")!;
+  expect(within(card).getByText("v1.4 EGA")).toBeInTheDocument();
+  await userEvent.clear(screen.getByRole("searchbox", { name: "Search library" }));
 });
 
 test("a mod waiting for its game can't be played", async () => {

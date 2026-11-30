@@ -25,8 +25,9 @@ export function StatusBar({ profiles, updatedAt }: { profiles: Profile[]; update
     placeholderData: (previous) => previous,
   });
   const lng = i18n.language;
-  const games = profiles.filter((p) => p.modId === null).length;
-  const mods = profiles.length - games;
+  // Games, not copies: a game's versions are one.
+  const games = new Set(profiles.filter((p) => p.modId === null).map((p) => p.gameId)).size;
+  const mods = profiles.filter((p) => p.modId !== null).length;
   const seconds = profiles.reduce((sum, p) => sum + p.playSeconds, 0);
   const saves = profiles.reduce((sum, p) => sum + p.saveCount, 0);
   const u = usage.data;
