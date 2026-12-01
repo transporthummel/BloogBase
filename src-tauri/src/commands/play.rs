@@ -1,0 +1,164 @@
+//! Starting a profile in DOSBox and following it until it exits.
+
+use tauri::{AppHandle, Manager};
+use tauri_specta::Event;
+
+use crate::app_window;
+use crate::db::Db;
+use crate::error::CommandResult;
+use crate::keymap;
+use crate::launcher::{
+    Claim, ControllerTooLate, GameLaunch, LaunchPhase, LogEvent, PlaySessionEnded, Playing, Running,
+};
+use crate::paths::AppPaths;
+use crate::runtime;
+use crate::session::{self, Started};
+
+use super::blocking;
+
+/// Starts a profile in DOSBox. Returns once the process is running; emits
+/// `GameLaunch` as it gets going and `PlaySessionEnded` when it exits.
+#[tauri::command]
+#[specta::specta]
+pub async fn launch_profile(
+    app: AppHandle,
+    profile_id: String,
+    world: Option<crate::worlds::WorldStart>,
+    variant: Option<String>,
+    // The app's, which names the variant in DOSBox's window.
+    language: String,
+) -> CommandResult<()> {
+    let runtime = runtime::active(&app.state::<Db>())?;
+    let claim = app.state::<Running>().play(&profile_id)?;
+    emit_launch(&app, &profile_id, &variant, LaunchPhase::Starting);
+    let fullscreen = app_window::is_fullscreen(&app);
+    let letters = keymap::host_letters(&app).await;
+    let (a, id, asked) = (app.clone(), profile_id.clone(), variant.clone());
+    let started = blocking(move || {
+        session::start(
+            &a.state::<AppPaths>(),
+            &a.state::<Db>(),
+            &runtime,
+            &id,
+            world,
+            asked.as_deref(),
+            fullscreen,
+            &letters,
+            &language,
+            on_log(a.clone(), id.clone(), asked.clone()),
+        )
+    })
+    .await;
+    match started {
+        Ok(started) => {
+            follow(app, profile_id, started, claim);
+            Ok(())
+        }
+        Err(e) => {
+            emit_launch(&app, &profile_id, &variant, LaunchPhase::Failed);
+            Err(e)
+        }
+    }
+}
+
+fn emit_launch(app: &AppHandle, profile_id: &str, variant: &Option<String>, phase: LaunchPhase) {
+    let _ = GameLaunch {
+        profile_id: profile_id.to_string(),
+        phase,
+        variant: variant.clone(),
+    }
+    .emit(app);
+}
+
+/// What DOSBox's log tells while the game starts and runs.
+fn on_log(
+    app: AppHandle,
+    profile_id: String,
+    variant: Option<String>,
+) -> impl FnMut(LogEvent) + Send + 'static {
+    move |event| match event {
+        LogEvent::Shown => emit_launch(&app, &profile_id, &variant, LaunchPhase::Shown),
+        LogEvent::NoController => watch_for_late_controller(app.clone(), profile_id.clone()),
+    }
+}
+
+/// Waits for DOSBox to exit, or stops it when BloogBase quits with the
+/// games, then ends the session while the profile is still `claim`ed, so
+/// nothing changes the saves while they're compared.
+fn follow(app: AppHandle, profile_id: String, started: Started, claim: Claim) {
+    let Started {
+        mut child,
+        session,
+        backup,
+        new_world,
+    } = started;
+    let mut stop = app.state::<Playing>().add(&profile_id, session);
+    tauri::async_runtime::spawn(async move {
+        let (status, quitting) = tokio::select! {
+            status = child.wait() => (status, false),
+            // Quitting BloogBase with the games: the session ends as usual.
+            Ok(()) = &mut stop => {
+                tracing::info!("stopping {profile_id} as BloogBase quits");
+                let _ = child.start_kill();
+                (child.wait().await, true)
+            }
+        };
+        let exit_code = match status {
+            Ok(status) => status.code(),
+            Err(e) => {
+                tracing::error!("lost track of DOSBox for {profile_id}: {e}");
+                None
+            }
+        };
+        app.state::<Playing>().remove(&profile_id);
+        let ended = session::end(
+            &app.state::<AppPaths>(),
+            &app.state::<Db>(),
+            &profile_id,
+            session,
+            backup,
+            new_world.as_ref(),
+            exit_code,
+            quitting,
+        );
+        drop(claim);
+        let _ = PlaySessionEnded {
+            profile_id,
+            exit_code,
+            seconds: ended.seconds,
+            message: ended.message,
+            start_problem: ended.start_problem,
+            no_world: ended.no_world,
+        }
+        .emit(&app);
+    });
+}
+
+/// How often to look for a controller while a game runs without one.
+const LATE_CONTROLLER_EVERY: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// While the game runs, looks for a controller now and then; at the first,
+/// tells the frontend that DOSBox only finds it after a restart. Only where
+/// a controller can be found (Windows and Linux).
+fn watch_for_late_controller(app: AppHandle, profile_id: String) {
+    if !cfg!(any(windows, target_os = "linux")) {
+        return;
+    }
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::time::sleep(LATE_CONTROLLER_EVERY).await;
+            if !app.state::<Running>().contains(&profile_id) {
+                return;
+            }
+            let found = tauri::async_runtime::spawn_blocking(crate::controller::connected)
+                .await
+                .ok()
+                .flatten();
+            if found.is_some() {
+                tracing::info!("controller connected after {profile_id} started");
+                let _ = ControllerTooLate { profile_id }.emit(&app);
+                return;
+            }
+        }
+    });
+}

@@ -1,6 +1,6 @@
 //! One play session from start to end: the backup before it, DOSBox, and
 //! what is recorded and told afterwards. The Tauri side (events, the lock
-//! on the profile, waiting for DOSBox) stays in `commands::launch_profile`.
+//! on the profile, waiting for DOSBox) stays in `commands/play.rs`.
 
 use tokio::process::Child;
 
