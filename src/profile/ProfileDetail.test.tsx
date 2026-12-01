@@ -2147,7 +2147,9 @@ test("a game's screenshots are of all its versions, by version, each with its fo
   vi.mocked(commands.deleteScreenshot).mockResolvedValue(ok(null));
   vi.mocked(commands.openCaptureFolder).mockResolvedValue(ok(null));
   vi.mocked(openDialog).mockResolvedValue("C:/Keepers");
-  vi.mocked(commands.copyCaptures).mockResolvedValue(ok({ files: 2, folders: [] }));
+  vi.mocked(commands.copyCaptures).mockResolvedValue(
+    ok({ files: 2, folders: ["C:/Keepers/a", "C:/Keepers/b"] }),
+  );
   renderDetail();
   const tab = await screen.findByRole("tab", { name: /^Screenshots/ });
   await vi.waitFor(() => expect(tab).toHaveTextContent("Screenshots 2"));
@@ -2175,12 +2177,15 @@ test("a game's screenshots are of all its versions, by version, each with its fo
   expect(commands.deleteScreenshot).toHaveBeenCalledWith("keen4-2", "image0001.png");
 
   // Each version into its own folder.
-  await userEvent.click(screen.getByRole("button", { name: "Copy to a folder…" }));
+  await userEvent.click(screen.getByRole("button", { name: "Copy all to a folder…" }));
   expect(commands.copyCaptures).toHaveBeenCalledWith(
     ["keen4-1", "keen4-2", "keen4-3"],
     "screenshot",
     "C:/Keepers",
   );
+  expect(
+    await screen.findByText(/^Copied 2 files, into a folder per version, to:/),
+  ).toHaveTextContent("C:/Keepers");
 });
 
 test("a game with one version has no Versions tab", async () => {

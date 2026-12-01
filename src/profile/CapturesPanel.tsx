@@ -62,6 +62,7 @@ export function CapturesPanel<T extends Capture>({
   const copy = useCopyCaptures(
     versions ? [...versions.keys()] : [profile.id],
     kind === "screenshots" ? "screenshot" : "video",
+    !!versions,
   );
   const openFolder = useMutation({
     mutationFn: (profileId: string) => unwrap(commands.openCaptureFolder(profileId)),

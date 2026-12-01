@@ -761,10 +761,12 @@
   },
   "copyCaptures": {
     "copy": "In einen Ordner kopieren…",
+    "copyAll": "Alle in einen Ordner kopieren…",
     "files_one": "1 Datei",
     "files_other": "{{count}} Dateien",
     "copiedOne": "{{files}} kopiert nach:",
-    "copiedEach": "{{files}} kopiert, je Spiel oder Mod in einen eigenen Ordner, nach:"
+    "copiedEach": "{{files}} kopiert, je Spiel oder Mod in einen eigenen Ordner, nach:",
+    "copiedEachVersion": "{{files}} kopiert, je Version in einen eigenen Ordner, nach:"
   },
   "saves": {
     "title": "Spielstände",

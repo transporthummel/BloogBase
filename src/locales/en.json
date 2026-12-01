@@ -761,10 +761,12 @@
   },
   "copyCaptures": {
     "copy": "Copy to a folder…",
+    "copyAll": "Copy all to a folder…",
     "files_one": "1 file",
     "files_other": "{{count}} files",
     "copiedOne": "Copied {{files}} to:",
-    "copiedEach": "Copied {{files}}, into a folder per game or mod, to:"
+    "copiedEach": "Copied {{files}}, into a folder per game or mod, to:",
+    "copiedEachVersion": "Copied {{files}}, into a folder per version, to:"
   },
   "saves": {
     "title": "Saved games",

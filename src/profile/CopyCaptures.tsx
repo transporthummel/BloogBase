@@ -12,9 +12,10 @@ import { Notice } from "../ui/Notice";
  * "Copy to a folder…" for the screenshots and videos of profiles (with
  * `kind`, only those): each goes into a folder named after its game or mod
  * in the folder the player picks. The button and what came of it, to be
- * placed apart.
+ * placed apart. With `versions`, the profiles are a game's versions, shown
+ * grouped: "Copy all…", a folder per version.
  */
-export function useCopyCaptures(profileIds: string[], kind: Kind | null = null) {
+export function useCopyCaptures(profileIds: string[], kind: Kind | null = null, versions = false) {
   const { t } = useTranslation();
   const copy = useMutation({
     mutationFn: async () => {
@@ -29,7 +30,7 @@ export function useCopyCaptures(profileIds: string[], kind: Kind | null = null) 
   const button = (
     <Button variant="secondary" disabled={copy.isPending} onClick={() => copy.mutate()}>
       <Copy className="size-4" aria-hidden />
-      {t("copyCaptures.copy")}
+      {t(versions ? "copyCaptures.copyAll" : "copyCaptures.copy")}
     </Button>
   );
   const result = (
@@ -39,7 +40,9 @@ export function useCopyCaptures(profileIds: string[], kind: Kind | null = null) 
           {/* One folder: where the files are; several: where the folders are. */}
           {done.folders.length === 1
             ? t("copyCaptures.copiedOne", { files })
-            : t("copyCaptures.copiedEach", { files })}{" "}
+            : t(versions ? "copyCaptures.copiedEachVersion" : "copyCaptures.copiedEach", {
+                files,
+              })}{" "}
           <span className="select-text">
             {done.folders.length === 1 ? done.folders[0] : done.dest}
           </span>
