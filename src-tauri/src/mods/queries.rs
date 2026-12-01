@@ -24,53 +24,53 @@ pub fn list(db: &Db) -> Result<Vec<Mod>> {
     let conn = db.conn();
     let mut stmt = conn.prepare(
         "SELECT m.id, m.game_id, m.name, m.authors, m.version, m.recipe_json, m.source,
-                m.added_at, p.id, m.index_id, m.keenwiki_url, m.description, m.released,
-                m.author_links, m.version_recipes_json, i.version_id, m.extends, m.homepage,
-                m.pckf, m.keenmodding, m.status
+                m.added_at, p.id AS profile_id, m.index_id, m.keenwiki_url, m.description,
+                m.released, m.author_links, m.version_recipes_json, i.version_id, m.extends,
+                m.homepage, m.pckf, m.keenmodding, m.status
          FROM mods m JOIN profiles p ON p.mod_id = m.id
          LEFT JOIN installs i ON i.id = p.install_id
          ORDER BY m.added_at, m.id",
     )?;
     let rows = stmt.query_map([], |r| {
-        let authors: String = r.get(3)?;
-        let recipe: String = r.get(5)?;
-        let source: String = r.get(6)?;
-        let game_id: String = r.get(1)?;
+        let authors: String = r.get("authors")?;
+        let recipe: String = r.get("recipe_json")?;
+        let source: String = r.get("source")?;
+        let game_id: String = r.get("game_id")?;
         let recipe = serde_json::from_str(&recipe).unwrap_or(Recipe::Episode);
         let by_version: VersionRecipes = r
-            .get::<_, Option<String>>(14)?
+            .get::<_, Option<String>>("version_recipes_json")?
             .and_then(|j| serde_json::from_str(&j).ok())
             .unwrap_or_default();
-        let version_id: Option<String> = r.get(15)?;
+        let version_id: Option<String> = r.get("version_id")?;
         // The one it starts with on its game.
         let recipe =
             recipe::for_version(&recipe, &by_version, &game_id, version_id.as_deref()).clone();
         Ok(Mod {
-            id: r.get(0)?,
+            id: r.get("id")?,
             game_id,
-            name: r.get(2)?,
+            name: r.get("name")?,
             authors: serde_json::from_str(&authors).unwrap_or_default(),
             author_links: r
-                .get::<_, Option<String>>(13)?
+                .get::<_, Option<String>>("author_links")?
                 .and_then(|j| serde_json::from_str(&j).ok())
                 .unwrap_or_default(),
-            version: r.get(4)?,
+            version: r.get("version")?,
             recipe,
             source: ModSource::parse(&source).expect("valid mod source"),
-            added_at: r.get(7)?,
-            profile_id: r.get(8)?,
-            index_id: r.get(9)?,
-            extends: r.get(16)?,
-            keenwiki_url: r.get(10)?,
-            homepage: r.get(17)?,
-            pckf: r.get(18)?,
-            keenmodding: r.get(19)?,
+            added_at: r.get("added_at")?,
+            profile_id: r.get("profile_id")?,
+            index_id: r.get("index_id")?,
+            extends: r.get("extends")?,
+            keenwiki_url: r.get("keenwiki_url")?,
+            homepage: r.get("homepage")?,
+            pckf: r.get("pckf")?,
+            keenmodding: r.get("keenmodding")?,
             status: r
-                .get::<_, Option<String>>(20)?
+                .get::<_, Option<String>>("status")?
                 .as_deref()
                 .and_then(|s| ModStatus::stored(Some(s))),
-            description: r.get(11)?,
-            released: r.get(12)?,
+            description: r.get("description")?,
+            released: r.get("released")?,
         })
     })?;
     Ok(rows.collect::<rusqlite::Result<_>>()?)

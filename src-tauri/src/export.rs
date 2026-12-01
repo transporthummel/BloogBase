@@ -499,31 +499,32 @@ fn mod_details(db: &Db, mod_id: &str) -> Result<ModDetails> {
              FROM mods WHERE id = ?1",
             [mod_id],
             |r| {
-                let json = |i: usize| r.get::<_, Option<String>>(i);
+                let json = |name: &str| r.get::<_, Option<String>>(name);
                 Ok(ModDetails {
-                    id: r.get(0)?,
-                    index_id: r.get(1)?,
-                    source: r.get(2)?,
-                    source_url: r.get(3)?,
-                    archive_sha256: r.get(4)?,
-                    keenwiki_url: r.get(5)?,
-                    authors: serde_json::from_str(&r.get::<_, String>(6)?).unwrap_or_default(),
-                    author_links: json(7)?
+                    id: r.get("id")?,
+                    index_id: r.get("index_id")?,
+                    source: r.get("source")?,
+                    source_url: r.get("source_url")?,
+                    archive_sha256: r.get("archive_sha256")?,
+                    keenwiki_url: r.get("keenwiki_url")?,
+                    authors: serde_json::from_str(&r.get::<_, String>("authors")?)
+                        .unwrap_or_default(),
+                    author_links: json("author_links")?
                         .and_then(|j| serde_json::from_str(&j).ok())
                         .unwrap_or_default(),
-                    version: r.get(8)?,
-                    description: r.get(9)?,
-                    released: r.get(10)?,
-                    homepage: r.get(11)?,
-                    pckf: r.get(12)?,
-                    keenmodding: r.get(13)?,
-                    status: r.get(14)?,
-                    recipe: serde_json::from_str(&r.get::<_, String>(15)?)
+                    version: r.get("version")?,
+                    description: r.get("description")?,
+                    released: r.get("released")?,
+                    homepage: r.get("homepage")?,
+                    pckf: r.get("pckf")?,
+                    keenmodding: r.get("keenmodding")?,
+                    status: r.get("status")?,
+                    recipe: serde_json::from_str(&r.get::<_, String>("recipe_json")?)
                         .unwrap_or(Recipe::Episode),
-                    version_recipes: json(16)?
+                    version_recipes: json("version_recipes_json")?
                         .and_then(|j| serde_json::from_str(&j).ok())
                         .unwrap_or_default(),
-                    standalone: r.get(17)?,
+                    standalone: r.get("standalone")?,
                 })
             },
         )

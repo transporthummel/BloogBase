@@ -131,19 +131,21 @@ pub struct ModLayer {
     pub save_dirs: Vec<SaveDir>,
 }
 
+/// Read by the columns' names in [`from_row`].
 const SELECT: &str = "
-    SELECT p.id, p.install_id, COALESCE(i.game_id, m.game_id), i.version_id, p.mod_id,
-           COALESCE(m.name, i.label), s.session_count, s.play_seconds, s.last_played_at,
-           p.state_path, i.path, m.path, m.recipe_json, p.created_at, m.requires_json,
-           m.version_recipes_json, m.extends,
-           (SELECT b.path FROM mods b WHERE b.id = m.extends),
-           (SELECT b.name FROM mods b WHERE b.id = m.extends),
-           (SELECT bp.id FROM profiles bp WHERE bp.mod_id = m.extends),
-           COALESCE(m.standalone, 0),
+    SELECT p.id, p.install_id, COALESCE(i.game_id, m.game_id) AS game_id, i.version_id,
+           p.mod_id, COALESCE(m.name, i.label) AS label, s.session_count, s.play_seconds,
+           s.last_played_at, p.state_path, i.path AS install_path, m.path AS mod_path,
+           m.recipe_json, p.created_at, m.requires_json, m.version_recipes_json, m.extends,
+           (SELECT b.path FROM mods b WHERE b.id = m.extends) AS base_path,
+           (SELECT b.name FROM mods b WHERE b.id = m.extends) AS base_name,
+           (SELECT bp.id FROM profiles bp WHERE bp.mod_id = m.extends) AS base_profile_id,
+           COALESCE(m.standalone, 0) AS standalone,
            (SELECT gp.id FROM profiles gp
-            WHERE p.mod_id IS NOT NULL AND gp.install_id = p.install_id AND gp.mod_id IS NULL),
-           m.worlds_json IS NOT NULL, p.active_world, m.status, m.save_dirs_json,
-           m.variants_json, p.active_variant, p.variant_chosen, m.index_id
+            WHERE p.mod_id IS NOT NULL AND gp.install_id = p.install_id AND gp.mod_id IS NULL)
+             AS game_profile_id,
+           m.worlds_json IS NOT NULL AS has_worlds, p.active_world, m.status,
+           m.save_dirs_json, m.variants_json, p.active_variant, p.variant_chosen, m.index_id
     FROM profiles p
     LEFT JOIN installs i ON i.id = p.install_id
     LEFT JOIN mods m ON m.id = p.mod_id
@@ -159,12 +161,12 @@ struct ProfileRow {
 /// With `as_variant`, that variant of the mod stands in for the one played.
 fn from_row(db: &Db, r: &Row<'_>, as_variant: Option<&str>) -> rusqlite::Result<ProfileRow> {
     let at = |stored: Option<String>| stored.map(|s| db.resolve(&s));
-    let install_path = at(r.get(10)?);
-    let game_id: String = r.get(2)?;
-    let requires: Option<String> = r.get(14)?;
-    let extends: Option<String> = r.get(16)?;
-    let base_path = at(r.get(17)?);
-    let standalone: bool = r.get(20)?;
+    let install_path = at(r.get("install_path")?);
+    let game_id: String = r.get("game_id")?;
+    let requires: Option<String> = r.get("requires_json")?;
+    let extends: Option<String> = r.get("extends")?;
+    let base_path = at(r.get("base_path")?);
+    let standalone: bool = r.get("standalone")?;
     let requires = mods::parse_requires(requires.as_deref());
     let waits_for_base = extends.is_some() && base_path.is_none();
     let missing_game = match (&install_path, catalog::game(&game_id)) {
@@ -180,26 +182,26 @@ fn from_row(db: &Db, r: &Row<'_>, as_variant: Option<&str>) -> rusqlite::Result<
         Some(_) if !waits_for_base => requires.unwrap_or_default(),
         _ => Vec::new(),
     };
-    let state_path = db.resolve(&r.get::<_, String>(9)?);
-    let mod_path = at(r.get(11)?);
-    let recipe: Option<String> = r.get(12)?;
-    let version_id: Option<String> = r.get(3)?;
+    let state_path = db.resolve(&r.get::<_, String>("state_path")?);
+    let mod_path = at(r.get("mod_path")?);
+    let recipe: Option<String> = r.get("recipe_json")?;
+    let version_id: Option<String> = r.get("version_id")?;
     let by_version: VersionRecipes = r
-        .get::<_, Option<String>>(15)?
+        .get::<_, Option<String>>("version_recipes_json")?
         .and_then(|j| serde_json::from_str(&j).ok())
         .unwrap_or_default();
     let save_dirs: Vec<SaveDir> = r
-        .get::<_, Option<String>>(25)?
+        .get::<_, Option<String>>("save_dirs_json")?
         .and_then(|j| serde_json::from_str(&j).ok())
         .unwrap_or_default();
     let profile_dirs = save_dirs.clone();
     let variants: Vec<Variant> = r
-        .get::<_, Option<String>>(26)?
+        .get::<_, Option<String>>("variants_json")?
         .and_then(|j| serde_json::from_str(&j).ok())
         .unwrap_or_default();
     let active_id: Option<String> = match as_variant {
         Some(id) => Some(id.to_string()),
-        None => r.get(27)?,
+        None => r.get("active_variant")?,
     };
     let variant = active_id.and_then(|id| variants.iter().find(|v| v.id == id).cloned());
     let mod_layer = mod_path.zip(recipe).map(|(path, recipe)| {
@@ -220,16 +222,16 @@ fn from_row(db: &Db, r: &Row<'_>, as_variant: Option<&str>) -> rusqlite::Result<
     });
     Ok(ProfileRow {
         profile: Profile {
-            id: r.get(0)?,
-            install_id: r.get(1)?,
+            id: r.get("id")?,
+            install_id: r.get("install_id")?,
             game_id,
             version_id,
-            mod_id: r.get(4)?,
-            label: r.get(5)?,
-            session_count: r.get(6)?,
-            play_seconds: r.get(7)?,
-            last_played_at: r.get(8)?,
-            added_at: r.get(13)?,
+            mod_id: r.get("mod_id")?,
+            label: r.get("label")?,
+            session_count: r.get("session_count")?,
+            play_seconds: r.get("play_seconds")?,
+            last_played_at: r.get("last_played_at")?,
+            added_at: r.get("created_at")?,
             save_count: 0,
             running: false,
             missing_game,
@@ -238,26 +240,26 @@ fn from_row(db: &Db, r: &Row<'_>, as_variant: Option<&str>) -> rusqlite::Result<
             // `list` knows, from the index.
             source_mod: false,
             played_over: r
-                .get::<_, Option<String>>(18)?
-                .zip(r.get::<_, Option<String>>(19)?)
+                .get::<_, Option<String>>("base_name")?
+                .zip(r.get::<_, Option<String>>("base_profile_id")?)
                 .map(|(name, profile_id)| PlayedOver { profile_id, name }),
-            game_profile_id: r.get(21)?,
-            worlds: r.get(22)?,
-            active_world: r.get(23)?,
+            game_profile_id: r.get("game_profile_id")?,
+            worlds: r.get("has_worlds")?,
+            active_world: r.get("active_world")?,
             mod_status: r
-                .get::<_, Option<String>>(24)?
+                .get::<_, Option<String>>("status")?
                 .and_then(|s| crate::mod_index::ModStatus::stored(Some(&s))),
             save_dirs: profile_dirs,
             variant_count: variants.len() as u32,
             active_variant: variant,
-            variant_chosen: r.get(28)?,
+            variant_chosen: r.get("variant_chosen")?,
         },
         layers: Layers {
             lower: install_path.map(|p| p.join("base")),
             upper: state_path,
             mod_layer,
         },
-        index_id: r.get(29)?,
+        index_id: r.get("index_id")?,
     })
 }
 
