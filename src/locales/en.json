@@ -728,7 +728,7 @@
     "backups_other": "{{count}} backups ({{size}})",
     "autoBackups_one": "1 automatic backup ({{size}})",
     "autoBackups_other": "{{count}} automatic backups ({{size}})",
-    "archive": "The mod’s original download ({{size}}), so it imports again exactly and offline",
+    "archive": "The mod’s original download ({{size}}), so it can be imported again just as from the mod list, even offline",
     "choose": "Choose folder…",
     "chooseOther": "Choose another folder…",
     "target": "It goes into this folder:",

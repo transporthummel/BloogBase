@@ -728,7 +728,7 @@
     "backups_other": "{{count}} Sicherungen ({{size}})",
     "autoBackups_one": "1 automatische Sicherung ({{size}})",
     "autoBackups_other": "{{count}} automatische Sicherungen ({{size}})",
-    "archive": "Der Original-Download der Mod ({{size}}), damit sie sich genau so und ohne Internet wieder importieren lässt",
+    "archive": "Der Original-Download der Mod ({{size}}), damit sie sich wie aus der Mod-Liste wieder importieren lässt, auch ohne Internet",
     "choose": "Ordner wählen…",
     "chooseOther": "Anderen Ordner wählen…",
     "target": "Es landet in diesem Ordner:",
