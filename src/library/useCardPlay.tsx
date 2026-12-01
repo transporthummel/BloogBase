@@ -5,8 +5,7 @@ import { commands, events, type Game, type Profile, type WorldStart } from "../b
 import { unwrap } from "../ipc";
 import { useControlsGate } from "../profile/controlsGate";
 import { useVariantGate } from "../profile/variantGate";
-import { variantsKey } from "../profile/variants";
-import { worldsKey } from "../profile/worlds";
+import { refreshProfileFiles } from "../profile/refresh";
 import { profilesKey } from "./queries";
 
 /**
@@ -38,10 +37,8 @@ export function useCardPlay(games: Game[] | undefined) {
       variant: string | null;
     }) => unwrap(commands.launchProfile(profileId, world, variant, i18n.language)),
     onSettled: (_, __, { profileId }) => {
-      queryClient.invalidateQueries({ queryKey: profilesKey });
       // The arrow beside Play lists the other worlds and variants.
-      queryClient.invalidateQueries({ queryKey: worldsKey(profileId) });
-      queryClient.invalidateQueries({ queryKey: variantsKey(profileId) });
+      refreshProfileFiles(queryClient, profileId);
     },
   });
   // The world and variant picked, for once the controls have been shown.

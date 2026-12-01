@@ -6,11 +6,11 @@ import { useGames } from "../catalog";
 import { errorMessage } from "../errors";
 import { formatDate } from "../format";
 import { unwrap } from "../ipc";
-import { profilesKey, useProfiles } from "../library/queries";
+import { useProfiles } from "../library/queries";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Notice } from "../ui/Notice";
-import { backupsKey, savesKey } from "./saves";
+import { refreshProfileFiles } from "./refresh";
 
 type Offer = { profile: Profile; earlier: EarlierBackup };
 
@@ -61,9 +61,7 @@ function OfferDialog({ offer, onDone }: { offer: Offer; onDone: () => void }) {
     mutationFn: (restore: boolean) =>
       unwrap(commands.answerEarlierBackup(profile.id, backup.id, restore)),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: savesKey(profile.id) });
-      queryClient.invalidateQueries({ queryKey: backupsKey(profile.id) });
-      queryClient.invalidateQueries({ queryKey: profilesKey });
+      refreshProfileFiles(queryClient, profile.id);
       onDone();
     },
   });

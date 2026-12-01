@@ -6,15 +6,14 @@ import { commands, type Profile } from "../bindings";
 import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
 import { coverKey } from "../library/covers";
-import { profilesKey } from "../library/queries";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Notice } from "../ui/Notice";
 import { RelativeTime } from "../ui/RelativeTime";
-import { backupsKey, savesKey } from "./saves";
+import { refreshProfileFiles } from "./refresh";
 import { VariantCover } from "./VariantDialog";
-import { useVariants, variantDescription, variantName, variantsKey } from "./variants";
+import { useVariants, variantDescription, variantName } from "./variants";
 
 /**
  * The ways to play a mod (§9.7), in its entry's order: each with its
@@ -44,10 +43,7 @@ export function VariantsPanel({
     onSuccess: (_, id) => {
       const v = variants.data?.variants.find((x) => x.variant.id === id);
       if (v) setMessage(t("variants.chosen", { name: variantName(v.variant, i18n.language) }));
-      queryClient.invalidateQueries({ queryKey: variantsKey(profile.id) });
-      queryClient.invalidateQueries({ queryKey: profilesKey });
-      queryClient.invalidateQueries({ queryKey: savesKey(profile.id) });
-      queryClient.invalidateQueries({ queryKey: backupsKey(profile.id) });
+      refreshProfileFiles(queryClient, profile.id);
       queryClient.invalidateQueries({ queryKey: coverKey(profile.id) });
     },
   });

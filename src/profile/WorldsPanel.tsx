@@ -16,7 +16,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { Notice } from "../ui/Notice";
 import { RelativeTime } from "../ui/RelativeTime";
 import { usePlayChoices } from "./playChoices";
-import { backupsKey, savesKey } from "./saves";
+import { refreshProfileFiles } from "./refresh";
 import { optionsSummary, useWorlds, worldName, worldsKey } from "./worlds";
 
 /**
@@ -62,17 +62,14 @@ export function WorldsPanel({
     onSuccess: () => {
       setDeleting(null);
       setMessage(t("worlds.deleted"));
-      refresh();
-      queryClient.invalidateQueries({ queryKey: savesKey(profile.id) });
-      queryClient.invalidateQueries({ queryKey: backupsKey(profile.id) });
+      refreshProfileFiles(queryClient, profile.id);
     },
   });
   const makeCurrent = useMutation({
     mutationFn: (w: World) => unwrap(commands.activateWorld(profile.id, w.id)),
     onSuccess: (_, w) => {
       setMessage(t("worlds.madeCurrent", { name: worldName(t, w) }));
-      refresh();
-      queryClient.invalidateQueries({ queryKey: savesKey(profile.id) });
+      refreshProfileFiles(queryClient, profile.id);
     },
   });
   const copySeed = useMutation({

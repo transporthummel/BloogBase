@@ -14,7 +14,6 @@ import {
 import { errorMessage } from "../errors";
 import { formatDateTime } from "../format";
 import { unwrap } from "../ipc";
-import { profilesKey } from "../library/queries";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
@@ -23,8 +22,9 @@ import { Notice } from "../ui/Notice";
 import { RelativeTime } from "../ui/RelativeTime";
 import { FolderRestoreDialog, RestoreDialog } from "./RestoreDialog";
 import { VersionsDialog } from "./VersionsDialog";
-import { useWorlds, worldName, worldsKey } from "./worlds";
-import { useVariants, variantName, variantsKey } from "./variants";
+import { useWorlds, worldName } from "./worlds";
+import { useVariants, variantName } from "./variants";
+import { refreshProfileFiles } from "./refresh";
 import {
   backupContents,
   backupTitle,
@@ -33,7 +33,6 @@ import {
   placedSaveTitle,
   saveSummary,
   saveTitle,
-  savesKey,
   useSaves,
 } from "./saves";
 
@@ -101,14 +100,8 @@ export function SavesPanel({
   const restoredText = (done: string, backedUp: boolean) =>
     backedUp ? `${done} ${t("backups.backedUpBefore")}` : done;
 
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: savesKey(profile.id) });
-    queryClient.invalidateQueries({ queryKey: backupsKey(profile.id) });
-    queryClient.invalidateQueries({ queryKey: profilesKey });
-    // Restoring a backup of another world or variant plays that one again.
-    queryClient.invalidateQueries({ queryKey: worldsKey(profile.id) });
-    queryClient.invalidateQueries({ queryKey: variantsKey(profile.id) });
-  };
+  // Restoring a backup of another world or variant plays that one again.
+  const refresh = () => refreshProfileFiles(queryClient, profile.id);
 
   const backup = useMutation({
     mutationFn: (file: string | null) =>

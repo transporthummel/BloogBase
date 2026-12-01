@@ -9,7 +9,7 @@ import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
 import { gameVersionLabels, useGameVersions } from "../library/gameVersions";
 import { scroller } from "../library/scroll";
-import { profilesKey, useProfiles } from "../library/queries";
+import { useProfiles } from "../library/queries";
 import { useRuntimeStatus } from "../runtime/queries";
 import { Notice } from "../ui/Notice";
 import { Tabs, type TabItem } from "../ui/Tabs";
@@ -24,12 +24,13 @@ import { SavesPanel } from "./SavesPanel";
 import { ScreenshotsPanel } from "./ScreenshotsPanel";
 import { VideosPanel } from "./VideosPanel";
 import { WorldsPanel } from "./WorldsPanel";
-import { useWorlds, worldsKey } from "./worlds";
-import { useVariants, variantsKey } from "./variants";
+import { useWorlds } from "./worlds";
+import { useVariants } from "./variants";
 import { useVariantGate } from "./variantGate";
 import { VariantsPanel } from "./VariantsPanel";
 import { allScreenshotsKey, allVideosKey, useScreenshotsOf, useVideosOf } from "./captures";
-import { backupsKey, savesKey, useSaves } from "./saves";
+import { useSaves } from "./saves";
+import { refreshProfileFiles } from "./refresh";
 
 type Tab =
   | "versions"
@@ -86,14 +87,10 @@ export function ProfileDetail({
     // The game may have saved, made an automatic backup before, or the
     // player took screenshots or videos.
     const unlisten = events.playSessionEnded.listen(() => {
-      queryClient.invalidateQueries({ queryKey: profilesKey });
-      queryClient.invalidateQueries({ queryKey: savesKey(profileId) });
-      queryClient.invalidateQueries({ queryKey: backupsKey(profileId) });
+      refreshProfileFiles(queryClient, profileId);
       // Of every version, which this page shows together.
       queryClient.invalidateQueries({ queryKey: allScreenshotsKey });
       queryClient.invalidateQueries({ queryKey: allVideosKey });
-      queryClient.invalidateQueries({ queryKey: worldsKey(profileId) });
-      queryClient.invalidateQueries({ queryKey: variantsKey(profileId) });
     });
     return () => {
       unlisten.then((f) => f());
@@ -112,13 +109,8 @@ export function ProfileDetail({
       variant: string | null;
     }) => unwrap(commands.launchProfile(id, world, variant, i18n.language)),
     onSettled: (_, __, { id }) => {
-      queryClient.invalidateQueries({ queryKey: profilesKey });
-      queryClient.invalidateQueries({ queryKey: backupsKey(id) });
-      // Starting a world swaps the saves the game sees.
-      queryClient.invalidateQueries({ queryKey: savesKey(id) });
-      queryClient.invalidateQueries({ queryKey: worldsKey(id) });
-      // Starting another variant swaps them too.
-      queryClient.invalidateQueries({ queryKey: variantsKey(id) });
+      // Starting a world or another variant swaps the saves the game sees.
+      refreshProfileFiles(queryClient, id);
     },
     // Another version started goes on on its own page.
     onSuccess: (_, { id }) => {
