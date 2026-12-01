@@ -2059,6 +2059,7 @@ const versionsGame: Game = {
     { id: "keen4-v10e", label: "v1.0 EGA", files: {}, shareware: false },
     { id: "keen4-demo", label: "Special demo", files: {}, shareware: false, kind: "demo" },
   ],
+  preferredVersions: ["keen4-v10e", "keen4-v14e", "keen4-demo"],
 };
 /** This page's: v1.4. The other release was played last, the demo never. */
 const v14 = { ...profile, versionId: "keen4-v14e" };
@@ -2095,7 +2096,8 @@ test("a game with several versions opens on them, each leading to its page", asy
   const rows = screen.getAllByRole("listitem");
   expect(rows.map((r) => within(r).getByRole("heading").textContent)).toEqual([
     "v1.4 EGAThis page",
-    "v1.0 EGAPlayed last",
+    // Ranked first in the catalog's list.
+    "v1.0 EGARecommendedPlayed last",
     "Special demoDemo",
   ]);
   // The others link to their pages; this one is here.

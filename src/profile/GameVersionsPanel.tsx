@@ -3,6 +3,7 @@ import { Play } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import type { Game, Profile } from "../bindings";
+import { bestFit } from "../catalog";
 import { formatPlayTime, looseDateText } from "../format";
 import { Cover } from "../library/Cover";
 import { useCover } from "../library/covers";
@@ -14,8 +15,9 @@ import { RelativeTime } from "../ui/RelativeTime";
 /**
  * A game's versions, each a copy of its own (its own page, saves and
  * settings), in the catalog's order: when it came out, how much it was
- * played, and Play. The one this page is about and the one played last
- * are marked.
+ * played, and Play. The one this page is about, the one played last and
+ * the recommended one (`bestFit`, the catalog's ranking, as for mods) are
+ * marked.
  */
 export function GameVersionsPanel({
   profile,
@@ -37,6 +39,9 @@ export function GameVersionsPanel({
   onPlay: (version: Profile) => void;
 }) {
   const { t, i18n } = useTranslation();
+  // Only a version the catalog knows; it can't rank unknown ones.
+  const best = bestFit(game, versions);
+  const recommended = game?.versions.some((v) => v.id === best?.versionId) ? best : undefined;
   return (
     <div className="grid gap-4">
       <p className="max-w-prose text-sm text-muted">{t("gameVersions.intro")}</p>
@@ -80,6 +85,7 @@ export function GameVersionsPanel({
                     )}
                     {kind !== "release" && <Badge>{t(`discover.free.kind.${kind}`)}</Badge>}
                     {version?.shareware && <Badge>{t("profile.shareware")}</Badge>}
+                    {p.id === recommended?.id && <Badge>{t("gameVersions.recommended")}</Badge>}
                     {here && <Badge tone="status">{t("gameVersions.thisPage")}</Badge>}
                     {p.id === current.id && p.lastPlayedAt !== null && (
                       <Badge>{t("gameVersions.lastPlayed")}</Badge>
