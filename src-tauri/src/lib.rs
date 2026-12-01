@@ -266,30 +266,10 @@ pub fn run() {
             #[cfg(all(windows, not(debug_assertions)))]
             disable_browser_shortcuts(app);
 
-            let location = match paths::dev_root() {
-                Some(dev) => DataLocation {
-                    config_dir: dev.clone(),
-                    default_root: dev,
-                },
-                None => DataLocation {
-                    config_dir: app.path().app_config_dir()?,
-                    default_root: app.path().app_data_dir()?,
-                },
-            };
+            let location = data_location(app)?;
             // `BLOOGBASE_DATA_DIR` keeps tests away from the real data.
             let test_dir = std::env::var_os("BLOOGBASE_DATA_DIR").filter(|d| !d.is_empty());
-            let root = match &test_dir {
-                Some(dir) => std::path::PathBuf::from(dir),
-                None => paths::resolve_root(&location.config_dir, location.default_root.clone()),
-            };
-            let mut paths = AppPaths::new(root);
-            if let Err(err) = paths.ensure() {
-                // E.g. on a removed USB drive: better to start with the
-                // default folder than not at all. Logging isn't up yet.
-                eprintln!("data folder {} unusable: {err}", paths.root.display());
-                paths = AppPaths::new(location.default_root.clone());
-                paths.ensure()?;
-            }
+            let paths = data_folder(&location, test_dir.as_deref())?;
             // Registered here rather than on the builder because the log
             // directory lives inside the app data dir, known only at runtime.
             app.handle().plugin(log_plugin(&paths))?;
@@ -300,43 +280,14 @@ pub fn run() {
                 paths.root.display()
             );
 
-            // The default data folder the first start made, once the wizard
-            // has chosen another.
             if test_dir.is_none() && paths.root != location.default_root {
-                let default = AppPaths::new(location.default_root.clone());
-                match default.remove_if_unused() {
-                    Ok(true) => tracing::info!(
-                        "removed the unused default data folder {}",
-                        default.root.display()
-                    ),
-                    Ok(false) => {}
-                    Err(e) => tracing::warn!("could not tidy up the default data folder: {e}"),
-                }
+                remove_unused_default(&location);
             }
 
             let db = Db::open(&paths.database)?;
             tracing::info!("database ready, schema version {}", db.schema_version()?);
-            match app_window::start_fullscreen(&db) {
-                Ok(true) => {
-                    if let Err(e) = app_window::set_fullscreen(app.handle(), true) {
-                        tracing::warn!("could not start in fullscreen: {e}");
-                    }
-                }
-                Ok(false) => {}
-                Err(e) => tracing::warn!("could not read the fullscreen setting: {e}"),
-            }
-            if let Err(e) = backups::record_older(&db) {
-                tracing::warn!("could not note the files of older backups: {e}");
-            }
-            if let Err(e) = backups::forget_orphans(&db) {
-                tracing::warn!("could not remove backups of removed profiles: {e}");
-            }
-            if let Err(e) = library::identify_unknown(&paths, &db) {
-                tracing::warn!("could not check unknown game versions: {e}");
-            }
-            if let Err(e) = mods::identify_requirements(&paths, &db) {
-                tracing::warn!("could not check the versions mods need: {e}");
-            }
+            start_fullscreen_if_set(app.handle(), &db);
+            tidy_up(&paths, &db);
 
             let index = ModIndex::open(&paths, mod_index::configured_url());
             tracing::info!("mod index source: {}", index.status().url);
@@ -355,42 +306,10 @@ pub fn run() {
             app.manage(Jobs::default());
             app.manage(location);
 
-            // On start and every few hours (§10.2); usually a 304. Once
-            // online, an older managed DOSBox is brought up to the pinned
-            // build (offline starts don't fail a download every time), and
-            // versions it replaced are removed.
-            let handle = app.handle().clone();
-            tauri::async_runtime::spawn(async move {
-                loop {
-                    let status = handle.state::<ModIndex>().refresh(false).await;
-                    commands::link_installed(&handle);
-                    if status.error.is_none() {
-                        commands::keep_runtime_current(&handle).await;
-                    }
-                    let _ = IndexUpdated(status).emit(&handle);
-                    tokio::time::sleep(mod_index::REFRESH_EVERY).await;
-                }
-            });
+            check_index_regularly(app.handle().clone());
             Ok(())
         })
-        // Closing the window or quitting (Cmd+Q) while games run asks first;
-        // `quit_app` then exits with a code, which passes.
-        .on_window_event(|window, event| {
-            if let tauri::WindowEvent::Focused(focused) = event {
-                app_window::title_bar_focus(window, *focused);
-            }
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                if ask_before_quitting(window.app_handle()) {
-                    api.prevent_close();
-                } else if window.is_fullscreen().unwrap_or(false) {
-                    // Closes again out of fullscreen, so the window state
-                    // plugin notes the window's own size, not the screen's.
-                    api.prevent_close();
-                    let _ = window.set_fullscreen(false);
-                    let _ = window.close();
-                }
-            }
-        })
+        .on_window_event(on_window_event)
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
@@ -402,6 +321,124 @@ pub fn run() {
                 api.prevent_exit();
             }
         });
+}
+
+/// Where the data folder pointer lives, and the default data folder: in
+/// debug builds `.local/dev-data` for both.
+fn data_location(app: &tauri::App) -> tauri::Result<DataLocation> {
+    Ok(match paths::dev_root() {
+        Some(dev) => DataLocation {
+            config_dir: dev.clone(),
+            default_root: dev,
+        },
+        None => DataLocation {
+            config_dir: app.path().app_config_dir()?,
+            default_root: app.path().app_data_dir()?,
+        },
+    })
+}
+
+/// The data folder: `test_dir`, else the one chosen, else the default one.
+/// One that can't be used (on a removed USB drive) gives way to the
+/// default: better to start with it than not at all.
+fn data_folder(
+    location: &DataLocation,
+    test_dir: Option<&std::ffi::OsStr>,
+) -> error::Result<AppPaths> {
+    let root = match test_dir {
+        Some(dir) => std::path::PathBuf::from(dir),
+        None => paths::resolve_root(&location.config_dir, location.default_root.clone()),
+    };
+    let paths = AppPaths::new(root);
+    match paths.ensure() {
+        Ok(()) => Ok(paths),
+        Err(err) => {
+            // Logging isn't up yet.
+            eprintln!("data folder {} unusable: {err}", paths.root.display());
+            let paths = AppPaths::new(location.default_root.clone());
+            paths.ensure()?;
+            Ok(paths)
+        }
+    }
+}
+
+/// Removes the default data folder the first start made, once the wizard
+/// has chosen another.
+fn remove_unused_default(location: &DataLocation) {
+    let default = AppPaths::new(location.default_root.clone());
+    match default.remove_if_unused() {
+        Ok(true) => tracing::info!(
+            "removed the unused default data folder {}",
+            default.root.display()
+        ),
+        Ok(false) => {}
+        Err(e) => tracing::warn!("could not tidy up the default data folder: {e}"),
+    }
+}
+
+fn start_fullscreen_if_set(app: &tauri::AppHandle, db: &Db) {
+    match app_window::start_fullscreen(db) {
+        Ok(true) => {
+            if let Err(e) = app_window::set_fullscreen(app, true) {
+                tracing::warn!("could not start in fullscreen: {e}");
+            }
+        }
+        Ok(false) => {}
+        Err(e) => tracing::warn!("could not read the fullscreen setting: {e}"),
+    }
+}
+
+/// What each start puts in order; a failure is only logged.
+fn tidy_up(paths: &AppPaths, db: &Db) {
+    if let Err(e) = backups::record_older(db) {
+        tracing::warn!("could not note the files of older backups: {e}");
+    }
+    if let Err(e) = backups::forget_orphans(db) {
+        tracing::warn!("could not remove backups of removed profiles: {e}");
+    }
+    if let Err(e) = library::identify_unknown(paths, db) {
+        tracing::warn!("could not check unknown game versions: {e}");
+    }
+    if let Err(e) = mods::identify_requirements(paths, db) {
+        tracing::warn!("could not check the versions mods need: {e}");
+    }
+}
+
+/// Checks the mod index on start and every few hours (§10.2); usually a
+/// 304. Once online, an older managed DOSBox is brought up to the pinned
+/// build (offline starts don't fail a download every time), and versions it
+/// replaced are removed.
+fn check_index_regularly(handle: tauri::AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        loop {
+            let status = handle.state::<ModIndex>().refresh(false).await;
+            commands::link_installed(&handle);
+            if status.error.is_none() {
+                commands::keep_runtime_current(&handle).await;
+            }
+            let _ = IndexUpdated(status).emit(&handle);
+            tokio::time::sleep(mod_index::REFRESH_EVERY).await;
+        }
+    });
+}
+
+/// Closing the window or quitting (Cmd+Q) while games run asks first;
+/// `quit_app` then exits with a code, which passes.
+fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
+    if let tauri::WindowEvent::Focused(focused) = event {
+        app_window::title_bar_focus(window, *focused);
+    }
+    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+        if ask_before_quitting(window.app_handle()) {
+            api.prevent_close();
+        } else if window.is_fullscreen().unwrap_or(false) {
+            // Closes again out of fullscreen, so the window state
+            // plugin notes the window's own size, not the screen's.
+            api.prevent_close();
+            let _ = window.set_fullscreen(false);
+            let _ = window.close();
+        }
+    }
 }
 
 /// Turns off WebView2's browser shortcuts (reload, find, print, save, caret
