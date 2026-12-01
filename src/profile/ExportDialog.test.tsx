@@ -169,6 +169,7 @@ test("a game offers only what it has", async () => {
       ...preview,
       kind: "game",
       name: "Commander Keen 4",
+      saves: 0,
       variants: 0,
       canIncludeGame: false,
       baseMod: null,
@@ -183,6 +184,8 @@ test("a game offers only what it has", async () => {
   // Backups, and a ZIP file instead of a folder.
   expect(await screen.findAllByRole("checkbox")).toHaveLength(2);
   expect(screen.getByRole("checkbox", { name: /^3 backups/ })).toBeChecked();
+  // No "0 saved games".
+  expect(screen.queryByRole("list")).not.toBeInTheDocument();
 });
 
 test("exports into one ZIP file when asked", async () => {

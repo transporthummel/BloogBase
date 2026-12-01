@@ -224,14 +224,15 @@ export function ExportDialog({ profile, onClose }: { profile: Profile; onClose: 
   );
 }
 
-/** What always goes along: saves, and the variants and worlds not played. */
+/** What always goes along: saves, and the variants and worlds not played, as far as there are any. */
 function Contents({ preview }: { preview: ExportPreview }) {
   const { t } = useTranslation();
   const lines = [
-    t("export.saves", { count: preview.saves }),
+    preview.saves > 0 && t("export.saves", { count: preview.saves }),
     preview.variants > 0 && t("export.variants", { count: preview.variants }),
     preview.worlds > 0 && t("export.worlds", { count: preview.worlds }),
   ].filter((l): l is string => !!l);
+  if (lines.length === 0) return null;
   return (
     <ul className="grid list-disc gap-0.5 pl-5 text-sm">
       {lines.map((l) => (
