@@ -520,7 +520,35 @@ pub fn parse(yaml: &str) -> Result<Entry, String> {
 pub fn problems(entry: &Entry, file_stem: &str, catalog: &Catalog) -> Vec<String> {
     let mut out = Vec::new();
     let mut fail = |msg: String| out.push(msg);
+    id_problems(entry, file_stem, &mut fail);
+    game_problems(entry, catalog, &mut fail);
+    text_problems(entry, &mut fail);
+    link_problems(entry, &mut fail);
+    downloads_problems(entry, &mut fail);
+    file_problems(entry, &mut fail);
+    extension_problems(entry, &mut fail);
+    standalone_problems(entry, &mut fail);
+    if let Some(w) = &entry.worlds {
+        worlds_problems(w, &mut fail);
+    }
+    folder_problems(entry, &mut fail);
+    variants_problems(entry, &mut fail);
+    if entry.requires_game {
+        fail(
+            "requiresGame: the app decides it, by whether the game's shareware is free; take it out"
+                .into(),
+        );
+    }
+    for t in &entry.tags {
+        if !is_slug(t) {
+            fail(format!("tag `{t}` must be lower-case with dashes"));
+        }
+    }
+    out
+}
 
+/// What's wrong with the entry's id and name.
+fn id_problems(entry: &Entry, file_stem: &str, fail: &mut impl FnMut(String)) {
     if entry.id != file_stem {
         fail(format!("id `{}` must match the file name", entry.id));
     }
@@ -530,6 +558,10 @@ pub fn problems(entry: &Entry, file_stem: &str, catalog: &Catalog) -> Vec<String
     if entry.name.trim().is_empty() {
         fail("name is empty".into());
     }
+}
+
+/// What's wrong with its game and the versions it names.
+fn game_problems(entry: &Entry, catalog: &Catalog, fail: &mut impl FnMut(String)) {
     match catalog.get(&entry.game) {
         None => fail(format!("unknown game `{}`", entry.game)),
         Some(versions) => {
@@ -550,6 +582,10 @@ pub fn problems(entry: &Entry, file_stem: &str, catalog: &Catalog) -> Vec<String
             }
         }
     }
+}
+
+/// What's wrong with its translations, authors, dates and `minAppVersion`.
+fn text_problems(entry: &Entry, fail: &mut impl FnMut(String)) {
     for (lang, t) in &entry.translations {
         if !LANGUAGES.contains(&lang.as_str()) {
             fail(format!(
@@ -594,7 +630,10 @@ pub fn problems(entry: &Entry, file_stem: &str, catalog: &Catalog) -> Vec<String
     {
         fail(format!("minAppVersion `{v}` is not like 1.2.3"));
     }
+}
 
+/// What's wrong with its links.
+fn link_problems(entry: &Entry, fail: &mut impl FnMut(String)) {
     if let Some(url) = &entry.links.keenwiki
         && !url.starts_with("https://keenwiki.shikadi.net/wiki/")
     {
@@ -612,7 +651,10 @@ pub fn problems(entry: &Entry, file_stem: &str, catalog: &Catalog) -> Vec<String
             fail(format!("link {url} must use https"));
         }
     }
+}
 
+/// What's wrong with its downloads.
+fn downloads_problems(entry: &Entry, fail: &mut impl FnMut(String)) {
     if entry.downloads.is_empty() {
         fail("downloads must list at least one file".into());
     }
@@ -626,9 +668,12 @@ pub fn problems(entry: &Entry, file_stem: &str, catalog: &Catalog) -> Vec<String
         if d.size == 0 {
             fail(format!("size of {} is missing", d.url));
         }
-        download_problems(entry, d, std::ptr::eq(d, &entry.downloads[0]), &mut fail);
+        download_problems(entry, d, std::ptr::eq(d, &entry.downloads[0]), fail);
     }
+}
 
+/// What's wrong with the files and folders it names: the recipes', `provides`, `cover` and `copyToRoot`.
+fn file_problems(entry: &Entry, fail: &mut impl FnMut(String)) {
     for file in entry.recipes().flat_map(Recipe::files) {
         if !is_plain_name(file) {
             fail(format!(
@@ -653,6 +698,10 @@ pub fn problems(entry: &Entry, file_stem: &str, catalog: &Catalog) -> Vec<String
             ));
         }
     }
+}
+
+/// What's wrong with the fields older apps can't do without (`versionRecipes`, `copyToRoot`, `extends`) and with `extends`.
+fn extension_problems(entry: &Entry, fail: &mut impl FnMut(String)) {
     if (!entry.version_recipes.is_empty()
         || !entry.copy_to_root.is_empty()
         || entry.extends.is_some())
@@ -663,44 +712,32 @@ pub fn problems(entry: &Entry, file_stem: &str, catalog: &Catalog) -> Vec<String
     if entry.extends.as_deref() == Some(entry.id.as_str()) {
         fail("extends names the entry itself".into());
     }
-    if entry.standalone {
-        // A source mod runs a program of its own, known by `programs`; one
-        // with all of Keen's files is known by its download.
-        let listed = entry
-            .downloads
-            .iter()
-            .filter(|d| !d.programs.is_empty())
-            .count();
-        if listed > 0 && listed < entry.downloads.len() {
-            fail("standalone: every download lists its programs, or none does".into());
-        }
-        if listed > 0 && !matches!(entry.recipe, Recipe::Program { .. } | Recipe::Batch { .. }) {
-            fail("standalone: a source mod's recipe runs a program or batch file of it".into());
-        }
-        if !entry.requires.is_empty() || !entry.version_recipes.is_empty() {
-            fail("standalone: plays on no game version, so no requires or versionRecipes".into());
-        }
-        if entry.extends.is_some() {
-            fail("standalone: can't extend another mod".into());
-        }
+}
+
+/// What's wrong with a standalone entry.
+fn standalone_problems(entry: &Entry, fail: &mut impl FnMut(String)) {
+    if !entry.standalone {
+        return;
     }
-    if let Some(w) = &entry.worlds {
-        worlds_problems(w, &mut fail);
+    // A source mod runs a program of its own, known by `programs`; one
+    // with all of Keen's files is known by its download.
+    let listed = entry
+        .downloads
+        .iter()
+        .filter(|d| !d.programs.is_empty())
+        .count();
+    if listed > 0 && listed < entry.downloads.len() {
+        fail("standalone: every download lists its programs, or none does".into());
     }
-    folder_problems(entry, &mut fail);
-    variants_problems(entry, &mut fail);
-    if entry.requires_game {
-        fail(
-            "requiresGame: the app decides it, by whether the game's shareware is free; take it out"
-                .into(),
-        );
+    if listed > 0 && !matches!(entry.recipe, Recipe::Program { .. } | Recipe::Batch { .. }) {
+        fail("standalone: a source mod's recipe runs a program or batch file of it".into());
     }
-    for t in &entry.tags {
-        if !is_slug(t) {
-            fail(format!("tag `{t}` must be lower-case with dashes"));
-        }
+    if !entry.requires.is_empty() || !entry.version_recipes.is_empty() {
+        fail("standalone: plays on no game version, so no requires or versionRecipes".into());
     }
-    out
+    if entry.extends.is_some() {
+        fail("standalone: can't extend another mod".into());
+    }
 }
 
 /// What's wrong with an entry's `root`, `saveDirs` and `coverFrom`.
@@ -777,33 +814,7 @@ fn folder_problems(entry: &Entry, fail: &mut impl FnMut(String)) {
 
 /// What's wrong with an entry's `variants` and its downloads' `parts`.
 fn variants_problems(entry: &Entry, fail: &mut impl FnMut(String)) {
-    for (i, d) in entry.downloads.iter().enumerate() {
-        if i > 0 && !d.parts.is_empty() {
-            fail(format!("{}: only the newest download has parts", d.url));
-        }
-        for (key, p) in &d.parts {
-            if !is_slug(key) {
-                fail(format!("parts: key `{key}` must be a slug"));
-            }
-            if !p.url.starts_with("https://") && !p.url.starts_with("http://") {
-                fail(format!("parts.{key}: {} is not a web address", p.url));
-            }
-            if !is_sha256(&p.sha256) {
-                fail(format!("parts.{key}: sha256 must be 64 hex digits"));
-            }
-            if p.size == 0 {
-                fail(format!("parts.{key}: size is missing"));
-            }
-            if i == 0
-                && !entry
-                    .variants
-                    .iter()
-                    .any(|v| v.archive.as_ref() == Some(key))
-            {
-                fail(format!("parts.{key}: no variant is installed from it"));
-            }
-        }
-    }
+    parts_problems(entry, fail);
     if entry.variants.is_empty() {
         return;
     }
@@ -831,97 +842,8 @@ fn variants_problems(entry: &Entry, fail: &mut impl FnMut(String)) {
         } else if !names.insert(&v.name) {
             fail(format!("{at}: name `{}` comes twice", v.name));
         }
-        if v.description.as_ref().is_some_and(|d| d.trim().is_empty()) {
-            fail(format!("{at}: description is empty"));
-        }
-        for lang in LANGUAGES {
-            if !v.translations.contains_key(*lang) {
-                fail(format!("{at}: translations.{lang}.name is missing"));
-            }
-        }
-        for (lang, t) in &v.translations {
-            if !LANGUAGES.contains(&lang.as_str()) {
-                fail(format!(
-                    "{at}: translations.{lang} is no language of the app"
-                ));
-            }
-            if t.name.trim().is_empty() {
-                fail(format!("{at}: translations.{lang}.name is empty"));
-            }
-            match &t.description {
-                Some(d) if d.trim().is_empty() => {
-                    fail(format!("{at}: translations.{lang}.description is empty"))
-                }
-                Some(_) if v.description.is_none() => fail(format!(
-                    "{at}: translations.{lang}.description translates a missing description"
-                )),
-                _ => {}
-            }
-        }
-        if let Some(key) = &v.archive
-            && !parts.is_some_and(|p| p.contains_key(key))
-        {
-            fail(format!(
-                "{at}: archive `{key}` is none of the newest download's parts"
-            ));
-        }
-        // Unlike the entry's root, which saveDirs name on DOS command lines,
-        // a variant's root is staged as the mod's root and never reaches DOS,
-        // so it may have spaces (Crash on Gobo III's `keen crash on gobo III`).
-        if let Some(root) = &v.root
-            && !(root.is_empty()
-                || root.split('/').all(|s| {
-                    !s.is_empty() && !s.contains('\\') && s.trim() == s && s != "." && s != ".."
-                }))
-        {
-            fail(format!(
-                "{at}: root `{root}` must be \"\" or a folder of the archive, with `/`"
-            ));
-        }
-        if let Some(r) = &v.recipe {
-            for file in r.files() {
-                if !is_plain_name(file) {
-                    fail(format!(
-                        "{at}: recipe file `{file}` must be a plain DOS file name"
-                    ));
-                }
-            }
-        }
-        for folder in v.copy_to_root.iter().flatten() {
-            if !is_plain_name(folder) || folder == "." || folder == ".." {
-                fail(format!(
-                    "{at}: copyToRoot `{folder}` must be a folder right in the root"
-                ));
-            }
-        }
-        for (name, from) in &v.files {
-            if !is_plain_name(name) {
-                fail(format!(
-                    "{at}: files: `{name}` must be a plain DOS file name"
-                ));
-            }
-            if from.is_empty() || from.contains('\\') || from.split('/').any(|s| s == "..") {
-                fail(format!(
-                    "{at}: files.{name}: `{from}` must be a file below the root"
-                ));
-            }
-        }
-        if let Some(file) = &v.cover
-            && !(is_plain_name(file) && is_program(file))
-        {
-            fail(format!(
-                "{at}: cover `{file}` must be a plain name of a program"
-            ));
-        }
-        match &v.fingerprint {
-            None => fail(format!(
-                "{at}: lacks its fingerprint (BLOOGBASE_WRITE_FINGERPRINTS; index/README.md)"
-            )),
-            Some(f) if !is_sha256(&f.sha256) || f.files.is_empty() => {
-                fail(format!("{at}: fingerprint needs a sha256 and files"))
-            }
-            Some(_) => {}
-        }
+        variant_text_problems(v, &at, fail);
+        variant_file_problems(v, &at, parts, fail);
     }
     if entry.worlds.is_some() || entry.extends.is_some() {
         fail("variants: not together with worlds or extends".into());
@@ -937,6 +859,144 @@ fn variants_problems(entry: &Entry, fail: &mut impl FnMut(String)) {
         && d.recipe.is_some()
     {
         fail("variants: the default starts with the entry's `recipe`; leave its own out".into());
+    }
+}
+
+/// What's wrong with the downloads' `parts`: only the newest download has
+/// them, and a variant is installed from each.
+fn parts_problems(entry: &Entry, fail: &mut impl FnMut(String)) {
+    for (i, d) in entry.downloads.iter().enumerate() {
+        if i > 0 && !d.parts.is_empty() {
+            fail(format!("{}: only the newest download has parts", d.url));
+        }
+        for (key, p) in &d.parts {
+            if !is_slug(key) {
+                fail(format!("parts: key `{key}` must be a slug"));
+            }
+            if !p.url.starts_with("https://") && !p.url.starts_with("http://") {
+                fail(format!("parts.{key}: {} is not a web address", p.url));
+            }
+            if !is_sha256(&p.sha256) {
+                fail(format!("parts.{key}: sha256 must be 64 hex digits"));
+            }
+            if p.size == 0 {
+                fail(format!("parts.{key}: size is missing"));
+            }
+            if i == 0
+                && !entry
+                    .variants
+                    .iter()
+                    .any(|v| v.archive.as_ref() == Some(key))
+            {
+                fail(format!("parts.{key}: no variant is installed from it"));
+            }
+        }
+    }
+}
+
+/// What's wrong with a variant's description and translations; `at` names
+/// it in the messages.
+fn variant_text_problems(v: &Variant, at: &str, fail: &mut impl FnMut(String)) {
+    if v.description.as_ref().is_some_and(|d| d.trim().is_empty()) {
+        fail(format!("{at}: description is empty"));
+    }
+    for lang in LANGUAGES {
+        if !v.translations.contains_key(*lang) {
+            fail(format!("{at}: translations.{lang}.name is missing"));
+        }
+    }
+    for (lang, t) in &v.translations {
+        if !LANGUAGES.contains(&lang.as_str()) {
+            fail(format!(
+                "{at}: translations.{lang} is no language of the app"
+            ));
+        }
+        if t.name.trim().is_empty() {
+            fail(format!("{at}: translations.{lang}.name is empty"));
+        }
+        match &t.description {
+            Some(d) if d.trim().is_empty() => {
+                fail(format!("{at}: translations.{lang}.description is empty"))
+            }
+            Some(_) if v.description.is_none() => fail(format!(
+                "{at}: translations.{lang}.description translates a missing description"
+            )),
+            _ => {}
+        }
+    }
+}
+
+/// What's wrong with the archive, folders and files a variant names, and
+/// its fingerprint. `parts` are the newest download's.
+fn variant_file_problems(
+    v: &Variant,
+    at: &str,
+    parts: Option<&BTreeMap<String, Part>>,
+    fail: &mut impl FnMut(String),
+) {
+    if let Some(key) = &v.archive
+        && !parts.is_some_and(|p| p.contains_key(key))
+    {
+        fail(format!(
+            "{at}: archive `{key}` is none of the newest download's parts"
+        ));
+    }
+    // Unlike the entry's root, which saveDirs name on DOS command lines,
+    // a variant's root is staged as the mod's root and never reaches DOS,
+    // so it may have spaces (Crash on Gobo III's `keen crash on gobo III`).
+    if let Some(root) = &v.root
+        && !(root.is_empty()
+            || root.split('/').all(|s| {
+                !s.is_empty() && !s.contains('\\') && s.trim() == s && s != "." && s != ".."
+            }))
+    {
+        fail(format!(
+            "{at}: root `{root}` must be \"\" or a folder of the archive, with `/`"
+        ));
+    }
+    if let Some(r) = &v.recipe {
+        for file in r.files() {
+            if !is_plain_name(file) {
+                fail(format!(
+                    "{at}: recipe file `{file}` must be a plain DOS file name"
+                ));
+            }
+        }
+    }
+    for folder in v.copy_to_root.iter().flatten() {
+        if !is_plain_name(folder) || folder == "." || folder == ".." {
+            fail(format!(
+                "{at}: copyToRoot `{folder}` must be a folder right in the root"
+            ));
+        }
+    }
+    for (name, from) in &v.files {
+        if !is_plain_name(name) {
+            fail(format!(
+                "{at}: files: `{name}` must be a plain DOS file name"
+            ));
+        }
+        if from.is_empty() || from.contains('\\') || from.split('/').any(|s| s == "..") {
+            fail(format!(
+                "{at}: files.{name}: `{from}` must be a file below the root"
+            ));
+        }
+    }
+    if let Some(file) = &v.cover
+        && !(is_plain_name(file) && is_program(file))
+    {
+        fail(format!(
+            "{at}: cover `{file}` must be a plain name of a program"
+        ));
+    }
+    match &v.fingerprint {
+        None => fail(format!(
+            "{at}: lacks its fingerprint (BLOOGBASE_WRITE_FINGERPRINTS; index/README.md)"
+        )),
+        Some(f) if !is_sha256(&f.sha256) || f.files.is_empty() => {
+            fail(format!("{at}: fingerprint needs a sha256 and files"))
+        }
+        Some(_) => {}
     }
 }
 
