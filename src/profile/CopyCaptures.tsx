@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { open } from "@tauri-apps/plugin-dialog";
-import { Copy } from "lucide-react";
+import { FolderOutput } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { commands, type Kind } from "../bindings";
 import { errorMessage } from "../errors";
@@ -29,7 +29,7 @@ export function useCopyCaptures(profileIds: string[], kind: Kind | null = null, 
 
   const button = (
     <Button variant="secondary" disabled={copy.isPending} onClick={() => copy.mutate()}>
-      <Copy className="size-4" aria-hidden />
+      <FolderOutput className="size-4" aria-hidden />
       {t(versions ? "copyCaptures.copyAll" : "copyCaptures.copy")}
     </Button>
   );
