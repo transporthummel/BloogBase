@@ -12,6 +12,8 @@
 
 mod archive;
 mod entry;
+#[cfg(test)]
+mod every_field;
 mod publish;
 mod series;
 

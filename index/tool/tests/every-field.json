@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": 1767225600,
+  "mods": [
+    {
+      "id": "conversion",
+      "name": "Conversion",
+      "game": "keen6",
+      "requires": [],
+      "authors": ["Someone"],
+      "added": "2026-10-03",
+      "type": "conversion",
+      "status": "abandoned",
+      "links": {},
+      "downloads": [
+        {
+          "url": "https://example.com/conversion.zip",
+          "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+          "size": 90
+        }
+      ],
+      "recipe": { "type": "episode" },
+      "tags": [],
+      "featured": false
+    },
+    {
+      "id": "every-field",
+      "name": "Every Field",
+      "game": "keen4",
+      "requires": ["keen4-1.4-ega"],
+      "authors": ["Someone", "Someone Else"],
+      "authorLinks": { "Someone": "https://keenwiki.shikadi.net/wiki/User:Someone" },
+      "version": "1.2",
+      "released": "2023-08-23",
+      "updated": "2024-01-02",
+      "added": "2026-10-01",
+      "type": "episode",
+      "status": "alpha",
+      "description": "A made-up mod with every field of the index.",
+      "translations": { "de": { "description": "Eine ausgedachte Mod mit jedem Feld des Index." } },
+      "links": {
+        "keenwiki": "https://keenwiki.shikadi.net/wiki/Every_Field",
+        "pckf": "https://pckf.com/viewtopic.php?t=1",
+        "keenmodding": "https://keenmodding.org/viewtopic.php?t=2",
+        "homepage": "https://example.com/every-field"
+      },
+      "downloads": [
+        {
+          "version": "1.2",
+          "url": "https://example.com/every-field-1.2.zip",
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "size": 1234,
+          "recipe": { "type": "batch", "file": "START.BAT" },
+          "programs": {
+            "EVERY.EXE": "2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "fingerprint": {
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "files": ["EVERY.EXE", "LEVEL01.CK4"]
+          },
+          "parts": {
+            "hard": {
+              "url": "https://example.com/every-field-hard.zip",
+              "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+              "size": 567
+            }
+          }
+        }
+      ],
+      "recipe": {
+        "type": "patch",
+        "patcher": "CK4PATCH.EXE",
+        "patch": "EVERY.PAT",
+        "args": ["/NOCHECK"]
+      },
+      "versionRecipes": {
+        "keen4-1.1-ega": { "type": "program", "program": "EVERY.EXE", "args": ["/OLD"] }
+      },
+      "copyToRoot": ["DATA"],
+      "extends": "minimal",
+      "provides": ["START.BAT"],
+      "cover": "EVERY.EXE",
+      "standalone": true,
+      "requiresGame": true,
+      "tags": ["new-graphics"],
+      "featured": true,
+      "worlds": {
+        "new": { "type": "batch", "file": "GEN.BAT" },
+        "play": { "type": "patch", "patcher": "CK4PATCH.EXE", "patch": "WORLD.PAT", "args": [] },
+        "files": ["WORLD*.CK4", "WORLD.PAT"],
+        "seed": {
+          "arg": "/SEED",
+          "max": 65535,
+          "read": { "file": "WORLD.PAT", "after": "Seed: " }
+        },
+        "options": [
+          {
+            "id": "hard",
+            "arg": "/HARD",
+            "type": "flag",
+            "label": { "en": "Hard", "de": "Schwer" }
+          },
+          {
+            "id": "lives",
+            "arg": "/LIVES",
+            "type": "number",
+            "min": 1,
+            "max": 9,
+            "default": 3,
+            "label": { "en": "Lives", "de": "Leben" }
+          }
+        ]
+      },
+      "root": "EVERY",
+      "saveDirs": [
+        {
+          "dir": "KEEN",
+          "name": "Keen",
+          "oldRoot": true,
+          "translations": { "de": { "name": "Keen" } }
+        }
+      ],
+      "coverFrom": { "dir": "KEEN", "patch": "KEEN.PAT" },
+      "variants": [
+        {
+          "id": "hard",
+          "default": true,
+          "name": "Hard",
+          "description": "With fewer lives.",
+          "translations": { "de": { "name": "Schwer", "description": "Mit weniger Leben." } },
+          "archive": "hard",
+          "root": "",
+          "recipe": { "type": "episode" },
+          "copyToRoot": ["HARD"],
+          "files": { "EGAGRAPH.CK4": "HARD.CK4" },
+          "cover": "HARD.EXE",
+          "fingerprint": {
+            "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "files": ["HARD.CK4"]
+          }
+        }
+      ],
+      "minAppVersion": "1.0.0"
+    },
+    {
+      "id": "levelpack",
+      "name": "Level Pack",
+      "game": "keen5",
+      "requires": [],
+      "authors": ["Someone"],
+      "added": "2026-10-02",
+      "type": "levelpack",
+      "status": "beta",
+      "links": {},
+      "downloads": [
+        {
+          "url": "https://example.com/levelpack.zip",
+          "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "size": 89
+        }
+      ],
+      "recipe": { "type": "episode" },
+      "tags": [],
+      "featured": false
+    },
+    {
+      "id": "minimal",
+      "name": "Minimal",
+      "game": "keen4",
+      "requires": [],
+      "authors": ["Someone"],
+      "added": "2026-10-04",
+      "type": "episode",
+      "links": {},
+      "downloads": [
+        {
+          "url": "https://example.com/minimal.zip",
+          "sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+          "size": 12
+        }
+      ],
+      "recipe": { "type": "episode" },
+      "tags": [],
+      "featured": false
+    }
+  ],
+  "series": [
+    {
+      "id": "every-field-series",
+      "name": "Every Field Series",
+      "description": "A made-up series with every field.",
+      "translations": {
+        "de": {
+          "name": "Jedes-Feld-Reihe",
+          "description": "Eine ausgedachte Reihe mit jedem Feld."
+        }
+      },
+      "episodes": [
+        { "game": "keen4", "number": "1" },
+        { "mod": "every-field", "title": "Every Field", "number": "2" }
+      ],
+      "bonus": [{ "mod": "levelpack" }]
+    }
+  ]
+}

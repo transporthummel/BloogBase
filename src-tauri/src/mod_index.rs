@@ -2346,4 +2346,52 @@ mod tests {
         let err = archive(tmp.path(), &other, Some(own.clone()), &|_, _| {}).await;
         assert!(matches!(err, Err(Error::UnexpectedContent(_))));
     }
+
+    /// `index/tool/tests/every-field.json` holds every field and value the
+    /// index tool writes (its tests make sure): the app keeps all of them.
+    #[test]
+    fn understands_every_field_the_index_tool_writes() {
+        let file =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../index/tool/tests/every-field.json");
+        let data = std::fs::read(&file).unwrap();
+        let index: serde_json::Value = serde_json::from_slice(&data).unwrap();
+
+        /// Everything in `written` is in `read` as well; `read` may have
+        /// more, e.g. a field left out as empty.
+        fn kept(at: &str, written: &serde_json::Value, read: &serde_json::Value) {
+            use serde_json::Value;
+            match (written, read) {
+                (Value::Object(w), Value::Object(r)) => {
+                    for (key, value) in w {
+                        let at = format!("{at}.{key}");
+                        let read = r.get(key).unwrap_or_else(|| panic!("{at} is dropped"));
+                        kept(&at, value, read);
+                    }
+                }
+                (Value::Array(w), Value::Array(r)) if w.len() == r.len() => {
+                    for (i, (w, r)) in w.iter().zip(r).enumerate() {
+                        kept(&format!("{at}[{i}]"), w, r);
+                    }
+                }
+                _ => assert_eq!(written, read, "{at}"),
+            }
+        }
+
+        for m in index["mods"].as_array().unwrap() {
+            let at = m["id"].as_str().unwrap();
+            let entry: IndexEntry = serde_json::from_value(m.clone())
+                .unwrap_or_else(|e| panic!("{at} not understood: {e}"));
+            kept(at, m, &serde_json::to_value(&entry).unwrap());
+        }
+        for s in index["series"].as_array().unwrap() {
+            let at = s["id"].as_str().unwrap();
+            let series: IndexSeries = serde_json::from_value(s.clone())
+                .unwrap_or_else(|e| panic!("{at} not understood: {e}"));
+            kept(at, s, &serde_json::to_value(&series).unwrap());
+        }
+        // None hidden as for a newer app, or not understood.
+        let parsed = parse(&data).unwrap();
+        assert_eq!(parsed.hidden, 0);
+        assert_eq!(parsed.series.len(), 1);
+    }
 }

@@ -405,3 +405,10 @@ built into the app. The same job publishes the project website
 `src/main.rs` for its options. `cargo test` there also keeps
 `src-tauri/tests/index-sample.json`, which the app's tests parse, in sync with
 what the tool writes.
+
+The tool and the app each have their own copy of the entry's fields.
+`tool/tests/every-field.json` sets every field and value the tool writes, and
+the app's test `understands_every_field_the_index_tool_writes` fails on any it
+drops. A new field or value doesn't compile or pass in the tool's
+`every_field` tests until it's in that file too; then the app's test says
+whether the app reads it.
