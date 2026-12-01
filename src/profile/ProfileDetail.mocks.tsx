@@ -1,0 +1,104 @@
+// Stand-ins for what the ProfileDetail tests mock, kept apart from the
+// fixtures: the mock factories load this file, so it imports nothing of
+// the app. Each test file names them in its own `vi.mock` calls.
+
+import { vi } from "vitest";
+
+export const navigate = vi.fn();
+
+export const router = {
+  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+  useNavigate: () => navigate,
+  useParams: vi.fn(),
+};
+
+// CodeMirror needs layout APIs jsdom lacks; a textarea stands in.
+export const codeMirror = {
+  default: ({
+    value,
+    onChange,
+    readOnly,
+    "aria-label": label,
+  }: {
+    value: string;
+    onChange?: (v: string) => void;
+    readOnly?: boolean;
+    "aria-label"?: string;
+  }) => (
+    <textarea
+      aria-label={label}
+      value={value}
+      readOnly={readOnly}
+      onChange={(e) => onChange?.(e.target.value)}
+    />
+  ),
+};
+
+/** `commands` with a `vi.fn()` for each command the page calls. */
+export const bindings = () => {
+  const event = { listen: vi.fn(() => Promise.resolve(() => {})) };
+  const names = [
+    "listGames",
+    "listProfiles",
+    "launchProfile",
+    "runtimeStatus",
+    "listSaves",
+    "saveVersions",
+    "deleteSave",
+    "listBackups",
+    "createBackup",
+    "backupSaves",
+    "restoreBackup",
+    "deleteBackup",
+    "exportBackup",
+    "importBackup",
+    "folderSaves",
+    "restoreFolder",
+    "configView",
+    "saveConfig",
+    "resetConfig",
+    "listMods",
+    "modReadmes",
+    "openModFolder",
+    "modReport",
+    "openGameFolder",
+    "openModReadme",
+    "gameReadmes",
+    "openGameReadme",
+    "deleteMod",
+    "copyCaptures",
+    "modInstalls",
+    "setModInstall",
+    "removeGame",
+    "indexMods",
+    "indexSeries",
+    "freeGames",
+    "listScreenshots",
+    "profileCover",
+    "deleteScreenshot",
+    "listVideos",
+    "deleteVideo",
+    "videoIndex",
+    "openCaptureFolder",
+    "oneButtonFiring",
+    "profileFiring",
+    "profileMachine",
+    "profileCustomPatches",
+    "setCustomPatches",
+    "profileWorlds",
+    "renameWorld",
+    "setWorldFavourite",
+    "deleteWorld",
+    "activateWorld",
+    "listVariants",
+    "setVariant",
+    "exportPreview",
+    "exportProfile",
+    "openExportFolder",
+    "listJobs",
+  ];
+  return {
+    commands: Object.fromEntries(names.map((n) => [n, vi.fn()])),
+    events: { playSessionEnded: event },
+  };
+};
