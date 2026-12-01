@@ -66,7 +66,11 @@ export function GameVersionsPanel({
           ].filter(Boolean);
           return (
             <li key={p.id}>
-              <Card className="flex flex-wrap items-center gap-3 p-3">
+              {/* As on library cards, only the border colour changes over a
+                  link to another version, so nothing inside moves. */}
+              <Card
+                className={`flex flex-wrap items-center gap-3 p-3 ${here ? "" : "transition-colors has-[a:hover]:border-accent/35"}`}
+              >
                 {here ? (
                   <VersionCover profile={p} game={game} className="mr-3 w-40" />
                 ) : (
