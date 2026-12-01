@@ -165,21 +165,7 @@ pub(super) fn analyze_in(
         .into_iter()
         .filter(|f| !is_junk(split_dir(f).1))
         .collect();
-    // Patchers by name, or by the usage line of renamed ones.
-    let patchers: BTreeMap<&str, &'static str> = files
-        .iter()
-        .filter_map(|f| {
-            let name = split_dir(f).1;
-            if !(has_ext(name, "EXE") || has_ext(name, "COM")) {
-                return None;
-            }
-            let game = patcher_game(name).or_else(|| {
-                let exe = source.read(f).ok()?;
-                recipe::patcher_game_of(&exe)
-            })?;
-            Some((f.as_str(), game))
-        })
-        .collect();
+    let patchers = find_patchers(source, &files);
     // A source mod has nothing of the game's (Foray in the Forest: its own
     // executables, its data as *.CKS); where the index or the KeenWiki page
     // says which game it's for, its programs mark the root.
@@ -225,33 +211,11 @@ pub(super) fn analyze_in(
     let complete = game.all_in(&names);
     // Pristine game executables would hide the install's own version; a
     // complete mod keeps them, as it's played from its own files alone.
-    let mut pristine = Vec::new();
-    for name in names.iter().filter(|_| !complete) {
-        if game
-            .executables
-            .iter()
-            .any(|e| e.eq_ignore_ascii_case(name))
-        {
-            let hash = sha256_hex(&source.read(&rel(name))?);
-            if game
-                .versions
-                .iter()
-                .any(|v| v.files.values().any(|h| *h == hash))
-            {
-                pristine.push(rel(name));
-            }
-        }
+    if !complete {
+        let pristine = pristine_executables(source, game, &names, &rel)?;
+        files.retain(|f| !pristine.contains(f));
     }
-    files.retain(|f| !pristine.contains(f));
-    // Keen 1-3's settings: a mod's are its author's keys and sound, which the
-    // game's own menus change, so the game starts with its defaults instead.
-    files.retain(|f| {
-        let (dir, name) = split_dir(f);
-        let settings = name
-            .rsplit_once('.')
-            .is_some_and(|(stem, _)| stem.eq_ignore_ascii_case("CTLPANEL"));
-        !(dir == root && settings && episode_of_ext(name) == Some(game.id.as_str()))
-    });
+    files.retain(|f| !is_game_settings(f, &root, game));
 
     // Without a patcher of its own, a patch file runs with BloogBase's.
     let bundled = ckpatch::needed(
@@ -313,14 +277,7 @@ pub(super) fn analyze_in(
         && only.recipe == Recipe::Episode
         && only.origin.is_empty()
     {
-        let docs = readme::find(source).unwrap_or_default();
-        only.missing_files = named_starts(docs.iter().map(|d| d.text.as_str()), &files, |name| {
-            recipe::is_patcher(name)
-                || game
-                    .executables
-                    .iter()
-                    .any(|e| e.eq_ignore_ascii_case(name))
-        });
+        only.missing_files = readme_starts(source, &files, game);
     }
 
     Ok(Analysis {
@@ -351,6 +308,77 @@ pub(super) fn analyze_in(
         root,
         files,
         copies: Vec::new(),
+    })
+}
+
+/// The patchers among `files`, by name or by the usage line of renamed
+/// ones: path → the game they patch.
+fn find_patchers<'a>(source: &Source, files: &'a [String]) -> BTreeMap<&'a str, &'static str> {
+    files
+        .iter()
+        .filter_map(|f| {
+            let name = split_dir(f).1;
+            if !(has_ext(name, "EXE") || has_ext(name, "COM")) {
+                return None;
+            }
+            let game = patcher_game(name).or_else(|| {
+                let exe = source.read(f).ok()?;
+                recipe::patcher_game_of(&exe)
+            })?;
+            Some((f.as_str(), game))
+        })
+        .collect()
+}
+
+/// The game's own executables among `names` in the mod root, unchanged
+/// from a version the catalog knows, as paths (`rel`).
+fn pristine_executables(
+    source: &Source,
+    game: &Game,
+    names: &[String],
+    rel: &impl Fn(&str) -> String,
+) -> Result<Vec<String>> {
+    let mut pristine = Vec::new();
+    for name in names {
+        if game
+            .executables
+            .iter()
+            .any(|e| e.eq_ignore_ascii_case(name))
+        {
+            let hash = sha256_hex(&source.read(&rel(name))?);
+            if game
+                .versions
+                .iter()
+                .any(|v| v.files.values().any(|h| *h == hash))
+            {
+                pristine.push(rel(name));
+            }
+        }
+    }
+    Ok(pristine)
+}
+
+/// Keen 1-3's settings in the mod root: a mod's are its author's keys and
+/// sound, which the game's own menus change, so the game starts with its
+/// defaults instead.
+fn is_game_settings(f: &str, root: &str, game: &Game) -> bool {
+    let (dir, name) = split_dir(f);
+    let settings = name
+        .rsplit_once('.')
+        .is_some_and(|(stem, _)| stem.eq_ignore_ascii_case("CTLPANEL"));
+    dir == root && settings && episode_of_ext(name) == Some(game.id.as_str())
+}
+
+/// What the readmes of levels alone say starts the mod they go over, as
+/// files they lack.
+fn readme_starts(source: &Source, files: &[String], game: &Game) -> Vec<String> {
+    let docs = readme::find(source).unwrap_or_default();
+    named_starts(docs.iter().map(|d| d.text.as_str()), files, |name| {
+        recipe::is_patcher(name)
+            || game
+                .executables
+                .iter()
+                .any(|e| e.eq_ignore_ascii_case(name))
     })
 }
 
