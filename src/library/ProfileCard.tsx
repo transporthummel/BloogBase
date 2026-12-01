@@ -78,6 +78,10 @@ export const ProfileCard = memo(function ProfileCard({
   };
   const version = game?.versions.find((v) => v.id === profile.versionId);
   const versionLabel = version?.label ?? t("library.unknownVersion");
+  // With several, the one played is a line like a variant's, not a badge.
+  const versionName = versions
+    ? (gameVersionLabels(versions, game, t, i18n.language).get(profile.id) ?? versionLabel)
+    : null;
   // The badge tells copies apart on screen; screen readers hear the version
   // with the name.
   // In a series, the episode's own title below the series' line.
@@ -138,9 +142,22 @@ export const ProfileCard = memo(function ProfileCard({
                   <RunsOn profile={profile} game={game.shortTitle} version={versionLabel} />
                 )
               ) : null;
-            if (!runsOn && !profile.activeVariant) return null;
+            if (!runsOn && !profile.activeVariant && !versionName) return null;
             return (
               <p className="text-xs text-muted">
+                {versionName && (
+                  // Leads to it in the Versions tab, as a variant to its own.
+                  <Link
+                    to="/profiles/$profileId"
+                    params={{ profileId: profile.id }}
+                    search={{ show: "versions" }}
+                    title={t("gameVersions.showAll")}
+                    className="inline-block underline-offset-2 hover:text-accent hover:underline"
+                  >
+                    <span className="sr-only">{t("gameVersions.version")} </span>
+                    {versionName}
+                  </Link>
+                )}
                 {profile.activeVariant && (
                   // Leads to it in the Variants tab, as the game links to its page.
                   <Link
@@ -168,7 +185,7 @@ export const ProfileCard = memo(function ProfileCard({
             <Badge>{t("variants.badge", { count: profile.variantCount })}</Badge>
           )}
           <StatusBadge status={status} />
-          {profile.modId === null && <Badge>{versionLabel}</Badge>}
+          {profile.modId === null && !versions && <Badge>{versionLabel}</Badge>}
           {versions && <Badge>{t("gameVersions.badge", { count: versions.length })}</Badge>}
         </div>
         <dl className="grid gap-0.5 text-xs text-muted">

@@ -1293,6 +1293,7 @@
   },
   "gameVersions": {
     "tab": "Versionen",
+    "version": "Version:",
     "intro": "Jede Version ist eine eigene Kopie mit eigenen Spielständen, Einstellungen, Screenshots und Videos. „Spielen“ in der Bibliothek startet die zuletzt gespielte.",
     "more": "Andere Versionen",
     "play": "Spielen",

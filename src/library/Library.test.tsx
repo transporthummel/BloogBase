@@ -561,7 +561,12 @@ test("a game's copies are one card, its versions", async () => {
   renderLibrary();
   const card = (await screen.findByRole("heading", { name: keen5.title })).closest("li")!;
   expect(screen.getAllByRole("heading", { name: keen5.title })).toHaveLength(1);
-  expect(within(card).getByText("v1.0")).toBeInTheDocument();
+  // The one played is a line leading to the Versions tab, not a badge.
+  expect(within(card).getAllByText("v1.0")).toHaveLength(1);
+  expect(within(card).getByRole("link", { name: /^Version:\s*v1\.0$/ })).toHaveAttribute(
+    "title",
+    "All versions",
+  );
   expect(within(card).getByText("3 versions")).toBeInTheDocument();
   expect(within(card).getByText("Played 2 h 10 min")).toBeInTheDocument();
   expect(within(card).getByText("2 saved games")).toBeInTheDocument();

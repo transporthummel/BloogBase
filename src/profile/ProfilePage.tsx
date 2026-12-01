@@ -236,6 +236,7 @@ export function ProfileDetail({
             setTab("variants");
             setSeekVariant(true);
           }}
+          onShowVersions={() => setTab("versions")}
           versions={
             versions &&
             versionLabels && {

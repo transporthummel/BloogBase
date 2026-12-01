@@ -1293,6 +1293,7 @@
   },
   "gameVersions": {
     "tab": "Versions",
+    "version": "Version:",
     "intro": "Each version is a copy of its own, with its own saves, settings, screenshots and videos. Play in the library starts the one played last.",
     "more": "Other versions",
     "play": "Play",

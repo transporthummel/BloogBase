@@ -2111,6 +2111,18 @@ test("a game with several versions opens on them, each leading to its page", asy
   expect(screen.getByRole("tab", { name: /Versions/ })).toHaveAttribute("aria-selected", "true");
 });
 
+test("the hero names a game's version as a line, like a variant, not as a badge", async () => {
+  withVersions();
+  renderDetail();
+  const version = await screen.findByRole("button", { name: "v1.4 EGA" });
+  expect(version.parentElement).toHaveTextContent(/^Version: v1.4 EGA$/);
+  // No badge of it besides.
+  expect(within(version.closest("article")!).getAllByText("v1.4 EGA")).toHaveLength(1);
+  await userEvent.click(screen.getByRole("tab", { name: /Saves/ }));
+  await userEvent.click(version);
+  expect(screen.getByRole("tab", { name: /Versions/ })).toHaveAttribute("aria-selected", "true");
+});
+
 test("a game with one version has no Versions tab", async () => {
   renderDetail();
   await screen.findByRole("tab", { name: /Saves/ });

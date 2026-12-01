@@ -40,6 +40,7 @@ export function Hero({
   canPlay,
   onPlay,
   onShowVariant,
+  onShowVersions,
   modCount,
   versions,
 }: {
@@ -50,6 +51,8 @@ export function Hero({
   versions?: PageVersions;
   /** Goes to the variant played in the Variants tab. */
   onShowVariant: () => void;
+  /** Goes to the Versions tab. */
+  onShowVersions: () => void;
   /** With the world to play, for a mod that keeps worlds. */
   onPlay: (world: WorldStart | null, variant?: string) => void;
   /** For a game: the mods played on it. */
@@ -128,6 +131,8 @@ export function Hero({
             entry={entry}
             extensions={extensions}
             onShowVariant={onShowVariant}
+            onShowVersions={onShowVersions}
+            versionName={versions?.labels.get(profile.id)}
             versionCount={versions?.profiles.length ?? 0}
           />
           {description && <Description key={profile.id} text={description} />}
@@ -245,9 +250,14 @@ function Credits({
   entry,
   extensions,
   onShowVariant,
+  onShowVersions,
+  versionName,
   versionCount,
 }: {
   profile: Profile;
+  /** This version's name, where the game has more than one. */
+  versionName?: string;
+  onShowVersions: () => void;
   /** A game's versions, 0 for a mod. */
   versionCount: number;
   /** In a series, the episode's own title. */
@@ -289,9 +299,23 @@ function Credits({
         <h1 className="font-pixel text-lg leading-relaxed">{title}</h1>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
-        {(profile.activeVariant || runsOn) && (
+        {(profile.activeVariant || runsOn || versionName) && (
           // The way it's played (§9.7), then what it runs on, in one line.
           <span>
+            {versionName && (
+              // The version shown, leading to the others, as a variant does.
+              <>
+                {t("gameVersions.version")}{" "}
+                <button
+                  type="button"
+                  onClick={onShowVersions}
+                  title={t("gameVersions.showAll")}
+                  className="font-semibold text-ink underline-offset-2 hover:text-accent hover:underline"
+                >
+                  {versionName}
+                </button>
+              </>
+            )}
             {profile.activeVariant && (
               <>
                 {t("variants.variant")}{" "}
@@ -317,7 +341,9 @@ function Credits({
           <Badge>{t("variants.badge", { count: profile.variantCount })}</Badge>
         )}
         <StatusBadge status={entry?.status ?? mod?.status} />
-        {profile.modId === null && <Badge>{version?.label ?? t("library.unknownVersion")}</Badge>}
+        {profile.modId === null && !versionName && (
+          <Badge>{version?.label ?? t("library.unknownVersion")}</Badge>
+        )}
         {profile.modId === null && version?.shareware && <Badge>{t("profile.shareware")}</Badge>}
         {versionCount > 1 && <Badge>{t("gameVersions.badge", { count: versionCount })}</Badge>}
 
