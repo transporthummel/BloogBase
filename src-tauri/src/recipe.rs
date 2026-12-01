@@ -161,117 +161,21 @@ pub fn guess(
             .any(|e| e.eq_ignore_ascii_case(name) || stem(e).eq_ignore_ascii_case(name))
     };
 
-    // Mods shipped as their author's work folder have batch files for the
-    // tools too; XkyKeen4's "go4.bat" patches in test levels only, its
-    // "XkyKeen4.bat" starts the mod.
-    let alnum = |s: &str| -> String {
-        s.chars()
-            .filter(char::is_ascii_alphanumeric)
-            .map(|c| c.to_ascii_uppercase())
-            .collect()
-    };
-    let mod_name = alnum(mod_name);
-    let mut batches: Vec<&String> = names.iter().filter(|n| has_ext(n, "BAT")).collect();
-    batches.sort_by_key(|n| {
-        let stem = stem(n).to_ascii_uppercase();
-        (
-            PREFERRED_BATCH
-                .iter()
-                .position(|p| *p == stem)
-                .unwrap_or(PREFERRED_BATCH.len()),
-            mod_name.is_empty() || alnum(&stem) != mod_name,
-            stem,
-        )
-    });
-
-    // Tier 1: what the batch files run, in the order above. One we can't
-    // reduce to a single command runs as it is.
-    let mut from_batches = Vec::new();
-    let mut seen: Vec<Vec<Vec<String>>> = Vec::new();
-    for bat in batches {
-        let commands = read(bat).map(|t| batch_commands(&t)).unwrap_or_default();
-        // Mods often ship the same batch file under two names.
-        let key: Vec<Vec<String>> = commands
-            .iter()
-            .map(|c| c.iter().map(|w| w.to_ascii_uppercase()).collect())
-            .collect();
-        if seen.contains(&key) {
-            continue;
-        }
-        seen.push(key);
-        // Setup steps start nothing; Patchwork Mod III's "~Install.BAT" only
-        // renames the real batch file into place and deletes itself. Nor do
-        // tools: Ice Planet's "Go.bat" shows the documentation with LIST.
-        // Nor programs the mod doesn't have: Rorie's Birthday Mod's
-        // "_Setup.BAT" renames files and runs a "virus.exe" it doesn't ship.
-        let missing = |word: &str| {
-            !BUILTINS.contains(&word.to_ascii_uppercase().as_str())
-                && !word.starts_with(':')
-                && !is_episode_exe(word)
-                && !is_patcher(word)
-                && !names.iter().any(|n| dos_runs(word, n))
-        };
-        if commands.iter().all(|c| {
-            FILE_COMMANDS.contains(&c[0].to_ascii_uppercase().as_str())
-                || is_tool(&c[0])
-                || missing(&c[0])
-        }) {
-            continue;
-        }
-        let recipe = match commands.as_slice() {
-            [] => continue,
-            [cmd] => single_command(cmd, &resolve, &is_patcher, &is_episode_exe),
-            _ => None,
-        };
-        from_batches.push(Candidate {
-            recipe: recipe.unwrap_or_else(|| Recipe::Batch { file: bat.clone() }),
-            origin: bat.clone(),
-        });
-    }
-
-    // Tier 2: patch files next to a patcher that no batch file uses, largest first.
-    let used: Vec<&str> = from_batches
-        .iter()
-        .filter_map(|c| c.recipe.patch_file())
-        .collect();
+    let batches = sorted_batches(names, mod_name);
+    let from_batches = batch_candidates(
+        &batches,
+        names,
+        &read,
+        &resolve,
+        &is_patcher,
+        &is_episode_exe,
+    );
     let patcher = names.iter().find(|n| is_patcher(n));
-    let mut patches = Vec::new();
-    if let Some(patcher) = patcher {
-        let mut pats: Vec<(&String, usize)> = names
-            .iter()
-            .filter(|n| !used.contains(&n.as_str()))
-            .filter_map(|n| {
-                let text = read(n)?;
-                (has_ext(n, "PAT") || is_patch_text(n, &text)).then_some((n, text.len()))
-            })
-            .collect();
-        pats.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
-        for (pat, _) in pats {
-            patches.push(Candidate {
-                recipe: Recipe::Patch {
-                    patcher: patcher.clone(),
-                    patch: pat.clone(),
-                    args: Vec::new(),
-                },
-                origin: pat.clone(),
-            });
-        }
-    }
-
-    // Tier 3: a program of the mod's own; a menu goes before tier 2.
-    let programs: Vec<Candidate> = names
-        .iter()
-        .filter(|n| has_ext(n, "EXE") || has_ext(n, "COM"))
-        .filter(|n| !is_patcher(n) && !is_episode_exe(n))
-        .filter(|n| !TOOLS.contains(&stem(n).to_ascii_uppercase().as_str()))
-        .map(|n| Candidate {
-            recipe: Recipe::Program {
-                program: n.clone(),
-                args: Vec::new(),
-            },
-            origin: n.clone(),
-        })
-        .collect();
+    let patches = match patcher {
+        Some(patcher) => patch_candidates(names, &read, patcher, &from_batches),
+        None => Vec::new(),
+    };
+    let programs = program_candidates(names, &is_patcher, &is_episode_exe);
 
     // Next to a patcher, a program is only worth trying without batch files:
     // then it's most likely a menu that runs the patcher itself (The
@@ -307,6 +211,145 @@ pub fn guess(
         candidates,
         confident,
     }
+}
+
+/// The batch files among `names`, those named in [`PREFERRED_BATCH`] first,
+/// then one named after the mod. Mods shipped as their author's work folder
+/// have batch files for the tools too; XkyKeen4's "go4.bat" patches in
+/// test levels only, its "XkyKeen4.bat" starts the mod.
+fn sorted_batches<'a>(names: &'a [String], mod_name: &str) -> Vec<&'a String> {
+    let alnum = |s: &str| -> String {
+        s.chars()
+            .filter(char::is_ascii_alphanumeric)
+            .map(|c| c.to_ascii_uppercase())
+            .collect()
+    };
+    let mod_name = alnum(mod_name);
+    let mut batches: Vec<&String> = names.iter().filter(|n| has_ext(n, "BAT")).collect();
+    batches.sort_by_key(|n| {
+        let stem = stem(n).to_ascii_uppercase();
+        (
+            PREFERRED_BATCH
+                .iter()
+                .position(|p| *p == stem)
+                .unwrap_or(PREFERRED_BATCH.len()),
+            mod_name.is_empty() || alnum(&stem) != mod_name,
+            stem,
+        )
+    });
+    batches
+}
+
+/// Tier 1: what the batch files run, in their order. One we can't reduce
+/// to a single command runs as it is.
+fn batch_candidates(
+    batches: &[&String],
+    names: &[String],
+    read: &impl Fn(&str) -> Option<String>,
+    resolve: &impl Fn(&str, &[&str]) -> Option<String>,
+    is_patcher: &impl Fn(&str) -> bool,
+    is_episode_exe: &impl Fn(&str) -> bool,
+) -> Vec<Candidate> {
+    let mut from_batches = Vec::new();
+    let mut seen: Vec<Vec<Vec<String>>> = Vec::new();
+    for bat in batches {
+        let commands = read(bat).map(|t| batch_commands(&t)).unwrap_or_default();
+        // Mods often ship the same batch file under two names.
+        let key: Vec<Vec<String>> = commands
+            .iter()
+            .map(|c| c.iter().map(|w| w.to_ascii_uppercase()).collect())
+            .collect();
+        if seen.contains(&key) {
+            continue;
+        }
+        seen.push(key);
+        // Setup steps start nothing; Patchwork Mod III's "~Install.BAT" only
+        // renames the real batch file into place and deletes itself. Nor do
+        // tools: Ice Planet's "Go.bat" shows the documentation with LIST.
+        // Nor programs the mod doesn't have: Rorie's Birthday Mod's
+        // "_Setup.BAT" renames files and runs a "virus.exe" it doesn't ship.
+        let missing = |word: &str| {
+            !BUILTINS.contains(&word.to_ascii_uppercase().as_str())
+                && !word.starts_with(':')
+                && !is_episode_exe(word)
+                && !is_patcher(word)
+                && !names.iter().any(|n| dos_runs(word, n))
+        };
+        if commands.iter().all(|c| {
+            FILE_COMMANDS.contains(&c[0].to_ascii_uppercase().as_str())
+                || is_tool(&c[0])
+                || missing(&c[0])
+        }) {
+            continue;
+        }
+        let recipe = match commands.as_slice() {
+            [] => continue,
+            [cmd] => single_command(cmd, resolve, is_patcher, is_episode_exe),
+            _ => None,
+        };
+        from_batches.push(Candidate {
+            recipe: recipe.unwrap_or_else(|| Recipe::Batch {
+                file: (*bat).clone(),
+            }),
+            origin: (*bat).clone(),
+        });
+    }
+    from_batches
+}
+
+/// Tier 2: patch files next to `patcher` that no batch file uses, largest
+/// first.
+fn patch_candidates(
+    names: &[String],
+    read: &impl Fn(&str) -> Option<String>,
+    patcher: &str,
+    from_batches: &[Candidate],
+) -> Vec<Candidate> {
+    let used: Vec<&str> = from_batches
+        .iter()
+        .filter_map(|c| c.recipe.patch_file())
+        .collect();
+    let mut pats: Vec<(&String, usize)> = names
+        .iter()
+        .filter(|n| !used.contains(&n.as_str()))
+        .filter_map(|n| {
+            let text = read(n)?;
+            (has_ext(n, "PAT") || is_patch_text(n, &text)).then_some((n, text.len()))
+        })
+        .collect();
+    pats.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
+    pats.into_iter()
+        .map(|(pat, _)| Candidate {
+            recipe: Recipe::Patch {
+                patcher: patcher.to_string(),
+                patch: pat.clone(),
+                args: Vec::new(),
+            },
+            origin: pat.clone(),
+        })
+        .collect()
+}
+
+/// Tier 3: a program of the mod's own, neither a patcher, the episode nor
+/// a tool.
+fn program_candidates(
+    names: &[String],
+    is_patcher: &impl Fn(&str) -> bool,
+    is_episode_exe: &impl Fn(&str) -> bool,
+) -> Vec<Candidate> {
+    names
+        .iter()
+        .filter(|n| has_ext(n, "EXE") || has_ext(n, "COM"))
+        .filter(|n| !is_patcher(n) && !is_episode_exe(n))
+        .filter(|n| !TOOLS.contains(&stem(n).to_ascii_uppercase().as_str()))
+        .map(|n| Candidate {
+            recipe: Recipe::Program {
+                program: n.clone(),
+                args: Vec::new(),
+            },
+            origin: n.clone(),
+        })
+        .collect()
 }
 
 fn single_command(
