@@ -674,194 +674,30 @@ fn plan(
         None => ExportKind::Game,
     };
     let can_include_game = profile.mod_id.is_some() && layers.lower.is_some();
-    let mut items: Vec<Item> = main_folder(&profile, &layers, game, options)?
+    let items: Vec<Item> = main_folder(&profile, &layers, game, options)?
         .into_items()
         .collect();
-    let mut saves = count_saves(game, &items);
-    let mut subfolders = Subfolders::default();
-
-    let variant = profile.active_variant.as_ref().map(|v| v.id.clone());
-    let mut variant_folders = Vec::new();
-    // The command each one's own files start with, where it has its own.
-    let mut variant_commands = BTreeMap::new();
-    if let (Some(mod_id), Some(active)) = (&profile.mod_id, &profile.active_variant) {
-        let active_files = paths.mod_files(mod_id, Some(&active.id));
-        for v in variants::definition(db, profile_id)? {
-            if v.id == active.id {
-                continue;
-            }
-            let files = paths.mod_files(mod_id, Some(&v.id));
-            let v_game = variants::variant_game(db, profile_id, &v.id)?;
-            let own_files = !same_files(active, &v, &active_files, &files, game, v_game)?;
-            let mut drive = Drive::default();
-            drive.layer(&files, Origin::Mod, Part::Main, |_| true)?;
-            drive.overlay(&variants::dir(paths, profile_id).join(&v.id))?;
-            let folder = subfolders.take(VARIANTS, &v.name, &v.id);
-            let these: Vec<Item> = drive
-                .into_items()
-                .filter(|i| own_files || saves::is_save(v_game, &i.rel))
-                .collect();
-            saves += count_saves(v_game, &these);
-            items.extend(these.into_iter().map(|i| i.in_folder(&folder)));
-            if own_files {
-                variant_commands.insert(v.id.clone(), v.recipe.as_ref().and_then(Recipe::command));
-            }
-            variant_folders.push(VariantFolder {
-                id: v.id.clone(),
-                name: v.name.clone(),
-                folder,
-                own_files,
-            });
-        }
-    }
-
-    let mut world = None;
-    let mut world_entries = Vec::new();
-    if let Some(list) = worlds::list(paths, db, profile_id)? {
-        let def = &list.definition;
-        // The world played: its generated files are in `state/`.
-        for item in &mut items {
-            if item.origin == Origin::State && def.holds(&item.rel) {
-                item.origin = Origin::World;
-            }
-        }
-        for w in list.worlds {
-            let folder = match w.active {
-                true => {
-                    world = Some(w.id);
-                    None
-                }
-                false => {
-                    let folder = subfolders.take(WORLDS, &world_name(&w), &w.id.to_string());
-                    let dir = worlds::dir(paths, profile_id).join(w.id.to_string());
-                    let these: Vec<Item> = walk(&dir)?
-                        .into_iter()
-                        .map(|(rel, src, size)| Item {
-                            origin: match def.holds(&rel) {
-                                true => Origin::World,
-                                false => Origin::State,
-                            },
-                            src,
-                            rel,
-                            size,
-                            part: Part::Main,
-                        })
-                        .collect();
-                    saves += count_saves(game, &these);
-                    items.extend(these.into_iter().map(|i| i.in_folder(&folder)));
-                    Some(folder)
-                }
-            };
-            world_entries.push(WorldEntry {
-                id: w.id,
-                name: w.name,
-                seed: w.seed,
-                options: w.options,
-                created_at: w.created_at,
-                last_played_at: w.last_played_at,
-                favourite: w.favourite,
-                folder,
-            });
-        }
-    }
-    let mut counts = Counts::default();
+    let mut g = Gathered {
+        saves: count_saves(game, &items),
+        items,
+        subfolders: Subfolders::default(),
+        counts: Counts::default(),
+    };
+    let (variant_folders, variant_commands) = g.variants(paths, db, &profile, game)?;
+    let (world, world_entries) = g.worlds(paths, db, profile_id, game)?;
     if let Some(mod_id) = profile.mod_id.as_deref().filter(|_| options.archive) {
-        // Named so no folder of the main one has the name.
-        let roots: BTreeSet<String> = items
-            .iter()
-            .filter_map(|i| i.rel.split_once('/').map(|(d, _)| d.to_ascii_uppercase()))
-            .collect();
-        let folder = free_folder_name(ARCHIVE, |n| roots.contains(&n.to_ascii_uppercase()));
-        for (rel, src, size) in walk(&paths.mods.join(mod_id).join("source"))? {
-            counts.archives += 1;
-            items.push(Item {
-                src,
-                rel: format!("{folder}/{rel}"),
-                origin: Origin::Archive,
-                size,
-                part: Part::Archive,
-            });
-        }
+        g.archive(paths, mod_id)?;
     }
     if options.captures {
-        let screenshots = captures::screenshots(paths, profile_id)?;
-        let videos = captures::videos(paths, profile_id)?;
-        counts.screenshots = screenshots.len() as u32;
-        counts.videos = videos.len() as u32;
-        let shots = screenshots.into_iter().map(|s| (s.path, s.file, s.size));
-        let shots = shots.map(|c| (c, SCREENSHOTS, Origin::Screenshot));
-        let films = videos.into_iter().map(|v| (v.path, v.file, v.size));
-        let films = films.map(|c| (c, VIDEOS, Origin::Video));
-        for ((path, file, size), folder, origin) in shots.chain(films) {
-            items.push(Item {
-                src: PathBuf::from(path),
-                rel: format!("{folder}/{file}"),
-                origin,
-                size: size.into(),
-                part: Part::Captures,
-            });
-        }
+        g.captures(paths, profile_id)?;
     }
-
-    let mut backup_entries = Vec::new();
-    if options.backups || options.auto_backups {
-        // Each in the folder of its variant or world, if that has one.
-        let mut names: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        for b in backups::list(db, profile_id)? {
-            if !(if b.auto {
-                options.auto_backups
-            } else {
-                options.backups
-            }) {
-                continue;
-            }
-            let in_variant = b.variant.as_ref().and_then(|id| {
-                variant_folders
-                    .iter()
-                    .find(|v| &v.id == id)
-                    .map(|v| v.folder.clone())
-            });
-            let in_world = b.world.and_then(|id| {
-                world_entries
-                    .iter()
-                    .find(|w| w.id == id)
-                    .and_then(|w| w.folder.clone())
-            });
-            let folder = match in_variant.or(in_world) {
-                Some(f) => format!("{f}/{BACKUPS}"),
-                None => BACKUPS.to_string(),
-            };
-            let taken = names.entry(folder.clone()).or_default();
-            let file = free_file_name(&backup_file_name(&b), taken);
-            let src = backups::archive(db, b.id)?;
-            let size = fs::metadata(&src)?.len();
-            let path = format!("{folder}/{file}");
-            match b.auto {
-                true => counts.auto_backups += 1,
-                false => counts.backups += 1,
-            }
-            items.push(Item {
-                src,
-                rel: path.clone(),
-                origin: Origin::Backup,
-                size,
-                part: if b.auto {
-                    Part::AutoBackups
-                } else {
-                    Part::Backups
-                },
-            });
-            backup_entries.push(BackupEntry {
-                path,
-                created_at: b.created_at,
-                label: b.label,
-                reason: b.reason.map(|r| r.key().to_string()),
-                auto: b.auto,
-                variant: b.variant,
-                world: b.world,
-            });
-        }
-    }
+    let backup_entries = g.backups(db, profile_id, options, &variant_folders, &world_entries)?;
+    let Gathered {
+        items,
+        saves,
+        counts,
+        ..
+    } = g;
 
     let mod_details = match &profile.mod_id {
         Some(id) => Some(mod_details(db, id)?),
@@ -875,12 +711,6 @@ fn plan(
         Some(id) => crate::custom_patches::text(db, id)?,
         None => None,
     };
-    let dosbox_override = match fs::read_to_string(paths.profile(profile_id).override_conf) {
-        Ok(text) if !text.trim().is_empty() => Some(text),
-        Ok(_) => None,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
-        Err(e) => return Err(e.into()),
-    };
     let manifest = Manifest {
         format: FORMAT,
         app_version: app_version.to_string(),
@@ -891,10 +721,10 @@ fn plan(
         version_id: profile.version_id.clone(),
         mod_details,
         base_mod,
-        dosbox_override,
+        dosbox_override: dosbox_override(paths, profile_id)?,
         custom_patches,
         one_button_firing: crate::firing::enabled(db)?,
-        variant,
+        variant: profile.active_variant.as_ref().map(|v| v.id.clone()),
         variants: variant_folders,
         world,
         worlds: world_entries,
@@ -931,6 +761,260 @@ fn plan(
         can_include_game,
         counts,
     })
+}
+
+/// Variant id → the command its own files start with, where it has one.
+type VariantCommands = BTreeMap<String, Option<String>>;
+
+/// What [`plan`] has gathered so far: the files, how many saves they hold,
+/// the subfolders named and what goes along.
+struct Gathered {
+    items: Vec<Item>,
+    saves: u32,
+    subfolders: Subfolders,
+    counts: Counts,
+}
+
+impl Gathered {
+    /// The variants not played, each in its folder: all of its files where
+    /// they differ from the one played, else only its saves. Their folders,
+    /// and the command each one's own files start with, where it has its
+    /// own.
+    fn variants(
+        &mut self,
+        paths: &AppPaths,
+        db: &Db,
+        profile: &Profile,
+        game: &'static Game,
+    ) -> Result<(Vec<VariantFolder>, VariantCommands)> {
+        let mut variant_folders = Vec::new();
+        let mut variant_commands = BTreeMap::new();
+        let (Some(mod_id), Some(active)) = (&profile.mod_id, &profile.active_variant) else {
+            return Ok((variant_folders, variant_commands));
+        };
+        let profile_id = profile.id.as_str();
+        let active_files = paths.mod_files(mod_id, Some(&active.id));
+        for v in variants::definition(db, profile_id)? {
+            if v.id == active.id {
+                continue;
+            }
+            let files = paths.mod_files(mod_id, Some(&v.id));
+            let v_game = variants::variant_game(db, profile_id, &v.id)?;
+            let own_files = !same_files(active, &v, &active_files, &files, game, v_game)?;
+            let mut drive = Drive::default();
+            drive.layer(&files, Origin::Mod, Part::Main, |_| true)?;
+            drive.overlay(&variants::dir(paths, profile_id).join(&v.id))?;
+            let folder = self.subfolders.take(VARIANTS, &v.name, &v.id);
+            let these: Vec<Item> = drive
+                .into_items()
+                .filter(|i| own_files || saves::is_save(v_game, &i.rel))
+                .collect();
+            self.saves += count_saves(v_game, &these);
+            self.items
+                .extend(these.into_iter().map(|i| i.in_folder(&folder)));
+            if own_files {
+                variant_commands.insert(v.id.clone(), v.recipe.as_ref().and_then(Recipe::command));
+            }
+            variant_folders.push(VariantFolder {
+                id: v.id.clone(),
+                name: v.name.clone(),
+                folder,
+                own_files,
+            });
+        }
+        Ok((variant_folders, variant_commands))
+    }
+
+    /// The worlds: the one played is in `state/`, the others each in its
+    /// folder. Which one is played, and all of them.
+    fn worlds(
+        &mut self,
+        paths: &AppPaths,
+        db: &Db,
+        profile_id: &str,
+        game: &Game,
+    ) -> Result<(Option<u32>, Vec<WorldEntry>)> {
+        let mut world = None;
+        let mut world_entries = Vec::new();
+        let Some(list) = worlds::list(paths, db, profile_id)? else {
+            return Ok((world, world_entries));
+        };
+        let def = &list.definition;
+        // The world played: its generated files are in `state/`.
+        for item in &mut self.items {
+            if item.origin == Origin::State && def.holds(&item.rel) {
+                item.origin = Origin::World;
+            }
+        }
+        for w in list.worlds {
+            let folder = match w.active {
+                true => {
+                    world = Some(w.id);
+                    None
+                }
+                false => {
+                    let folder = self
+                        .subfolders
+                        .take(WORLDS, &world_name(&w), &w.id.to_string());
+                    let dir = worlds::dir(paths, profile_id).join(w.id.to_string());
+                    let these: Vec<Item> = walk(&dir)?
+                        .into_iter()
+                        .map(|(rel, src, size)| Item {
+                            origin: match def.holds(&rel) {
+                                true => Origin::World,
+                                false => Origin::State,
+                            },
+                            src,
+                            rel,
+                            size,
+                            part: Part::Main,
+                        })
+                        .collect();
+                    self.saves += count_saves(game, &these);
+                    self.items
+                        .extend(these.into_iter().map(|i| i.in_folder(&folder)));
+                    Some(folder)
+                }
+            };
+            world_entries.push(WorldEntry {
+                id: w.id,
+                name: w.name,
+                seed: w.seed,
+                options: w.options,
+                created_at: w.created_at,
+                last_played_at: w.last_played_at,
+                favourite: w.favourite,
+                folder,
+            });
+        }
+        Ok((world, world_entries))
+    }
+
+    /// The mod's original download, in a folder named so no folder of the
+    /// main one has the name.
+    fn archive(&mut self, paths: &AppPaths, mod_id: &str) -> Result<()> {
+        let roots: BTreeSet<String> = self
+            .items
+            .iter()
+            .filter_map(|i| i.rel.split_once('/').map(|(d, _)| d.to_ascii_uppercase()))
+            .collect();
+        let folder = free_folder_name(ARCHIVE, |n| roots.contains(&n.to_ascii_uppercase()));
+        for (rel, src, size) in walk(&paths.mods.join(mod_id).join("source"))? {
+            self.counts.archives += 1;
+            self.items.push(Item {
+                src,
+                rel: format!("{folder}/{rel}"),
+                origin: Origin::Archive,
+                size,
+                part: Part::Archive,
+            });
+        }
+        Ok(())
+    }
+
+    /// Screenshots and videos.
+    fn captures(&mut self, paths: &AppPaths, profile_id: &str) -> Result<()> {
+        let screenshots = captures::screenshots(paths, profile_id)?;
+        let videos = captures::videos(paths, profile_id)?;
+        self.counts.screenshots = screenshots.len() as u32;
+        self.counts.videos = videos.len() as u32;
+        let shots = screenshots.into_iter().map(|s| (s.path, s.file, s.size));
+        let shots = shots.map(|c| (c, SCREENSHOTS, Origin::Screenshot));
+        let films = videos.into_iter().map(|v| (v.path, v.file, v.size));
+        let films = films.map(|c| (c, VIDEOS, Origin::Video));
+        for ((path, file, size), folder, origin) in shots.chain(films) {
+            self.items.push(Item {
+                src: PathBuf::from(path),
+                rel: format!("{folder}/{file}"),
+                origin,
+                size: size.into(),
+                part: Part::Captures,
+            });
+        }
+        Ok(())
+    }
+
+    /// The player's backups and the automatic ones, as `options` asks,
+    /// each in the folder of its variant or world, if that has one.
+    fn backups(
+        &mut self,
+        db: &Db,
+        profile_id: &str,
+        options: &ExportOptions,
+        variant_folders: &[VariantFolder],
+        world_entries: &[WorldEntry],
+    ) -> Result<Vec<BackupEntry>> {
+        let mut backup_entries = Vec::new();
+        if !(options.backups || options.auto_backups) {
+            return Ok(backup_entries);
+        }
+        let mut names: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for b in backups::list(db, profile_id)? {
+            if !(if b.auto {
+                options.auto_backups
+            } else {
+                options.backups
+            }) {
+                continue;
+            }
+            let in_variant = b.variant.as_ref().and_then(|id| {
+                variant_folders
+                    .iter()
+                    .find(|v| &v.id == id)
+                    .map(|v| v.folder.clone())
+            });
+            let in_world = b.world.and_then(|id| {
+                world_entries
+                    .iter()
+                    .find(|w| w.id == id)
+                    .and_then(|w| w.folder.clone())
+            });
+            let folder = match in_variant.or(in_world) {
+                Some(f) => format!("{f}/{BACKUPS}"),
+                None => BACKUPS.to_string(),
+            };
+            let taken = names.entry(folder.clone()).or_default();
+            let file = free_file_name(&backup_file_name(&b), taken);
+            let src = backups::archive(db, b.id)?;
+            let size = fs::metadata(&src)?.len();
+            let path = format!("{folder}/{file}");
+            match b.auto {
+                true => self.counts.auto_backups += 1,
+                false => self.counts.backups += 1,
+            }
+            self.items.push(Item {
+                src,
+                rel: path.clone(),
+                origin: Origin::Backup,
+                size,
+                part: if b.auto {
+                    Part::AutoBackups
+                } else {
+                    Part::Backups
+                },
+            });
+            backup_entries.push(BackupEntry {
+                path,
+                created_at: b.created_at,
+                label: b.label,
+                reason: b.reason.map(|r| r.key().to_string()),
+                auto: b.auto,
+                variant: b.variant,
+                world: b.world,
+            });
+        }
+        Ok(backup_entries)
+    }
+}
+
+/// The profile's own DOSBox settings, unless empty.
+fn dosbox_override(paths: &AppPaths, profile_id: &str) -> Result<Option<String>> {
+    match fs::read_to_string(paths.profile(profile_id).override_conf) {
+        Ok(text) if !text.trim().is_empty() => Ok(Some(text)),
+        Ok(_) => Ok(None),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e.into()),
+    }
 }
 
 /// The export's folder in `dest`: `name` (the plan's `folder`), numbered
