@@ -2,6 +2,7 @@ import { type TFunction } from "i18next";
 import { expect, test } from "vitest";
 import {
   formatDownloadProgress,
+  formatBytes,
   formatDownloadSize,
   formatLooseDate,
   looseDatePrecision,
@@ -65,6 +66,14 @@ test("downloads under a megabyte are shown in KB, with the user's decimal separa
     received: "0,5",
     total: "1,0 MB",
   });
+});
+
+test("sizes are in bytes below a kilobyte, as B like kB and MB", () => {
+  expect(formatBytes("en", 0)).toBe("0 B");
+  expect(formatBytes("en", 711)).toBe("711 B");
+  expect(formatBytes("de", 711)).toBe("711 B");
+  expect(formatBytes("en", 94_000)).toBe("94 kB");
+  expect(formatBytes("de", 48_300_000)).toBe("48,3 MB");
 });
 
 test("a loose date's precision picks on, in or neither", () => {

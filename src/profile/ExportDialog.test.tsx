@@ -118,14 +118,14 @@ test("exports into a chosen folder with what the player ticked", async () => {
   expect(exportButton).toBeDisabled();
   expect(screen.getByRole("checkbox", { name: /The game itself/ })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: /Lego Keen/ })).toBeChecked();
-  expect(screen.getByRole("checkbox", { name: /Screenshots and videos \(3/ })).toBeChecked();
-  expect(screen.getByRole("checkbox", { name: /^Backups \(3/ })).toBeChecked();
-  expect(screen.getByRole("checkbox", { name: /Automatic backups \(10/ })).not.toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "3 screenshots and videos (4 MB)" })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "3 backups (500 kB)" })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: /10 automatic backups/ })).not.toBeChecked();
   expect(screen.getByRole("checkbox", { name: /original download \(2 MB/ })).toBeChecked();
   // Main, game, base mod, captures, backups and the original download.
   expect(screen.getByText(/12\.5 MB/)).toBeInTheDocument();
 
-  await user.click(screen.getByRole("checkbox", { name: /Screenshots and videos/ }));
+  await user.click(screen.getByRole("checkbox", { name: /screenshots and videos/ }));
   expect(screen.getByText(/8\.5 MB/)).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Choose folder…" }));
   expect(await screen.findByText("D:\\Keen\\Lego Levels (2)")).toBeInTheDocument();
@@ -157,7 +157,7 @@ test("won't export where there isn't room", async () => {
   expect(await screen.findByText(/isn’t enough free space/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
   // Less to copy makes room.
-  await user.click(screen.getByRole("checkbox", { name: /Screenshots and videos/ }));
+  await user.click(screen.getByRole("checkbox", { name: /screenshots and videos/ }));
   await user.click(screen.getByRole("checkbox", { name: /Lego Keen/ }));
   expect(screen.queryByText(/isn’t enough free space/)).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Export" })).toBeEnabled();
@@ -182,7 +182,7 @@ test("a game offers only what it has", async () => {
   expect(await screen.findByText(/Copies the game/)).toBeInTheDocument();
   // Backups, and a ZIP file instead of a folder.
   expect(await screen.findAllByRole("checkbox")).toHaveLength(2);
-  expect(screen.getByRole("checkbox", { name: /^Backups/ })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: /^3 backups/ })).toBeChecked();
 });
 
 test("exports into one ZIP file when asked", async () => {

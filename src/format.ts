@@ -181,7 +181,7 @@ export function formatDownloadProgress(language: string, received: number, total
   return { received: inUnit(language, received, mb), total: formatDownloadSize(language, total) };
 }
 
-/** "850 kB", "48.3 MB", "1.2 GB". */
+/** "711 B", "850 kB", "48.3 MB", "1.2 GB". */
 export function formatBytes(language: string, bytes: number): string {
   const units = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"];
   let value = bytes;
@@ -190,6 +190,8 @@ export function formatBytes(language: string, bytes: number): string {
     value /= 1000;
     unit++;
   }
+  // Intl writes "711 byte", next to "kB" and "MB".
+  if (unit === 0) return `${formatNumber(language, value)} B`;
   return numberFormat(language, {
     style: "unit",
     unit: units[unit],

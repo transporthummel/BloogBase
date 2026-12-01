@@ -19,6 +19,7 @@
 - The DOSBox window and the screen shown while a game starts put its version in brackets after the title when the library has more than one copy of the game, as for a mod's variant.
 - DOS speaks the app's language: in German, its messages (such as an error shown after the game) are German, also with DOSBox Staging 0.83.1, which no longer takes the system's.
 - With the controller, left and right count a number field down and up, such as a new world's options or how many backups to keep; held, they keep counting.
+- Sizes under a kilobyte, such as in the status bar's tooltip, read "711 B" like "94 kB" instead of "711 byte".
 
 ### Bug Fixes
 
