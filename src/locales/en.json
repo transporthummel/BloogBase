@@ -712,8 +712,8 @@
   },
   "export": {
     "title": "Export {{name}}",
-    "intro_mod": "Copies the mod with your saved games, settings and high scores into a folder. You can play it from there without BloogBase, and add the folder to BloogBase again later.",
-    "intro_game": "Copies the game with your saved games, settings and high scores into a folder. You can play it from there without BloogBase, and add the folder to BloogBase again later.",
+    "intro_mod": "Copies the mod with your saved games, settings and high scores into a folder. You can play it from there without BloogBase, and import the folder into BloogBase again later.",
+    "intro_game": "Copies the game with your saved games, settings and high scores into a folder. You can play it from there without BloogBase, and import the folder into BloogBase again later.",
     "saves_one": "1 saved game",
     "saves_other": "{{count}} saved games",
     "variants_one": "1 other variant, in a folder of its own",
@@ -743,7 +743,7 @@
     "done": "Exported to",
     "openFolder": "Open folder",
     "first": "Export first…",
-    "firstHint": "An export puts it all with your saved games into a folder you can add again later."
+    "firstHint": "An export puts it all with your saved games into a folder you can import again later."
   },
   "import": {
     "title": "Import {{name}}",
