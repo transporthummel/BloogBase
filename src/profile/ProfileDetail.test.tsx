@@ -2128,7 +2128,7 @@ test("the hero names a game's version as a line, like a variant, not as a badge"
   expect(screen.getByRole("tab", { name: /Versions/ })).toHaveAttribute("aria-selected", "true");
 });
 
-test("a game's screenshots are of all its versions, each named with its version", async () => {
+test("a game's screenshots are of all its versions, by version, each with its folder", async () => {
   withVersions();
   vi.mocked(commands.listScreenshots).mockImplementation(async (id) =>
     ok(
@@ -2145,19 +2145,27 @@ test("a game's screenshots are of all its versions, each named with its version"
     ),
   );
   vi.mocked(commands.deleteScreenshot).mockResolvedValue(ok(null));
+  vi.mocked(commands.openCaptureFolder).mockResolvedValue(ok(null));
   vi.mocked(openDialog).mockResolvedValue("C:/Keepers");
   vi.mocked(commands.copyCaptures).mockResolvedValue(ok({ files: 2, folders: [] }));
   renderDetail();
   const tab = await screen.findByRole("tab", { name: /^Screenshots/ });
   await vi.waitFor(() => expect(tab).toHaveTextContent("Screenshots 2"));
   await userEvent.click(tab);
-  // Newest first, whichever version took it.
-  const thumbs = await screen.findAllByRole("button", { name: /^Screenshot from/ });
-  expect(thumbs.map((x) => x.textContent)).toEqual(["v1.0 EGA", "v1.4 EGA"]);
-  expect(thumbs[0]).toHaveAccessibleName(/ · v1\.0 EGA$/);
+  // This page's version first; the demo has none.
+  const groups = await screen.findAllByRole("region");
+  expect(groups.map((g) => within(g).getByRole("heading").textContent)).toEqual([
+    "v1.4 EGA",
+    "v1.0 EGA",
+  ]);
+  await userEvent.click(within(groups[1]).getByRole("button", { name: "Open folder" }));
+  expect(commands.openCaptureFolder).toHaveBeenCalledWith("keen4-2");
 
-  await userEvent.click(thumbs[0]);
+  const other = within(groups[1]).getByRole("button", { name: /^Screenshot from/ });
+  expect(other).toHaveAccessibleName(/ · v1\.0 EGA$/);
+  await userEvent.click(other);
   const dialog = screen.getByRole("dialog");
+  expect(within(dialog).getByText("2 of 2")).toBeInTheDocument();
   expect(within(dialog).getByRole("img")).toHaveAttribute(
     "src",
     "asset:///data/profiles/keen4-2/capture/image0001.png",

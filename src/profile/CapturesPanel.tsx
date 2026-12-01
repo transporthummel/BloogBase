@@ -19,8 +19,8 @@ type Capture = { file: string; takenAt: number | null };
 /**
  * What the player captured in DOSBox, as a grid with a viewer (§8.3). The
  * texts come from the `kind` section of the translations. A game with
- * several versions shows the captures of all of them, each named with its
- * version.
+ * several versions shows the captures of all of them, grouped by version,
+ * this page's first, each with its folder.
  */
 export function CapturesPanel<T extends Capture>({
   profile,
@@ -64,7 +64,7 @@ export function CapturesPanel<T extends Capture>({
     kind === "screenshots" ? "screenshot" : "video",
   );
   const openFolder = useMutation({
-    mutationFn: () => unwrap(commands.openCaptureFolder(profile.id)),
+    mutationFn: (profileId: string) => unwrap(commands.openCaptureFolder(profileId)),
   });
   const remove = useMutation({
     mutationFn: removeCapture,
@@ -74,7 +74,15 @@ export function CapturesPanel<T extends Capture>({
     },
   });
 
-  const list = captures.data ?? [];
+  const all = captures.data ?? [];
+  // This page's version first, the others as the Versions tab has them;
+  // those without any left out.
+  const ids = [profile.id, ...[...(versions?.keys() ?? [])].filter((id) => id !== profile.id)];
+  const groups = ids
+    .map((id) => ({ id, captures: all.filter((c) => c.profileId === id) }))
+    .filter((g) => g.captures.length > 0);
+  // The viewer steps through them in that order.
+  const list = groups.flatMap((g) => g.captures);
   const shown = viewing === null ? undefined : list[viewing];
   const error = captures.error ?? openFolder.error ?? remove.error;
   const version = (c: Of<T>) => versions?.get(c.profileId);
@@ -82,6 +90,37 @@ export function CapturesPanel<T extends Capture>({
     [c.takenAt ? formatDateTime(i18n.language, c.takenAt) : c.file, version(c)]
       .filter(Boolean)
       .join(" · ");
+
+  function folderButton(profileId: string) {
+    return (
+      <Button variant="secondary" onClick={() => openFolder.mutate(profileId)}>
+        <FolderOpen className="size-4" aria-hidden />
+        {t("screenshots.openFolder")}
+      </Button>
+    );
+  }
+
+  function grid(items: Of<T>[]) {
+    return (
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3">
+        {items.map((capture) => {
+          const i = list.indexOf(capture);
+          return (
+            <li key={`${capture.profileId}/${capture.file}`}>
+              <button
+                type="button"
+                onClick={() => setViewing(i)}
+                className="relative block w-full overflow-hidden rounded-lg border border-border bg-black transition hover:border-muted"
+                aria-label={t(`${kind}.view`, { date: title(capture) })}
+              >
+                {tile(capture)}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
 
   return (
     <div className="grid gap-4">
@@ -94,10 +133,8 @@ export function CapturesPanel<T extends Capture>({
           </p>
           <div className="flex shrink-0 gap-2">
             {copy.button}
-            <Button variant="secondary" onClick={() => openFolder.mutate()}>
-              <FolderOpen className="size-4" aria-hidden />
-              {t("screenshots.openFolder")}
-            </Button>
+            {/* With versions, each group has its own. */}
+            {!versions && folderButton(profile.id)}
           </div>
         </div>
       )}
@@ -111,25 +148,19 @@ export function CapturesPanel<T extends Capture>({
           </p>
         </EmptyState>
       )}
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3">
-        {list.map((capture, i) => (
-          <li key={`${capture.profileId}/${capture.file}`}>
-            <button
-              type="button"
-              onClick={() => setViewing(i)}
-              className="relative block w-full overflow-hidden rounded-lg border border-border bg-black transition hover:border-muted"
-              aria-label={t(`${kind}.view`, { date: title(capture) })}
-            >
-              {tile(capture)}
-              {version(capture) && (
-                <span className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-4.5rem)] truncate rounded bg-black/75 px-1.5 py-0.5 text-xs text-white">
-                  {version(capture)}
-                </span>
-              )}
-            </button>
-          </li>
-        ))}
-      </ul>
+      {versions
+        ? groups.map((g) => (
+            <section key={g.id} className="grid gap-2" aria-labelledby={`${kind}-${g.id}`}>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h3 id={`${kind}-${g.id}`} className="mr-auto text-sm font-semibold text-muted">
+                  {versions.get(g.id)}
+                </h3>
+                {folderButton(g.id)}
+              </div>
+              {grid(g.captures)}
+            </section>
+          ))
+        : grid(list)}
 
       {shown && viewing !== null && (
         <Dialog wide title={title(shown)} onClose={() => setViewing(null)}>
