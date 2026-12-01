@@ -153,7 +153,8 @@ All commands from the repository root unless noted.
    ```
 
    For specta, raise `tauri-specta`, `specta` and `specta-typescript` in one
-   go to versions that belong together, then regenerate `src/bindings.ts`
+   go to versions that belong together (`keen-saves/Cargo.toml` pins
+   `specta` as well), then regenerate `src/bindings.ts`
    with `cargo test --lib export_bindings` in `src-tauri/` and commit it
    too (CI fails when it is stale). For Tauri,
    raise each crate together with its `@tauri-apps/*` package.

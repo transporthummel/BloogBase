@@ -67,6 +67,9 @@ const BINDINGS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../src/binding
 
 fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new()
+        // Errors come back as `{ status: "error" }` results, which `unwrap`
+        // reads; tauri-specta throws them by default since 2.0.0-rc.28.
+        .error_handling(tauri_specta::ErrorHandlingMode::Result)
         // One type per Rust type, as our serde attributes read and write the
         // same shape; phases would split each into `_Serialize` and
         // `_Deserialize`.

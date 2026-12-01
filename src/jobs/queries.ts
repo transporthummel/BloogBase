@@ -10,7 +10,7 @@ import { runtimeKey } from "../runtime/queries";
 export const jobsKey = ["jobs"] as const;
 
 export function useJobs() {
-  return useQuery({ queryKey: jobsKey, queryFn: commands.listJobs });
+  return useQuery({ queryKey: jobsKey, queryFn: () => commands.listJobs() });
 }
 
 /** The latest job doing this work, if any. */

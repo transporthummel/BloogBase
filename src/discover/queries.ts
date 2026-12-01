@@ -10,7 +10,7 @@ export const freeGamesKey = ["freeGames"] as const;
 export const indexSeriesKey = ["indexSeries"] as const;
 
 export function useIndexStatus() {
-  return useQuery({ queryKey: indexStatusKey, queryFn: commands.indexStatus });
+  return useQuery({ queryKey: indexStatusKey, queryFn: () => commands.indexStatus() });
 }
 
 export function useIndexMods() {

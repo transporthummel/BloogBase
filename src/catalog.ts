@@ -7,7 +7,11 @@ export const DEVELOPER_URL = "https://www.idsoftware.com";
 
 /** The static game catalog; it never changes while the app runs. */
 export function useGames() {
-  return useQuery({ queryKey: ["games"], queryFn: commands.listGames, staleTime: Infinity });
+  return useQuery({
+    queryKey: ["games"],
+    queryFn: () => commands.listGames(),
+    staleTime: Infinity,
+  });
 }
 
 export function gameTitle(games: Game[] | undefined, id: string): string {
