@@ -733,7 +733,7 @@
     "chooseOther": "Choose another folder…",
     "target": "It goes into this folder:",
     "targetZip": "It goes into this file:",
-    "zip": "As one ZIP file instead of a folder, say to pass it on",
+    "zip": "As a ZIP file instead of a folder, handy for passing it on",
     "size": "Size: {{size}}",
     "sizeZip": "Size before compression: {{size}}",
     "free": "{{size}} free there",

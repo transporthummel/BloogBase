@@ -733,7 +733,7 @@
     "chooseOther": "Anderen Ordner wählen…",
     "target": "Es landet in diesem Ordner:",
     "targetZip": "Es landet in dieser Datei:",
-    "zip": "Als eine ZIP-Datei statt als Ordner, etwa zum Weitergeben",
+    "zip": "Als ZIP-Datei statt als Ordner, praktisch zum Weitergeben",
     "size": "Größe: {{size}}",
     "sizeZip": "Größe vor dem Komprimieren: {{size}}",
     "free": "{{size}} frei",
