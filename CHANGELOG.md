@@ -21,6 +21,8 @@
 
 ### Bug Fixes
 
+- Games no longer see a joystick while a controller is connected (DOSBox `joysticktype = hidden`): the controller only presses keys, and a game set to joystick, in its own menu or by a mod's settings, read only that unmoving joystick, so neither keyboard nor controller moved Keen.
+
 ### Misc
 
 ## 1.4.0 (2026-11-23)

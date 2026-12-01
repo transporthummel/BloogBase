@@ -50,6 +50,13 @@ The mapper file leaves out DOSBox's bindings of the controller to its
 emulated joystick. Keen Dreams' menus read joystick buttons even in
 keyboard mode, so with both the buttons would also pick menu entries.
 
+The engines' defaults (`src-tauri/configs/*.conf`) set
+`joysticktype = hidden`: DOSBox still reads the controller for the mapper
+file, but DOS sees no joystick. Without it, the game would find a joystick
+that never moves, and a game set to joystick (in its own menu or a mod's
+`CONFIG.CKx`) would read only that, so neither keyboard nor controller
+moved Keen. A profile's DOSBox settings can turn it back.
+
 ### Playing
 
 | Button (Xbox / PlayStation) | Keen 1-3      | Keen 4-6      | Keen Dreams           |
