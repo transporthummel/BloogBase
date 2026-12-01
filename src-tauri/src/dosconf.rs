@@ -298,7 +298,11 @@ pub fn window_title(
 
 /// A version's label from the catalog, which has them in English only;
 /// "Unknown version" in `language`, as the app says it.
-fn version_label(game: &catalog::Game, version_id: Option<&str>, language: Option<&str>) -> String {
+pub(crate) fn version_label(
+    game: &catalog::Game,
+    version_id: Option<&str>,
+    language: Option<&str>,
+) -> String {
     let known = version_id.and_then(|id| game.versions.iter().find(|v| v.id == id));
     match known {
         Some(v) => v.label.clone(),

@@ -330,6 +330,8 @@ impl Item {
 struct Plan {
     items: Vec<Item>,
     manifest: Manifest,
+    /// The export's folder or ZIP name, before a number makes it free.
+    folder: String,
     /// `BLOOGBASE.txt`; none where the game or mod has a file of that name.
     info: Option<String>,
     saves: u32,
@@ -917,9 +919,19 @@ fn plan(
         }
         .text()
     });
+    // Copies of the same game would otherwise only differ by a number.
+    let folder = match &profile.mod_id {
+        None if crate::library::copies(db, &profile.game_id)? > 1 => format!(
+            "{} ({})",
+            manifest.name,
+            crate::dosconf::version_label(game, profile.version_id.as_deref(), None)
+        ),
+        _ => manifest.name.clone(),
+    };
     Ok(Plan {
         items,
         manifest,
+        folder,
         info,
         saves,
         can_include_game,
@@ -927,8 +939,8 @@ fn plan(
     })
 }
 
-/// The export's folder name in `dest`: the profile's name, numbered when
-/// taken.
+/// The export's folder in `dest`: `name` (the plan's `folder`), numbered
+/// when taken.
 fn folder_in(dest: &Path, name: &str) -> PathBuf {
     let name = safe_name(name, "Export");
     dest.join(free_folder_name(&name, |n| {
@@ -936,7 +948,7 @@ fn folder_in(dest: &Path, name: &str) -> PathBuf {
     }))
 }
 
-/// The export's ZIP file in `dest`: the profile's name, numbered when taken.
+/// The export's ZIP file in `dest`: `name`, numbered when taken.
 fn zip_in(dest: &Path, name: &str) -> PathBuf {
     let name = safe_name(name, "Export");
     let free = free_folder_name(&name, |n| {
@@ -954,7 +966,7 @@ pub fn preview(
     dest: Option<&Path>,
 ) -> Result<ExportPreview> {
     let plan = plan(paths, db, profile_id, &ExportOptions::ALL, "")?;
-    let name = safe_name(&plan.manifest.name, "Export");
+    let name = safe_name(&plan.folder, "Export");
     let mut sizes = ExportSizes::default();
     for item in &plan.items {
         let size = item.size as f64;
@@ -1028,15 +1040,14 @@ fn write_export(
     progress: &mut impl FnMut(u64, u64),
 ) -> Result<PathBuf> {
     fs::create_dir_all(dest)?;
-    let target = folder_in(dest, &plan.manifest.name);
+    let target = folder_in(dest, &plan.folder);
     let part = PathBuf::from(format!("{}{PART}", target.display()));
     let written = write(plan, &part, total, progress).and_then(|()| {
         // Another export may have taken the name meanwhile.
         let target = match target.exists() {
-            true => dest.join(free_folder_name(
-                &safe_name(&plan.manifest.name, "Export"),
-                |n| dest.join(n).exists(),
-            )),
+            true => dest.join(free_folder_name(&safe_name(&plan.folder, "Export"), |n| {
+                dest.join(n).exists()
+            })),
             false => target,
         };
         fs::rename(&part, &target)?;
@@ -1085,12 +1096,12 @@ fn write_zip_export(
     progress: &mut impl FnMut(u64, u64),
 ) -> Result<PathBuf> {
     fs::create_dir_all(dest)?;
-    let target = zip_in(dest, &plan.manifest.name);
+    let target = zip_in(dest, &plan.folder);
     let part = PathBuf::from(format!("{}{PART}", target.display()));
     let written = zip_into(plan, &part, total, progress).and_then(|()| {
         // Another export may have taken the name meanwhile.
         let target = match target.exists() {
-            true => zip_in(dest, &plan.manifest.name),
+            true => zip_in(dest, &plan.folder),
             false => target,
         };
         fs::rename(&part, &target)?;

@@ -194,6 +194,36 @@ fn exports_a_game_with_its_saves_and_numbers_a_taken_name() {
 }
 
 #[test]
+fn copies_of_a_game_name_their_version() {
+    let t = setup();
+    let game = crate::catalog::game("keen4").unwrap();
+    let alone = t.export("keen4-1");
+    assert_eq!(alone, t.dest().join(safe_name(&game.title, "")));
+    // Another copy: the export's name says which one it is, the manifest
+    // keeps the game's.
+    let src = t.tmp.path().join("k4-other");
+    write_folder(&src, KEEN4);
+    fs::write(src.join("KEEN4E.EXE"), b"other exe").unwrap();
+    library::import(&t.paths, &t.db, &src).unwrap();
+    let version = profiles::get(&t.db, "keen4-1").unwrap().0.version_id;
+    let label = crate::dosconf::version_label(game, version.as_deref(), None);
+    let name = safe_name(&format!("{} ({label})", game.title), "");
+    let preview = preview(&t.paths, &t.db, "keen4-1", Some(&t.dest())).unwrap();
+    assert_eq!(preview.name, name);
+    let folder = t.export("keen4-1");
+    assert_eq!(folder, t.dest().join(&name));
+    assert_eq!(read_manifest(&folder).name, game.title);
+    let zip = t.export_with(
+        "keen4-1",
+        &ExportOptions {
+            zip: true,
+            ..ExportOptions::default()
+        },
+    );
+    assert_eq!(zip, t.dest().join(format!("{name}.zip")));
+}
+
+#[test]
 fn removes_what_it_wrote_when_it_fails() {
     let t = setup();
     let profile = t.install("Broken", MOD);
