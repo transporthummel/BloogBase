@@ -200,7 +200,7 @@ export function ExportDialog({ profile, onClose }: { profile: Profile; onClose: 
             )}
           </div>
           <p className="text-sm text-muted">
-            {t("export.size", { size: fmt(bytes) })}
+            {t(options.zip ? "export.sizeZip" : "export.size", { size: fmt(bytes) })}
             {dest !== null && p.free !== null && <> · {t("export.free", { size: fmt(p.free) })}</>}
           </p>
           {noSpace && <Notice tone="error">{t("export.noSpace")}</Notice>}

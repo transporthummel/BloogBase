@@ -191,6 +191,8 @@ test("exports into one ZIP file when asked", async () => {
   vi.mocked(commands.exportProfile).mockReturnValue(ok("D:\\Keen\\Lego Levels (2).zip"));
   show();
   await user.click(await screen.findByRole("checkbox", { name: /ZIP file/ }));
+  // Packed, it takes less.
+  expect(screen.getByText(/Size before compression: 12\.5 MB/)).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Choose folder…" }));
   expect(await screen.findByText("D:\\Keen\\Lego Levels (2).zip")).toBeInTheDocument();
   expect(screen.getByText("It goes into this file:")).toBeInTheDocument();
