@@ -279,15 +279,15 @@ tests feed it made-up states.
 
 ### Buttons
 
-| Button            | Does                                                                                     |
-| ----------------- | ---------------------------------------------------------------------------------------- |
-| D-pad, left stick | moves the focus to the nearest element in that direction                                 |
-| A                 | clicks the focused element, steps a select, opens the on-screen keyboard on a text field |
-| B                 | closes a dialog or menu, else goes a page back                                           |
-| Right stick       | scrolls                                                                                  |
-| LB / RB           | previous / next tab, wrapping                                                            |
-| LT / RT           | scrolls a page up / down                                                                 |
-| View / Menu       | to the sidebar's current page; again, back where the focus was                           |
+| Button            | Does                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------- |
+| D-pad, left stick | moves the focus to the nearest element in that direction; left/right count a number field |
+| A                 | clicks the focused element, steps a select, opens the on-screen keyboard on a text field  |
+| B                 | closes a dialog or menu, else goes a page back                                            |
+| Right stick       | scrolls                                                                                   |
+| LB / RB           | previous / next tab, wrapping                                                             |
+| LT / RT           | scrolls a page up / down                                                                  |
+| View / Menu       | to the sidebar's current page; again, back where the focus was                            |
 
 Details that matter:
 
@@ -312,6 +312,10 @@ Details that matter:
   (`useEnterAction`). With nothing focused yet, a direction goes to the
   first element in view in `<main>`.
 - **B** doesn't go back from the library or the setup.
+- **Number fields** (such as a new world's options) count one `step` down
+  and up with left and right, held repeating, kept within `min` and `max`;
+  an empty one starts at `min`. Up and down still move the focus, and A
+  opens the on-screen keyboard for typing a number.
 - **Focus ring.** After `focus()` from a script, `:focus-visible` stays
   quiet once the mouse was used. Controller input sets
   `data-input="pad"` on the document, which shows the ring (`index.css`);

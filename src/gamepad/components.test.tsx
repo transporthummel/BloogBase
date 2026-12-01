@@ -137,3 +137,30 @@ test("LB/RB leave the page's tabs alone while a dialog is open", () => {
     "true",
   );
 });
+
+function Count() {
+  const [n, setN] = useState("4");
+  return (
+    <>
+      <input
+        aria-label="Count"
+        type="number"
+        min={1}
+        max={5}
+        value={n}
+        onChange={(e) => setN(e.target.value)}
+      />
+      <p>Count is {n}</p>
+    </>
+  );
+}
+
+test("left and right count a React number field", () => {
+  render(<Count />);
+  act(() => screen.getByRole("spinbutton", { name: "Count" }).focus());
+  act(() => move("right"));
+  expect(screen.getByText("Count is 5")).toBeInTheDocument();
+  act(() => move("left"));
+  act(() => move("left"));
+  expect(screen.getByText("Count is 3")).toBeInTheDocument();
+});

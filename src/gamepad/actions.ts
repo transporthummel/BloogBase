@@ -1,4 +1,5 @@
 import type { Direction } from "./pad";
+import { writeField } from "./keyboard/edit";
 import { openKeyboard, takesKeyboard } from "./keyboard/store";
 import { candidates, isCandidate, nextFocus, padScope } from "./spatial";
 
@@ -70,14 +71,44 @@ function firstIn(scope: HTMLElement): HTMLElement | null {
   );
 }
 
+function isNumberField(el: Element | null): el is HTMLInputElement {
+  return el instanceof HTMLInputElement && el.type === "number" && !el.readOnly && !el.disabled;
+}
+
 /**
- * D-pad or left stick. A component with its own arrow keys (tabs, menus)
+ * Counts a number field one `step` down or up, kept within `min` and `max`;
+ * an empty or unreadable one starts at `min` (else 0). Written as the
+ * on-screen keyboard types (`writeField`), so React sees it, with a
+ * `change` event after; nothing at the end of the range.
+ */
+export function stepNumber(field: HTMLInputElement, dir: -1 | 1) {
+  const step = Number(field.step) > 0 ? Number(field.step) : 1;
+  const min = field.min === "" ? -Infinity : Number(field.min);
+  const max = field.max === "" ? Infinity : Number(field.max);
+  const now = field.value.trim() === "" ? NaN : Number(field.value);
+  const next = Number.isFinite(now)
+    ? Math.min(max, Math.max(min, now + dir * step))
+    : Number.isFinite(min)
+      ? min
+      : 0;
+  const value = String(next);
+  if (value === field.value) return;
+  writeField(field, { value, start: value.length, end: value.length, maxLength: -1 });
+  field.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+/**
+ * D-pad or left stick. On a number field left and right count it down and
+ * up (`stepNumber`). A component with its own arrow keys (tabs, menus)
  * gets the key first; if it doesn't take it, the focus moves to the nearest
  * element in that direction. With nothing focused yet, to the first.
  */
 export function move(dir: Direction, doc: Document = document) {
   markPadInput(doc);
   const active = doc.activeElement;
+  if (isNumberField(active) && (dir === "left" || dir === "right")) {
+    return stepNumber(active, dir === "left" ? -1 : 1);
+  }
   if (active && active !== doc.body && !isEditable(active) && sendKey(active, KEYS[dir])) return;
   const scope = padScope(doc);
   const from = active && isCandidate(active) ? active : null;

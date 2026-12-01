@@ -204,6 +204,39 @@ describe("move", () => {
     expect(keys).not.toHaveBeenCalled();
     expect(document.activeElement?.id).toBe("next");
   });
+
+  it("steps a number field left and right, within its range", () => {
+    const get = page(`
+      <input id="field" type="number" min="1" max="3" value="2" />
+      <button id="beside">beside</button><button id="below">below</button>`);
+    const field = at(get("field"), 0, 0) as HTMLInputElement;
+    at(get("beside"), 150, 0);
+    at(get("below"), 0, 50);
+    const events: string[] = [];
+    field.addEventListener("input", () => events.push(`input ${field.value}`));
+    field.addEventListener("change", () => events.push(`change ${field.value}`));
+    field.focus();
+    move("right");
+    move("right");
+    expect(field.value).toBe("3");
+    move("left");
+    move("left");
+    move("left");
+    expect(field.value).toBe("1");
+    expect(document.activeElement?.id).toBe("field");
+    // Nothing happens at the end of the range.
+    expect(events).toEqual(["input 3", "change 3", "input 2", "change 2", "input 1", "change 1"]);
+    move("down");
+    expect(document.activeElement?.id).toBe("below");
+  });
+
+  it("starts an empty number field at its minimum", () => {
+    const get = page(`<input id="field" type="number" min="5" max="9" />`);
+    const field = get("field") as HTMLInputElement;
+    field.focus();
+    move("right");
+    expect(field.value).toBe("5");
+  });
 });
 
 describe("activate", () => {

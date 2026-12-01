@@ -8,7 +8,8 @@
       "BloogBase updates its DOSBox by itself, now to DOSBox Staging 0.83.1.",
       "DOS messages come in the app's language.",
       "Several versions of a game are one game in the library.",
-      "Games no longer see a joystick beside the controller, which could stop Keen from moving."
+      "Games no longer see a joystick beside the controller, which could stop Keen from moving.",
+      "With the controller, left and right count number fields down and up."
     ],
     "de": [
       "Spiele und Mods lassen sich mit ihren Spielständen in einen Ordner oder eine ZIP-Datei exportieren und wieder importieren.",
@@ -18,7 +19,8 @@
       "BloogBase aktualisiert sein DOSBox selbst, jetzt auf DOSBox Staging 0.83.1.",
       "DOS-Meldungen kommen in der Sprache der App.",
       "Mehrere Versionen eines Spiels stehen als ein Spiel in der Bibliothek.",
-      "Spiele sehen neben dem Controller keinen Joystick mehr, der Keen am Laufen hindern konnte."
+      "Spiele sehen neben dem Controller keinen Joystick mehr, der Keen am Laufen hindern konnte.",
+      "Mit dem Controller zählen links und rechts Zahlenfelder herunter und hoch."
     ]
   },
   "releases": [
