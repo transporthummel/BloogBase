@@ -1,6 +1,6 @@
 ; BloogBase's copy of Tauri's NSIS template (bundle.windows.nsis.template),
-; from @tauri-apps/cli 2.12.4:
-; https://github.com/tauri-apps/tauri/blob/@tauri-apps/cli-v2.12.4/crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi
+; from @tauri-apps/cli 2.12.6:
+; https://github.com/tauri-apps/tauri/blob/@tauri-apps/cli-v2.12.6/crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi
 ; One change, marked "BloogBase": an older version is updated in place, as
 ; the in-app updater does, instead of offering to uninstall it first.
 ; When @tauri-apps/cli moves, take the new template and redo the change

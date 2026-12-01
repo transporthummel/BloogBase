@@ -132,7 +132,9 @@ All commands from the repository root unless noted.
 2. **Toolchains.** `rustup update` (CI always uses the latest stable, so
    local should too). Node: stay on the version in the workflows
    (`node-version: 24`) and change it everywhere at once. pnpm:
-   `corepack use pnpm@latest` updates `packageManager` in `package.json`.
+   `pnpm self-update <version>` updates `packageManager` in `package.json`
+   and the lockfile (Node 25 and later come without Corepack). Pick the
+   newest release at least 7 days old (`npm view pnpm time`).
 
 3. **Minor and patch updates**, within the versions `Cargo.toml` and
    `package.json` allow:

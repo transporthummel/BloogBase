@@ -27,6 +27,8 @@
 
 ### Misc
 
+- Updated dependencies, among them Tauri 2.12.7.
+
 ## 1.4.0 (2026-11-23)
 
 ### Features
