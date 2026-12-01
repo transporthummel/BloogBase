@@ -224,6 +224,7 @@ pub struct Mod {
 
 mod analyze;
 mod fit;
+mod follow;
 mod index_add;
 mod install;
 mod metadata;
@@ -232,6 +233,7 @@ pub(crate) mod variant_files;
 
 pub use analyze::*;
 pub use fit::*;
+pub use follow::*;
 pub(crate) use index_add::date_of;
 pub use index_add::index_add;
 pub use install::*;

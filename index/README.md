@@ -373,7 +373,7 @@ asking for it need.
 
 The index decides what the app downloads and runs, so the app only accepts it
 with a valid [minisign](https://jedisct1.github.io/minisign/) signature from a
-key listed in `PUBLIC_KEYS` in `src-tauri/src/mod_index.rs`. It also refuses
+key listed in `PUBLIC_KEYS` in `src-tauri/src/mod_index/mod.rs`. It also refuses
 an index older than the one it has, so an old signed copy can't be replayed.
 
 - Secret key: `.local/index-signing/minisign.key` (never committed).

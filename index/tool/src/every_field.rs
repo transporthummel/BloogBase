@@ -1,5 +1,5 @@
 //! `tests/every-field.json` is an index with every field and every value
-//! the tool writes. The app reads it in its own tests (`mod_index.rs`), so a
+//! the tool writes. The app reads it in its own tests (`mod_index/mod.rs`), so a
 //! field the app doesn't know fails there rather than being dropped in
 //! silence. Here it is checked to be what `build` writes, and to set
 //! everything: a new field or value stops this test from compiling, or

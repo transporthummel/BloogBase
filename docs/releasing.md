@@ -52,7 +52,7 @@ also puts the index published at that moment into the app
 (`src-tauri/seed/`, embedded by `build.rs`), so a new install finds mods
 without reaching GitHub Pages; the app takes whichever of it and its cached
 download is newer. A change to the
-index format (`SCHEMA_VERSION` in `src-tauri/src/mod_index.rs`) makes older
+index format (`SCHEMA_VERSION` in `src-tauri/src/mod_index/mod.rs`) makes older
 apps refuse the new index and miss mod updates, so it goes in two steps: first
 an app release that reads the new `schemaVersion`, then the index switches
 once most players have updated (the update checks counted on `latest.json`
