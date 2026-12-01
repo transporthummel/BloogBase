@@ -619,16 +619,69 @@ pub fn restore(
         restore_archives(paths, db, mod_id, dir, m)?;
     }
     let game = saves::profile_game(&profile.game_id, &layers)?;
-    let upper = layers.upper.clone();
-    fs::create_dir_all(&upper)?;
+    let t = Target {
+        paths,
+        db,
+        profile_id,
+        upper: layers.upper.clone(),
+    };
+    fs::create_dir_all(&t.upper)?;
     let main = written_in(dir, m, "", game)?;
 
-    // The variants: each one's saves while it's played, the one played in
-    // the export last.
-    let def = variants::definition(db, profile_id)?;
-    let has = |id: &str| def.iter().any(|v| v.id == id);
-    let mut placed: BTreeSet<String> = BTreeSet::new();
-    if !def.is_empty() {
+    t.variants(dir, m)?;
+    // With worlds, `state/` is backed up before them.
+    let (placed, world_ids) = match worlds::definition(db, profile_id)? {
+        Some(def) => t.worlds(dir, m, game, &def, &main)?,
+        None => {
+            back_up(paths, db, profile_id)?;
+            Default::default()
+        }
+    };
+    // What's left of the main folder: the saves of the variant or game
+    // played, settings and high scores.
+    let rest: Vec<&Found> = main
+        .iter()
+        .filter(|f| !placed.contains(&f.rel.to_ascii_uppercase()))
+        .collect();
+    put_in_state(&t.upper, &rest)?;
+
+    let dirs = paths.profile(profile_id);
+    if let Some(conf) = &m.dosbox_override {
+        fs::create_dir_all(&dirs.config)?;
+        fs::write(&dirs.override_conf, conf)?;
+    }
+    if options.captures {
+        restore_captures(&dirs.capture, dir, m)?;
+    }
+    if options.backups {
+        t.backups(dir, m, &world_ids)?;
+    }
+    db.conn().execute(
+        "UPDATE profiles SET composed_hash = NULL WHERE id = ?1",
+        [profile_id],
+    )?;
+    tracing::info!("{profile_id}: imported the saves of {}", dir.display());
+    Ok(())
+}
+
+/// The profile [`restore`] brings an export's saves into, and its `state/`.
+struct Target<'a> {
+    paths: &'a AppPaths,
+    db: &'a Db,
+    profile_id: &'a str,
+    upper: PathBuf,
+}
+
+impl Target<'_> {
+    /// The variants: each one's saves while it's played, the one played in
+    /// the export last.
+    fn variants(&self, dir: &Path, m: &Manifest) -> Result<()> {
+        let (paths, db, profile_id) = (self.paths, self.db, self.profile_id);
+        let def = variants::definition(db, profile_id)?;
+        if def.is_empty() {
+            return Ok(());
+        }
+        let has = |id: &str| def.iter().any(|v| v.id == id);
         for v in m.variants.iter().filter(|v| has(&v.id)) {
             variants::switch(paths, db, profile_id, &v.id)?;
             back_up(paths, db, profile_id)?;
@@ -638,19 +691,30 @@ pub fn restore(
                 .iter()
                 .filter(|f| saves::is_save(v_game, &f.rel))
                 .collect();
-            put_in_state(&upper, &saves)?;
+            put_in_state(&self.upper, &saves)?;
         }
         if let Some(id) = m.variant.as_deref().filter(|id| has(id)) {
             variants::switch(paths, db, profile_id, id)?;
             variants::set_chosen(db, profile_id)?;
         }
+        Ok(())
     }
 
-    // The worlds: new ones each, never in place of the profile's own; the
-    // one played in the export becomes the one played.
-    let mut world_ids = BTreeMap::new();
-    let has_worlds = worlds::definition(db, profile_id)?;
-    if let Some(def) = &has_worlds {
+    /// The worlds: new ones each, never in place of the profile's own; the
+    /// one played in the export becomes the one played. `state/` is backed
+    /// up first. The files of the main folder placed (upper case), and the
+    /// export's world ids → the profile's.
+    fn worlds(
+        &self,
+        dir: &Path,
+        m: &Manifest,
+        game: &Game,
+        def: &worlds::Worlds,
+        main: &[Found],
+    ) -> Result<(BTreeSet<String>, BTreeMap<u32, u32>)> {
+        let (paths, db, profile_id, upper) = (self.paths, self.db, self.profile_id, &self.upper);
+        let mut placed = BTreeSet::new();
+        let mut world_ids = BTreeMap::new();
         let mut played = None;
         let active = worlds::active_world(db, profile_id)?;
         back_up(paths, db, profile_id)?;
@@ -708,8 +772,8 @@ pub fn restore(
             };
             for f in theirs {
                 placed.insert(f.rel.to_ascii_uppercase());
-                if slot == upper {
-                    overlay_view::prepare_write(&upper, &f.rel)?;
+                if slot == *upper {
+                    overlay_view::prepare_write(upper, &f.rel)?;
                 }
                 put(&f.src, &slot.join(&f.rel))?;
             }
@@ -717,46 +781,19 @@ pub fn restore(
         if let Some(id) = played.filter(|id| active != Some(*id)) {
             worlds::activate(paths, db, profile_id, id)?;
         }
+        Ok((placed, world_ids))
     }
 
-    // What's left of the main folder: the saves of the variant or game
-    // played, settings and high scores; with worlds, `state/` was backed
-    // up before them.
-    if has_worlds.is_none() {
-        back_up(paths, db, profile_id)?;
-    }
-    let rest: Vec<&Found> = main
-        .iter()
-        .filter(|f| !placed.contains(&f.rel.to_ascii_uppercase()))
-        .collect();
-    put_in_state(&upper, &rest)?;
-
-    let dirs = paths.profile(profile_id);
-    if let Some(conf) = &m.dosbox_override {
-        fs::create_dir_all(&dirs.config)?;
-        fs::write(&dirs.override_conf, conf)?;
-    }
-    if options.captures {
-        fs::create_dir_all(&dirs.capture)?;
-        for f in m
-            .files
-            .iter()
-            .filter(|f| matches!(f.origin, Origin::Screenshot | Origin::Video))
-        {
-            let src = dir.join(&f.path);
-            let name = f.path.rsplit('/').next().unwrap_or(&f.path);
-            if src.is_file() {
-                put(&src, &free_file(&dirs.capture, name))?;
-            }
-        }
-    }
-    if options.backups {
+    /// The export's backups, each with where it came from; the world ids
+    /// are the export's, mapped by `world_ids`. One that won't import is
+    /// left out.
+    fn backups(&self, dir: &Path, m: &Manifest, world_ids: &BTreeMap<u32, u32>) -> Result<()> {
         for b in &m.backups {
             let src = dir.join(&b.path);
             if !src.is_file() {
                 continue;
             }
-            let imported = match backups::import(paths, db, profile_id, &src) {
+            let imported = match backups::import(self.paths, self.db, self.profile_id, &src) {
                 Ok(i) => i,
                 Err(e) => {
                     tracing::warn!("backup {} not imported: {e}", b.path);
@@ -765,7 +802,7 @@ pub fn restore(
             };
             let world = b.world.and_then(|w| world_ids.get(&w).copied());
             backups::set_origin(
-                db,
+                self.db,
                 imported.id,
                 b.created_at,
                 b.label.as_deref(),
@@ -775,11 +812,24 @@ pub fn restore(
                 world,
             )?;
         }
+        Ok(())
     }
-    db.conn().execute(
-        "UPDATE profiles SET composed_hash = NULL WHERE id = ?1",
-        [profile_id],
-    )?;
-    tracing::info!("{profile_id}: imported the saves of {}", dir.display());
+}
+
+/// The export's screenshots and videos, into `capture`, beside what's
+/// there.
+fn restore_captures(capture: &Path, dir: &Path, m: &Manifest) -> Result<()> {
+    fs::create_dir_all(capture)?;
+    for f in m
+        .files
+        .iter()
+        .filter(|f| matches!(f.origin, Origin::Screenshot | Origin::Video))
+    {
+        let src = dir.join(&f.path);
+        let name = f.path.rsplit('/').next().unwrap_or(&f.path);
+        if src.is_file() {
+            put(&src, &free_file(capture, name))?;
+        }
+    }
     Ok(())
 }
