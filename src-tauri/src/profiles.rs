@@ -263,16 +263,6 @@ fn from_row(db: &Db, r: &Row<'_>, as_variant: Option<&str>) -> rusqlite::Result<
     })
 }
 
-/// The names of the files right in `dir`.
-fn file_names(dir: &Path) -> Vec<String> {
-    fs::read_dir(dir)
-        .map(|d| {
-            d.filter_map(|e| Some(e.ok()?.file_name().to_string_lossy().into_owned()))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
 /// All profiles, most recently played first. `is_running` marks the ones that
 /// have a DOSBox process right now, `is_source_mod` the index entries that
 /// are source mods ([`crate::mod_index::IndexEntry::is_source_mod`]).
@@ -375,7 +365,9 @@ fn parked_saves(game: &Game, layers: &Layers, folder: &str) -> Result<u32> {
     for world in worlds {
         let world = world?;
         if world.file_type()?.is_dir() {
-            count += file_names(&world.path())
+            // Unreadable, it holds none.
+            count += crate::slots::file_names(&world.path())
+                .unwrap_or_default()
                 .iter()
                 .filter(|n| game.saves.iter().any(|p| glob_match(p, n)))
                 .count() as u32;

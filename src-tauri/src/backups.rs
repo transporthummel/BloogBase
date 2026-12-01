@@ -15,6 +15,7 @@ use zip::write::SimpleFileOptions;
 
 use crate::catalog::Game;
 use crate::db::Db;
+use crate::detect::{hex, sha256_hex};
 use crate::error::{Error, Result};
 use crate::library::now;
 use crate::overlay_view;
@@ -243,21 +244,13 @@ fn content_hash(files: &[(String, Vec<u8>)]) -> String {
     hex(h.finalize().as_slice())
 }
 
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
-}
-
-fn file_hash(data: &[u8]) -> String {
-    hex(Sha256::digest(data).as_slice())
-}
-
 /// Notes what a backup holds, file by file (§11.1).
 fn record_files(conn: &rusqlite::Connection, id: u32, files: &[(String, Vec<u8>)]) -> Result<()> {
     let mut stmt = conn.prepare(
         "INSERT OR REPLACE INTO backup_files (backup_id, path, hash) VALUES (?1, ?2, ?3)",
     )?;
     for (path, data) in files {
-        stmt.execute(params![id, path, file_hash(data)])?;
+        stmt.execute(params![id, path, sha256_hex(data)])?;
     }
     Ok(())
 }
@@ -1314,7 +1307,7 @@ fn current_saves(game: &Game, layers: &Layers) -> Result<Vec<(String, String)>> 
     for entry in overlay_view::list(layers.view_lower(), &layers.upper)? {
         if saves::is_save(game, &entry.path) {
             let data = fs::read(saves::host_path(layers, &entry))?;
-            out.push((entry.path.to_ascii_uppercase(), file_hash(&data)));
+            out.push((entry.path.to_ascii_uppercase(), sha256_hex(&data)));
         }
     }
     Ok(out)
@@ -1402,7 +1395,7 @@ fn distinct_versions(
 /// How many earlier versions of a save with content `data` the backups hold.
 pub fn version_count(db: &Db, profile_id: &str, file: &str, data: &[u8]) -> Result<u32> {
     let rows = backed_up(db, profile_id, file)?;
-    Ok(distinct_versions(rows, Some(&file_hash(data))).len() as u32)
+    Ok(distinct_versions(rows, Some(&sha256_hex(data))).len() as u32)
 }
 
 /// The earlier versions of a save that backups hold, newest first.
