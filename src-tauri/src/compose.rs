@@ -152,7 +152,7 @@ pub fn ensure(
         Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e.into()),
         _ => {}
     }
-    fs::rename(&tmp, &dir)?;
+    crate::fs_retry::rename(&tmp, &dir)?;
     db.conn().execute(
         "UPDATE profiles SET composed_hash = ?2 WHERE id = ?1",
         params![profile_id, hash],

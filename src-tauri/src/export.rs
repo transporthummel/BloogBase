@@ -1044,7 +1044,7 @@ fn write_export(
             })),
             false => target,
         };
-        fs::rename(&part, &target)?;
+        crate::fs_retry::rename(&part, &target)?;
         Ok(target)
     });
     if written.is_err()
@@ -1098,7 +1098,7 @@ fn write_zip_export(
             true => zip_in(dest, &plan.folder),
             false => target,
         };
-        fs::rename(&part, &target)?;
+        crate::fs_retry::rename(&part, &target)?;
         Ok(target)
     });
     if written.is_err()

@@ -278,8 +278,8 @@ fn import_one(
             tracing::info!("{rel} is {name} of {}, imported under that name", game.id);
         }
         fs::create_dir(&profile_dir)?;
-        fs::rename(staging.join("base"), install_dir.join("base"))?;
-        fs::rename(staging.join("state"), profile_dir.join("state"))?;
+        crate::fs_retry::rename(staging.join("base"), install_dir.join("base"))?;
+        crate::fs_retry::rename(staging.join("state"), profile_dir.join("state"))?;
 
         let install = Install {
             id: id.clone(),

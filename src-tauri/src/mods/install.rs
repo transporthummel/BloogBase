@@ -632,7 +632,7 @@ pub fn follow_root(
         }
         Err(e) => {
             for (from, to) in moved.iter().rev() {
-                let _ = fs::rename(to, from);
+                let _ = crate::fs_retry::rename(to, from);
             }
             if let Some(dir) = old_root {
                 // Only if it's empty: it was made for the move.
@@ -700,9 +700,9 @@ fn move_state_into(state: &Path, dir: &str) -> Result<Vec<(PathBuf, PathBuf)>> {
             continue;
         }
         let to = target.join(&name);
-        if let Err(e) = fs::rename(&from, &to) {
+        if let Err(e) = crate::fs_retry::rename(&from, &to) {
             for (from, to) in moved.iter().rev() {
-                let _ = fs::rename(to, from);
+                let _ = crate::fs_retry::rename(to, from);
             }
             return Err(e.into());
         }
@@ -913,7 +913,7 @@ fn keep_players_state(paths: &AppPaths, db: &Db, m: &Mod) -> Result<()> {
         {
             continue;
         }
-        fs::rename(entry.path(), layers.upper.join(&name))?;
+        crate::fs_retry::rename(entry.path(), layers.upper.join(&name))?;
         moved += 1;
     }
     if moved > 0 {
@@ -1261,7 +1261,7 @@ fn store(
         fs::create_dir_all(profile_dir.join("state"))?;
         for entry in fs::read_dir(&staging)? {
             let entry = entry?;
-            fs::rename(entry.path(), mod_dir.join(entry.file_name()))?;
+            crate::fs_retry::rename(entry.path(), mod_dir.join(entry.file_name()))?;
         }
 
         let m = Mod {
@@ -1386,11 +1386,11 @@ fn update(
             let old = staging.join(format!("old-{part}"));
             let new = staging.join(part);
             if live.exists() {
-                fs::rename(&live, &old)?;
+                crate::fs_retry::rename(&live, &old)?;
                 swapped.push(part);
             }
             if new.exists() {
-                fs::rename(&new, &live)?;
+                crate::fs_retry::rename(&new, &live)?;
             }
         }
         let mut conn = db.conn();
@@ -1458,7 +1458,7 @@ fn update(
             if live.exists() {
                 let _ = fs::remove_dir_all(&live);
             }
-            let _ = fs::rename(staging.join(format!("old-{part}")), &live);
+            let _ = crate::fs_retry::rename(staging.join(format!("old-{part}")), &live);
         }
     }
     let _ = fs::remove_dir_all(&staging);

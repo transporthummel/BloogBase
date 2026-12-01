@@ -789,7 +789,7 @@ pub fn write_rgb_png(width: u32, height: u32, rgb: &[u8], path: &Path) -> Result
             .write_image_data(rgb)
             .and_then(|()| writer.finish())
             .map_err(io::Error::other)?;
-        Ok(fs::rename(&tmp, path)?)
+        Ok(crate::fs_retry::rename(&tmp, path)?)
     })();
     if written.is_err() {
         let _ = fs::remove_file(&tmp);

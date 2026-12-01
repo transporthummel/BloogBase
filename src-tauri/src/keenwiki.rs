@@ -628,7 +628,7 @@ pub async fn download(dir: &Path, url: &str, progress: &impl Fn(u64, u64)) -> Re
         name.push_str(".zip");
     }
     let path = dir.join(name);
-    fs::rename(&raw, &path)?;
+    crate::fs_retry::rename(&raw, &path)?;
     tracing::info!(
         "downloaded {url} ({} bytes, sha256 {})",
         fetched.size,

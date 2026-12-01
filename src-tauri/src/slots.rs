@@ -159,7 +159,7 @@ pub(crate) fn write_journal<K: Serialize>(dir: &Path, swap: &Swap<K>) -> Result<
     fs::create_dir_all(dir)?;
     let tmp = dir.join(format!("{JOURNAL}.part"));
     fs::write(&tmp, serde_json::to_vec(swap).expect("swap serializes"))?;
-    fs::rename(tmp, dir.join(JOURNAL))?;
+    crate::fs_retry::rename(tmp, dir.join(JOURNAL))?;
     Ok(())
 }
 
@@ -192,7 +192,7 @@ pub fn move_files(from: &Path, to: &Path, names: &[String]) -> Result<()> {
         if dest.exists() {
             fs::remove_file(&dest)?;
         }
-        fs::rename(from.join(name), dest)?;
+        crate::fs_retry::rename(from.join(name), dest)?;
     }
     Ok(())
 }

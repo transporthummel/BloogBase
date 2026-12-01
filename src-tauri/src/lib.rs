@@ -18,6 +18,7 @@ mod exit_screen;
 mod export;
 mod firing;
 mod free_games;
+mod fs_retry;
 mod game_settings;
 mod jobs;
 mod keenwiki;

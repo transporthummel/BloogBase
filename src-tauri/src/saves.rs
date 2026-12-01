@@ -305,7 +305,7 @@ fn store_names(file: &Path, names: &HashMap<String, SaveNames>) -> Result<()> {
     }
     let tmp = file.with_extension("tmp");
     fs::write(&tmp, json)?;
-    fs::rename(&tmp, file)?;
+    crate::fs_retry::rename(&tmp, file)?;
     Ok(())
 }
 

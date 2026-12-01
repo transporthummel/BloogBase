@@ -363,7 +363,7 @@ fn write_whole(record: &Path, file: &Path, data: &[u8]) -> Result<()> {
     }
     let tmp = record.with_extension("file");
     fs::write(&tmp, data)?;
-    fs::rename(&tmp, file)?;
+    crate::fs_retry::rename(&tmp, file)?;
     Ok(())
 }
 
@@ -376,7 +376,7 @@ fn write_pending(path: &Path, pending: &[Pending]) -> Result<()> {
     let json = serde_json::to_vec(pending)
         .map_err(|e| crate::error::Error::InvalidSetting(e.to_string()))?;
     fs::write(&tmp, json)?;
-    fs::rename(tmp, path)?;
+    crate::fs_retry::rename(tmp, path)?;
     Ok(())
 }
 

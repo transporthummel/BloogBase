@@ -145,7 +145,7 @@ async fn stream(
     match result.and_then(|()| check(&sha256)) {
         Ok(()) => {
             progress(received, total);
-            fs::rename(&part, dest)?;
+            crate::fs_retry::rename(&part, dest)?;
             Ok((sha256, received))
         }
         Err(e) => {

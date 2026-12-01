@@ -232,7 +232,7 @@ pub fn remove_old_managed(paths: &AppPaths, db: &Db) -> Result<Vec<String>> {
         let aside = parent.join(format!(".{version}.old"));
         let _ = fs::remove_dir_all(&aside);
         if dir.exists() {
-            fs::rename(&dir, &aside)?;
+            crate::fs_retry::rename(&dir, &aside)?;
         }
         db.conn()
             .execute("DELETE FROM runtimes WHERE id = ?1", [&id])?;
@@ -437,7 +437,7 @@ fn install_archive(
         if target.exists() {
             fs::remove_dir_all(&target)?;
         }
-        fs::rename(&root, &target)?;
+        crate::fs_retry::rename(&root, &target)?;
         Ok(())
     })();
     let _ = fs::remove_dir_all(&staging);

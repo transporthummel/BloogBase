@@ -485,7 +485,7 @@ fn write_zip(path: &Path, files: &[(String, Vec<u8>)], manifest: &Manifest) -> R
         zip.write_all(&serde_json::to_vec_pretty(manifest).expect("manifest serializes"))?;
         zip.finish()?;
     }
-    fs::rename(&tmp, path)?;
+    crate::fs_retry::rename(&tmp, path)?;
     Ok(())
 }
 

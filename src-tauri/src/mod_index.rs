@@ -857,7 +857,7 @@ async fn download(
 fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, data)?;
-    std::fs::rename(&tmp, path)?;
+    crate::fs_retry::rename(&tmp, path)?;
     Ok(())
 }
 

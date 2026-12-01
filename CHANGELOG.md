@@ -23,6 +23,7 @@
 ### Bug Fixes
 
 - Games no longer see a joystick while a controller is connected (DOSBox `joysticktype = hidden`): the controller only presses keys, and a game set to joystick, in its own menu or by a mod's settings, read only that unmoving joystick, so neither keyboard nor controller moved Keen.
+- On Windows, adding a game, installing or updating a mod, starting a game and other steps that move files no longer fail now and then with "Access denied" while a virus scanner or the search indexer briefly holds a file just written; BloogBase tries again for up to two seconds.
 
 ### Misc
 
