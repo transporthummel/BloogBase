@@ -2103,6 +2103,9 @@ test("a game with several versions opens on them, each leading to its page", asy
   // The others link to their pages; this one is here.
   expect(within(rows[0]).getByText("v1.4 EGA").closest("a")).toBeNull();
   expect(within(rows[1]).getByText("v1.0 EGA").closest("a")).not.toBeNull();
+  // Their covers too, for the mouse.
+  expect(rows[0].querySelectorAll("a")).toHaveLength(0);
+  expect(rows[1].querySelectorAll("a")).toHaveLength(2);
   expect(rows[2]).toHaveTextContent("Not played yet");
   // Each keeps its own saves, as the Saves tab says.
   await userEvent.click(screen.getByRole("tab", { name: /Saves/ }));

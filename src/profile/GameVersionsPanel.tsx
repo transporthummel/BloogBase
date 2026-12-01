@@ -67,7 +67,22 @@ export function GameVersionsPanel({
           return (
             <li key={p.id}>
               <Card className="flex flex-wrap items-center gap-3 p-3">
-                <VersionCover profile={p} game={game} className="mr-3 w-40" />
+                {here ? (
+                  <VersionCover profile={p} game={game} className="mr-3 w-40" />
+                ) : (
+                  // A second way to its page for the mouse, as on library
+                  // cards; the name is the one for keyboards and screen readers.
+                  <Link
+                    to="/profiles/$profileId"
+                    params={{ profileId: p.id }}
+                    search={{ show: "versions" }}
+                    tabIndex={-1}
+                    aria-hidden
+                    className="mr-3 shrink-0"
+                  >
+                    <VersionCover profile={p} game={game} className="block w-40" />
+                  </Link>
+                )}
                 <div className="grid min-w-0 flex-1 gap-0.5">
                   {/* Next below the page's title: the tab has no heading of its own. */}
                   <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
