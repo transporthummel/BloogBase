@@ -920,14 +920,7 @@ fn plan(
         .text()
     });
     // Copies of the same game would otherwise only differ by a number.
-    let folder = match &profile.mod_id {
-        None if crate::library::copies(db, &profile.game_id)? > 1 => format!(
-            "{} ({})",
-            manifest.name,
-            crate::dosconf::version_label(game, profile.version_id.as_deref(), None)
-        ),
-        _ => manifest.name.clone(),
-    };
+    let folder = crate::library::copy_name(db, &profile, &manifest.name)?;
     Ok(Plan {
         items,
         manifest,

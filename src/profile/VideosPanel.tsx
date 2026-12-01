@@ -7,7 +7,7 @@ import { CapturesPanel } from "./CapturesPanel";
 import { buttonName } from "../gamepad/buttons";
 import { usePadLayout } from "./controller";
 import { keyLabel } from "./keyLabel";
-import { formatDuration, useVideos, videosKey } from "./captures";
+import { formatDuration, useVideosOf, videosKey } from "./captures";
 import { VideoPlayer } from "./VideoPlayer";
 
 /** DOSBox's video recording hotkey, as BloogBase's mapper file binds it on every system. */
@@ -31,8 +31,17 @@ function Poster({ video }: { video: Video }) {
   );
 }
 
-/** Videos the player recorded in DOSBox, played in the app (§8.3). */
-export function VideosPanel({ profile }: { profile: Profile }) {
+/**
+ * Videos the player recorded in DOSBox, played in the app (§8.3); of a game
+ * with several versions, of all of them (`versions`, by profile id).
+ */
+export function VideosPanel({
+  profile,
+  versions,
+}: {
+  profile: Profile;
+  versions?: Map<string, string>;
+}) {
   const { t } = useTranslation();
   // keymap.rs: View+LT.
   const layout = usePadLayout();
@@ -43,9 +52,10 @@ export function VideosPanel({ profile }: { profile: Profile }) {
       kind="videos"
       hotkey={hotkey(t)}
       padHotkey={pad}
-      captures={useVideos(profile.id)}
-      queryKey={videosKey(profile.id)}
-      remove={(file) => unwrap(commands.deleteVideo(profile.id, file))}
+      captures={useVideosOf(versions ? [...versions.keys()] : [profile.id])}
+      versions={versions}
+      queryKey={videosKey}
+      remove={(video) => unwrap(commands.deleteVideo(video.profileId, video.file))}
       tile={(video) => (
         <>
           <Poster video={video} />
@@ -56,7 +66,13 @@ export function VideosPanel({ profile }: { profile: Profile }) {
           )}
         </>
       )}
-      viewer={(video) => <VideoPlayer key={video.file} profileId={profile.id} video={video} />}
+      viewer={(video) => (
+        <VideoPlayer
+          key={`${video.profileId}/${video.file}`}
+          profileId={video.profileId}
+          video={video}
+        />
+      )}
     />
   );
 }

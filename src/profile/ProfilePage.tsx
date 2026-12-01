@@ -28,7 +28,7 @@ import { useWorlds, worldsKey } from "./worlds";
 import { useVariants, variantsKey } from "./variants";
 import { useVariantGate } from "./variantGate";
 import { VariantsPanel } from "./VariantsPanel";
-import { screenshotsKey, useScreenshots, useVideos, videosKey } from "./captures";
+import { allScreenshotsKey, allVideosKey, useScreenshotsOf, useVideosOf } from "./captures";
 import { backupsKey, savesKey, useSaves } from "./saves";
 
 type Tab =
@@ -89,8 +89,9 @@ export function ProfileDetail({
       queryClient.invalidateQueries({ queryKey: profilesKey });
       queryClient.invalidateQueries({ queryKey: savesKey(profileId) });
       queryClient.invalidateQueries({ queryKey: backupsKey(profileId) });
-      queryClient.invalidateQueries({ queryKey: screenshotsKey(profileId) });
-      queryClient.invalidateQueries({ queryKey: videosKey(profileId) });
+      // Of every version, which this page shows together.
+      queryClient.invalidateQueries({ queryKey: allScreenshotsKey });
+      queryClient.invalidateQueries({ queryKey: allVideosKey });
       queryClient.invalidateQueries({ queryKey: worldsKey(profileId) });
       queryClient.invalidateQueries({ queryKey: variantsKey(profileId) });
     });
@@ -146,8 +147,10 @@ export function ProfileDetail({
   });
   const readmes = useReadmes(profile);
   const saves = useSaves(profileId);
-  const shots = useScreenshots(profileId);
-  const videos = useVideos(profileId);
+  // A game's versions keep their own captures; its page shows them together.
+  const captureIds = versions ? versions.versions.map((p) => p.id) : [profileId];
+  const shots = useScreenshotsOf(captureIds);
+  const videos = useVideosOf(captureIds);
   const worlds = useWorlds({ id: profileId, worlds: !!profile?.worlds });
   const variants = useVariants({ id: profileId, variantCount: profile?.variantCount ?? 0 });
 
@@ -325,8 +328,10 @@ export function ProfileDetail({
                 onShowVersions={() => setTab("versions")}
               />
             )}
-            {tab === "screenshots" && <ScreenshotsPanel profile={profile} />}
-            {tab === "videos" && <VideosPanel profile={profile} />}
+            {tab === "screenshots" && (
+              <ScreenshotsPanel profile={profile} versions={versionLabels} />
+            )}
+            {tab === "videos" && <VideosPanel profile={profile} versions={versionLabels} />}
             {tab === "config" && <ConfigPanel profileId={profile.id} />}
           </div>
         </Tabs>

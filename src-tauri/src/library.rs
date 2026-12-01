@@ -500,6 +500,21 @@ pub fn copies(db: &Db, game_id: &str) -> Result<u32> {
     )?)
 }
 
+/// What a game's copy is called in folders the player gets (exports, copied
+/// captures): `name`, with the version in brackets when the library has more
+/// than one copy of the game, as their names are alike otherwise
+/// ("Commander Keen 4 (v1.4 EGA)"; "Unknown version" in English). A mod's
+/// stays `name`.
+pub fn copy_name(db: &Db, profile: &crate::profiles::Profile, name: &str) -> Result<String> {
+    Ok(match (&profile.mod_id, catalog::game(&profile.game_id)) {
+        (None, Some(game)) if copies(db, &profile.game_id)? > 1 => format!(
+            "{name} ({})",
+            crate::dosconf::version_label(game, profile.version_id.as_deref(), None)
+        ),
+        _ => name.to_string(),
+    })
+}
+
 /// Whether the library has an install of this exact game version.
 pub fn has_version(db: &Db, version_id: &str) -> Result<bool> {
     Ok(db.conn().query_row(

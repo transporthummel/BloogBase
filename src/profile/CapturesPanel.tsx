@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, FolderOpen, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,12 +12,15 @@ import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
 import { useCopyCaptures } from "./CopyCaptures";
+import type { Captures, Of } from "./captures";
 
 type Capture = { file: string; takenAt: number | null };
 
 /**
  * What the player captured in DOSBox, as a grid with a viewer (§8.3). The
- * texts come from the `kind` section of the translations.
+ * texts come from the `kind` section of the translations. A game with
+ * several versions shows the captures of all of them, each named with its
+ * version.
  */
 export function CapturesPanel<T extends Capture>({
   profile,
@@ -25,8 +28,9 @@ export function CapturesPanel<T extends Capture>({
   hotkey,
   padHotkey,
   captures,
+  versions,
   queryKey,
-  remove: removeFile,
+  remove: removeCapture,
   tile,
   viewer,
 }: {
@@ -35,12 +39,14 @@ export function CapturesPanel<T extends Capture>({
   hotkey: string;
   /** The same on the controller. */
   padHotkey: string;
-  captures: UseQueryResult<T[]>;
-  queryKey: readonly unknown[];
-  remove: (file: string) => Promise<unknown>;
+  captures: Captures<T>;
+  /** A game's versions, by profile id, when it has several. */
+  versions?: Map<string, string>;
+  queryKey: (profileId: string) => readonly unknown[];
+  remove: (capture: Of<T>) => Promise<unknown>;
   /** Inside the thumbnail button. */
-  tile: (capture: T) => ReactNode;
-  viewer: (capture: T) => ReactNode;
+  tile: (capture: Of<T>) => ReactNode;
+  viewer: (capture: Of<T>) => ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
@@ -52,15 +58,18 @@ export function CapturesPanel<T extends Capture>({
     setConfirming(false);
   };
 
-  // Only this tab's kind.
-  const copy = useCopyCaptures([profile.id], kind === "screenshots" ? "screenshot" : "video");
+  // Only this tab's kind, of every version: each into a folder of its own.
+  const copy = useCopyCaptures(
+    versions ? [...versions.keys()] : [profile.id],
+    kind === "screenshots" ? "screenshot" : "video",
+  );
   const openFolder = useMutation({
     mutationFn: () => unwrap(commands.openCaptureFolder(profile.id)),
   });
   const remove = useMutation({
-    mutationFn: removeFile,
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey });
+    mutationFn: removeCapture,
+    onSuccess: async (_, capture) => {
+      await queryClient.invalidateQueries({ queryKey: queryKey(capture.profileId) });
       setViewing(null);
     },
   });
@@ -68,7 +77,11 @@ export function CapturesPanel<T extends Capture>({
   const list = captures.data ?? [];
   const shown = viewing === null ? undefined : list[viewing];
   const error = captures.error ?? openFolder.error ?? remove.error;
-  const title = (c: T) => (c.takenAt ? formatDateTime(i18n.language, c.takenAt) : c.file);
+  const version = (c: Of<T>) => versions?.get(c.profileId);
+  const title = (c: Of<T>) =>
+    [c.takenAt ? formatDateTime(i18n.language, c.takenAt) : c.file, version(c)]
+      .filter(Boolean)
+      .join(" · ");
 
   return (
     <div className="grid gap-4">
@@ -100,7 +113,7 @@ export function CapturesPanel<T extends Capture>({
       )}
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3">
         {list.map((capture, i) => (
-          <li key={capture.file}>
+          <li key={`${capture.profileId}/${capture.file}`}>
             <button
               type="button"
               onClick={() => setViewing(i)}
@@ -108,6 +121,11 @@ export function CapturesPanel<T extends Capture>({
               aria-label={t(`${kind}.view`, { date: title(capture) })}
             >
               {tile(capture)}
+              {version(capture) && (
+                <span className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-4.5rem)] truncate rounded bg-black/75 px-1.5 py-0.5 text-xs text-white">
+                  {version(capture)}
+                </span>
+              )}
             </button>
           </li>
         ))}
@@ -139,7 +157,7 @@ export function CapturesPanel<T extends Capture>({
             <Button
               variant="secondary"
               className="ml-auto"
-              onClick={() => (confirming ? remove.mutate(shown.file) : setConfirming(true))}
+              onClick={() => (confirming ? remove.mutate(shown) : setConfirming(true))}
               disabled={remove.isPending}
             >
               <Trash2 className="size-4" aria-hidden />

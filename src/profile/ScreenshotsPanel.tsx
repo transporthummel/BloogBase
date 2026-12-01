@@ -5,15 +5,24 @@ import { CapturesPanel } from "./CapturesPanel";
 import { buttonName } from "../gamepad/buttons";
 import { usePadLayout } from "./controller";
 import { keyLabel } from "./keyLabel";
-import { screenshotSrc, screenshotsKey, useScreenshots } from "./captures";
+import { screenshotSrc, screenshotsKey, useScreenshotsOf } from "./captures";
 
 /** DOSBox's screenshot hotkey, as BloogBase's mapper file binds it on every system. */
 function hotkey(t: (key: string) => string): string {
   return `${keyLabel("ctrl", t)} + F5`;
 }
 
-/** Screenshots the player took in DOSBox, with a viewer (§8.3). */
-export function ScreenshotsPanel({ profile }: { profile: Profile }) {
+/**
+ * Screenshots the player took in DOSBox, with a viewer (§8.3); of a game
+ * with several versions, of all of them (`versions`, by profile id).
+ */
+export function ScreenshotsPanel({
+  profile,
+  versions,
+}: {
+  profile: Profile;
+  versions?: Map<string, string>;
+}) {
   const { t } = useTranslation();
   // keymap.rs: pressing the right stick.
   const pad = buttonName(usePadLayout(), "r3");
@@ -23,9 +32,10 @@ export function ScreenshotsPanel({ profile }: { profile: Profile }) {
       kind="screenshots"
       hotkey={hotkey(t)}
       padHotkey={pad}
-      captures={useScreenshots(profile.id)}
-      queryKey={screenshotsKey(profile.id)}
-      remove={(file) => unwrap(commands.deleteScreenshot(profile.id, file))}
+      captures={useScreenshotsOf(versions ? [...versions.keys()] : [profile.id])}
+      versions={versions}
+      queryKey={screenshotsKey}
+      remove={(shot) => unwrap(commands.deleteScreenshot(shot.profileId, shot.file))}
       tile={(shot) => (
         <img
           src={screenshotSrc(shot)}

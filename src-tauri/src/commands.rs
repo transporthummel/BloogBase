@@ -584,7 +584,8 @@ pub fn open_capture_folder(
 }
 
 /// Copies the screenshots and videos of profiles into a folder the player
-/// chose, one folder per profile named after it; with `kind`, only those.
+/// chose, one folder per profile named after it (a game's with its version
+/// when there are several); with `kind`, only those.
 #[tauri::command]
 #[specta::specta]
 pub async fn copy_captures(
@@ -597,7 +598,11 @@ pub async fn copy_captures(
         let db = app.state::<Db>();
         let profiles = profile_ids
             .into_iter()
-            .map(|id| Ok((id.clone(), profiles::get(&db, &id)?.0.label)))
+            .map(|id| {
+                let profile = profiles::get(&db, &id)?.0;
+                let name = crate::library::copy_name(&db, &profile, &profile.label)?;
+                Ok((id, name))
+            })
             .collect::<crate::error::Result<Vec<_>>>()?;
         captures::copy_to(
             &app.state::<AppPaths>(),

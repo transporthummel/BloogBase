@@ -43,7 +43,8 @@ export const commands = {
 	setVariant: (profileId: string, variant: string) => typedError<null, CommandError>(__TAURI_INVOKE("set_variant", { profileId, variant })),
 	/**
 	 *  Copies the screenshots and videos of profiles into a folder the player
-	 *  chose, one folder per profile named after it; with `kind`, only those.
+	 *  chose, one folder per profile named after it (a game's with its version
+	 *  when there are several); with `kind`, only those.
 	 */
 	copyCaptures: (profileIds: string[], kind: Kind | null, dest: string) => typedError<CopiedCaptures, CommandError>(__TAURI_INVOKE("copy_captures", { profileIds, kind, dest })),
 	/**  Deletes a world after backing it up; not while the game runs. */

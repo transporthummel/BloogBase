@@ -2128,6 +2128,53 @@ test("the hero names a game's version as a line, like a variant, not as a badge"
   expect(screen.getByRole("tab", { name: /Versions/ })).toHaveAttribute("aria-selected", "true");
 });
 
+test("a game's screenshots are of all its versions, each named with its version", async () => {
+  withVersions();
+  vi.mocked(commands.listScreenshots).mockImplementation(async (id) =>
+    ok(
+      id === "keen4-1"
+        ? [shot("image0001.png", 1_700_000_000)]
+        : id === "keen4-2"
+          ? [
+              {
+                ...shot("image0001.png", 1_700_000_100),
+                path: "/data/profiles/keen4-2/capture/image0001.png",
+              },
+            ]
+          : [],
+    ),
+  );
+  vi.mocked(commands.deleteScreenshot).mockResolvedValue(ok(null));
+  vi.mocked(openDialog).mockResolvedValue("C:/Keepers");
+  vi.mocked(commands.copyCaptures).mockResolvedValue(ok({ files: 2, folders: [] }));
+  renderDetail();
+  const tab = await screen.findByRole("tab", { name: /^Screenshots/ });
+  await vi.waitFor(() => expect(tab).toHaveTextContent("Screenshots 2"));
+  await userEvent.click(tab);
+  // Newest first, whichever version took it.
+  const thumbs = await screen.findAllByRole("button", { name: /^Screenshot from/ });
+  expect(thumbs.map((x) => x.textContent)).toEqual(["v1.0 EGA", "v1.4 EGA"]);
+  expect(thumbs[0]).toHaveAccessibleName(/ · v1\.0 EGA$/);
+
+  await userEvent.click(thumbs[0]);
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).getByRole("img")).toHaveAttribute(
+    "src",
+    "asset:///data/profiles/keen4-2/capture/image0001.png",
+  );
+  await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+  await userEvent.click(within(dialog).getByRole("button", { name: "Really delete?" }));
+  expect(commands.deleteScreenshot).toHaveBeenCalledWith("keen4-2", "image0001.png");
+
+  // Each version into its own folder.
+  await userEvent.click(screen.getByRole("button", { name: "Copy to a folder…" }));
+  expect(commands.copyCaptures).toHaveBeenCalledWith(
+    ["keen4-1", "keen4-2", "keen4-3"],
+    "screenshot",
+    "C:/Keepers",
+  );
+});
+
 test("a game with one version has no Versions tab", async () => {
   renderDetail();
   await screen.findByRole("tab", { name: /Saves/ });
