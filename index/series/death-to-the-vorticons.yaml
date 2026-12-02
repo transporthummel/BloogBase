@@ -2,4 +2,6 @@ name: "Death to the Vorticons"
 episodes:
   - mod: death-to-the-vorticons
   - mod: death-to-the-vorticons-2
+    title: "The Past"
   - mod: death-to-the-vorticons-3
+    title: "Fall of the Sudkoka"
