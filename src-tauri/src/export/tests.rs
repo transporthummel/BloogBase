@@ -954,6 +954,57 @@ fn tells_what_an_import_is_missing() {
 }
 
 #[test]
+fn a_mod_waits_for_the_versions_its_patch_names() {
+    let t = setup();
+    let profile = t.install("Clouds Unseen", MOD);
+    let out = t.export_with(
+        &profile,
+        &ExportOptions {
+            with_game: false,
+            ..ExportOptions::default()
+        },
+    );
+    let m = manifest_in(&out).unwrap().unwrap();
+    let other = empty();
+    let s = summary(&other.paths, &other.db, &out, &m).unwrap();
+    assert!(s.missing_game && !s.game_to_import);
+    assert!(
+        s.requires.contains(&"keen4-1.4-ega".to_string()),
+        "{:?}",
+        s.requires
+    );
+    assert!(
+        s.requires.iter().all(|v| v.starts_with("keen4-1.4")),
+        "{:?}",
+        s.requires
+    );
+}
+
+#[test]
+fn a_mod_bringing_the_whole_game_waits_for_none() {
+    let t = setup();
+    let whole: Vec<(&str, &[u8])> = KEEN4.iter().copied().chain(MOD.iter().copied()).collect();
+    let profile = t.install("The Pyramid of the Allowed", &whole);
+    // Exported as needing the game, as by an older BloogBase.
+    t.db.conn()
+        .execute("UPDATE mods SET standalone = 0", [])
+        .unwrap();
+    let out = t.export_with(
+        &profile,
+        &ExportOptions {
+            with_game: false,
+            ..ExportOptions::default()
+        },
+    );
+    let m = manifest_in(&out).unwrap().unwrap();
+    assert!(!m.mod_details.as_ref().unwrap().standalone);
+    let other = empty();
+    let s = summary(&other.paths, &other.db, &out, &m).unwrap();
+    assert!(!s.missing_game, "{s:?}");
+    assert!(s.requires.is_empty());
+}
+
+#[test]
 fn worlds_imported_into_their_own_profile_stay_the_same_worlds() {
     let t = setup();
     let generator: &[(&str, &[u8])] = &[

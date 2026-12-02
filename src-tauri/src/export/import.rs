@@ -51,8 +51,12 @@ pub struct ExportSummary {
     /// The mod it's played over, which isn't installed.
     pub missing_base_mod: Option<String>,
     /// No copy of the game to play on, in the library or the export: a
-    /// mod waits for one; a game's saves can't be imported.
+    /// mod waits for one, unless it plays without; a game's saves can't be
+    /// imported.
     pub missing_game: bool,
+    /// The versions of the game a waiting mod plays on, as catalog ids;
+    /// empty when any, as for a free one to come along.
+    pub requires: Vec<String>,
     /// Files of the game or mod changed or gone since the export.
     pub changed: u32,
 }
@@ -368,6 +372,44 @@ fn game_to_import(paths: &AppPaths, db: &Db, dir: &Path, m: &Manifest) -> Result
     found
 }
 
+/// Whether the export's mod needs the game, as installing it finds: the
+/// versions it plays on (empty for any), or `None` when it plays without,
+/// as one bringing the whole shareware does, whatever it was exported as.
+fn game_needed(paths: &AppPaths, db: &Db, dir: &Path, m: &Manifest) -> Result<Option<Vec<String>>> {
+    let Some(d) = &m.mod_details else {
+        return Ok(Some(Vec::new()));
+    };
+    if d.standalone {
+        return Ok(None);
+    }
+    if m.base_mod.is_some() {
+        // A mod over a standalone one plays without the game too.
+        return Ok(match installed_base(db, m)? {
+            Some(b) if mods::standalone(db, &b.id)? => None,
+            _ => Some(Vec::new()),
+        });
+    }
+    let staging = stage(paths, dir, m, &[Origin::Mod])?;
+    let found = mods::inspect(&staging, Some(&m.game_id));
+    let _ = fs::remove_dir_all(&staging);
+    let Ok(info) = found else {
+        return Ok(Some(Vec::new()));
+    };
+    if info.standalone {
+        return Ok(None);
+    }
+    // As `mods::install` takes them: a complete mod plays on any version,
+    // a patch that names versions on those only.
+    let requires = info
+        .recipes
+        .iter()
+        .find(|o| o.recipe == d.recipe)
+        .filter(|o| !info.complete && !o.game_versions.is_empty())
+        .map(|o| o.version_ids.clone())
+        .unwrap_or_default();
+    Ok(Some(requires))
+}
+
 /// What `dir`, an export, holds, for the import dialog.
 pub fn summary(paths: &AppPaths, db: &Db, dir: &Path, m: &Manifest) -> Result<ExportSummary> {
     let game = saves::game_of(&m.game_id)?;
@@ -403,8 +445,23 @@ pub fn summary(paths: &AppPaths, db: &Db, dir: &Path, m: &Manifest) -> Result<Ex
         .iter()
         .filter(|f| matches!(f.origin, Origin::Screenshot | Origin::Video))
         .count() as u32;
-    let standalone = m.mod_details.as_ref().is_some_and(|d| d.standalone);
     let game_to_import = game_to_import(paths, db, dir, m)?;
+    let (missing_game, requires) = match m.kind {
+        ExportKind::Game => (
+            !game_to_import
+                && !copies(db, &m.game_id)?
+                    .iter()
+                    .any(|i| i.version_id == m.version_id),
+            Vec::new(),
+        ),
+        ExportKind::Mod if game_to_import || !copies(db, &m.game_id)?.is_empty() => {
+            (false, Vec::new())
+        }
+        ExportKind::Mod => match game_needed(paths, db, dir, m)? {
+            Some(requires) => (true, requires),
+            None => (false, Vec::new()),
+        },
+    };
     Ok(ExportSummary {
         kind: m.kind,
         name: m.name.clone(),
@@ -424,13 +481,8 @@ pub fn summary(paths: &AppPaths, db: &Db, dir: &Path, m: &Manifest) -> Result<Ex
             Some(b) if installed_base(db, m)?.is_none() => Some(b.name.clone()),
             _ => None,
         },
-        missing_game: !game_to_import
-            && match m.kind {
-                ExportKind::Game => !copies(db, &m.game_id)?
-                    .iter()
-                    .any(|i| i.version_id == m.version_id),
-                ExportKind::Mod => !standalone && copies(db, &m.game_id)?.is_empty(),
-            },
+        missing_game,
+        requires,
         changed: changed(dir, m),
     })
 }

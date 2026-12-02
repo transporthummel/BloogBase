@@ -653,9 +653,15 @@ export type ExportSummary = {
 	missingBaseMod: string | null,
 	/**
 	 *  No copy of the game to play on, in the library or the export: a
-	 *  mod waits for one; a game's saves can't be imported.
+	 *  mod waits for one, unless it plays without; a game's saves can't be
+	 *  imported.
 	 */
 	missingGame: boolean,
+	/**
+	 *  The versions of the game a waiting mod plays on, as catalog ids;
+	 *  empty when any, as for a free one to come along.
+	 */
+	requires: string[],
 	/**  Files of the game or mod changed or gone since the export. */
 	changed: number,
 };
