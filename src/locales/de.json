@@ -724,6 +724,8 @@
     "title": "{{name}} exportieren",
     "intro_mod": "Kopiert die Mod mit deinen Spielständen, Einstellungen und Highscores in einen Ordner. Von dort kannst du sie ohne BloogBase spielen und den Ordner später wieder in BloogBase importieren.",
     "intro_game": "Kopiert das Spiel mit deinen Spielständen, Einstellungen und Highscores in einen Ordner. Von dort kannst du es ohne BloogBase spielen und den Ordner später wieder in BloogBase importieren.",
+    "intro_version": "Kopiert die Version {{version}} mit ihren Spielständen, Einstellungen und Highscores in einen Ordner, ohne die anderen Versionen und deren Spielstände. Von dort kannst du sie ohne BloogBase spielen und den Ordner später wieder in BloogBase importieren.",
+    "intro_versionEmpty": "Kopiert die Version {{version}} mit ihren Einstellungen und Highscores in einen Ordner. Spielstände hat sie keine, und die der anderen Versionen kommen nicht mit. Von dort kannst du sie ohne BloogBase spielen und den Ordner später wieder in BloogBase importieren.",
     "saves_zero": "Keine Spielstände",
     "saves_one": "1 Spielstand",
     "saves_other": "{{count}} Spielstände",

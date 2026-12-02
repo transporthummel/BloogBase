@@ -142,7 +142,18 @@ export function ExportDialog({
       footer={footer}
     >
       <p className="text-sm text-muted">
-        {t("export.intro", { context: profile.modId === null ? "game" : "mod" })}
+        {/* One of a game's versions goes alone, with its own saves only. */}
+        {t("export.intro", {
+          context:
+            profile.modId !== null
+              ? "mod"
+              : !version
+                ? "game"
+                : p?.saves === 0
+                  ? "versionEmpty"
+                  : "version",
+          version,
+        })}
       </p>
       {preview.error && <Notice tone="error">{errorMessage(t, preview.error)}</Notice>}
       {p && chosen && !done && (

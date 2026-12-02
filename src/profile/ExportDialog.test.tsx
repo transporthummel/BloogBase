@@ -228,9 +228,22 @@ test("Escape doesn't leave an export under way", async () => {
   expect(onClose).toHaveBeenCalled();
 });
 
-test("a game's version is in the title, as when removing it", async () => {
+test("a game's version is in the title, as when removing it, and goes alone", async () => {
   show({ ...profile, modId: null, label: "Commander Keen 4" }, "v1.4 EGA");
   expect(
     await screen.findByRole("heading", { name: "Export Commander Keen 4 (v1.4 EGA)" }),
+  ).toBeInTheDocument();
+  expect(
+    await screen.findByText(
+      /^Copies version v1\.4 EGA with its saved games.*without the other versions/,
+    ),
+  ).toBeInTheDocument();
+});
+
+test("a game's version without saves says it has none", async () => {
+  vi.mocked(commands.exportPreview).mockReturnValue(ok({ ...preview, kind: "game", saves: 0 }));
+  show({ ...profile, modId: null, label: "Commander Keen 4" }, "v1.4 EGA");
+  expect(
+    await screen.findByText(/It has no saved games, and those of the other versions/),
   ).toBeInTheDocument();
 });
