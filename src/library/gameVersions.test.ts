@@ -113,4 +113,12 @@ test("versions in turn: the first, the one played last, the recommended one, the
   expect(ids(versionsInTurn(all, keen4, demo, v14))).toEqual(["keen4-3", "keen4-1", "keen4-2"]);
   // Each once.
   expect(ids(versionsInTurn(all, keen4, v14, v14))).toEqual(["keen4-1", "keen4-2", "keen4-3"]);
+  // Demos and betas after the releases, wherever the catalog has them.
+  const demoFirst = { ...keen4, versions: [keen4.versions[2], ...keen4.versions.slice(0, 2)] };
+  const older = profile("keen4-4", "keen4-v10e");
+  expect(ids(versionsInTurn([demo, v14, older], demoFirst, v14, v14))).toEqual([
+    "keen4-1",
+    "keen4-4",
+    "keen4-3",
+  ]);
 });

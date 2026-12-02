@@ -299,6 +299,8 @@ function CardChoices({
     // As the Versions tab lists them, the one Play starts left out.
     profiles: versionsInTurn(versions, game, profile, profile).slice(1),
     labels: gameVersionLabels(versions, game, t, i18n.language),
+    all: versions,
+    game,
     play: (p) => onPlay(p, null),
   };
   const choices = usePlayChoices(profile, play, { short: true, versions: others });

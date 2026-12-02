@@ -1,7 +1,8 @@
 import { Play } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Profile, WorldStart } from "../bindings";
+import type { Game, Profile, WorldStart } from "../bindings";
+import { isPrerelease, recommendedVersion } from "../library/gameVersions";
 import type { MenuItem } from "../ui/Menu";
 import { NewWorldDialog } from "./NewWorldDialog";
 import { useVariants, variantName } from "./variants";
@@ -15,6 +16,9 @@ export type OtherVersions = {
   profiles: Profile[];
   /** Their names, by profile id (`gameVersionLabels`). */
   labels: Map<string, string>;
+  /** All of the game's versions, `profiles` among them, and the game. */
+  all: Profile[];
+  game: Game | undefined;
   play: (profile: Profile) => void;
 };
 
@@ -70,13 +74,25 @@ export function usePlayChoices(
   const startItems: MenuItem[] =
     active !== null ? [{ label: t("worlds.newEllipsis"), onSelect: newWorld }, ...recent] : recent;
 
-  // Just the version's name, as with variants; one running can't start again.
-  const otherVersions: MenuItem[] = (versions?.profiles ?? []).map((p) => ({
-    label: versions?.labels.get(p.id) ?? p.label,
-    icon: <Play className="size-4" />,
-    onSelect: () => versions?.play(p),
-    disabled: p.running,
-  }));
+  // The version's name and, beside it, what it is to the player, as in the
+  // Versions tab; demos and betas after a line. One running can't start
+  // again.
+  const recommended = versions && recommendedVersion(versions.all, versions.game);
+  const otherVersions: MenuItem[] = (versions?.profiles ?? []).map((p, i, list) => {
+    const marks = [
+      p.id === recommended?.id && t("gameVersions.recommended"),
+      p.saveCount > 0 && t("library.saveCount", { count: p.saveCount }),
+    ].filter(Boolean);
+    const pre = isPrerelease(versions?.game, p);
+    return {
+      label: versions?.labels.get(p.id) ?? p.label,
+      icon: <Play className="size-4" />,
+      onSelect: () => versions?.play(p),
+      disabled: p.running,
+      aside: marks.length > 0 && <span className="text-xs text-muted">{marks.join(" · ")}</span>,
+      separated: pre && i > 0 && !isPrerelease(versions?.game, list[i - 1]),
+    };
+  });
 
   const split =
     otherVariants.length > 0

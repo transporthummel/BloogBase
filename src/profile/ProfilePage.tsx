@@ -237,6 +237,8 @@ export function ProfileDetail({
             versions &&
             versionLabels && {
               profiles: versions.versions,
+              all: versions.versions,
+              game,
               current: versions.current,
               labels: versionLabels,
               play: playVersion,

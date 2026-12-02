@@ -197,7 +197,7 @@ test("Play starts this page's version, the arrow another, whose page then opens"
   expect(navigate).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "Other versions" }));
   const items = screen.getAllByRole("menuitem");
-  expect(items.map((i) => i.textContent)).toEqual(["v1.0 EGA", "Special demo"]);
+  expect(items.map((i) => i.textContent)).toEqual(["v1.0 EGA Recommended", "Special demo"]);
   await userEvent.click(items[1]);
   await vi.waitFor(() =>
     expect(commands.launchProfile).toHaveBeenLastCalledWith("keen4-3", null, null, "en"),

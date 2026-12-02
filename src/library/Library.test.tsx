@@ -584,12 +584,13 @@ test("a game's copies are one card, its versions", async () => {
   await vi.waitFor(() => expect(play).toBeEnabled());
   await userEvent.click(play);
   expect(commands.launchProfile).toHaveBeenCalledWith("keen5-2", null, null, "en");
-  // The arrow starts the others, in the catalog's order.
+  // The arrow starts the others, in the catalog's order, saying what each
+  // is to the player; demos last.
   await userEvent.click(
     within(card).getByRole("button", { name: `Other versions of ${keen5.title}` }),
   );
   const items = await screen.findAllByRole("menuitem");
-  expect(items.map((i) => i.textContent)).toEqual(["v1.4 EGA", "Demo"]);
+  expect(items.map((i) => i.textContent)).toEqual(["v1.4 EGA Recommended · 1 saved game", "Demo"]);
   await userEvent.click(items[1]);
   expect(commands.launchProfile).toHaveBeenLastCalledWith("keen5-3", null, null, "en");
 });

@@ -51,7 +51,8 @@ export function recommendedVersion(
 
 /**
  * `versions` (in their order) as the Versions tab and the arrow beside Play
- * list them: `first`, the one played last, the recommended one, then the rest.
+ * list them: `first`, the one played last, the recommended one, then the
+ * rest, releases before demos and betas.
  */
 export function versionsInTurn(
   versions: Profile[],
@@ -63,7 +64,17 @@ export function versionsInTurn(
     .concat(recommendedVersion(versions, game))
     .filter((p): p is Profile => p !== undefined);
   const ids = new Set(lead.map((p) => p.id));
-  return [...new Set(lead), ...versions.filter((p) => !ids.has(p.id))];
+  const rest = versions.filter((p) => !ids.has(p.id));
+  return [
+    ...new Set(lead),
+    ...rest.filter((p) => !isPrerelease(game, p)),
+    ...rest.filter((p) => isPrerelease(game, p)),
+  ];
+}
+
+/** Whether a version is a demo or beta rather than a release. */
+export function isPrerelease(game: Game | undefined, p: Profile): boolean {
+  return (game?.versions.find((v) => v.id === p.versionId)?.kind ?? "release") !== "release";
 }
 
 /**
