@@ -95,6 +95,7 @@ function show(p: Profile = profile, version?: string) {
 }
 
 beforeEach(() => {
+  localStorage.clear();
   vi.mocked(commands.exportPreview).mockReset();
   vi.mocked(commands.exportProfile).mockReset();
   vi.mocked(commands.openExportFolder).mockReset();
@@ -158,8 +159,31 @@ test("exports into a chosen folder with what the player ticked", async () => {
     zip: false,
   });
   expect(await screen.findByText(/Exported to/)).toBeInTheDocument();
+  expect(localStorage.getItem("bloogbase.exportFolder")).toBe("D:\\Keen");
   await user.click(screen.getByRole("button", { name: "Open folder" }));
   expect(commands.openExportFolder).toHaveBeenCalledWith("D:\\Keen\\Lego Levels (2)");
+});
+
+test("offers the folder the last export went into", async () => {
+  const user = userEvent.setup();
+  localStorage.setItem("bloogbase.exportFolder", "D:\\Keen");
+  vi.mocked(open).mockResolvedValue(null);
+  show();
+  expect(await screen.findByText("D:\\Keen\\Lego Levels (2)")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Export" })).toBeEnabled();
+  // Another opens there.
+  await user.click(screen.getByRole("button", { name: "Choose another folder…" }));
+  expect(open).toHaveBeenCalledWith(expect.objectContaining({ defaultPath: "D:\\Keen" }));
+});
+
+test("a folder remembered that's gone is as none", async () => {
+  localStorage.setItem("bloogbase.exportFolder", "F:\\Pulled");
+  // No folder there: the preview has none.
+  vi.mocked(commands.exportPreview).mockReturnValue(ok(preview));
+  show();
+  expect(await screen.findByText("Choose a folder first.")).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "Choose folder…" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
 });
 
 test("won't export where there isn't room", async () => {

@@ -59,8 +59,11 @@ impl T {
         state
     }
 
+    /// Where exports go, as a folder chosen in the dialog.
     fn dest(&self) -> PathBuf {
-        self.tmp.path().join("out")
+        let dest = self.tmp.path().join("out");
+        fs::create_dir_all(&dest).unwrap();
+        dest
     }
 
     fn export(&self, profile: &str) -> PathBuf {
@@ -168,6 +171,10 @@ fn exports_a_game_with_its_saves_and_numbers_a_taken_name() {
         Some(t.dest().join(&name).display().to_string().as_str())
     );
     assert!(preview.free.is_some_and(|f| f > 0.0));
+    // A folder remembered from the last export that's gone is as none.
+    let gone =
+        super::preview(&t.paths, &t.db, "keen4-1", Some(&t.tmp.path().join("gone"))).unwrap();
+    assert_eq!((gone.folder, gone.zip, gone.free), (None, None, None));
 
     let first = t.export("keen4-1");
     let second = t.export("keen4-1");

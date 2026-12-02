@@ -10,6 +10,7 @@ import { unwrap } from "../ipc";
 import { useJob } from "../jobs/queries";
 import { shortGameTitle, useGames } from "../catalog";
 import { profilesKey, useInstalls } from "../library/queries";
+import { getExportFolder, setExportFolder } from "../preferences";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Notice } from "../ui/Notice";
@@ -70,7 +71,8 @@ export function ExportDialog({
 }) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
-  const [dest, setDest] = useState<string | null>(null);
+  // Where the last export went, offered again.
+  const [dest, setDest] = useState(getExportFolder);
   const [options, setOptions] = useState(defaults);
   const preview = useQuery({
     queryKey: ["exportPreview", profile.id, dest],
@@ -85,9 +87,14 @@ export function ExportDialog({
     ?.find((g) => g.id === profile.gameId)
     ?.versions.find((v) => v.id === install?.versionId)?.label;
   const gameName = [shortGameTitle(games, profile.gameId), gameVersion].filter(Boolean).join(" ");
+  const p = preview.data;
+  // A folder remembered that's gone (a drive since pulled) is as none.
+  const target = dest !== null && p?.folder != null ? dest : null;
   const job = useJob("export", profile.id);
   const run = useMutation({
-    mutationFn: (o: ExportOptions) => unwrap(commands.exportProfile(profile.id, dest!, o)),
+    mutationFn: ({ to, o }: { to: string; o: ExportOptions }) =>
+      unwrap(commands.exportProfile(profile.id, to, o)),
+    onSuccess: (_, { to }) => setExportFolder(to),
     // It showed as running meanwhile.
     onSettled: () => queryClient.invalidateQueries({ queryKey: profilesKey }),
   });
@@ -95,16 +102,16 @@ export function ExportDialog({
     mutationFn: (path: string) => unwrap(commands.openExportFolder(path)),
   });
   const choose = useMutation({
-    mutationFn: () => open({ directory: true, title: t("export.choose") }),
+    mutationFn: () =>
+      open({ directory: true, title: t("export.choose"), defaultPath: target ?? undefined }),
     onSuccess: (picked) => {
       if (picked) setDest(picked);
     },
   });
 
-  const p = preview.data;
   const chosen = p && effective(p, options);
   const bytes = p && chosen ? size(p, chosen) : 0;
-  const noSpace = !!p && p.free !== null && dest !== null && p.free < bytes;
+  const noSpace = !!p && p.free !== null && target !== null && p.free < bytes;
   const fmt = (n: number | null) => formatBytes(i18n.language, n ?? 0);
   const set = (key: keyof ExportOptions) => (on: boolean) => setOptions({ ...options, [key]: on });
   const done = run.data;
@@ -122,7 +129,7 @@ export function ExportDialog({
   ) : (
     <div className="flex items-center justify-end gap-3">
       {/* Why Export can't go yet. */}
-      {!run.isPending && (dest === null || profile.running) && (
+      {!run.isPending && (target === null || profile.running) && (
         <p className="mr-auto text-sm text-muted">
           {profile.running ? t("export.quitFirst") : t("export.chooseFirst")}
         </p>
@@ -131,8 +138,8 @@ export function ExportDialog({
         {t("common.cancel")}
       </Button>
       <Button
-        onClick={() => chosen && run.mutate(chosen)}
-        disabled={!chosen || dest === null || noSpace || run.isPending || profile.running}
+        onClick={() => chosen && target !== null && run.mutate({ to: target, o: chosen })}
+        disabled={!chosen || target === null || noSpace || run.isPending || profile.running}
       >
         {run.isPending ? t("export.exporting") : t("export.export")}
       </Button>
@@ -174,9 +181,9 @@ export function ExportDialog({
               disabled={choose.isPending || run.isPending}
             >
               <FolderOpen className="size-4" aria-hidden />
-              {dest === null ? t("export.choose") : t("export.chooseOther")}
+              {target === null ? t("export.choose") : t("export.chooseOther")}
             </Button>
-            {dest !== null && (options.zip ? p.zip : p.folder) !== null && (
+            {target !== null && (options.zip ? p.zip : p.folder) !== null && (
               <p className="grid gap-0.5 text-sm">
                 <span className="text-muted">
                   {options.zip ? t("export.targetZip") : t("export.target")}
@@ -249,7 +256,9 @@ export function ExportDialog({
           )}
           <p className="text-sm text-muted">
             {t(options.zip ? "export.sizeZip" : "export.size", { size: fmt(bytes) })}
-            {dest !== null && p.free !== null && <> · {t("export.free", { size: fmt(p.free) })}</>}
+            {target !== null && p.free !== null && (
+              <> · {t("export.free", { size: fmt(p.free) })}</>
+            )}
           </p>
           {noSpace && <Notice tone="error">{t("export.noSpace")}</Notice>}
         </>

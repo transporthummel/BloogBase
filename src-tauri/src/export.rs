@@ -265,7 +265,9 @@ pub struct ExportPreview {
     pub kind: ExportKind,
     /// The folder's name, before a number makes it free.
     pub name: String,
-    /// The folder it goes to in the destination given.
+    /// The folder it goes to in the destination given; `None` without one
+    /// or when it's gone (one remembered from the last export, on a drive
+    /// since pulled), as `zip` and `free`.
     pub folder: Option<String>,
     /// The ZIP file it goes to there instead, as one.
     pub zip: Option<String>,
@@ -1045,6 +1047,7 @@ pub fn preview(
 ) -> Result<ExportPreview> {
     let plan = plan(paths, db, profile_id, &ExportOptions::ALL, "")?;
     let name = safe_name(&plan.folder, "Export");
+    let dest = dest.filter(|d| d.is_dir());
     let mut sizes = ExportSizes::default();
     for item in &plan.items {
         let size = item.size as f64;

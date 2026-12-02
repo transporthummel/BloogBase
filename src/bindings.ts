@@ -579,7 +579,11 @@ export type ExportPreview = {
 	kind: ExportKind,
 	/**  The folder's name, before a number makes it free. */
 	name: string,
-	/**  The folder it goes to in the destination given. */
+	/**
+	 *  The folder it goes to in the destination given; `None` without one
+	 *  or when it's gone (one remembered from the last export, on a drive
+	 *  since pulled), as `zip` and `free`.
+	 */
 	folder: string | null,
 	/**  The ZIP file it goes to there instead, as one. */
 	zip: string | null,

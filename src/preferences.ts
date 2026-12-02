@@ -152,3 +152,14 @@ export function setControlsShown(engine: string, view: "keyboard" | "controller"
   const shown = getControlsShown(view);
   if (!shown.includes(engine)) write(shownKey(view), JSON.stringify([...shown, engine]));
 }
+
+const EXPORT_FOLDER_KEY = "bloogbase.exportFolder";
+
+/** The folder the last export went into, which the next one offers. */
+export function getExportFolder(): string | null {
+  return read(EXPORT_FOLDER_KEY);
+}
+
+export function setExportFolder(folder: string) {
+  write(EXPORT_FOLDER_KEY, folder);
+}
