@@ -224,13 +224,43 @@ test("Play starts this page's version, the arrow another, whose page then opens"
 });
 
 test("removing a version names it and goes on to the version current then", async () => {
-  withVersions();
+  vi.mocked(commands.listGames).mockResolvedValue([versionsGame]);
+  // Three mods on this version: two fit another, one only this.
+  const mod = (id: string) => ({ ...v14, id, modId: id, label: id });
+  vi.mocked(commands.listProfiles).mockResolvedValue(
+    ok([v10, v14, demo, mod("a"), mod("b"), mod("c")]),
+  );
+  vi.mocked(commands.modsAfterRemoval).mockResolvedValue(
+    ok([
+      { profileId: "c", installId: null },
+      { profileId: "a", installId: "keen4-2" },
+      { profileId: "b", installId: "keen4-2" },
+    ]),
+  );
   vi.mocked(commands.removeGame).mockResolvedValue(ok(null));
   renderDetail();
   await pick("Remove");
   const dialog = screen.getByRole("dialog", {
     name: `Remove ${keen4.title} (v1.4 EGA)?`,
   });
+  // Where its mods go instead; nothing offers to remove them.
+  expect(
+    await within(dialog).findByText("2 mods play on v1.0 EGA afterwards."),
+  ).toBeInTheDocument();
+  expect(
+    within(dialog).getByText("1 mod fits no other version and waits until this one is back."),
+  ).toBeInTheDocument();
+  expect(within(dialog).queryByRole("checkbox", { name: /Also remove/ })).not.toBeInTheDocument();
+  // Those that wait last.
+  expect(
+    within(dialog)
+      .getAllByRole("listitem")
+      .map((li) => li.textContent),
+  ).toEqual([
+    "2 mods play on v1.0 EGA afterwards.",
+    "1 mod fits no other version and waits until this one is back.",
+  ]);
+  expect(commands.modsAfterRemoval).toHaveBeenCalledWith("keen4-1");
   await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
   expect(commands.removeGame).toHaveBeenCalledWith("keen4-1", true, false);
   await vi.waitFor(() =>

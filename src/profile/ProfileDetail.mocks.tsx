@@ -70,6 +70,7 @@ export const bindings = () => {
     "modInstalls",
     "setModInstall",
     "removeGame",
+    "modsAfterRemoval",
     "indexMods",
     "indexSeries",
     "freeGames",

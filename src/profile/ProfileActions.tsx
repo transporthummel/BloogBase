@@ -271,6 +271,7 @@ export function ProfileActions({
           installId={profile.installId}
           modCount={modCount}
           version={versions?.labels.get(profile.id)}
+          others={versions && { profiles: others, labels: versions.labels }}
           onClose={close}
           onExport={() => setOpen("exportingFirst")}
           onRemoved={() => {

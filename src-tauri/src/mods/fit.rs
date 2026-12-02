@@ -87,42 +87,68 @@ pub fn parse_requires(json: Option<&str>) -> Option<Vec<String>> {
     json.and_then(|j| serde_json::from_str(j).ok())
 }
 
-/// Puts mods without a game, or with `except` gone, on the install they
-/// fit best; those without one wait for it. Standalone mods stay without.
-/// Returns the profiles that moved.
-pub fn rehome(db: &Db, except: Option<&str>) -> Result<Vec<String>> {
-    let waiting: Vec<(String, String, Option<String>)> = {
+/// A mod's profile and the install [`rehome`] puts it on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rehomed {
+    pub profile_id: String,
+    /// The install it plays on now, if any.
+    pub from: Option<String>,
+    /// The one it fits best, `None` to wait for its game.
+    pub to: Option<String>,
+}
+
+/// Where [`rehome`] puts the mods without a game and those on `except`, as
+/// if it were gone, without moving any: the removal dialog says so before.
+pub fn rehome_plan(db: &Db, except: Option<&str>) -> Result<Vec<Rehomed>> {
+    let waiting: Vec<(String, Option<String>, String, Option<String>)> = {
         let conn = db.conn();
         let mut stmt = conn.prepare(
-            "SELECT p.id, m.game_id, m.requires_json
+            "SELECT p.id, p.install_id, m.game_id, m.requires_json
              FROM profiles p JOIN mods m ON m.id = p.mod_id
              WHERE (p.install_id IS NULL OR p.install_id IS ?1) AND NOT m.standalone",
         )?;
-        stmt.query_map([except], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
-            .collect::<rusqlite::Result<_>>()?
+        stmt.query_map([except], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })?
+        .collect::<rusqlite::Result<_>>()?
     };
     let installs: Vec<Install> = library::list(db)?
         .into_iter()
         .filter(|i| Some(i.id.as_str()) != except)
         .collect();
-    let mut moved = Vec::new();
-    for (profile_id, game_id, requires) in waiting {
+    let mut plan = Vec::new();
+    for (profile_id, from, game_id, requires) in waiting {
         let Some(game) = catalog::game(&game_id) else {
             continue;
         };
         let requires = parse_requires(requires.as_deref());
-        let target = installs
+        let to = installs
             .iter()
             .filter(|i| fits(game, requires.as_deref(), i))
-            .min_by_key(|i| fit_rank(game, i));
-        let target = target.map(|i| i.id.as_str());
+            .min_by_key(|i| fit_rank(game, i))
+            .map(|i| i.id.clone());
+        plan.push(Rehomed {
+            profile_id,
+            from,
+            to,
+        });
+    }
+    Ok(plan)
+}
+
+/// Puts mods without a game, or with `except` gone, on the install they
+/// fit best; those without one wait for it. Standalone mods stay without.
+/// Returns the profiles that moved.
+pub fn rehome(db: &Db, except: Option<&str>) -> Result<Vec<String>> {
+    let mut moved = Vec::new();
+    for Rehomed { profile_id, to, .. } in rehome_plan(db, except)? {
         let changed = db.conn().execute(
             "UPDATE profiles SET install_id = ?2, composed_hash = NULL
              WHERE id = ?1 AND install_id IS NOT ?2",
-            params![profile_id, target],
+            params![profile_id, to],
         )?;
         if changed > 0 {
-            tracing::info!("mod profile {profile_id} now plays on {target:?}");
+            tracing::info!("mod profile {profile_id} now plays on {to:?}");
             moved.push(profile_id);
         }
     }

@@ -698,6 +698,10 @@
     "removeGameMods_other": "Also remove the {{count}} mods played on it",
     "removeGameModsKept_one": "Otherwise it moves to another copy of the game, or waits until the game is back.",
     "removeGameModsKept_other": "Otherwise they move to another copy of the game, or wait until it’s back.",
+    "removeGameModsMove_one": "1 mod plays on {{version}} afterwards.",
+    "removeGameModsMove_other": "{{count}} mods play on {{version}} afterwards.",
+    "removeGameModsWait_one": "1 mod fits no other version and waits until this one is back.",
+    "removeGameModsWait_other": "{{count}} mods fit no other version and wait until this one is back.",
     "tabControls": "Controls",
     "tabWorlds": "Worlds"
   },

@@ -698,6 +698,10 @@
     "removeGameMods_other": "Auch die {{count}} Mods für dieses Spiel entfernen",
     "removeGameModsKept_one": "Sonst wechselt sie auf eine andere Kopie des Spiels oder wartet, bis es wieder da ist.",
     "removeGameModsKept_other": "Sonst wechseln sie auf eine andere Kopie des Spiels oder warten, bis es wieder da ist.",
+    "removeGameModsMove_one": "1 Mod läuft danach mit {{version}}.",
+    "removeGameModsMove_other": "{{count}} Mods laufen danach mit {{version}}.",
+    "removeGameModsWait_one": "1 Mod passt zu keiner anderen Version und wartet, bis diese wieder da ist.",
+    "removeGameModsWait_other": "{{count}} Mods passen zu keiner anderen Version und warten, bis diese wieder da ist.",
     "tabControls": "Steuerung",
     "tabWorlds": "Welten"
   },

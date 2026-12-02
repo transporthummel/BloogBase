@@ -777,8 +777,22 @@ fn mods_wait_for_their_game_and_move_when_it_goes() {
     write_folder(&other, KEEN4);
     fs::write(other.join("KEEN4E.EXE"), b"other").unwrap();
     library::import(&paths, &db, &other).unwrap();
+    // Said before, as the removal dialog does: only the mod on it.
+    let on = |except: &str| {
+        rehome_plan(&db, Some(except))
+            .unwrap()
+            .into_iter()
+            .filter(|r| r.from.as_deref() == Some(except))
+            .collect::<Vec<_>>()
+    };
+    let plan = on("keen4-1");
+    assert_eq!(plan.len(), 1);
+    assert_eq!(plan[0].profile_id, "aurora");
+    assert_eq!(plan[0].to.as_deref(), Some("keen4-2"));
+    assert_eq!(install_of("aurora").as_deref(), Some("keen4-1"));
     library::remove(&paths, &db, "keen4-1", false, false).unwrap();
     assert_eq!(install_of("aurora").as_deref(), Some("keen4-2"));
+    assert_eq!(on("keen4-2")[0].to, None);
     library::remove(&paths, &db, "keen4-2", false, false).unwrap();
     assert_eq!(install_of("aurora"), None);
     assert!(paths.mods.join("aurora/files/GAMEMAPS.CK4").is_file());

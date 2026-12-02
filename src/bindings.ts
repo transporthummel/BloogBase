@@ -67,6 +67,11 @@ export const commands = {
 	 *  a game's Versions tab shows covers only where its versions' differ.
 	 */
 	coverDigests: (profileIds: string[], options?: InvokeOptions) => typedError<(string | null)[], CommandError>(__TAURI_INVOKE("cover_digests", { profileIds }, options)),
+	/**
+	 *  Where the mods played on `install_id` go when it is removed without
+	 *  them: the removal dialog of one of several versions names it.
+	 */
+	modsAfterRemoval: (installId: string, options?: InvokeOptions) => typedError<ModMove[], CommandError>(__TAURI_INVOKE("mods_after_removal", { installId }, options)),
 	deleteScreenshot: (profileId: string, file: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("delete_screenshot", { profileId, file }, options)),
 	/**  Videos recorded in DOSBox, newest first. */
 	listVideos: (profileId: string, options?: InvokeOptions) => typedError<Video[], CommandError>(__TAURI_INVOKE("list_videos", { profileId }, options)),
@@ -1193,6 +1198,15 @@ export type ModInfo = {
 };
 
 export type ModKind = "episode" | "levelpack" | "conversion";
+
+/**
+ *  A mod played on a copy of a game and, were the copy removed, the copy
+ *  it would move to (`None`: it would wait for the game).
+ */
+export type ModMove = {
+	profileId: string,
+	installId: string | null,
+};
 
 export type ModSource = "index" | "keenwiki" | "manual";
 

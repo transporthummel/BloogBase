@@ -15,6 +15,7 @@ use crate::jobs::{self, Job, JobKind};
 use crate::launcher::Running;
 use crate::library::{self, Install};
 use crate::mod_index::ModIndex;
+use crate::mods;
 use crate::paths::AppPaths;
 use crate::profiles::{self, Profile};
 use crate::stores::{self, Store, StoreInstall};
@@ -113,6 +114,33 @@ pub async fn cover_digests(
             .iter()
             .map(|id| covers::digest(&paths, &db, id))
             .collect()
+    })
+    .await
+}
+
+/// A mod played on a copy of a game and, were the copy removed, the copy
+/// it would move to (`None`: it would wait for the game).
+#[derive(Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ModMove {
+    pub profile_id: String,
+    pub install_id: Option<String>,
+}
+
+/// Where the mods played on `install_id` go when it is removed without
+/// them: the removal dialog of one of several versions names it.
+#[tauri::command]
+#[specta::specta]
+pub async fn mods_after_removal(app: AppHandle, install_id: String) -> CommandResult<Vec<ModMove>> {
+    blocking(move || {
+        Ok(mods::rehome_plan(&app.state::<Db>(), Some(&install_id))?
+            .into_iter()
+            .filter(|r| r.from.as_deref() == Some(install_id.as_str()))
+            .map(|r| ModMove {
+                profile_id: r.profile_id,
+                install_id: r.to,
+            })
+            .collect())
     })
     .await
 }
