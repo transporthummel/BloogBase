@@ -159,8 +159,10 @@ fn index_entries_say_whether_they_bring_their_game() {
         if source_mod || entry.extends.is_some() {
             continue;
         }
-        // Older downloads too: installed ones follow the entry.
-        for d in &entry.downloads {
+        // Older downloads too: installed ones follow the entry, so a
+        // standalone one's have to bring the game. One that brings it in an
+        // entry that doesn't plays on a copy all the same.
+        for (i, d) in entry.downloads.iter().enumerate() {
             let path = cache.join(format!("{}.zip", d.sha256.to_ascii_lowercase()));
             if !path.is_file() {
                 wrong.push(format!("{}: {} not cached", entry.id, d.url));
@@ -195,7 +197,11 @@ fn index_entries_say_whether_they_bring_their_game() {
                 };
             let says = (entry.standalone, entry.requires_game);
             let is = (info.complete, info.complete && !info.standalone);
-            if says != is {
+            let fits = match i {
+                0 => says == is,
+                _ => !entry.standalone || info.complete,
+            };
+            if !fits {
                 wrong.push(format!(
                     "{}: standalone/requiresGame {says:?}, {} {is:?}",
                     entry.id, d.url

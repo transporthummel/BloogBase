@@ -1125,15 +1125,10 @@ fn download_problems(entry: &Entry, d: &Download, newest: bool, fail: &mut impl 
                 d.url
             ));
         }
-        if !entry.standalone {
+        // A standalone mod's files hold its game: levels alone don't run.
+        if entry.standalone && matches!(r, Recipe::Episode) {
             fail(format!(
-                "{}: only standalone mods' downloads have a recipe",
-                d.url
-            ));
-        }
-        if !matches!(r, Recipe::Program { .. } | Recipe::Batch { .. }) {
-            fail(format!(
-                "{}: its recipe has to run a program or batch file",
+                "{}: a standalone mod's recipe has to run a patch, program or batch file",
                 d.url
             ));
         }
@@ -1779,11 +1774,42 @@ minAppVersion: 1.4.0
         bad.downloads[0].recipe = Some(Recipe::Episode);
         assert_eq!(problems(&bad, "aurora-bliss", &catalog()).len(), 3);
 
-        // Only standalone mods.
+        // Programs only for standalone mods.
         let mut bad = e.clone();
         bad.standalone = false;
         bad.requires = vec!["keen4-1.4-ega".into()];
-        assert_eq!(problems(&bad, "aurora-bliss", &catalog()).len(), 3);
+        assert_eq!(problems(&bad, "aurora-bliss", &catalog()).len(), 2);
+
+        // A standalone mod's files hold its game: levels alone don't run.
+        let mut bad = e.clone();
+        bad.downloads[1].recipe = Some(Recipe::Episode);
+        bad.downloads[1].programs.remove("OSIDOS32.EXE");
+        let found = problems(&bad, "aurora-bliss", &catalog());
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("patch, program or batch"));
+    }
+
+    #[test]
+    fn a_patch_mods_older_download_may_start_otherwise() {
+        let mut e = parse(AURORA).unwrap();
+        let mut old = e.downloads[0].clone();
+        old.url = "https://files.shikadi.net/keenwiki/old.zip".into();
+        old.recipe = Some(Recipe::Patch {
+            patcher: "CK4PATCH.EXE".into(),
+            patch: "OLD.PAT".into(),
+            args: vec![],
+        });
+        e.downloads.push(old.clone());
+        assert_eq!(
+            problems(&e, "aurora-bliss", &catalog()),
+            Vec::<String>::new()
+        );
+        // Or as levels alone, on the game's own executable.
+        e.downloads[1].recipe = Some(Recipe::Episode);
+        assert_eq!(
+            problems(&e, "aurora-bliss", &catalog()),
+            Vec::<String>::new()
+        );
     }
 
     #[test]

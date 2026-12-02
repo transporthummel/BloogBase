@@ -165,6 +165,11 @@ fn draft(
     if info.game_id != target.game {
         return Err(format!("a mod for {}, not {}", info.game_id, target.game));
     }
+    // The entry plays it without a copy of the game: unless it's a source
+    // mod, it has to bring all of the game's files.
+    if target.standalone && !target.programs && !info.complete {
+        return Err("lacks the game's files the newest brings".into());
+    }
     // Where the entry names its root, the recipe's files are there.
     let root = match target.root {
         None => analysis.root.clone(),
@@ -209,15 +214,18 @@ fn draft(
         out
     };
 
-    // Starts as the entry says, else, for a standalone mod, as it's found.
+    // Starts as the entry says, else as it's found. A standalone mod's
+    // files hold its game, so levels alone don't run it.
     let missing = lacks(&target.recipes);
     let own = if missing.is_empty() {
         None
     } else {
         let found = info.recipes.first().map(|r| &r.recipe);
         match found {
-            Some(r @ (Recipe::Program { .. } | Recipe::Batch { .. }))
-                if target.standalone && !target.variants && lacks(&[r]).is_empty() =>
+            Some(r)
+                if !target.variants
+                    && !(target.standalone && matches!(r, Recipe::Episode))
+                    && lacks(&[r]).is_empty() =>
             {
                 Some(r.clone())
             }
@@ -225,10 +233,10 @@ fn draft(
                 return Err(format!(
                     "starts unlike the newest: lacks {}{}",
                     missing.join(", "),
-                    if target.standalone {
-                        ""
+                    if target.variants {
+                        "; a mod with variants has no recipes per download"
                     } else {
-                        "; only standalone mods' downloads can have a recipe of their own"
+                        ""
                     }
                 ));
             }
@@ -456,11 +464,18 @@ mod tests {
             "{y}"
         );
         assert!(!y.contains("recipe:") && !y.contains("programs:"), "{y}");
+
+        // An entry that brings the game's files wants them in every version.
+        let mut standalone = target(&recipe, &[]);
+        standalone.standalone = true;
+        let why = block(&standalone, files).unwrap_err();
+        assert_eq!(why, "lacks the game's files the newest brings");
     }
 
     #[test]
-    fn an_older_download_that_starts_otherwise_is_left_out() {
+    fn an_older_download_that_starts_otherwise_gets_its_own_recipe() {
         let recipe = patch();
+        let requires = vec!["keen4-1.4-ega".to_string()];
         let other_patch: &[(&str, &[u8])] = &[
             ("CK4PATCH.EXE", b"patcher"),
             (
@@ -471,11 +486,31 @@ mod tests {
             ),
             ("GAMEMAPS.CK4", b"maps"),
         ];
-        let why = block(&target(&recipe, &[]), other_patch).unwrap_err();
+        let (y, _) = block(&target(&recipe, &requires), other_patch).unwrap();
+        assert!(
+            y.contains(
+                "    # Starts unlike the newest.
+    recipe:
+      type: patch
+      patcher: CK4PATCH.EXE
+      patch: old.pat
+"
+            ),
+            "{y}"
+        );
+        // Not where the entry has variants, whose downloads have none.
+        let mut with_variants = target(&recipe, &requires);
+        with_variants.variants = true;
+        let why = block(&with_variants, other_patch).unwrap_err();
         assert!(
             why.starts_with("starts unlike the newest: lacks abiathar.pat;"),
             "{why}"
         );
+    }
+
+    #[test]
+    fn an_older_download_for_other_game_versions_is_left_out() {
+        let recipe = patch();
         // Made for another game version than the entry.
         let requires = vec!["keen4-1.4-ega".to_string()];
         let other_version: &[(&str, &[u8])] = &[

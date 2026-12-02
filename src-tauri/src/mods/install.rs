@@ -1259,6 +1259,39 @@ mod tests {
     use super::*;
     use crate::mods::KeenwikiOrigin;
 
+    #[test]
+    fn a_patch_mods_older_download_starts_with_its_own_recipe() {
+        let index: serde_json::Value =
+            serde_json::from_str(include_str!("../../tests/index-sample.json")).unwrap();
+        let mut entry: IndexEntry = index["mods"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["id"] == "sample-patch")
+            .map(|m| serde_json::from_value(m.clone()).unwrap())
+            .unwrap();
+        assert!(!entry.standalone);
+        let own = Recipe::Patch {
+            patcher: "CK4PATCH.EXE".into(),
+            patch: "OLD.PAT".into(),
+            args: Vec::new(),
+        };
+        let mut old = entry.downloads[0].clone();
+        old.recipe = Some(own.clone());
+        entry.downloads.push(old);
+        entry
+            .version_recipes
+            .insert("keen4-1.4-cga".into(), entry.recipe.clone());
+
+        let newest = Curated::new(&entry, 0);
+        assert_eq!(newest.recipe, entry.recipe);
+        assert_eq!(newest.version_recipes.len(), 1);
+        // Its own recipe plays on every version the entry requires.
+        let older = Curated::new(&entry, 1);
+        assert_eq!(older.recipe, own);
+        assert!(older.version_recipes.is_empty());
+    }
+
     fn batch(file: &str) -> Recipe {
         Recipe::Batch { file: file.into() }
     }
