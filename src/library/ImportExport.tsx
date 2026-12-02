@@ -41,12 +41,16 @@ export function ImportExport({
     captures: s.captures > 0,
     backups: s.backups > 0,
   });
-  // A mod waiting for its game gets a free one along, as when installed.
+  // A mod waiting for its game gets a free one along, as when installed,
+  // unless the export brought the game, if not all of it: the folder plays
+  // as it is, so it only says the mod waits.
   const games = useGames();
   const game = games.data?.find((g) => g.id === s.gameId);
   const freeGames = useFreeGames();
   const free =
-    s.kind === "mod" && s.missingGame ? freeFit(s.requires, game, freeGames.data ?? []) : undefined;
+    s.kind === "mod" && s.missingGame && !s.gameFiles
+      ? freeFit(s.requires, game, freeGames.data ?? [])
+      : undefined;
   const freeLabel = (versionId: string) =>
     `${game?.shortTitle ?? s.gameId} ${game?.versions.find((v) => v.id === versionId)?.label ?? ""}`.trim();
   const startFree = useStartJob((versionId: string) => commands.installFreeGame(versionId));

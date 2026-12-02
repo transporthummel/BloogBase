@@ -967,7 +967,7 @@ fn a_mod_waits_for_the_versions_its_patch_names() {
     let m = manifest_in(&out).unwrap().unwrap();
     let other = empty();
     let s = summary(&other.paths, &other.db, &out, &m).unwrap();
-    assert!(s.missing_game && !s.game_to_import);
+    assert!(s.missing_game && !s.game_to_import && !s.game_files);
     assert!(
         s.requires.contains(&"keen4-1.4-ega".to_string()),
         "{:?}",
@@ -1100,6 +1100,7 @@ fn a_game_the_mod_replaced_files_of_waits_instead() {
     let other = empty();
     let s = summary(&other.paths, &other.db, &out, &m).unwrap();
     assert!(!s.game_to_import && s.missing_game);
+    assert!(s.game_files);
     let none = import_game(&other.paths, &other.db, &out, &out, &m, &ALL_IN).unwrap();
     assert!(none.is_empty());
 }

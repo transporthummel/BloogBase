@@ -33,6 +33,7 @@ const summary: ExportSummary = {
   captures: 3,
   backups: 2,
   gameToImport: true,
+  gameFiles: true,
   existing: null,
   missingBaseMod: null,
   missingGame: false,
@@ -148,7 +149,12 @@ test("can't import a game's export that makes no game into a library without it"
   expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
 });
 
-const waiting: ExportSummary = { ...summary, gameToImport: false, missingGame: true };
+const waiting: ExportSummary = {
+  ...summary,
+  gameToImport: false,
+  gameFiles: false,
+  missingGame: true,
+};
 
 test("gets a free copy of the game a mod waits for, as when installed", async () => {
   const user = userEvent.setup();
@@ -178,6 +184,15 @@ test("says a mod waits for its game when no free one fits", async () => {
     ok([{ gameId: "keen4", versionId: "keen4-1.4-ega", setup: true, size: 1, installed: false }]),
   );
   show({ ...waiting, requires: ["keen4-1.2-ega"] });
+  expect(await screen.findByText(/the mod waits for it/)).toBeInTheDocument();
+  expect(screen.queryByText(/shareware/)).not.toBeInTheDocument();
+});
+
+test("says a mod waits for the game its export brought too little of", async () => {
+  vi.mocked(commands.freeGames).mockReturnValue(
+    ok([{ gameId: "keen4", versionId: "keen4-1.4-ega", setup: true, size: 1, installed: false }]),
+  );
+  show({ ...waiting, gameFiles: true });
   expect(await screen.findByText(/the mod waits for it/)).toBeInTheDocument();
   expect(screen.queryByText(/shareware/)).not.toBeInTheDocument();
 });

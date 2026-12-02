@@ -45,6 +45,10 @@ pub struct ExportSummary {
     pub backups: u32,
     /// The game's files are in it and the library has no copy to play on.
     pub game_to_import: bool,
+    /// Some of the game's files are in it, if not all: a mod's export
+    /// lacks those the mod replaces, so it plays as it is, which may leave
+    /// no game to import.
+    pub game_files: bool,
     /// The profile of the game or mod in the library already, whose saves
     /// the export's replace, after a backup.
     pub existing: Option<String>,
@@ -476,6 +480,7 @@ pub fn summary(paths: &AppPaths, db: &Db, dir: &Path, m: &Manifest) -> Result<Ex
         captures,
         backups: m.backups.len() as u32,
         game_to_import,
+        game_files: has_game_files(m),
         existing: existing(db, m)?,
         missing_base_mod: match &m.base_mod {
             Some(b) if installed_base(db, m)?.is_none() => Some(b.name.clone()),

@@ -645,6 +645,12 @@ export type ExportSummary = {
 	/**  The game's files are in it and the library has no copy to play on. */
 	gameToImport: boolean,
 	/**
+	 *  Some of the game's files are in it, if not all: a mod's export
+	 *  lacks those the mod replaces, so it plays as it is, which may leave
+	 *  no game to import.
+	 */
+	gameFiles: boolean,
+	/**
 	 *  The profile of the game or mod in the library already, whose saves
 	 *  the export's replace, after a backup.
 	 */
