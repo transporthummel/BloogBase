@@ -148,7 +148,7 @@ export function ExportDialog({
       {p && chosen && !done && (
         <>
           {/* Where it goes first: Export waits for it. */}
-          <div className="grid justify-items-start gap-2">
+          <div className="grid justify-items-start gap-3">
             <Button
               variant="secondary"
               onClick={() => choose.mutate()}
