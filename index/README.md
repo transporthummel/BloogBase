@@ -355,7 +355,8 @@ bonus: # optional: level packs and extras, without a number
   e.g. `keen4`); the original episodes form series that way too.
 - `title` is the episode's own title, for mods whose name starts with the
   series' ("Shadow Keen 1: A Shadow Over Dune" → "A Shadow Over Dune").
-  Left out, the app shows the mod's name as it is.
+  Left out, the app shows the mod's name as it is. The games have none:
+  they keep their full names ("Commander Keen 4: Secret of the Oracle").
 - Episodes are numbered 1, 2, 3 …; `number: "0"` or `number: "3.5"` overrides
   one, and the next counts on from its whole part. Bonus parts have no
   number.

@@ -65,8 +65,13 @@ export function Hero({
   const seriesKey = profileKey(profile, index.data);
   const place = seriesKey ? seriesOf(places, seriesKey) : undefined;
   const title = place ? episodeTitle(place.part, profile.label) : profile.label;
-  // "Series: Episode", unless the episode is named after the series.
-  const series = place && seriesName(place.series, i18n.language);
+  // "Series: Episode", unless the episode is named after the series. A game
+  // keeps its full name ("Commander Keen 4: Secret of the Oracle"), which
+  // says enough.
+  const series =
+    place &&
+    (!!place.part.title || profile.modId !== null) &&
+    seriesName(place.series, i18n.language);
   usePageTitle(series && series !== title ? `${series}: ${title}` : title);
   const shots = useScreenshots(profile.id);
   const cover = useCover(profile.id, profile.installId, profile.activeVariant?.id ?? null);

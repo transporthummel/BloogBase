@@ -125,6 +125,19 @@ test("a game of a series shows the series above its title and in the page's titl
   expect(document.title).toBe("Commander Keen 4–6: Secret of the Oracle – BloogBase");
 });
 
+test("a game of a series without an episode title keeps its full name", async () => {
+  vi.mocked(commands.indexSeries).mockResolvedValue([
+    {
+      ...galaxy,
+      episodes: [{ game: "keen4", title: null, number: "1" }, ...galaxy.episodes.slice(1)],
+    },
+  ]);
+  renderDetail();
+  const title = await screen.findByRole("heading", { level: 1, name: keen4.title });
+  expect(title.previousElementSibling).toHaveTextContent("Commander Keen 4–6 · 1/3");
+  expect(document.title).toBe(`${keen4.title} – BloogBase`);
+});
+
 test("a mod's page says it was abandoned", async () => {
   vi.mocked(commands.listProfiles).mockResolvedValue(
     ok([{ ...profile, modId: "aurora-bliss", label: "Aurora Bliss" }]),
