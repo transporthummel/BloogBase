@@ -749,6 +749,9 @@ test("sorting by series groups the parts of each series", async () => {
   expect(
     within(series).getByRole("heading", { name: "The Armageddon Machine" }),
   ).toBeInTheDocument();
+  // Below the series' heading, a card names its part alone.
+  expect(within(series).getByText("Part 2")).toBeInTheDocument();
+  expect(within(series).getAllByText(/Commander Keen 4–6/)).toHaveLength(1);
   const rest = screen.getByRole("region", { name: "No series" });
   expect(within(rest).getByRole("heading", { name: "Aurora Bliss" })).toBeInTheDocument();
   localStorage.removeItem("bloogbase.librarySort");

@@ -11,6 +11,7 @@ export function SeriesLine({
   link = false,
   count = false,
   oneLine = false,
+  numberOnly = false,
   className = "",
 }: {
   place: SeriesPlace;
@@ -23,6 +24,8 @@ export function SeriesLine({
    * titles of a row of cards stand level.
    */
   oneLine?: boolean;
+  /** Below a heading naming the series already: "PART 2" or "BONUS" alone. */
+  numberOnly?: boolean;
   className?: string;
 }) {
   const { t, i18n } = useTranslation();
@@ -37,6 +40,7 @@ export function SeriesLine({
       ? t("series.partOf", { number, count: episodes })
       : t("series.part", { number });
   const style = `text-xs font-semibold tracking-wide text-muted uppercase ${className}`;
+  if (numberOnly) return <p className={style}>{spoken}</p>;
   const text = oneLine ? (
     <>
       <span className="truncate">{name}</span>

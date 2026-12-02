@@ -52,8 +52,11 @@ export const ProfileCard = memo(function ProfileCard({
    * the card counts them all. The same array while none changes.
    */
   versions?: Profile[];
-  /** Off on the series' own page, which says it already. */
-  seriesLine?: boolean;
+  /**
+   * Off on the series' own page, which says it already; only the part's
+   * number below a heading naming the series.
+   */
+  seriesLine?: boolean | "number";
   /** Bigger, with more of the cover: the series' page has only a few parts. */
   large?: boolean;
   /** The part of a series to go on with: Play is green and says so. */
@@ -120,7 +123,9 @@ export const ProfileCard = memo(function ProfileCard({
         {/* Room for the title's focus ring, which mustn't cover the lines
             above and below. */}
         <div className="grid gap-1">
-          {series && seriesLine && <SeriesLine place={series} link oneLine />}
+          {series && seriesLine && (
+            <SeriesLine place={series} link oneLine numberOnly={seriesLine === "number"} />
+          )}
           <Heading className={`${large ? "text-base" : "text-sm"} leading-tight font-semibold`}>
             <Link
               to="/profiles/$profileId"

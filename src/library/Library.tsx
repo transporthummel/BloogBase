@@ -404,6 +404,8 @@ export function Library() {
                           canPlay={!!runtime.data?.active && !launch.isPending}
                           updating={profile.modId !== null && updating.has(profile.modId)}
                           series={placeOf(profile)}
+                          // The group's heading names the series.
+                          seriesLine={group.series ? "number" : true}
                           versions={versions.length > 1 ? versions : undefined}
                           onPlay={playCard}
                         />
