@@ -9,11 +9,14 @@ export function Badge({
   children,
   tone,
   title,
+  link = false,
 }: {
   children: ReactNode;
   tone?: "status" | "warning";
   /** Says more on hover, e.g. the names behind a count. */
   title?: string;
+  /** Inside a link or button: lights up on hover. */
+  link?: boolean;
 }) {
   return (
     <span
@@ -24,7 +27,7 @@ export function Badge({
           : tone === "warning"
             ? "border-warning/50 bg-warning/10 text-warning"
             : "border-border bg-surface-raised text-muted shadow-key"
-      }`}
+      } ${link ? "transition-colors hover:border-muted hover:text-ink" : ""}`}
     >
       {children}
     </span>

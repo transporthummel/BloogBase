@@ -184,12 +184,32 @@ export const ProfileCard = memo(function ProfileCard({
           {profile.modId !== null && !profile.sourceMod && <Badge>{t("mods.badge")}</Badge>}
           {profile.sourceMod && <Badge>{t("mods.sourceMod")}</Badge>}
           {profile.worlds && <Badge>{t("mods.randomWorlds")}</Badge>}
+          {/* The counts lead to their tab, for the mouse: the variant's and
+              version's names above do for keyboards. */}
           {profile.variantCount > 0 && (
-            <Badge>{t("variants.badge", { count: profile.variantCount })}</Badge>
+            <Link
+              to="/profiles/$profileId"
+              params={{ profileId: profile.id }}
+              search={{ show: "variant" }}
+              tabIndex={-1}
+              className="rounded"
+            >
+              <Badge link>{t("variants.badge", { count: profile.variantCount })}</Badge>
+            </Link>
           )}
           <StatusBadge status={status} />
           {profile.modId === null && !versions && <Badge>{versionLabel}</Badge>}
-          {versions && <Badge>{t("gameVersions.badge", { count: versions.length })}</Badge>}
+          {versions && (
+            <Link
+              to="/profiles/$profileId"
+              params={{ profileId: profile.id }}
+              search={{ show: "versions" }}
+              tabIndex={-1}
+              className="rounded"
+            >
+              <Badge link>{t("gameVersions.badge", { count: versions.length })}</Badge>
+            </Link>
+          )}
         </div>
         <dl className="grid gap-0.5 text-xs text-muted">
           <dt className="sr-only">{t("library.playTime")}</dt>

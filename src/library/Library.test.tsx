@@ -569,7 +569,11 @@ test("a game's copies are one card, its versions", async () => {
     "title",
     "All versions",
   );
-  expect(within(card).getByText("3 versions")).toBeInTheDocument();
+  // The count leads to the Versions tab, for the mouse.
+  expect(within(card).getByText("3 versions").closest("a")).toHaveAttribute(
+    "data-show",
+    "versions",
+  );
   expect(within(card).getByText("Played 2 h 10 min")).toBeInTheDocument();
   // Not all of them in the version played: they lead to the versions.
   expect(within(card).getByText("2 saved games")).toHaveAttribute("data-show", "versions");
@@ -973,7 +977,7 @@ test("a mod with variants asks which one until the player chose", async () => {
     "title",
     "All variants",
   );
-  expect(screen.getByText("2 variants")).toBeInTheDocument();
+  expect(screen.getByText("2 variants").closest("a")).toHaveAttribute("data-show", "variant");
   const play = await screen.findByRole("button", { name: "Play Clouds Unseen" });
   await vi.waitFor(() => expect(play).toBeEnabled());
   await userEvent.click(play);

@@ -352,15 +352,22 @@ function Credits({
         {profile.modId !== null && !profile.sourceMod && <Badge>{t("mods.badge")}</Badge>}
         {profile.sourceMod && <Badge>{t("mods.sourceMod")}</Badge>}
         {profile.worlds && <Badge>{t("mods.randomWorlds")}</Badge>}
+        {/* The counts lead to their tab, as the variant's and version's names do. */}
         {profile.variantCount > 0 && (
-          <Badge>{t("variants.badge", { count: profile.variantCount })}</Badge>
+          <button type="button" onClick={onShowVariant} className="cursor-pointer rounded">
+            <Badge link>{t("variants.badge", { count: profile.variantCount })}</Badge>
+          </button>
         )}
         <StatusBadge status={entry?.status ?? mod?.status} />
         {profile.modId === null && !versionName && (
           <Badge>{version?.label ?? t("library.unknownVersion")}</Badge>
         )}
         {profile.modId === null && version?.shareware && <Badge>{t("profile.shareware")}</Badge>}
-        {versionCount > 1 && <Badge>{t("gameVersions.badge", { count: versionCount })}</Badge>}
+        {versionCount > 1 && (
+          <button type="button" onClick={onShowVersions} className="cursor-pointer rounded">
+            <Badge link>{t("gameVersions.badge", { count: versionCount })}</Badge>
+          </button>
+        )}
 
         {mod?.version && (
           // "v2.0" like the game versions; versions with words stay as written.

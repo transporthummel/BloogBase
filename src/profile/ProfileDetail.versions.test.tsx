@@ -64,8 +64,9 @@ test("a game's versions are a tab after the saves, this page's first, each leadi
   expect(names.indexOf(tab.textContent)).toBeGreaterThan(
     names.findIndex((n) => n?.startsWith("Saves")),
   );
-  expect(screen.getByText("3 versions")).toBeInTheDocument();
-  await userEvent.click(tab);
+  // The count leads there.
+  await userEvent.click(screen.getByText("3 versions"));
+  expect(tab).toHaveAttribute("aria-selected", "true");
   const rows = screen.getAllByRole("listitem");
   // This page's, the one played last (and recommended: ranked first in the
   // catalog's list), then the rest; what each is to the player in a line.
