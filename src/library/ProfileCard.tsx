@@ -32,6 +32,7 @@ export const ProfileCard = memo(function ProfileCard({
   versions,
   seriesLine = true,
   large = false,
+  lead,
   onPlay,
 }: {
   /** For a game with several versions, the current one. */
@@ -55,6 +56,8 @@ export const ProfileCard = memo(function ProfileCard({
   seriesLine?: boolean;
   /** Bigger, with more of the cover: the series' page has only a few parts. */
   large?: boolean;
+  /** The part of a series to go on with: Play is green and says so. */
+  lead?: "continue" | "start";
   /** With the world to play, for a mod that keeps worlds, or a variant. */
   onPlay: (profile: Profile, world: WorldStart | null, variant?: string) => void;
 }) {
@@ -235,6 +238,7 @@ export const ProfileCard = memo(function ProfileCard({
               versions={versions}
               name={name}
               canPlay={canPlay}
+              lead={lead}
               running={stats.running}
               updating={updating}
               play={play}
@@ -242,7 +246,7 @@ export const ProfileCard = memo(function ProfileCard({
             />
           ) : (
             <PlayButton
-              variant="card"
+              variant={lead ? "primary" : "card"}
               className="flex-1"
               onClick={() => play(null)}
               disabled={!canPlay || stats.running || updating || profile.missingGame !== null}
@@ -254,7 +258,9 @@ export const ProfileCard = memo(function ProfileCard({
                   ? t("library.updating")
                   : stats.running
                     ? t("library.running")
-                    : t("library.play")}
+                    : lead
+                      ? t(`series.${lead}`)
+                      : t("library.play")}
             </PlayButton>
           )}
         </div>
@@ -277,6 +283,7 @@ function CardChoices({
   versions,
   name,
   canPlay,
+  lead,
   running,
   updating,
   play,
@@ -287,6 +294,7 @@ function CardChoices({
   versions?: Profile[];
   name: string;
   canPlay: boolean;
+  lead?: "continue" | "start";
   /** The game, in any of its versions. */
   running: boolean;
   updating: boolean;
@@ -308,7 +316,7 @@ function CardChoices({
     <>
       {choices.split && !running && !updating && profile.missingGame === null ? (
         <SplitButton
-          variant="card"
+          variant={lead ? "primary" : "card"}
           // Narrow cards: both halves fit inside, the label on one line.
           wrapperClassName="min-w-0 flex-1"
           className="min-w-0 flex-1 px-2! whitespace-nowrap"
@@ -318,11 +326,12 @@ function CardChoices({
           menuLabel={t(`library.${choices.split.kind}More`, { game: name })}
           items={choices.split.items}
         >
-          {choices.split.label}
+          {/* A world's Continue or New world says it already. */}
+          {lead && choices.split.kind !== "worlds" ? t(`series.${lead}`) : choices.split.label}
         </SplitButton>
       ) : (
         <PlayButton
-          variant="card"
+          variant={lead ? "primary" : "card"}
           className="flex-1"
           onClick={() => (profile.worlds ? choices.newWorld() : play(null))}
           disabled={!canPlay || running || updating || profile.missingGame !== null}
@@ -336,7 +345,9 @@ function CardChoices({
                 ? t("library.running")
                 : profile.worlds
                   ? choices.newLabel
-                  : t("library.play")}
+                  : lead
+                    ? t(`series.${lead}`)
+                    : t("library.play")}
         </PlayButton>
       )}
       {/* Out of the card, whose containment would clip a fixed dialog. */}

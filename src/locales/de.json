@@ -1357,6 +1357,8 @@
     "back": "Zurück",
     "bonus": "Bonus",
     "part": "Teil {{number}}",
+    "continue": "Weiterspielen",
+    "start": "Beginnen",
     "partOf": "Teil {{number}} von {{count}}",
     "previous": "Vorheriger Teil",
     "next": "Nächster Teil",

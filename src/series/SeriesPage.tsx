@@ -24,7 +24,14 @@ import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
-import { partStates, type PartState, seriesDescription, seriesName, seriesYears } from "./series";
+import {
+  leadPart,
+  partStates,
+  type PartState,
+  seriesDescription,
+  seriesName,
+  seriesYears,
+} from "./series";
 
 export function SeriesRoute() {
   const { seriesId } = useParams({ from: "/series/$seriesId" });
@@ -87,6 +94,19 @@ export function SeriesPage({ seriesId }: { seriesId: string }) {
   const played = states.filter((s) => s.played).length;
   const years = seriesYears(states, games);
   const canPlay = !!runtime.data?.active && !launch.isPending;
+  // One green Play: the part played last goes on, else the first begins.
+  const lead = leadPart(states, (s) => {
+    const profile = profiles.data?.find((p) => p.id === s.profileId);
+    if (!profile) return null;
+    const all =
+      profile.modId === null
+        ? (gameVersions.get(profile.gameId)?.versions ?? [profile])
+        : [profile];
+    return all.reduce<number | null>(
+      (at, p) => (p.lastPlayedAt !== null && p.lastPlayedAt > (at ?? 0) ? p.lastPlayedAt : at),
+      null,
+    );
+  });
 
   const card = (s: PartState, index: number) => {
     const profile = profiles.data?.find((p) => p.id === s.profileId);
@@ -106,6 +126,7 @@ export function SeriesPage({ seriesId }: { seriesId: string }) {
           versions={versions && versions.length > 1 ? versions : undefined}
           seriesLine={false}
           large
+          lead={lead?.key === s.key ? lead.lead : undefined}
           onPlay={play}
         />
       );

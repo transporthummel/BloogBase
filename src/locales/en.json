@@ -1357,6 +1357,8 @@
     "back": "Back",
     "bonus": "Bonus",
     "part": "Part {{number}}",
+    "continue": "Continue",
+    "start": "Start",
     "partOf": "Part {{number}} of {{count}}",
     "previous": "Previous part",
     "next": "Next part",

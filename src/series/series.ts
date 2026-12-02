@@ -188,3 +188,24 @@ export function seriesYears(states: PartState[], games: Game[] | undefined): str
   const last = Math.max(...years);
   return first === last ? String(first) : `${first}–${last}`;
 }
+
+/**
+ * The part to go on with, the one Play is green on in the series' page:
+ * the part played last ("continue"), else the first episode ("start"), if
+ * it's in the library. `lastPlayed` says when a part was played last.
+ */
+export function leadPart(
+  states: PartState[],
+  lastPlayed: (state: PartState) => number | null,
+): { key: string; lead: "continue" | "start" } | undefined {
+  let latest: { key: string; at: number } | undefined;
+  for (const s of states) {
+    const at = s.profileId === null ? null : lastPlayed(s);
+    if (at !== null && (!latest || at > latest.at)) latest = { key: s.key, at };
+  }
+  if (latest) return { key: latest.key, lead: "continue" };
+  const first = states[0];
+  return first?.profileId != null && first.number !== "bonus"
+    ? { key: first.key, lead: "start" }
+    : undefined;
+}
