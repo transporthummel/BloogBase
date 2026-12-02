@@ -147,7 +147,17 @@ export function Hero({
               {t("profile.scrambled")}
             </p>
           )}
-          <Stats profile={profile} added={mod?.addedAt} />
+          <Stats
+            profile={profile}
+            added={mod?.addedAt}
+            elsewhere={versions?.profiles
+              .filter((p) => p.id !== profile.id && p.saveCount > 0)
+              .map((p) => ({
+                id: p.id,
+                count: p.saveCount,
+                version: versions.labels.get(p.id) ?? p.label,
+              }))}
+          />
         </div>
         <ProfileActions
           profile={profile}
@@ -423,9 +433,32 @@ function ByLine({ authors, released }: { authors: ReactNode; released: ReactNode
   );
 }
 
-/** Play time, sessions, last played, saves and, for a mod, when it was added. */
-function Stats({ profile, added }: { profile: Profile; added?: number }) {
+/**
+ * Play time, sessions, last played, saves and, for a mod, when it was added;
+ * for a game's version, the other versions that have saves, which the
+ * library's card counts in.
+ */
+function Stats({
+  profile,
+  added,
+  elsewhere = [],
+}: {
+  profile: Profile;
+  added?: number;
+  elsewhere?: { id: string; count: number; version: string }[];
+}) {
   const { t, i18n } = useTranslation();
+  const others = elsewhere.map((o) => (
+    <Link
+      key={o.id}
+      to="/profiles/$profileId"
+      params={{ profileId: o.id }}
+      search={{ show: "saves" }}
+      className="text-ink underline underline-offset-2"
+    >
+      {t("gameVersions.savesIn", { count: o.count, version: o.version })}
+    </Link>
+  ));
   if (profile.sessionCount === 0) {
     // Nothing to count yet: one line instead of columns of "0" and "–".
     // It wraps only between the parts, never inside a date.
@@ -434,6 +467,7 @@ function Stats({ profile, added }: { profile: Profile; added?: number }) {
         {[
           t("library.neverPlayed"),
           t("library.saveCount", { count: profile.saveCount }),
+          ...others,
           added !== undefined && `${t("profile.added")} ${formatDate(i18n.language, added)}`,
         ]
           .filter(Boolean)
@@ -461,7 +495,7 @@ function Stats({ profile, added }: { profile: Profile; added?: number }) {
   // a label would wrap, and the picture beside it would never settle.
   // In a short window they run on as a line, like the one before the first
   // game, so the tabs stay in view; it breaks only after a " · ".
-  return (
+  const table = (
     <dl className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-x-4 gap-y-2 short:block short:text-sm short:text-muted">
       {stats.map(([label, value]) => (
         <div key={label} className="grid gap-1 short:inline short:not-last:after:content-['_·_']">
@@ -474,6 +508,20 @@ function Stats({ profile, added }: { profile: Profile; added?: number }) {
         </div>
       ))}
     </dl>
+  );
+  if (others.length === 0) return table;
+  return (
+    <div className="grid gap-2">
+      {table}
+      <p className="text-sm text-muted">
+        {others.map((link, i) => (
+          <Fragment key={i}>
+            {i > 0 && " · "}
+            {link}
+          </Fragment>
+        ))}
+      </p>
+    </div>
   );
 }
 

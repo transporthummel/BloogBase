@@ -99,9 +99,14 @@ test("a version without saves names the versions that have some", async () => {
   );
   vi.mocked(commands.listSaves).mockResolvedValue(ok([]));
   renderDetail();
+  // The hero says so too: the library's card counts them in.
+  const hero = (await screen.findByRole("heading", { level: 1 })).closest("article")!;
+  expect((await within(hero).findByText("v1.0 EGA has 2 saved games")).tagName).toBe("A");
   await userEvent.click(await screen.findByRole("tab", { name: /Saves/ }));
   expect(await screen.findByText("No saved games yet")).toBeInTheDocument();
-  expect(screen.getByText("v1.0 EGA has 2 saved games").tagName).toBe("A");
+  expect(within(screen.getByRole("tabpanel")).getByText("v1.0 EGA has 2 saved games").tagName).toBe(
+    "A",
+  );
   // The demo has none.
   expect(screen.queryByText(/Special demo has/)).not.toBeInTheDocument();
 });
