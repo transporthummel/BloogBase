@@ -1,0 +1,92 @@
+id: death-to-the-vorticons
+name: "Death to the Vorticons"
+game: keen3
+authors: ["shikadi"]
+authorLinks:
+  "shikadi": https://keenwiki.shikadi.net/wiki/User:Shikadi
+released: 2008-08-26
+added: 2026-12-02
+type: episode
+description: "Half mod, half level pack: sixteen new levels for Keen 3 on a partly redrawn tileset, with enemies from all three Vorticon episodes. The story stays Keen 3's."
+translations:
+  de:
+    description: "Halb Mod, halb Levelpack: sechzehn neue Level für Keen 3 mit teils neu gezeichneten Kacheln und Gegnern aus allen drei Vorticon-Episoden. Die Geschichte bleibt die von Keen 3."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Death_to_the_Vorticons
+  keenmodding: https://keenmodding.org/viewtopic.php?t=1063
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen3/m.shikadi.death_to_the_vorticons.k3.2008-08-26.zip
+    sha256: 42d4f13e68dee796777cf492a82a33223f3ca9bcd3015e8c87efe311b59c4453
+    size: 75677
+    fingerprint:
+      sha256: ead218b1d35a0c470b039f642a18ba7cfd68e40fa0b8b012e65300e55ee3bd73
+      files:
+        [
+          Ck3patch.exe,
+          dttv.bat,
+          EGAHEAD.CK3,
+          EGALATCH.CK3,
+          EGASPRIT.CK3,
+          FINALE.CK3,
+          k.PAT,
+          level01.ck3,
+          level02.ck3,
+          level03.ck3,
+          level04.ck3,
+          level05.ck3,
+          level06.ck3,
+          level07.ck3,
+          level08.ck3,
+          level09.ck3,
+          level10.ck3,
+          level11.ck3,
+          level12.ck3,
+          level13.ck3,
+          level14.ck3,
+          level15.ck3,
+          level16.ck3,
+          level80.ck3,
+          level81.ck3,
+          level90.ck3,
+          tiles.tli,
+        ]
+  - url: https://files.shikadi.net/keenwiki/mods/Keen3/m.shikadi_tulip.death_to_the_vorticons_improved.k3.2016-03-14.zip
+    sha256: 2fb5597eebf6f8e8549e392d6035c54f3cb0bda43999b7348365e6eeb7f9d5b7
+    size: 135123
+    fingerprint:
+      sha256: ee8e7b95edf5eec20567eecd2ea23a1b467696acfa5f757a282406ab6182df1b
+      files:
+        [
+          Ck3patch.exe,
+          dttv.bat,
+          EGAHEAD.CK3,
+          EGALATCH.CK3,
+          EGASPRIT.CK3,
+          FINALE.CK3,
+          k.PAT,
+          KEEN3.EXE,
+          level01.ck3,
+          level02.ck3,
+          level03.ck3,
+          level04.ck3,
+          level05.ck3,
+          level06.ck3,
+          level07.ck3,
+          level08.ck3,
+          level09.ck3,
+          level10.ck3,
+          level11.ck3,
+          level12.ck3,
+          level13.ck3,
+          level14.ck3,
+          level15.ck3,
+          level16.ck3,
+          level80.ck3,
+          level81.ck3,
+          level90.ck3,
+          tiles.tli,
+        ]
+recipe:
+  type: patch
+  patcher: Ck3patch.exe
+  patch: k.PAT

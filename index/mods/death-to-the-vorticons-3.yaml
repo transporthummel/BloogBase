@@ -1,0 +1,61 @@
+id: death-to-the-vorticons-3
+name: "Death to the Vorticons 3"
+game: keen3
+authors: ["shikadi"]
+authorLinks:
+  "shikadi": https://keenwiki.shikadi.net/wiki/User:Shikadi
+released: 2009-03-27
+added: 2026-12-02
+type: episode
+description: "Someone besides Mortimer builds mind belts: Keen follows their trail to a scorching purple planet near its sun, ruled by demons and their green genie masters."
+translations:
+  de:
+    description: "Jemand außer Mortimer baut Gedankengürtel: Keen folgt der Spur zu einem glühend heißen, violetten Planeten nahe seiner Sonne, beherrscht von Dämonen und ihren grünen Dschinn-Meistern."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Death_to_the_Vorticons_3
+  keenmodding: https://keenmodding.org/viewtopic.php?t=1139
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen3/m.shikadi.death_to_the_vorticons_3.k3.2009-03-27.zip
+    sha256: 8af389bb88476747a5541707e040ca0afc377f9a3c38dc61498f288338f46a03
+    size: 153444
+    fingerprint:
+      sha256: c696ef58cffcec3429781eb7bcf7ca54bbca7a734120b494f1b3ac255b1f22e7
+      files:
+        [
+          "1.beh",
+          Ck3patch.exe,
+          dttv3.bat,
+          dttv3t.tli,
+          EGAHEAD.CK3,
+          EGALATCH.CK3,
+          EGASPRIT.CK3,
+          FINALE.CK3,
+          HELPTXT.CK3,
+          KEEN3.EXE,
+          level01.ck3,
+          level02.ck3,
+          level03.ck3,
+          level04.ck3,
+          level05.ck3,
+          level06.ck3,
+          level07.ck3,
+          level08.ck3,
+          level09.ck3,
+          level10.ck3,
+          level11.ck3,
+          level12.ck3,
+          level13.ck3,
+          level14.ck3,
+          level15.ck3,
+          level16.ck3,
+          level80.ck3,
+          level81.ck3,
+          level90.ck3,
+          patch.pat,
+        ]
+# Brings an executable and all of the game's files: plays on any copy of it.
+standalone: true
+recipe:
+  type: patch
+  patcher: Ck3patch.exe
+  patch: patch.pat

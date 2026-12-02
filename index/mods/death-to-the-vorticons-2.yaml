@@ -1,0 +1,58 @@
+id: death-to-the-vorticons-2
+name: "Death to the Vorticons 2"
+game: keen2
+authors: ["shikadi"]
+authorLinks:
+  "shikadi": https://keenwiki.shikadi.net/wiki/User:Shikadi
+released: 2009-02-07
+added: 2026-12-02
+type: episode
+description: "Back home after beating the Vorticon King, Keen dreams of a mothership with eight Tantalus Rays aimed at a Vorticon planet. In the dream, enemies from all his earlier adventures turn up together."
+translations:
+  de:
+    description: "Wieder zu Hause, nachdem er den Vorticon-König besiegt hat, träumt Keen von einem Mutterschiff mit acht Tantalus-Strahlen, die auf einen Vorticon-Planeten zielen. Im Traum tauchen Gegner aus all seinen früheren Abenteuern zusammen auf."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Death_to_the_Vorticons_2
+  keenmodding: https://keenmodding.org/viewtopic.php?t=1063
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen2/m.shikadi.death_to_the_vorticons_2.k2.2009-02-07.zip
+    sha256: 6435018e9ea44a669adc82ec42d77e58a4daaddc26059814e4248e41f9e6a5ed
+    size: 130767
+    fingerprint:
+      sha256: e2bf11ed95fbfdc45c139670be7429a403f2bbe63a5dfe1f5ef55de2956db472
+      files:
+        [
+          CK2PATCH.EXE,
+          dttv2.bat,
+          EGAHEAD.CK2,
+          EGALATCH.CK2,
+          EGASPRIT.CK2,
+          FINALE.CK2,
+          KEEN2.EXE,
+          level01.ck2,
+          level02.ck2,
+          level03.ck2,
+          level04.ck2,
+          level05.ck2,
+          level06.ck2,
+          level07.ck2,
+          level08.ck2,
+          level09.ck2,
+          level10.ck2,
+          level11.ck2,
+          level12.ck2,
+          level13.ck2,
+          level14.ck2,
+          level15.ck2,
+          level16.ck2,
+          LEVEL80.CK2,
+          LEVEL81.CK2,
+          LEVEL90.CK2,
+          patch.pat,
+        ]
+# Brings an executable and all of the game's files: plays on any copy of it.
+standalone: true
+recipe:
+  type: patch
+  patcher: CK2PATCH.EXE
+  patch: patch.pat
