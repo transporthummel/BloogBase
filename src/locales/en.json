@@ -28,6 +28,8 @@
     "quit": "Quit BloogBase"
   },
   "library": {
+    "toSeries": "Go to series",
+    "toSeriesNamed": "Go to the series {{name}}",
     "trivia": "Did you know?",
     "loading": "Loading your library…",
     "title": "Library",

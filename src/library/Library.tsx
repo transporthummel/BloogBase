@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Compass, PackagePlus, Search } from "lucide-react";
+import { ArrowRight, ChevronRight, Compass, PackagePlus, Search } from "lucide-react";
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Install, type Profile } from "../bindings";
@@ -351,29 +351,45 @@ export function Library() {
               className={open ? "pb-5 last:pb-0" : undefined}
             >
               {grouped && (
-                <h2 className={open ? "mb-3 font-semibold" : "font-semibold"}>
-                  {needle ? (
-                    <span className="flex items-center gap-2">
-                      {title}
-                      {count}
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      aria-expanded={open}
-                      aria-controls={open ? listId : undefined}
-                      onClick={() => toggleGroup(group.key)}
-                      className="-ml-1 flex cursor-pointer items-center gap-2 rounded-md px-1 select-none hover:text-accent"
+                <div
+                  className={`flex flex-wrap items-center gap-x-4 gap-y-1 ${open ? "mb-3" : ""}`}
+                >
+                  <h2 className="font-semibold">
+                    {needle ? (
+                      <span className="flex items-center gap-2">
+                        {title}
+                        {count}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        aria-controls={open ? listId : undefined}
+                        onClick={() => toggleGroup(group.key)}
+                        className="-ml-1 flex cursor-pointer items-center gap-2 rounded-md px-1 select-none hover:text-accent"
+                      >
+                        <ChevronRight
+                          className={`size-4 text-muted transition-transform ${open ? "rotate-90" : ""}`}
+                          aria-hidden
+                        />
+                        {title}
+                        {count}
+                      </button>
+                    )}
+                  </h2>
+                  {/* The folding heading can't be the link: the series' page beside it. */}
+                  {group.series && (
+                    <Link
+                      to="/series/$seriesId"
+                      params={{ seriesId: group.series.id }}
+                    aria-label={t("library.toSeriesNamed", { name: title })}
+                      className="inline-flex items-center gap-1 text-sm text-muted underline-offset-2 hover:text-accent hover:underline"
                     >
-                      <ChevronRight
-                        className={`size-4 text-muted transition-transform ${open ? "rotate-90" : ""}`}
-                        aria-hidden
-                      />
-                      {title}
-                      {count}
-                    </button>
+                      {t("library.toSeries")}
+                      <ArrowRight className="size-3.5" aria-hidden />
+                    </Link>
                   )}
-                </h2>
+                </div>
               )}
               {/* Folded away, the cards aren't rendered at all. */}
               {open && (

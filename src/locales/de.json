@@ -28,6 +28,8 @@
     "quit": "BloogBase beenden"
   },
   "library": {
+    "toSeries": "Zur Serie",
+    "toSeriesNamed": "Zur Serie {{name}}",
     "trivia": "Schon gewusst?",
     "loading": "Bibliothek wird geladen…",
     "title": "Bibliothek",
