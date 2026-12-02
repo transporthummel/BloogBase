@@ -526,7 +526,7 @@ pub fn update_status(page: &WikiMod, url: &str, version: Option<&str>) -> Update
 }
 
 /// Links differing only in the scheme or the host's case are the same.
-fn same_url(a: &str, b: &str) -> bool {
+pub(crate) fn same_url(a: &str, b: &str) -> bool {
     match (Url::parse(a.trim()), Url::parse(b.trim())) {
         (Ok(a), Ok(b)) => a.host_str() == b.host_str() && a.path() == b.path(),
         _ => a.trim() == b.trim(),
@@ -534,7 +534,7 @@ fn same_url(a: &str, b: &str) -> bool {
 }
 
 /// `1.10` > `1.9`, `2` = `2.0`; `None` unless both are dotted numbers.
-fn compare_versions(a: &str, b: &str) -> Option<std::cmp::Ordering> {
+pub(crate) fn compare_versions(a: &str, b: &str) -> Option<std::cmp::Ordering> {
     let parse = |v: &str| -> Option<Vec<u32>> { v.split('.').map(|p| p.parse().ok()).collect() };
     let (mut a, mut b) = (parse(a)?, parse(b)?);
     let len = a.len().max(b.len());

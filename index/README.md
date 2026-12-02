@@ -26,6 +26,14 @@ mod's readmes to `.local/tmp/index-add/<id>/` for that. Options: `--id`,
 `--game` (source mods, whose page names no game), `--download N` (not the
 newest download), `--mods DIR`.
 
+The page's older downloads (those listed after the newest, mirrors aside) go
+in as further `downloads`, each with its `fingerprint`, so the app knows
+those versions in a player's own folder or ZIP too. One is left out, and
+listed with the reason, when it doesn't start as the newest does (a
+standalone mod's may run a program of its own, `recipe`), is made for other
+game versions, isn't older by its version number, or is in the index
+already. `pnpm index:add --older <id>` does the same for an existing entry.
+
 By hand:
 
 1. Copy an existing file in `mods/`, name it `<id>.yaml`. The id is lower case

@@ -21,14 +21,21 @@ use super::analyze::{Analysis, analyze, is_keen_file, version_ids};
 use super::install::slug;
 use super::metadata::is_date;
 
+mod older;
+
 const USAGE: &str =
     "usage: pnpm index:add <KeenWiki link> [--id ID] [--game GAME] [--download N] [--mods DIR]
+       pnpm index:add --older ID [--mods DIR]
 
   --id ID       the entry's id, when the one from the mod's name doesn't fit
   --game GAME   keen1 ... keen6, kdreams, for a mod neither page nor files tell
                 (source mods: the page names none as their episode)
   --download N  the page's Nth download instead of its first, the newest
-  --mods DIR    write there instead of index/mods";
+  --older ID    add the older downloads of its page to the entry ID
+  --mods DIR    write there instead of index/mods
+
+The page's downloads after the newest go into a new entry as well, where
+they start as it does.";
 
 /// The first app that takes a mod without any file it knows as Keen's, where
 /// the entry names the game (Foray in the Forest).
@@ -40,6 +47,8 @@ struct Options {
     game: Option<String>,
     download: usize,
     mods: PathBuf,
+    /// `--older`: the entry to add older downloads to.
+    older: Option<String>,
 }
 
 fn repo() -> PathBuf {
@@ -51,7 +60,10 @@ fn repo() -> PathBuf {
 pub fn index_add(args: Vec<String>) -> ExitCode {
     let result = options(args).and_then(|o| {
         let runtime = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
-        runtime.block_on(run(&o))
+        match &o.older {
+            Some(id) => runtime.block_on(run_older(&o, id)),
+            None => runtime.block_on(run(&o)),
+        }
     });
     match result {
         Ok(true) => ExitCode::SUCCESS,
@@ -70,6 +82,7 @@ fn options(args: Vec<String>) -> Result<Options, String> {
         game: None,
         download: 1,
         mods: repo().join("index/mods"),
+        older: None,
     };
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
@@ -91,13 +104,20 @@ fn options(args: Vec<String>) -> Result<Options, String> {
                     .ok_or("--download needs a number from 1")?;
             }
             "--mods" => o.mods = PathBuf::from(value()?),
+            "--older" => o.older = Some(value()?),
             _ if arg.starts_with("--") || !o.link.is_empty() => {
                 return Err(format!("unexpected argument {arg}\n\n{USAGE}"));
             }
             _ => o.link = arg,
         }
     }
-    if o.link.is_empty() {
+    let others = o.id.is_some() || o.game.is_some() || o.download != 1;
+    if o.older.is_some() && (!o.link.is_empty() || others) {
+        return Err(format!(
+            "--older takes no link, --id, --game or --download\n\n{USAGE}"
+        ));
+    }
+    if o.link.is_empty() && o.older.is_none() {
         return Err(USAGE.to_string());
     }
     Ok(o)
@@ -170,6 +190,27 @@ async fn run(o: &Options) -> Result<bool, String> {
         };
         format!("{e}{hint}The archive is at {}", archive.display())
     })?;
+    let mut draft = draft;
+    let older = older::older(
+        &wiki,
+        &older::Target {
+            game: &draft.game,
+            recipes: vec![&draft.recipe],
+            standalone: draft.standalone,
+            programs: draft.programs,
+            cover: None,
+            root: None,
+            requires: &draft.requires,
+            variants: false,
+            newest_url: &download.url,
+            newest_version: draft.version.as_deref(),
+        },
+        &entries,
+        &tmp,
+    )
+    .await;
+    draft.yaml = older::insert(&draft.yaml, &older.blocks)?;
+    draft.check.extend(older_notes(&older));
     fs::write(&target, &draft.yaml).map_err(|e| e.to_string())?;
 
     // Where `pnpm index:check` looks, so it doesn't download the file again.
@@ -183,6 +224,119 @@ async fn run(o: &Options) -> Result<bool, String> {
     let passed = check(&id, &o.mods);
     report(&target, &cached, &readmes, &draft, passed);
     Ok(passed)
+}
+
+/// What to check about the older downloads.
+fn older_notes(older: &older::Older) -> Vec<String> {
+    let mut out = Vec::new();
+    if !older.taken.is_empty() {
+        out.push(format!(
+            "downloads: took the page's older {}; the check tests them",
+            older.taken.join(", ")
+        ));
+    }
+    out.extend(
+        older
+            .left
+            .iter()
+            .map(|l| format!("downloads: left out the older {l}")),
+    );
+    out
+}
+
+/// `--older ID`: adds the older downloads of the entry's KeenWiki page to
+/// it; whether its check passed.
+async fn run_older(o: &Options, id: &str) -> Result<bool, String> {
+    let text = |e: crate::error::Error| e.to_string();
+    let target = o.mods.join(format!("{id}.yaml"));
+    let yaml = fs::read_to_string(&target).map_err(|e| format!("{}: {e}", target.display()))?;
+    let tmp = repo().join(".local/tmp/index-add");
+    let entry = built_entry(id, &o.mods, &tmp)?;
+    let page = entry
+        .links
+        .keenwiki
+        .as_deref()
+        .ok_or(format!("`{id}` has no KeenWiki link"))?;
+    let newest = entry
+        .downloads
+        .first()
+        .ok_or(format!("`{id}` has no download"))?;
+    eprintln!("reading {page}");
+    let html = keenwiki::fetch(&tmp.join("pages"), page)
+        .await
+        .map_err(text)?;
+    let wiki = keenwiki::parse(&html, page).map_err(text)?;
+    let recipes: Vec<&Recipe> = std::iter::once(&entry.recipe)
+        .chain(entry.version_recipes.values())
+        .collect();
+    let older = older::older(
+        &wiki,
+        &older::Target {
+            game: &entry.game,
+            recipes,
+            standalone: entry.standalone,
+            programs: !newest.programs.is_empty(),
+            cover: entry.cover.as_deref(),
+            root: entry.root.as_deref(),
+            requires: &entry.requires,
+            variants: !entry.variants.is_empty(),
+            newest_url: &newest.url,
+            newest_version: newest.version.as_deref().or(entry.version.as_deref()),
+        },
+        &entries(&o.mods)?,
+        &tmp,
+    )
+    .await;
+    let notes = older_notes(&older);
+    if older.blocks.is_empty() {
+        println!("\nNothing added to {id}.");
+        for note in &notes {
+            println!("  - {note}");
+        }
+        return Ok(true);
+    }
+    fs::write(&target, older::insert(&yaml, &older.blocks)?).map_err(|e| e.to_string())?;
+    let passed = check(id, &o.mods);
+    println!("\nAdded to {id}:");
+    for note in &notes {
+        println!("  - {note}");
+    }
+    println!(
+        "Index check: {}",
+        if passed {
+            "passed"
+        } else {
+            "FAILED, see above"
+        }
+    );
+    Ok(passed)
+}
+
+/// The entry `id` as the app reads it, from an unsigned build of the index
+/// in `mods` (which checks it too).
+fn built_entry(id: &str, mods: &Path, tmp: &Path) -> Result<crate::mod_index::IndexEntry, String> {
+    let out = tmp.join("dist");
+    let status = Command::new("cargo")
+        .args(["run", "--quiet", "--manifest-path"])
+        .arg(repo().join("index/tool/Cargo.toml"))
+        .args(["--", "build", "--unsigned", "--out"])
+        .arg(&out)
+        .arg("--mods")
+        .arg(mods)
+        .status()
+        .map_err(|e| format!("couldn't build the index: {e}"))?;
+    if !status.success() {
+        return Err("the index doesn't build, see above".into());
+    }
+    let json = fs::read(out.join("index.json")).map_err(|e| e.to_string())?;
+    let index: serde_json::Value = serde_json::from_slice(&json).map_err(|e| e.to_string())?;
+    let entry = index["mods"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|m| m["id"] == id)
+        .ok_or(format!("no entry `{id}` in {}", mods.display()))?;
+    serde_json::from_value(entry.clone()).map_err(|e| format!("{id}: {e}"))
 }
 
 /// The id and text of each entry.
@@ -254,6 +408,13 @@ struct Draft {
     /// Bare names in the mod's root.
     names: Vec<String>,
     readmes: Vec<readme::Readme>,
+    /// What older downloads have to fit (`older::Target`).
+    game: String,
+    recipe: Recipe,
+    requires: Vec<String>,
+    standalone: bool,
+    programs: bool,
+    version: Option<String>,
 }
 
 /// The entry for the mod `facts` tell about, whose archive is at `path`.
@@ -268,50 +429,12 @@ fn draft(facts: &Facts, path: &Path) -> crate::error::Result<Draft> {
         .filter(|f| split_dir(f).0 == root)
         .map(|f| split_dir(f).1.to_string())
         .collect();
-    let read = |name: &str| {
-        let file = if root.is_empty() {
-            name.to_string()
-        } else {
-            format!("{root}/{name}")
-        };
-        let bytes = source.read(&file).ok()?;
-        Some(String::from_utf8_lossy(&bytes).into_owned())
-    };
     let start = info
         .recipes
         .first()
         .ok_or(crate::error::Error::NoModFound)?;
-
-    // What the patch that starts the mod names; a batch file's as well.
-    let patches: Vec<String> = match &start.recipe {
-        Recipe::Patch { patch, .. } => vec![patch.clone()],
-        Recipe::Batch { file } => read(file)
-            .map(|t| recipe::batch_commands(&t))
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|cmd| cmd.len() > 1 && recipe::is_patcher(&format!("{}.EXE", cmd[0])))
-            .map(|cmd| cmd[1].clone())
-            .collect(),
-        Recipe::Program { .. } | Recipe::Episode => Vec::new(),
-    };
-    let mut named: Vec<String> = patches
-        .iter()
-        .filter_map(|p| read(p))
-        .flat_map(|t| recipe::patch_versions(&t))
-        .collect();
-    named.sort();
-    named.dedup();
+    let (named, requires) = versions_named(&source, root, &start.recipe, info);
     let game = catalog::game(&info.game_id);
-    // Third-party builds fit through the version they're made from.
-    // A mod with all of the game's files brings its version along.
-    let requires: Vec<String> = game.filter(|_| !info.complete).map_or(Vec::new(), |g| {
-        let ids = version_ids(g, &named);
-        g.versions
-            .iter()
-            .filter(|v| v.original.is_none() && ids.contains(&v.id))
-            .map(|v| v.id.clone())
-            .collect()
-    });
 
     let folders = keen_folders(&analysis.files, root);
     let is_game =
@@ -360,7 +483,64 @@ fn draft(facts: &Facts, path: &Path) -> crate::error::Result<Draft> {
         root: analysis.root.clone(),
         names,
         readmes,
+        game: info.game_id.clone(),
+        recipe: start.recipe.clone(),
+        requires: found.requires.clone(),
+        standalone: found.standalone() || found.complete(),
+        programs: found.standalone(),
+        version: version(facts, &found).map(str::to_string),
     })
+}
+
+/// The game versions the patches `recipe` starts with name (a batch file's
+/// as well), read from the mod's `root` in `source`, and the catalog's ids
+/// for them; no ids for a mod with all of the game's files, which brings
+/// its version along.
+fn versions_named(
+    source: &Source,
+    root: &str,
+    recipe: &Recipe,
+    info: &ModInfo,
+) -> (Vec<String>, Vec<String>) {
+    let read = |name: &str| {
+        let file = if root.is_empty() {
+            name.to_string()
+        } else {
+            format!("{root}/{name}")
+        };
+        let bytes = source.read(&file).ok()?;
+        Some(String::from_utf8_lossy(&bytes).into_owned())
+    };
+    let patches: Vec<String> = match recipe {
+        Recipe::Patch { patch, .. } => vec![patch.clone()],
+        Recipe::Batch { file } => read(file)
+            .map(|t| recipe::batch_commands(&t))
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|cmd| cmd.len() > 1 && recipe::is_patcher(&format!("{}.EXE", cmd[0])))
+            .map(|cmd| cmd[1].clone())
+            .collect(),
+        Recipe::Program { .. } | Recipe::Episode => Vec::new(),
+    };
+    let mut named: Vec<String> = patches
+        .iter()
+        .filter_map(|p| read(p))
+        .flat_map(|t| recipe::patch_versions(&t))
+        .collect();
+    named.sort();
+    named.dedup();
+    // Third-party builds fit through the version they're made from.
+    let requires: Vec<String> = catalog::game(&info.game_id)
+        .filter(|_| !info.complete)
+        .map_or(Vec::new(), |g| {
+            let ids = version_ids(g, &named);
+            g.versions
+                .iter()
+                .filter(|v| v.original.is_none() && ids.contains(&v.id))
+                .map(|v| v.id.clone())
+                .collect()
+        });
+    (named, requires)
 }
 
 /// What the archive says.
@@ -850,10 +1030,11 @@ fn notes(facts: &Facts, found: &Found) -> (Vec<String>, Vec<String>) {
         ));
     }
 
+    // Older ones are taken or reported by `older`.
     let others: Vec<String> = wiki
         .downloads
         .iter()
-        .filter(|d| d.url != facts.download.url)
+        .take_while(|d| d.url != facts.download.url)
         .map(|d| match &d.note {
             Some(note) => format!("{} ({note})", d.url),
             None => d.url.clone(),
@@ -861,7 +1042,7 @@ fn notes(facts: &Facts, found: &Found) -> (Vec<String>, Vec<String>) {
         .collect();
     if !others.is_empty() {
         check.push(format!(
-            "downloads: the page has others too, not in the entry: {}",
+            "downloads: the page has newer ones, not in the entry: {}",
             others.join(", ")
         ));
     }
@@ -1169,11 +1350,12 @@ recipe:
             "requires: left out",
             "game: keen4 by the files; the page says keen5",
             "copyToRoot: 1 in the mod's root",
-            "https://example.com/old.zip (less buggy)",
             "links.pckf: commented out",
         ] {
             assert!(notes.contains(wanted), "{wanted} in {notes}");
         }
+        // Older downloads are taken or reported after the draft (`older`).
+        assert!(!notes.contains("old.zip"), "{notes}");
         assert!(d.yaml.contains("\nstatus: beta\n"), "{}", d.yaml);
         assert!(!notes.contains("status:"), "{notes}");
         assert!(d.yaml.contains("  # pckf: http://example.com/thread\n"));
