@@ -48,6 +48,64 @@ downloads:
           STORY_O.CK6,
           TILEINFO.CK6,
         ]
+  - version: "1.4"
+    url: https://files.shikadi.net/keenwiki/mods/Keen6/m.ny00123.aliens_ate_my_babysitter_again_v1.4.k6.2024-09-26.zip
+    sha256: d25345a5394ab584e7aceac4bb1c5b344c517f5ab43553d0eb587a93a90c1157
+    size: 869739
+    fingerprint:
+      sha256: ffff5fea94b709373ce496c7c5dee6e646fc196be12f7e6badd72dae9adeea17
+      files:
+        [
+          AAMBA.BAT,
+          AAMBA.PAT,
+          AAMBA_O.BAT,
+          AAMBA_O.PAT,
+          ACTION.CK6,
+          AUDINFOE.CK6,
+          AUDIO.CK6,
+          AUDIODCT.CK6,
+          AUDIOHHD.CK6,
+          CK6LOAD.BIN,
+          CK6PATCH.EXE,
+          EGADICT.CK6,
+          EGADICTO.CK6,
+          EGAGRAPH.CK6,
+          EGAGRPHO.CK6,
+          EGAHEAD.CK6,
+          EGAHEADO.CK6,
+          EPISODE.CK6,
+          GAMEMAPS.CK6,
+          GFXCHUNK.CK6,
+          GFXINFOE.CK6,
+          MAPHEAD.CK6,
+          play.bat,
+          STORY.CK6,
+          STORY_O.CK6,
+          STRINGS.CK6,
+          TILEINFO.CK6,
+        ]
+  - version: "1.3"
+    url: https://files.shikadi.net/keenwiki/mods/Keen6/m.ny00123.aliens_ate_my_babysitter_again_v1.3.k6.2009-09-26.zip
+    sha256: 9286224e1380d227fcd07673d6dc83716775ff937abe21a2fb4db047dee66d4a
+    size: 455875
+    fingerprint:
+      sha256: f7d58b634e5ffa08804645b20cbc8bcc7838227caac147711b98bf5a00e26118
+      files:
+        [
+          AAMBA.BAT,
+          AAMBA.PAT,
+          AUDIO.CK6,
+          AUDIODCT.CK6,
+          AUDIOHED.CK6,
+          CK6LOAD.BIN,
+          CK6PATCH.EXE,
+          CUSTMAPS.CK6,
+          EGAGRAPH.CK6,
+          EGAHEAD.CK6,
+          Keen6.tli,
+          MAPHEAD.CK6,
+          STORY.CK6,
+        ]
 recipe:
   type: patch
   patcher: CK6PATCH.EXE

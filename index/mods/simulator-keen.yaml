@@ -41,6 +41,33 @@ downloads:
           simkeenRandomizer.cpp,
           start.Bat,
         ]
+  - version: "1.0"
+    url: https://files.shikadi.net/keenwiki/mods/Keen3/m.shikadi.simulator_keen.k3.2023-03-21.zip
+    sha256: d24876e43869d7f19e819eafc748bcb1adbed722ed8936b11fca7399763a7e13
+    size: 878418
+    fingerprint:
+      sha256: 6d653bad091aab1f13a583dc83f1ff10e3d507e24cf9171f17a2fa8aec7b09fe
+      files:
+        [
+          cg3.bin,
+          CK3PATCH.EXE,
+          CWSDPMI.EXE,
+          EGAHEAD.CK3,
+          EGALATCH.CK3,
+          EGASPRIT.CK3,
+          FINALE.CK3,
+          homejack.bin,
+          LEVEL80.CK3,
+          LEVEL81.CK3,
+          LEVEL90.CK3,
+          patch.pat,
+          play.bat,
+          random.exe,
+          simkeen.tli,
+          simkeenRandomizer.cpp,
+          start.Bat,
+          unlzexe.exe,
+        ]
 recipe:
   type: batch
   file: play.bat

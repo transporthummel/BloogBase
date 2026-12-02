@@ -37,6 +37,69 @@ downloads:
           patch.BAT,
           TITLE.CK4,
         ]
+  - version: "1.1"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.kohntarkosz_.bounty_hunting_brouhaha_v1.1_unofficial.k4.2020-09-23.zip
+    sha256: 99a645db732b12799acf2039ed26951ecfa694e1b316c1e66ac3b73de18d10b9
+    size: 517948
+    fingerprint:
+      sha256: 47561e3ff460f07ed3730014f6416dfe1a1e0da59eca5a19c82b51ad56dbd0af
+      files:
+        [
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          CK4PATCH.EXE,
+          EGADICT.CK4,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          GAMEMAPS.CK4,
+          Keen4.tli,
+          KEEN4a.PAT,
+          KEEN4E.EXE,
+          maphead.ck4,
+          patch.BAT,
+        ]
+  - version: "1.0"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.kohntarkosz_.bounty_hunting_brouhaha_v1.0.k4.2019-11-26.zip
+    sha256: d72222112634e7f7b690b080d02f2eb55c015f38a80a39f0040a7e8cf5a4c117
+    size: 530846
+    fingerprint:
+      sha256: d536061110ca0a514f96c274a6f0f92dc1a367cd7ae585abb6484cc9dd0e8368
+      files:
+        [
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          CK4PATCH.EXE,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          GAMEMAPS.CK4,
+          Keen4.tli,
+          KEEN4a.PAT,
+          KEEN4E.EXE,
+          maphead.ck4,
+          play.bat,
+        ]
+  - url: https://files.shikadi.net/keenwiki/mods/Keen4/m.kohntarkosz_.bounty_hunting_brouhaha_beta.k4.2019-03-14.zip
+    sha256: 5f071604ac5cb5da8a6c2ad8b9a0db4c69506153f8b3a4b104b2224391782610
+    size: 528103
+    fingerprint:
+      sha256: f38020da2e03209d36c892c890969c1aee2791e988055186ebdf5e0afde0506a
+      files:
+        [
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          CK4PATCH.EXE,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          GAMEMAPS.CK4,
+          Keen4.tli,
+          KEEN4a.PAT,
+          KEEN4E.EXE,
+          maphead.ck4,
+          patch.BAT,
+        ]
 # Brings an executable and all of the game's files: plays without a copy of it.
 standalone: true
 recipe:

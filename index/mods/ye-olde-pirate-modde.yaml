@@ -106,6 +106,60 @@ downloads:
           TILES.tli,
           tsrmusic.com,
         ]
+  - url: https://files.shikadi.net/keenwiki/mods/Keen3/m.levellass.ye_olde_pirate_modde_no_music.k3.2013-07-15.zip
+    sha256: 9857387f107fa039428d568b0069f04fe1df4039b3855a0e6c0156b3c2718a14
+    size: 231208
+    fingerprint:
+      sha256: 8c6680bbe04abc04f1f329a52b8f8e5412d24a6fe2a49ae4461bbc280152447f
+      files:
+        [
+          CK3PATCH.EXE,
+          EGAHEAD.CK3,
+          EGALATCH.CK3,
+          EGASPRIT.CK3,
+          FINALE.CK3,
+          KEEN3.EXE,
+          LEVEL01.CK3,
+          LEVEL02.CK3,
+          LEVEL03.CK3,
+          LEVEL04.CK3,
+          LEVEL05.CK3,
+          LEVEL06.CK3,
+          LEVEL07.CK3,
+          LEVEL08.CK3,
+          LEVEL09.CK3,
+          LEVEL10.CK3,
+          LEVEL11.CK3,
+          LEVEL12.CK3,
+          LEVEL13.CK3,
+          LEVEL14.CK3,
+          LEVEL15.CK3,
+          LEVEL16.CK3,
+          LEVEL17.CK3,
+          LEVEL18.CK3,
+          LEVEL19.CK3,
+          LEVEL20.CK3,
+          LEVEL21.CK3,
+          LEVEL22.CK3,
+          LEVEL23.CK3,
+          LEVEL24.CK3,
+          LEVEL25.CK3,
+          LEVEL26.CK3,
+          LEVEL27.CK3,
+          LEVEL28.CK3,
+          LEVEL29.CK3,
+          LEVEL30.CK3,
+          LEVEL31.CK3,
+          LEVEL32.CK3,
+          LEVEL80.CK3,
+          LEVEL81.CK3,
+          LEVEL90.CK3,
+          Pirates.bat,
+          Pirates.lnk,
+          Pirates.pat,
+          SOUNDS.CK3,
+          TILES.tli,
+        ]
 # Brings an executable and all of the game's files: plays on any copy of it.
 standalone: true
 recipe:

@@ -39,6 +39,29 @@ downloads:
           play.bat,
           sprites.ini,
         ]
+  - version: "3.2"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.bernie.the_ruin_of_roib_v3.2_unofficial.k4.2024-03-14.zip
+    sha256: b2d3d5625e4efc9a313c36f77844203df926bf5f6eb7a5ba5ad365b95b85d021
+    size: 855580
+    fingerprint:
+      sha256: 180e99283889c9e61d3da6917cf42f386d9020bcb88aef138fa5c9542209734f
+      files:
+        [
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          CK4LOAD.BIN,
+          CK4PATCH.exe,
+          editmaps.ck4,
+          EGADICT.CK4,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          Keen4.tli,
+          KEEN4E.EXE,
+          MAPHEAD.CK4,
+          play.bat,
+          sprites.ini,
+        ]
 recipe:
   type: patch
   patcher: CK4PATCH.exe

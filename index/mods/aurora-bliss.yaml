@@ -42,6 +42,80 @@ downloads:
           play.bat,
           STORY.CK4,
         ]
+  - version: "1.1.1"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.dave216.aurora_bliss_v.1.1.1.k4.2022-10-14.zip
+    sha256: ff34c568c8bf6ba4faaf25291ebb8da2b3825deeed94ec3c311bdba1cb34a1ec
+    size: 4823684
+    fingerprint:
+      sha256: 26311f3841a91b28cb1b663198f996878be129579ebfb84f2d200089db5360b8
+      files:
+        [
+          abiathar.pat,
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          AURORA.bat,
+          CK4LOAD.BIN,
+          CK4PATCH.EXE,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          GAMEMAPS.CK4,
+          Keen4.tli,
+          KEEN4E.EXE,
+          maphead.ck4,
+          play.bat,
+          STORY.CK4,
+        ]
+  - version: "1.1"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.dave216.aurora_bliss_v.1.1.k4.2022-09-21.zip
+    sha256: a186c8ca536d924541d08fe713d566cfe0081e1960d98f1a79937843e5ea85d3
+    size: 6336734
+    fingerprint:
+      sha256: a240f474aff6a53bdc53a234ca938b90b5a063aae4da81cd68cbae79161c6fce
+      files:
+        [
+          abiathar.pat,
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          AURORA.bat,
+          CK4LOAD.BIN,
+          CK4PATCH.EXE,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          GAMEMAPS.CK4,
+          Keen4.tli,
+          KEEN4E.EXE,
+          maphead.ck4,
+          play.bat,
+          STORY.CK4,
+        ]
+  - version: "1.0.1"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.dave216.aurora_bliss_v.1.0.1.k4.2022-08-01.zip
+    sha256: 167c0a7f3ebd7682f82cabd23aad8e0dd39fbe72229fd927aaac836e118a7aef
+    size: 4796643
+    fingerprint:
+      sha256: a3388eb116e7f011cdfbdf3633785082cda1c39b245aaae2aeff1a25b525ef37
+      files:
+        [
+          abiathar.pat,
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          AURORA.bat,
+          CK4LOAD.BIN,
+          CK4PATCH.EXE,
+          DEMO0.CK4,
+          DEMO4.CK4,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          GAMEMAPS.CK4,
+          Keen4.tli,
+          KEEN4E.EXE,
+          maphead.ck4,
+          play.bat,
+          STORY.CK4,
+        ]
 # Brings an executable and all of the game's files: plays without a copy of it.
 standalone: true
 recipe:

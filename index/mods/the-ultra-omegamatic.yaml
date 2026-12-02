@@ -40,6 +40,72 @@ downloads:
           maphead.ck5,
           STORY.CK5,
         ]
+  - version: "1.5"
+    url: https://files.shikadi.net/keenwiki/Packs/Keen5/l.alessandro.the_ultra_omegamatic_v1.5.k5.2020-05-22.zip
+    sha256: b29450171a592115c2228aaf1594eac5c85087ca8e02eb01b5ea26fa9a78b9f9
+    size: 592721
+    fingerprint:
+      sha256: b40305a8f5e9ad295fa59d3faa14b67aa7fdcc08fe040fcae01bc5c385d95626
+      files:
+        [
+          AUDIO.CK5,
+          AUDIODCT.CK5,
+          AUDIOHED.CK5,
+          CK5LOAD.BIN,
+          CK5PATCH.EXE,
+          EGAGRAPH.CK5,
+          EGAHEAD.CK5,
+          GAMEMAPS.CK5,
+          Keen13.bat,
+          Keen13.PAT,
+          Keen13.tli,
+          maphead.ck5,
+          STORY.CK5,
+        ]
+  - version: "1.2.1"
+    url: https://files.shikadi.net/keenwiki/Packs/Keen5/l.alessandro.the_ultra_omegamatic_v1.2.1.k5.2020-05-10.zip
+    sha256: e9d65235d3d5f7bc2eb65a036fa89cd80c0d82f5800ebd9c55d26c346b19fd22
+    size: 592142
+    fingerprint:
+      sha256: 5b62bc12d76e8544980e6ad246892140ba15277be5b6ad743caa152bc80d43b3
+      files:
+        [
+          AUDIO.CK5,
+          AUDIODCT.CK5,
+          AUDIOHED.CK5,
+          CK5LOAD.BIN,
+          CK5PATCH.EXE,
+          EGAGRAPH.CK5,
+          EGAHEAD.CK5,
+          GAMEMAPS.CK5,
+          Keen13.bat,
+          Keen13.PAT,
+          Keen13.tli,
+          maphead.ck5,
+          STORY.CK5,
+        ]
+  - version: "1.2"
+    url: https://files.shikadi.net/keenwiki/Packs/Keen5/l.alessandro.the_ultra_omegamatic_v1.2.k5.2020-05-08.zip
+    sha256: 3a44fc2f1b18bee295e4e9587b517c90626a17bc25a5d5019b7cade46b6f0e3a
+    size: 591285
+    fingerprint:
+      sha256: 7f97959482a028288f25184610987319c4a0a859a01932de754af96de2530c2a
+      files:
+        [
+          AUDIO.CK5,
+          AUDIODCT.CK5,
+          AUDIOHED.CK5,
+          CK5LOAD.BIN,
+          CK5PATCH.EXE,
+          EGAGRAPH.CK5,
+          EGAHEAD.CK5,
+          GAMEMAPS.CK5,
+          Keen13.bat,
+          Keen13.PAT,
+          Keen13.tli,
+          maphead.ck5,
+          STORY.CK5,
+        ]
 recipe:
   type: patch
   patcher: CK5PATCH.EXE

@@ -41,6 +41,28 @@ downloads:
           Play.BAT,
           STORY.CK5,
         ]
+  - version: "1.0"
+    url: https://files.shikadi.net/keenwiki/mods/Keen5/m.gridlock.the_alphamatic_v1.0.k5.2017-07-04.zip
+    sha256: f3232133492420dd4fe0590db2be6e0bab04b275f5a0e09fd78b7026ecd53ad3
+    size: 830016
+    fingerprint:
+      sha256: 3524fc3d9390731073b60ce5a9340ff12808b6f040cbcbe6b06b733d3f9c8e3f
+      files:
+        [
+          AUDIO.CK5,
+          AUDIODCT.CK5,
+          AUDIOHED.CK5,
+          CK5LOAD.BIN,
+          CK5PATCH.EXE,
+          EGAGRAPH.CK5,
+          EGAHEAD.CK5,
+          GAMEMAPS.CK5,
+          maphead.ck5,
+          mytiles.tli,
+          Patch5.pat,
+          Play.BAT,
+          STORY.CK5,
+        ]
 recipe:
   type: patch
   patcher: CK5PATCH.EXE

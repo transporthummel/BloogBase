@@ -38,6 +38,29 @@ downloads:
           maphead.ck4,
           UNDER.PAT,
         ]
+  - version: "1.0"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.bernie.underworld_ultimate_v1.0.k4.2014-05-06.zip
+    sha256: 587678c6400a79b2966767bd7807fc69844b8793e83e2b415b805691f4f9bbe8
+    size: 940360
+    fingerprint:
+      sha256: a924c375ac7d4f9cc28b07914ee5d2f3d4fd45b2e3b2e2cb95497ac260f7a9d0
+      files:
+        [
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          CK4LOAD.BIN,
+          CK4PATCH.exe,
+          editmaps.ck4,
+          EGADICT.CK4,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          Keen4.tli,
+          KEEN4E.EXE,
+          KEEN59.BAT,
+          maphead.ck4,
+          UNDER.PAT,
+        ]
 recipe:
   type: patch
   patcher: CK4PATCH.exe

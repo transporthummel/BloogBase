@@ -39,6 +39,80 @@ downloads:
           Ocflore.PAT,
           play.bat,
         ]
+  - version: "1.2"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.bubbatom.operation_ocflore_v1.2.k4.2020-02-02.zip
+    sha256: 784eb7c4b72670f99e363e3e13dd2409bca8416caaae8794d262f06b3fdea10b
+    size: 915277
+    fingerprint:
+      sha256: 6cfd1d72913a91eafa90093a52ed69c71e56e909cce1c81f20695677929d1129
+      files:
+        [
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          CK4LOAD.BIN,
+          CK4PATCH.EXE,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          GAMEMAPS.CK4,
+          Keen4.tli,
+          KEEN4E.EXE,
+          maphead.ck4,
+          Ocflore.PAT,
+          play.bat,
+        ]
+  - version: "1.1"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.bubbatom.operation_ocflore_v1.1.k4.2020-01-21.zip
+    sha256: ca6489396fbd9af560c3acbb46b68ef1b5f72a598dd41f7f6c5b8c4cb66d9cd7
+    size: 1006865
+    fingerprint:
+      sha256: 61e39c41535e2370623c1f8bb3e3dd29c9838a326ac4ffe20cac247ae381cc4c
+      files:
+        [
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          CK4LOAD.BIN,
+          CK4PATCH.EXE,
+          COLR.COM,
+          COLR.INI,
+          D.BEH,
+          DEFPA.COM,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          GAMEMAPS.CK4,
+          Keen4.tli,
+          KEEN4E.EXE,
+          maphead.ck4,
+          Ocflore.PAT,
+          play.bat,
+        ]
+  - version: "1.0"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.bubbatom.operation_ocflore_v1.0.k4.2020-01-14.zip
+    sha256: d97bea99a30df187dc6f3eb2e365dfc29f68068e32591f40493bb82d43dfc4b8
+    size: 1006797
+    fingerprint:
+      sha256: ee2ae6a70957ae1b8d300d45753beb9c5bb027572d43e2cb35239b34bdd84902
+      files:
+        [
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          CK4LOAD.BIN,
+          CK4PATCH.EXE,
+          COLR.COM,
+          COLR.INI,
+          D.BEH,
+          DEFPA.COM,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          GAMEMAPS.CK4,
+          Keen4.tli,
+          KEEN4E.EXE,
+          maphead.ck4,
+          Ocflore.PAT,
+          play.bat,
+        ]
 # Brings an executable and all of the game's files: plays without a copy of it.
 standalone: true
 recipe:

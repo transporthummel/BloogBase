@@ -43,6 +43,68 @@ downloads:
           MAPDICT.KDR,
           MAPHEAD.KDR,
         ]
+  - url: https://files.shikadi.net/keenwiki/mods/keend/m.doomjedi_szemigi_levellass_et_al_.keen_meets_the_meats.kd.2015-05-21.zip
+    sha256: 0989ef8881c955694e244c67a037999384b2306a5f06a712723a826bb18a28e1
+    size: 462759
+    fingerprint:
+      sha256: efeba984e0ea1b3f3fddc0742b86f9dbd7763f6c544bd81a5c63aeb693fb4811
+      files:
+        [
+          BISTROARY.mht,
+          KDREAMS.AUD,
+          KDREAMS.CMP,
+          KDREAMS.CNK,
+          KDREAMS.DAT,
+          KDREAMS.EGA,
+          KDREAMS.EXE,
+          KDREAMS.KDR,
+          KDREAMS.MAP,
+          KDRPATCH.EXE,
+          KeenMTM.BAT,
+          MTMEM.EXE,
+          PATCHES.KDR,
+        ]
+    # Starts unlike the newest.
+    recipe:
+      type: batch
+      file: KeenMTM.BAT
+  - url: https://files.shikadi.net/keenwiki/mods/keend/m.doomjedi_szemigi_levellass_et_al_.keen_meets_the_meats_alt.kd.2015-05-21.zip
+    sha256: 70ff9e76a3c691902fd51623187bc6d3398f577b27420fef8fb4e97bbaec2abc
+    size: 558782
+    fingerprint:
+      sha256: 97e90c51e779b0fd73ae07cc6918ac5975ec6b7d8c83c9cfd685d58d6a47c79c
+      files:
+        [
+          AUDIOHED.AUD,
+          BISTROARY.mht,
+          D.BEH,
+          EGADICT.KDR,
+          EGAHEAD.KDR,
+          galactile_info.ini,
+          galactile_load.ini,
+          HELP.KDR,
+          KDREAMS.AUD,
+          KDREAMS.CMP,
+          KDREAMS.CNK,
+          KDREAMS.DAT,
+          KDREAMS.EGA,
+          KDREAMS.EXE,
+          KDREAMS.KDR,
+          KDREAMS.MAP,
+          KDRPATCH.EXE,
+          KeenD.tli,
+          KeenMTM.BAT,
+          maphead.ck7,
+          MTM.BAT,
+          MTM.lnk,
+          MTM2.BAT,
+          MTMEM.EXE,
+          PATCHES.KDR,
+        ]
+    # Starts unlike the newest.
+    recipe:
+      type: batch
+      file: KeenMTM.BAT
 # Brings an executable and all of the game's files: plays without a copy of it.
 standalone: true
 recipe:

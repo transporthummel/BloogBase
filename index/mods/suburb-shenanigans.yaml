@@ -40,6 +40,73 @@ downloads:
           play.bat,
           STORY.CK5,
         ]
+  - version: "1.1"
+    url: https://files.shikadi.net/keenwiki/mods/Keen5/m.bubbatom.suburb_shenanigans_v1.1.k5.2019-02-09.zip
+    sha256: b875868580962f53e98a95d0ab33df8f96507745fdf9062235049ce2c8c3ef37
+    size: 491780
+    fingerprint:
+      sha256: c260f3d35ef30fe4f53aec754d2e3127aa302f2a0fb295bb6da4c63c072ba9f6
+      files:
+        [
+          AUDIO.CK5,
+          AUDIODCT.CK5,
+          AUDIOHED.CK5,
+          CK5LOAD.BIN,
+          CK5PATCH.EXE,
+          CWSDPMI.EXE,
+          EGAGRAPH.CK5,
+          EGAHEAD.CK5,
+          GAMEMAPS.CK5,
+          Keen5.tli,
+          maphead.ck5,
+          PAT.PAT,
+          play.bat,
+          STORY.CK5,
+        ]
+  - version: "1.0.3"
+    url: https://files.shikadi.net/keenwiki/mods/Keen5/m.bubbatom.suburb_shenanigans_v1.0.3_unofficial.k5.2019-11-24.zip
+    sha256: 48331dcf125cda809ddf6d343f6e482eca94f72067450b8a915ce2c66264cf7b
+    size: 480973
+    fingerprint:
+      sha256: d94d0b4ca99962cc19d7d50c98a1d031bcd8afe61b48ccb43c4f868d2d06d9be
+      files:
+        [
+          AUDIO.CK5,
+          AUDIODCT.CK5,
+          AUDIOHED.CK5,
+          CK5LOAD.BIN,
+          CK5PATCH.EXE,
+          EGAGRAPH.CK5,
+          EGAHEAD.CK5,
+          GAMEMAPS.CK5,
+          Keen5.tli,
+          maphead.ck5,
+          pat.pat,
+          play.bat,
+          STORY.CK5,
+        ]
+  - version: "1.0"
+    url: https://files.shikadi.net/keenwiki/mods/Keen5/m.bubbatom.suburb_shenanigans_v1.0.k5.2018-12-24.zip
+    sha256: baad8b62df5fb1ff7d30a9ca2f7c7ce37126cb7dd5b7ef0ec94dcd66607af1af
+    size: 517114
+    fingerprint:
+      sha256: f62ef070d8b62650d3545767a9caf38cfcd1ee7a35cc32194aada178824feffd
+      files:
+        [
+          AUDIO.CK5,
+          AUDIODCT.CK5,
+          AUDIOHED.CK5,
+          CK5LOAD.BIN,
+          CK5PATCH.EXE,
+          EGAGRAPH.CK5,
+          EGAHEAD.CK5,
+          GAMEMAPS.CK5,
+          Keen5.tli,
+          maphead.ck5,
+          PAT.PAT,
+          play.bat,
+          STORY.CK5,
+        ]
 recipe:
   type: patch
   patcher: CK5PATCH.EXE

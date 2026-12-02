@@ -69,6 +69,58 @@ downloads:
           weeworld.imf,
           wesecret.imf,
         ]
+  - url: https://files.shikadi.net/keenwiki/mods/Keen1/m.paramultart.shmaynoria.k1.2011-06-30.zip
+    sha256: 058e03a5b08553193a5e9ba4f89f2e8d6682fb7b840d9abe18e022b20f472488
+    size: 176004
+    fingerprint:
+      sha256: d224b0d7afaad68c7f830d4ec14b939dc6b1939349298c5f784dba60257440cf
+      files:
+        [
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          keen1.pat,
+          keen1.tli,
+          LEVEL01.CK1,
+          LEVEL02.CK1,
+          LEVEL03.CK1,
+          LEVEL04.CK1,
+          LEVEL05.CK1,
+          LEVEL06.CK1,
+          LEVEL07.CK1,
+          LEVEL08.CK1,
+          LEVEL09.CK1,
+          LEVEL10.CK1,
+          LEVEL11.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          shmay.bat,
+          shmay.pat,
+          songlist.lst,
+          SOUNDS.CK1,
+          STORYTXT.CK1,
+          tsrmusic.asm,
+          tsrmusic.com,
+          wecircus.imf,
+          weeend.imf,
+          weehappy.imf,
+          weejung.imf,
+          weemenu.imf,
+          weemimes.imf,
+          weescary.imf,
+          weewhat.imf,
+          weeworld.imf,
+          wesecret.imf,
+        ]
 recipe:
   type: batch
   file: shmay.bat

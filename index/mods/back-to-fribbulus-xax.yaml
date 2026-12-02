@@ -37,6 +37,25 @@ downloads:
           Play.bat,
           STORY.CK6,
         ]
+  - url: https://files.shikadi.net/keenwiki/Packs/Keen6/l.alopex.back_to_fribbulus_xax_beta.k6.2022-08-24.zip
+    sha256: 69e51111267d530abbb8143973229ea1fd35792eba46c424795112ba145a707a
+    size: 441286
+    fingerprint:
+      sha256: 474d8dfaddae607f3a92bbdc29f14faf11d28b0e83dbcbfc40b8c0bb21e8f806
+      files:
+        [
+          abiathar.pat,
+          AUDIO.CK6,
+          CK6LOAD.BIN,
+          CK6PATCH.EXE,
+          EGAGRAPH.CK6,
+          EGAHEAD.CK6,
+          GAMEMAPS.CK6,
+          KEEN6.TLI,
+          MAPHEAD.CK6,
+          play.bat,
+          STORY.CK6,
+        ]
 recipe:
   type: patch
   patcher: CK6PATCH.EXE

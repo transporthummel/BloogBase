@@ -44,6 +44,62 @@ downloads:
           MAPDICT.KD2,
           MAPHEAD.KD2,
         ]
+  - version: "1.1"
+    url: https://files.shikadi.net/keenwiki/mods/keend/m.szemigi.another_helping_of_veggies_v1.1.kd.2019-12-22.zip
+    sha256: 6bf1061212f8da9a024109ed125664c32ec052e2454292fe29af1da015b0f5de
+    size: 316483
+    fingerprint:
+      sha256: 4692f4268d15169ec7c36600aa429a784cc6b67fd7971c0c70a2950b91f39fa4
+      files:
+        [
+          EGADICT.KD2,
+          EGAHEAD.KD2,
+          HELP.KD2,
+          HELP2.KD2,
+          HELP3.KD2,
+          KDR2.AUD,
+          KDR2.CMP,
+          KDR2.EGA,
+          KDR2.MAP,
+          KDREAMS.EXE,
+          KDREAMS2.BAT,
+          KDREAMS2.BIN,
+          KDREAMS2.DAT,
+          KDREAMS2.PAT,
+          KDREAMS2.SCN,
+          KDREAMS2.TLI,
+          KDRPATCH.EXE,
+          MAPDICT.KD2,
+          MAPHEAD.KD2,
+        ]
+  - version: "1.0"
+    url: https://files.shikadi.net/keenwiki/mods/keend/m.szemigi.another_helping_of_veggies.kd.2019-11-20.zip
+    sha256: 8408aa82e728eccbecd45920ad3c717e6c98dba2417c7a16a198bdf2d8b0f762
+    size: 316694
+    fingerprint:
+      sha256: 9fcc037fd80e5eae5640f252e660d665fa5abb0adaa8a78863c98e6ac0ba3510
+      files:
+        [
+          EGADICT.KD2,
+          EGAHEAD.KD2,
+          HELP.KD2,
+          HELP2.KD2,
+          HELP3.KD2,
+          KDR2.AUD,
+          KDR2.CMP,
+          KDR2.EGA,
+          KDR2.MAP,
+          KDREAMS.EXE,
+          KDREAMS2.BAT,
+          KDREAMS2.BIN,
+          KDREAMS2.DAT,
+          KDREAMS2.PAT,
+          KDREAMS2.SCN,
+          KDREAMS2.TLI,
+          KDRPATCH.EXE,
+          MAPDICT.KD2,
+          MAPHEAD.KD2,
+        ]
 recipe:
   type: patch
   patcher: KDRPATCH.EXE

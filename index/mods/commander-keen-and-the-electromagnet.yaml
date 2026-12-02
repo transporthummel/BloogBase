@@ -61,6 +61,47 @@ downloads:
           TSK.BIN,
           unlzexe.exe,
         ]
+  - version: "0.15"
+    url: https://files.shikadi.net/keenwiki/mods/Keen2/m.troublesomekeen.the_electromagnet.k2.2014-03-15.zip
+    sha256: 2f60a3a10db1160766b3062e6fc9373adee00a81ebde2f070e50af0ea7379078
+    size: 842407
+    fingerprint:
+      sha256: 42d463736cea6b1643b6753d552b1c330aaa8bcfc7e223401fffbe21202d464b
+      files:
+        [
+          CK2PATCH.EXE,
+          EGAHEAD.CK2,
+          EGALATCH.CK2,
+          EGASPRIT.CK2,
+          ENDTEXT.CK2,
+          FINALE.CK2,
+          infotile.tli,
+          KEEN2.EXE,
+          LEVEL01.CK2,
+          LEVEL02.CK2,
+          LEVEL03.CK2,
+          LEVEL04.CK2,
+          LEVEL05.CK2,
+          LEVEL06.CK2,
+          LEVEL07.CK2,
+          LEVEL08.CK2,
+          LEVEL09.CK2,
+          LEVEL10.CK2,
+          LEVEL11.CK2,
+          LEVEL12.CK2,
+          LEVEL13.CK2,
+          LEVEL14.CK2,
+          LEVEL15.CK2,
+          LEVEL16.CK2,
+          LEVEL80.CK2,
+          LEVEL81.CK2,
+          LEVEL90.CK2,
+          MSVBVM60.DLL,
+          pat.pat,
+          play.bat,
+          PREVIEWS.CK2,
+          STORYTXT.CK2,
+        ]
 recipe:
   type: patch
   patcher: CK2PATCH.EXE

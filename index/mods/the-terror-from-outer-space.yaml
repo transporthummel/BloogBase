@@ -44,6 +44,87 @@ downloads:
           mymod.PAT,
           play.bat,
         ]
+  - version: "0.3"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.dr_colossus.the_terror_from_outer_space_v0.3.k4.2013-09-21.zip
+    sha256: cdb117321f5930b8cc1e7669f8c9825460e6ea23a181d1e3d186eb23205cf9c7
+    size: 977105
+    fingerprint:
+      sha256: 2d77f6e2f30aa781e4c0e32db13dcbe0b762a303c8ca4860259e8fefd06c249f
+      files:
+        [
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          CK4PATCH.EXE,
+          CUSTMAPS.CK4,
+          editmaps.ck4,
+          EGADICT.CK4,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          GAMEMAPS.CK4,
+          GFXINFOE.CK4,
+          Keen4.tli,
+          KEEN4E.EXE,
+          maphead.ck4,
+          MAPTEMP.CK4,
+          MAPTHEAD.CK4,
+          mymod.PAT,
+          play.bat,
+        ]
+  - version: "0.2"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.dr_colossus.the_terror_from_outer_space_v0.2.k4.2013-09-19.zip
+    sha256: 6c43a679f18522c09e41ec449a537a8f8568a7cdaf10ce66f316d1e96fabb0d5
+    size: 985368
+    fingerprint:
+      sha256: 83b177dcab08fbc7483740f6a9002b26eb1b750849577845feaa0e10e477e4a9
+      files:
+        [
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          CK4PATCH.EXE,
+          CUSTMAPS.CK4,
+          editmaps.ck4,
+          EGADICT.CK4,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          GAMEMAPS.CK4,
+          GO4.BAT,
+          Keen4.tli,
+          KEEN4E.EXE,
+          maphead.ck4,
+          MAPTEMP.CK4,
+          MAPTHEAD.CK4,
+          mymod.PAT,
+          Play.bat,
+        ]
+  - version: "0.1"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.dr_colossus.the_terror_from_outer_space_v0.1.k4.2013-09-16.zip
+    sha256: 19cecdac596344a04028e575848d27bbd935b86420df8c8ab50b9232191957bc
+    size: 1001915
+    fingerprint:
+      sha256: 9cc327b6a3bb217aa5097b3e21013f6a3d4003e797a23c89b64a3201913badc5
+      files:
+        [
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          CK4PATCH.EXE,
+          CUSTMAPS.CK4,
+          "DOSBox 0.74.lnk",
+          editmaps.ck4,
+          EGADICT.CK4,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          GAMEMAPS.CK4,
+          GO4.BAT,
+          Keen4.tli,
+          KEEN4E.EXE,
+          maphead.ck4,
+          MAPTEMP.CK4,
+          mymod.PAT,
+          Play.bat,
+        ]
 # Brings an executable and all of the game's files: plays without a copy of it.
 standalone: true
 recipe:
