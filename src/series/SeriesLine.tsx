@@ -12,6 +12,7 @@ export function SeriesLine({
   count = false,
   oneLine = false,
   numberOnly = false,
+  spelled = false,
   className = "",
 }: {
   place: SeriesPlace;
@@ -26,6 +27,8 @@ export function SeriesLine({
   oneLine?: boolean;
   /** Below a heading naming the series already: "PART 2" or "BONUS" alone. */
   numberOnly?: boolean;
+  /** "· PART 2", where a bare number would read as another, e.g. the game's beside it. */
+  spelled?: boolean;
   className?: string;
 }) {
   const { t, i18n } = useTranslation();
@@ -33,7 +36,12 @@ export function SeriesLine({
   const bonus = place.number === "bonus";
   const episodes = place.series.episodes.length;
   const number = bonus ? t("series.bonus") : place.number;
-  const shown = count && !bonus ? `${number}/${episodes}` : number;
+  const shown =
+    count && !bonus
+      ? `${number}/${episodes}`
+      : spelled && !bonus
+        ? t("series.part", { number })
+        : number;
   const spoken = bonus
     ? number
     : count

@@ -771,7 +771,7 @@ test("a mod of a series shows the series above its episode's title, and is found
     within(desert)
       .getByText(/The Universe is Toast!/)
       .closest("p"),
-  ).toHaveTextContent("The Universe is Toast! · 2, Part 2");
+  ).toHaveTextContent("The Universe is Toast! · Part 2, Part 2");
   expect(within(card("Aurora")).queryByText(/Toast/)).not.toBeInTheDocument();
 
   await user.type(screen.getByRole("searchbox"), "universe");
