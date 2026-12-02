@@ -13,6 +13,14 @@ vi.mock("../bindings", () => ({
     exportProfile: vi.fn(),
     openExportFolder: vi.fn(),
     listJobs: vi.fn(() => Promise.resolve([])),
+    listGames: vi.fn(() =>
+      Promise.resolve([
+        { id: "keen4", shortTitle: "Keen 4", versions: [{ id: "keen4-v14e", label: "v1.4 EGA" }] },
+      ]),
+    ),
+    listInstalls: vi.fn(() =>
+      Promise.resolve({ status: "ok", data: [{ id: "keen4-1", versionId: "keen4-v14e" }] }),
+    ),
   },
 }));
 
@@ -119,7 +127,11 @@ test("exports into a chosen folder with what the player ticked", async () => {
   // And says why.
   expect(screen.getByText("Choose a folder first.")).toBeInTheDocument();
   expect(screen.getByText("Always included:")).toBeInTheDocument();
-  expect(screen.getByRole("checkbox", { name: /The game itself/ })).toBeChecked();
+  // The game by its name and version, below a line saying these are a choice.
+  expect(
+    await screen.findByRole("checkbox", { name: /^The game, Keen 4 v1\.4 EGA \(1 MB\)/ }),
+  ).toBeChecked();
+  expect(screen.getByRole("group", { name: "Included if you like:" })).toBeInTheDocument();
   expect(screen.getByRole("checkbox", { name: /Lego Keen/ })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: "3 screenshots and videos (4 MB)" })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: "3 backups (500 KB)" })).toBeChecked();

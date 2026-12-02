@@ -8,7 +8,8 @@ import { errorMessage } from "../errors";
 import { formatBytes } from "../format";
 import { unwrap } from "../ipc";
 import { useJob } from "../jobs/queries";
-import { profilesKey } from "../library/queries";
+import { shortGameTitle, useGames } from "../catalog";
+import { profilesKey, useInstalls } from "../library/queries";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Notice } from "../ui/Notice";
@@ -77,6 +78,13 @@ export function ExportDialog({
     // The parts stay while the folder chosen is looked at.
     placeholderData: keepPreviousData,
   });
+  // The game a mod goes with, by name and version, as under the mod.
+  const games = useGames().data;
+  const install = useInstalls().data?.find((i) => i.id === profile.installId);
+  const gameVersion = games
+    ?.find((g) => g.id === profile.gameId)
+    ?.versions.find((v) => v.id === install?.versionId)?.label;
+  const gameName = [shortGameTitle(games, profile.gameId), gameVersion].filter(Boolean).join(" ");
   const job = useJob("export", profile.id);
   const run = useMutation({
     mutationFn: (o: ExportOptions) => unwrap(commands.exportProfile(profile.id, dest!, o)),
@@ -185,11 +193,13 @@ export function ExportDialog({
           </div>
           <Contents preview={p} />
           <fieldset className="grid gap-2" disabled={run.isPending}>
+            {/* As the list of what always goes along has its line. */}
+            <legend className="mb-2 text-sm text-muted">{t("export.optional")}</legend>
             {p.canIncludeGame && (
               <Option
                 checked={chosen.withGame}
                 onChange={set("withGame")}
-                label={t("export.withGame", { size: fmt(p.sizes.game) })}
+                label={t("export.withGame", { game: gameName, size: fmt(p.sizes.game) })}
               />
             )}
             {p.baseMod !== null && (
