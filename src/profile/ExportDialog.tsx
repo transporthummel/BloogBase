@@ -192,58 +192,61 @@ export function ExportDialog({
             />
           </div>
           <Contents preview={p} />
-          <fieldset className="grid gap-2" disabled={run.isPending}>
-            {/* As the list of what always goes along has its line. */}
-            <legend className="mb-2 text-sm text-muted">{t("export.optional")}</legend>
-            {p.canIncludeGame && (
-              <Option
-                checked={chosen.withGame}
-                onChange={set("withGame")}
-                label={t("export.withGame", { game: gameName, size: fmt(p.sizes.game) })}
-              />
-            )}
-            {p.baseMod !== null && (
-              <Option
-                checked={chosen.withBaseMod}
-                onChange={set("withBaseMod")}
-                label={t("export.withBaseMod", { name: p.baseMod, size: fmt(p.sizes.baseMod) })}
-              />
-            )}
-            {p.screenshots + p.videos > 0 && (
-              <Option
-                checked={chosen.captures}
-                onChange={set("captures")}
-                label={t("export.captures", {
-                  count: p.screenshots + p.videos,
-                  size: fmt(p.sizes.captures),
-                })}
-              />
-            )}
-            {p.backups > 0 && (
-              <Option
-                checked={chosen.backups}
-                onChange={set("backups")}
-                label={t("export.backups", { count: p.backups, size: fmt(p.sizes.backups) })}
-              />
-            )}
-            {p.autoBackups > 0 && (
-              <Option
-                checked={chosen.autoBackups}
-                onChange={set("autoBackups")}
-                label={t("export.autoBackups", {
-                  count: p.autoBackups,
-                  size: fmt(p.sizes.autoBackups),
-                })}
-              />
-            )}
-            {p.archives > 0 && (
-              <Option
-                checked={chosen.archive}
-                onChange={set("archive")}
-                label={t("export.archive", { size: fmt(p.sizes.archive) })}
-              />
-            )}
-          </fieldset>
+          {/* Left out with its line when there's nothing to choose. */}
+          {hasChoices(p) && (
+            <fieldset className="grid gap-2" disabled={run.isPending}>
+              {/* As the list of what always goes along has its line. */}
+              <legend className="mb-2 text-sm text-muted">{t("export.optional")}</legend>
+              {p.canIncludeGame && (
+                <Option
+                  checked={chosen.withGame}
+                  onChange={set("withGame")}
+                  label={t("export.withGame", { game: gameName, size: fmt(p.sizes.game) })}
+                />
+              )}
+              {p.baseMod !== null && (
+                <Option
+                  checked={chosen.withBaseMod}
+                  onChange={set("withBaseMod")}
+                  label={t("export.withBaseMod", { name: p.baseMod, size: fmt(p.sizes.baseMod) })}
+                />
+              )}
+              {p.screenshots + p.videos > 0 && (
+                <Option
+                  checked={chosen.captures}
+                  onChange={set("captures")}
+                  label={t("export.captures", {
+                    count: p.screenshots + p.videos,
+                    size: fmt(p.sizes.captures),
+                  })}
+                />
+              )}
+              {p.backups > 0 && (
+                <Option
+                  checked={chosen.backups}
+                  onChange={set("backups")}
+                  label={t("export.backups", { count: p.backups, size: fmt(p.sizes.backups) })}
+                />
+              )}
+              {p.autoBackups > 0 && (
+                <Option
+                  checked={chosen.autoBackups}
+                  onChange={set("autoBackups")}
+                  label={t("export.autoBackups", {
+                    count: p.autoBackups,
+                    size: fmt(p.sizes.autoBackups),
+                  })}
+                />
+              )}
+              {p.archives > 0 && (
+                <Option
+                  checked={chosen.archive}
+                  onChange={set("archive")}
+                  label={t("export.archive", { size: fmt(p.sizes.archive) })}
+                />
+              )}
+            </fieldset>
+          )}
           <p className="text-sm text-muted">
             {t(options.zip ? "export.sizeZip" : "export.size", { size: fmt(bytes) })}
             {dest !== null && p.free !== null && <> · {t("export.free", { size: fmt(p.free) })}</>}
@@ -266,6 +269,18 @@ export function ExportDialog({
       {run.error && <Notice tone="error">{errorMessage(t, run.error)}</Notice>}
       {openFolder.error && <Notice tone="error">{errorMessage(t, openFolder.error)}</Notice>}
     </Dialog>
+  );
+}
+
+/** Whether the export has parts to leave out or take along. */
+function hasChoices(p: ExportPreview): boolean {
+  return (
+    p.canIncludeGame ||
+    p.baseMod !== null ||
+    p.screenshots + p.videos > 0 ||
+    p.backups > 0 ||
+    p.autoBackups > 0 ||
+    p.archives > 0
   );
 }
 

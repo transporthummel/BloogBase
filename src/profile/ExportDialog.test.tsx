@@ -252,6 +252,27 @@ test("a game's version is in the title, as when removing it, and goes alone", as
   ).toBeInTheDocument();
 });
 
+test("with nothing to choose, there's no line for the choices", async () => {
+  vi.mocked(commands.exportPreview).mockReturnValue(
+    ok({
+      ...preview,
+      kind: "game",
+      canIncludeGame: false,
+      baseMod: null,
+      screenshots: 0,
+      videos: 0,
+      backups: 0,
+      autoBackups: 0,
+      archives: 0,
+    }),
+  );
+  show({ ...profile, modId: null, playedOver: null, label: "Commander Keen 4" });
+  // Only the ZIP option.
+  expect(await screen.findAllByRole("checkbox")).toHaveLength(1);
+  expect(screen.queryByRole("group")).not.toBeInTheDocument();
+  expect(screen.queryByText("Included if you like:")).not.toBeInTheDocument();
+});
+
 test("a game's version without saves says it has none", async () => {
   vi.mocked(commands.exportPreview).mockReturnValue(ok({ ...preview, kind: "game", saves: 0 }));
   show({ ...profile, modId: null, label: "Commander Keen 4" }, "v1.4 EGA");
