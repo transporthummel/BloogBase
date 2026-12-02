@@ -6,7 +6,7 @@ import { Button } from "../ui/Button";
 export function ExportFirst({ onExport }: { onExport: () => void }) {
   const { t } = useTranslation();
   return (
-    <div className="grid justify-items-start gap-1">
+    <div className="grid justify-items-start gap-2">
       <p className="text-sm text-muted">{t("export.firstHint")}</p>
       <Button variant="secondary" onClick={onExport}>
         <FolderOutput className="size-4" aria-hidden />
