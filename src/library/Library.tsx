@@ -344,6 +344,8 @@ export function Library() {
             </span>
           );
           const listId = `library-group-${group.key}`;
+          // Grouped by game: the game's page, its current version's, as its card leads.
+          const gamePage = group.series ? undefined : gameVersions.get(group.key)?.current;
           return (
             <section
               key={group.key}
@@ -382,10 +384,22 @@ export function Library() {
                     <Link
                       to="/series/$seriesId"
                       params={{ seriesId: group.series.id }}
-                    aria-label={t("library.toSeriesNamed", { name: title })}
+                      aria-label={t("library.toSeriesNamed", { name: title })}
                       className="inline-flex items-center gap-1 text-sm text-muted underline-offset-2 hover:text-accent hover:underline"
                     >
                       {t("library.toSeries")}
+                      <ArrowRight className="size-3.5" aria-hidden />
+                    </Link>
+                  )}
+                  {gamePage && (
+                    <Link
+                      to="/profiles/$profileId"
+                      params={{ profileId: gamePage.id }}
+                      onClick={() => leaveLibrary(gamePage.id)}
+                      aria-label={t("library.toGameNamed", { name: title })}
+                      className="inline-flex items-center gap-1 text-sm text-muted underline-offset-2 hover:text-accent hover:underline"
+                    >
+                      {t("library.toGame")}
                       <ArrowRight className="size-3.5" aria-hidden />
                     </Link>
                   )}

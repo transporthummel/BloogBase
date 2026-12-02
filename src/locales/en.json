@@ -30,6 +30,8 @@
   "library": {
     "toSeries": "Go to series",
     "toSeriesNamed": "Go to the series {{name}}",
+    "toGame": "Go to game",
+    "toGameNamed": "Go to the game {{name}}",
     "trivia": "Did you know?",
     "loading": "Loading your library…",
     "title": "Library",

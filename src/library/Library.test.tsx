@@ -739,6 +739,19 @@ test("sorting by type groups games and mods and is remembered", async () => {
   localStorage.removeItem("bloogbase.librarySort");
 });
 
+test("grouped by game, each group leads to the game's page", async () => {
+  const mod: Profile = { ...profile, id: "aurora", modId: "aurora", label: "Aurora Bliss" };
+  vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [mod, profile] });
+  localStorage.setItem("bloogbase.librarySort", "game");
+  renderLibrary();
+  await screen.findByRole("region", { name: keen5.title });
+  expect(screen.getByRole("link", { name: `Go to the game ${keen5.title}` })).toHaveAttribute(
+    "href",
+    "/profiles/$profileId",
+  );
+  localStorage.removeItem("bloogbase.librarySort");
+});
+
 test("sorting by series groups the parts of each series", async () => {
   vi.mocked(commands.indexSeries).mockResolvedValue([galaxy]);
   const mod: Profile = { ...profile, id: "aurora", modId: "aurora", label: "Aurora Bliss" };
