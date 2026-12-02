@@ -318,6 +318,13 @@ export function ProfileDetail({
                 onShowVariants={() => setTab("variants")}
                 version={versionLabels?.get(profile.id)}
                 onShowVersions={() => setTab("versions")}
+                elsewhere={versions?.versions
+                  .filter((p) => p.id !== profile.id && p.saveCount > 0)
+                  .map((p) => ({
+                    id: p.id,
+                    label: versionLabels?.get(p.id) ?? p.label,
+                    saveCount: p.saveCount,
+                  }))}
               />
             )}
             {tab === "screenshots" && (

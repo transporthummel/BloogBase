@@ -83,6 +83,20 @@ test("a game with several versions opens on them, each leading to its page", asy
   expect(screen.getByRole("tab", { name: /Versions/ })).toHaveAttribute("aria-selected", "true");
 });
 
+test("a version without saves names the versions that have some", async () => {
+  vi.mocked(commands.listGames).mockResolvedValue([versionsGame]);
+  vi.mocked(commands.listProfiles).mockResolvedValue(
+    ok([{ ...v10, saveCount: 2 }, { ...v14, saveCount: 0 }, demo]),
+  );
+  vi.mocked(commands.listSaves).mockResolvedValue(ok([]));
+  renderDetail();
+  await userEvent.click(await screen.findByRole("tab", { name: /Saves/ }));
+  expect(await screen.findByText("No saved games yet")).toBeInTheDocument();
+  expect(screen.getByText("v1.0 EGA has 2 saved games").tagName).toBe("A");
+  // The demo has none.
+  expect(screen.queryByText(/Special demo has/)).not.toBeInTheDocument();
+});
+
 test("the hero names a game's version as a line, like a variant, not as a badge", async () => {
   withVersions();
   renderDetail();

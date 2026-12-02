@@ -211,11 +211,13 @@ export const ProfileCard = memo(function ProfileCard({
               <dt className="sr-only">{t("library.saveCountLabel")}</dt>
               <dd>
                 {/* Leads where the title does: for the mouse only, so keyboards
-                    stop once per card before Play. */}
+                    stop once per card before Play. Saves of another version
+                    lead to the Versions tab, which says which has them and
+                    which is recommended, rather than to this one's, empty. */}
                 <Link
                   to="/profiles/$profileId"
                   params={{ profileId: profile.id }}
-                  search={{ show: "saves" }}
+                  search={{ show: stats.saveCount > profile.saveCount ? "versions" : "saves" }}
                   tabIndex={-1}
                   className="underline-offset-2 hover:underline"
                 >

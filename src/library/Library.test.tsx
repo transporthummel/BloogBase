@@ -20,8 +20,10 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://${p}` }));
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({
-  // Real links have an href, which makes them focusable.
-  Link: (props: { to: string }) => <a href={props.to} {...props} />,
+  // Real links have an href, which makes them focusable; `data-show` is the tab they open.
+  Link: ({ search, ...props }: { to: string; search?: { show?: string } }) => (
+    <a href={props.to} data-show={search?.show} {...props} />
+  ),
   Navigate: ({ to }: { to: string }) => <p>redirect to {to}</p>,
   useNavigate: () => navigate,
 }));
@@ -569,7 +571,8 @@ test("a game's copies are one card, its versions", async () => {
   );
   expect(within(card).getByText("3 versions")).toBeInTheDocument();
   expect(within(card).getByText("Played 2 h 10 min")).toBeInTheDocument();
-  expect(within(card).getByText("2 saved games")).toBeInTheDocument();
+  // Not all of them in the version played: they lead to the versions.
+  expect(within(card).getByText("2 saved games")).toHaveAttribute("data-show", "versions");
   expect(within(card).getByRole("link", { name: keen5.title })).toHaveAttribute(
     "href",
     "/profiles/$profileId",

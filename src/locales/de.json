@@ -1310,6 +1310,8 @@
     "lastPlayed": "Zuletzt gespielt",
     "savesOf": "Spielstände von",
     "showAll": "Alle Versionen",
+    "savesIn_one": "{{version}} hat {{count}} Spielstand",
+    "savesIn_other": "{{version}} hat {{count}} Spielstände",
     "badge_one": "{{count}} Version",
     "badge_other": "{{count}} Versionen",
     "unknownAdded": "Unbekannte Version, hinzugefügt am {{date}}"

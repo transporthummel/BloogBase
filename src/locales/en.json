@@ -1310,6 +1310,8 @@
     "lastPlayed": "Played last",
     "savesOf": "Saves of",
     "showAll": "All versions",
+    "savesIn_one": "{{version}} has {{count}} saved game",
+    "savesIn_other": "{{version}} has {{count}} saved games",
     "badge_one": "{{count}} version",
     "badge_other": "{{count}} versions",
     "unknownAdded": "Unknown version, added {{date}}"

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { open, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { Archive, Download, FolderOpen, History, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
@@ -47,6 +48,7 @@ export function SavesPanel({
   onShowVariants,
   version,
   onShowVersions,
+  elsewhere,
 }: {
   profile: Profile;
   game?: Game;
@@ -58,6 +60,8 @@ export function SavesPanel({
   version?: string;
   /** Goes to the Versions tab. */
   onShowVersions?: () => void;
+  /** The game's other versions that have saves, named. */
+  elsewhere?: { id: string; label: string; saveCount: number }[];
 }) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
@@ -401,6 +405,24 @@ export function SavesPanel({
         {saves.data?.length === 0 && (
           <EmptyState title={t("saves.emptyTitle")} level={3} compact>
             <p className="max-w-md text-sm text-muted">{t("saves.empty")}</p>
+            {elsewhere && elsewhere.length > 0 && (
+              // Each version keeps its own: the player's may be in another.
+              <p className="max-w-md text-sm text-muted">
+                {elsewhere.map((v, i) => (
+                  <span key={v.id}>
+                    {i > 0 && " · "}
+                    <Link
+                      to="/profiles/$profileId"
+                      params={{ profileId: v.id }}
+                      search={{ show: "saves" }}
+                      className="text-ink underline underline-offset-2"
+                    >
+                      {t("gameVersions.savesIn", { count: v.saveCount, version: v.label })}
+                    </Link>
+                  </span>
+                ))}
+              </p>
+            )}
             {game && (
               <>
                 {importButton}
