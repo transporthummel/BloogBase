@@ -88,8 +88,9 @@ test("a game's versions are a tab after the saves, this page's first, each leadi
   // Demos and betas below a line.
   expect(rows[1].closest("ul")).not.toBe(rows[2].closest("ul"));
   expect(rows[2].closest("ul")!.previousElementSibling!.tagName).toBe("HR");
-  // Each keeps its own saves, as the Saves tab says.
-  await userEvent.click(screen.getByRole("tab", { name: /Saves/ }));
+  // Each keeps its own saves, as the Saves tab says; the count leads there.
+  await userEvent.click(within(rows[0]).getByRole("button", { name: "2 saved games" }));
+  expect(screen.getByRole("tab", { name: /Saves/ })).toHaveAttribute("aria-selected", "true");
   expect(
     (await screen.findByRole("button", { name: "All versions" })).parentElement,
   ).toHaveTextContent(/^Saves of v1.4 EGA · All versions$/);

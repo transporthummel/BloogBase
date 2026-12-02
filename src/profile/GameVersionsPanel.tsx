@@ -28,6 +28,7 @@ export function GameVersionsPanel({
   labels,
   canPlay,
   onPlay,
+  onShowSaves,
 }: {
   /** The version this page is about. */
   profile: Profile;
@@ -38,6 +39,8 @@ export function GameVersionsPanel({
   labels: Map<string, string>;
   canPlay: boolean;
   onPlay: (version: Profile) => void;
+  /** This page's Saves tab. */
+  onShowSaves: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const recommended = recommendedVersion(versions, game);
@@ -80,7 +83,26 @@ export function GameVersionsPanel({
           {(date) => t("library.lastPlayedOn", { date })}
         </RelativeTime>
       ),
-      p.saveCount > 0 && t("library.saveCount", { count: p.saveCount }),
+      // To its Saves tab, as on library cards.
+      p.saveCount > 0 &&
+        (here ? (
+          <button
+            type="button"
+            className="cursor-pointer underline underline-offset-2 hover:text-ink"
+            onClick={onShowSaves}
+          >
+            {t("library.saveCount", { count: p.saveCount })}
+          </button>
+        ) : (
+          <Link
+            to="/profiles/$profileId"
+            params={{ profileId: p.id }}
+            search={{ show: "saves" }}
+            className="underline underline-offset-2 hover:text-ink"
+          >
+            {t("library.saveCount", { count: p.saveCount })}
+          </Link>
+        )),
     ].filter(Boolean);
     return (
       <li key={p.id}>

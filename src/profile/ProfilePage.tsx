@@ -294,6 +294,7 @@ export function ProfileDetail({
                 labels={versionLabels}
                 canPlay={!!runtime.data?.active && !launch.isPending}
                 onPlay={(p) => (p.id === profile.id ? play(null) : playVersion(p))}
+                onShowSaves={() => setTab("saves")}
               />
             )}
             {tab === "controls" && game && <ControlsSheet profile={profile} game={game} />}
