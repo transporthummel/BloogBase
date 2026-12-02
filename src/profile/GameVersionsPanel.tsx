@@ -44,6 +44,10 @@ export function GameVersionsPanel({
 }) {
   const { t, i18n } = useTranslation();
   const recommended = recommendedVersion(versions, game);
+  // Shareware is marked only where it tells the releases apart, beside a
+  // full version; demos and betas say what they are anyway.
+  const shareware = (p: Profile) => !!game?.versions.find((v) => v.id === p.versionId)?.shareware;
+  const markShareware = versions.some((p) => !isPrerelease(game, p) && !shareware(p));
   // Demos and betas apart, below a line, as in the arrow's menu.
   const groups: Profile[][] = [];
   versionsInTurn(versions, game, profile, current).forEach((p, i, all) => {
@@ -145,7 +149,7 @@ export function GameVersionsPanel({
               )}
               {/* What the version is; what it is to the player is the line below. */}
               {kind !== "release" && <Badge>{t(`discover.free.kind.${kind}`)}</Badge>}
-              {version?.shareware && <Badge>{t("profile.shareware")}</Badge>}
+              {markShareware && version?.shareware && <Badge>{t("profile.shareware")}</Badge>}
             </h2>
             {marks.length > 0 && (
               <p className="text-xs font-semibold text-ink">{marks.join(" · ")}</p>

@@ -98,6 +98,27 @@ test("a game's versions are a tab after the saves, this page's first, each leadi
   expect(screen.getByRole("tab", { name: /Versions/ })).toHaveAttribute("aria-selected", "true");
 });
 
+test("the Versions tab marks shareware only beside a full version", async () => {
+  const shareware = (all: boolean) => ({
+    ...versionsGame,
+    // The demo isn't shareware, whatever the releases are.
+    versions: versionsGame.versions.map((v, i) => ({ ...v, shareware: i < 2 && (all || i === 0) })),
+  });
+  vi.mocked(commands.listGames).mockResolvedValue([shareware(true)]);
+  vi.mocked(commands.listProfiles).mockResolvedValue(ok([v10, v14, demo]));
+  const { unmount } = renderDetail();
+  await userEvent.click(await screen.findByRole("tab", { name: /Versions/ }));
+  expect(within(screen.getByRole("tabpanel")).queryByText("Shareware")).not.toBeInTheDocument();
+  unmount();
+
+  vi.mocked(commands.listGames).mockResolvedValue([shareware(false)]);
+  renderDetail();
+  await userEvent.click(await screen.findByRole("tab", { name: /Versions/ }));
+  const rows = screen.getAllByRole("listitem");
+  expect(within(rows[0]).getByText("Shareware")).toBeInTheDocument();
+  expect(within(rows[1]).queryByText("Shareware")).not.toBeInTheDocument();
+});
+
 test("a version without saves names the versions that have some", async () => {
   vi.mocked(commands.listGames).mockResolvedValue([versionsGame]);
   vi.mocked(commands.listProfiles).mockResolvedValue(
