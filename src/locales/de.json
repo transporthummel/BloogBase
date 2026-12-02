@@ -685,7 +685,9 @@
       "builtIn": "Diese Mod schießt schon mit der Leertaste.",
       "unavailableMod": "Diese Mod ändert die Steuerung selbst, darum bleibt Schießen mit einer Taste hier aus.",
       "unavailableGame": "Schießen mit einer Taste funktioniert mit dieser Spielversion nicht, darum bleibt es hier aus.",
-      "otherVersion": "Schießen mit einer Taste gibt es nur für Version 1.31 des Spiels, und diese Spielkopie ist eine andere."
+      "otherVersionGame": "Schießen mit einer Taste gibt es nur für Version 1.31 des Spiels, und dies ist eine andere.",
+      "otherVersionMod": "Schießen mit einer Taste gibt es nur für Version 1.31 des Spiels, und diese Mod läuft mit einer anderen.",
+      "openVersion": "{{version}} öffnen"
     },
     "machine": {
       "compositeCga": "Diese Mod ist für einen CGA-Composite-Monitor gemacht: DOSBox läuft dafür als CGA-Karte mit Composite-Farben.",

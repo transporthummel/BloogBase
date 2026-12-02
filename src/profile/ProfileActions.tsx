@@ -121,6 +121,13 @@ export function ProfileActions({
   const choices = usePlayChoices(profile, onPlay, {
     versions: versions && { ...versions, profiles: others },
   });
+  // One-button firing is for version 1.31 only (`firing.rs`): the copy of
+  // it, for a game, or whether a mod can go on one.
+  const firingId = `${profile.gameId}-1.31`;
+  const firingVersion =
+    profile.modId === null ? versions?.profiles.find((p) => p.versionId === firingId) : undefined;
+  const firingInstall =
+    profile.modId !== null && !!installs.data?.some((i) => i.versionId === firingId);
   // A KeenWiki mod's page may have a newer version; the index's shows by itself.
   const checkable = checksKeenwiki(mod);
 
@@ -261,7 +268,32 @@ export function ProfileActions({
           <SuggestToIndex modId={mod.id} />
         </p>
       )}
-      <FiringNote profileId={profile.id} mod={profile.modId !== null} />
+      <FiringNote
+        profileId={profile.id}
+        mod={profile.modId !== null}
+        fix={
+          // Where the library has version 1.31, the way to it.
+          firingVersion ? (
+            <Link
+              to="/profiles/$profileId"
+              params={{ profileId: firingVersion.id }}
+              className="underline underline-offset-2 hover:text-ink"
+            >
+              {t("profile.firing.openVersion", {
+                version: versions?.labels.get(firingVersion.id) ?? firingVersion.label,
+              })}
+            </Link>
+          ) : firingInstall && !profile.running ? (
+            <button
+              type="button"
+              className="cursor-pointer underline underline-offset-2 hover:text-ink"
+              onClick={() => setOpen("picking")}
+            >
+              {t("profile.playOn")}
+            </button>
+          ) : undefined
+        }
+      />
       <MachineNote profileId={profile.id} />
       {openFolder.error && <Notice tone="error">{errorMessage(t, openFolder.error)}</Notice>}
 
@@ -485,7 +517,16 @@ function GamePicker({
 }
 
 /** How Keen 1-3 shoot here, where it isn't the usual Ctrl and Alt or can't be changed. */
-function FiringNote({ profileId, mod }: { profileId: string; mod: boolean }) {
+function FiringNote({
+  profileId,
+  mod,
+  fix,
+}: {
+  profileId: string;
+  mod: boolean;
+  /** For another version than 1.31: the way to that one, if there is one. */
+  fix?: ReactNode;
+}) {
   const { t } = useTranslation();
   const enabled = useQuery({
     queryKey: oneButtonFiringKey,
@@ -501,9 +542,14 @@ function FiringNote({ profileId, mod }: { profileId: string; mod: boolean }) {
   return (
     <p className="flex items-start gap-1.5 text-sm text-muted">
       <Keyboard className="mt-0.5 size-4 shrink-0" aria-hidden />
-      {s === "unavailable"
-        ? t(mod ? "profile.firing.unavailableMod" : "profile.firing.unavailableGame")
-        : t(`profile.firing.${s === "patchable" ? "on" : s}`, { context: keysContext() })}
+      <span>
+        {s === "unavailable"
+          ? t(mod ? "profile.firing.unavailableMod" : "profile.firing.unavailableGame")
+          : s === "otherVersion"
+            ? t(mod ? "profile.firing.otherVersionMod" : "profile.firing.otherVersionGame")
+            : t(`profile.firing.${s === "patchable" ? "on" : s}`, { context: keysContext() })}
+        {s === "otherVersion" && fix && <> {fix}</>}
+      </span>
     </p>
   );
 }

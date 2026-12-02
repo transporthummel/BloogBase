@@ -610,6 +610,27 @@ test("says how Keen 1-3 shoot where the setting or the mod changes it", async ()
   vi.mocked(commands.profileFiring).mockResolvedValue(ok("otherVersion"));
   renderDetail();
   expect(await screen.findByText(/only available for version 1\.31/)).toBeInTheDocument();
+  expect(screen.queryByText(/^Open /)).toBeNull();
+  cleanup();
+
+  // With that version in the library, the way to it.
+  vi.mocked(commands.listGames).mockResolvedValue([
+    {
+      ...keen4,
+      versions: [
+        { id: "keen4-v14e", label: "v1.4 EGA", files: {}, shareware: false },
+        { id: "keen4-1.31", label: "v1.31", files: {}, shareware: false },
+      ],
+    },
+  ]);
+  vi.mocked(commands.listProfiles).mockResolvedValue(
+    ok([
+      { ...profile, versionId: "keen4-v14e" },
+      { ...profile, id: "keen4-2", installId: "keen4-2", versionId: "keen4-1.31" },
+    ]),
+  );
+  renderDetail();
+  expect((await screen.findByText("Open v1.31")).tagName).toBe("A");
 });
 
 test("says which machine DOSBox runs as for a mod that needs another", async () => {
