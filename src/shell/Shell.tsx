@@ -31,7 +31,7 @@ import { QuitGuard } from "./QuitGuard";
 import { scroller } from "../library/scroll";
 import { Snow } from "./Snow";
 import { buttonClass } from "../ui/buttonClass";
-import { useLastSection } from "./navSection";
+import { useLastSection, usePageHistory } from "./navSection";
 import { Wordmark } from "../ui/Wordmark";
 
 /**
@@ -43,6 +43,8 @@ export function Shell() {
   const inSetup = useRouterState({ select: (s) => s.location.pathname === "/setup" });
   // A series' page belongs where it was opened from.
   const section = useLastSection();
+  // A page's Back says where it leads.
+  usePageHistory();
   useJobEvents();
   useIndexEvents();
   const router = useRouter();

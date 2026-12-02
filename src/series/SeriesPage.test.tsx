@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { commands } from "../bindings";
 import { galaxy, toast } from "../test/series";
 import { entry, game, indexMod, profile } from "../test/seriesData";
+import { notePage } from "../shell/navSection";
 import { SeriesPage } from "./SeriesPage";
 
 const router = vi.hoisted(() => ({
@@ -14,7 +15,9 @@ const router = vi.hoisted(() => ({
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 vi.mock("@tanstack/react-router", async () => ({
   Link: (await import("../test/TestLink")).TestLink,
-  useRouterState: () => "",
+  // This page is the history's second entry.
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
+    select({ location: { hash: "", pathname: "/series/toast", state: { __TSR_index: 1 } } }),
   useParams: vi.fn(),
   useRouter: () => router,
 }));
@@ -48,7 +51,7 @@ vi.mock("../bindings", () => ({
 
 function renderPage(seriesId: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  return render(
     <QueryClientProvider client={client}>
       <SeriesPage seriesId={seriesId} />
     </QueryClientProvider>,
@@ -169,12 +172,30 @@ test("the part played last goes on, with the one green Play", async () => {
   ).toHaveTextContent("Continue");
 });
 
-test("goes back to where it was opened from, else to Discover", async () => {
-  renderPage("toast");
+test("goes back to where it was opened from, named, else to Discover", async () => {
+  // Not seen (after a reload): just "Back".
+  const { unmount } = renderPage("toast");
   fireEvent.click(await screen.findByRole("button", { name: "Back" }));
   expect(router.history.back).toHaveBeenCalled();
+  unmount();
+
+  notePage(0, "/");
+  renderPage("toast");
+  expect(await screen.findByRole("button", { name: "Library" })).toBeInTheDocument();
+  cleanup();
+  notePage(0, "/discover");
+  renderPage("toast");
+  expect(await screen.findByRole("button", { name: "Discover" })).toBeInTheDocument();
+  cleanup();
+  // A part's page, by the part's name.
+  notePage(0, "/profiles/keys-mod");
+  renderPage("toast");
+  expect(await screen.findByRole("button", { name: "The Keys of Krodacia" })).toBeInTheDocument();
+  cleanup();
+
   router.history.canGoBack.mockReturnValue(false);
-  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  renderPage("toast");
+  fireEvent.click(await screen.findByRole("button", { name: "Discover" }));
   await waitFor(() => expect(router.navigate).toHaveBeenCalledWith({ to: "/discover" }));
 });
 

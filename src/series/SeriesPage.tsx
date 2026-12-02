@@ -32,6 +32,7 @@ import {
   seriesName,
   seriesYears,
 } from "./series";
+import { useBackPath } from "../shell/navSection";
 
 export function SeriesRoute() {
   const { seriesId } = useParams({ from: "/series/$seriesId" });
@@ -180,7 +181,13 @@ export function SeriesPage({ seriesId }: { seriesId: string }) {
 
   return (
     <>
-      <BackButton />
+      <BackButton
+        // A part's page it was opened from, by the part's name.
+        nameOf={(profileId) =>
+          states.find((s) => s.profileId === profileId)?.title ??
+          profiles.data?.find((p) => p.id === profileId)?.label
+        }
+      />
       <PageHeader title={seriesName(series, i18n.language)} />
       <div className="-mt-3 mb-8 grid max-w-prose gap-3 select-text">
         {/* Wraps after the authors as a whole when they're many. */}
@@ -230,20 +237,31 @@ export function SeriesPage({ seriesId }: { seriesId: string }) {
   );
 }
 
-/** Back to where the series was opened from: Discover, a card or a part's page. */
-function BackButton() {
+/**
+ * Back to where the series was opened from: Discover, the library or a
+ * part's page, named so; Discover when there's nothing to go back to.
+ */
+function BackButton({ nameOf }: { nameOf: (profileId: string) => string | undefined }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const back = useBackPath();
+  const canGoBack = router.history.canGoBack();
+  const profile = back?.match(/^\/profiles\/([^/]+)$/)?.[1];
+  const label = !canGoBack
+    ? t("nav.discover")
+    : back === "/"
+      ? t("nav.library")
+      : back === "/discover"
+        ? t("nav.discover")
+        : ((profile && nameOf(decodeURIComponent(profile))) ?? t("series.back"));
   return (
     <button
       type="button"
-      onClick={() =>
-        router.history.canGoBack() ? router.history.back() : router.navigate({ to: "/discover" })
-      }
+      onClick={() => (canGoBack ? router.history.back() : router.navigate({ to: "/discover" }))}
       className="mb-2 inline-flex cursor-pointer items-center gap-1 text-sm text-muted hover:text-ink"
     >
       <ArrowLeft className="size-4" aria-hidden />
-      {t("series.back")}
+      {label}
     </button>
   );
 }
