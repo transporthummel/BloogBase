@@ -20,7 +20,7 @@ import { IndexError } from "./IndexError";
 import { ModCard } from "./ModCard";
 import { TABS, type DiscoverTab } from "./tabs";
 import { useFreeGames, useIndexMods, useIndexStatus, useRefreshIndex } from "./queries";
-import { seriesOf, seriesSearchText, useSeriesPlaces } from "../series/series";
+import { keepSeriesTogether, seriesOf, seriesSearchText, useSeriesPlaces } from "../series/series";
 
 const KINDS: ModKind[] = ["episode", "levelpack", "conversion"];
 
@@ -154,7 +154,7 @@ function Mods({ games, sort: linkedSort }: { games: Game[]; sort?: Sort }) {
   );
   const gamesInIndex = games.filter((g) => all.some((m) => listedUnder(m.entry, g.id)));
   const needle = query.trim().toLowerCase();
-  const shown = all
+  const found = all
     .filter(({ entry: e }) => {
       if (chosenGames.length && !chosenGames.some((g) => listedUnder(e, g))) return false;
       if (kinds.length && !kinds.includes(e.type)) return false;
@@ -169,9 +169,15 @@ function Mods({ games, sort: linkedSort }: { games: Game[]; sort?: Sort }) {
       );
     })
     .sort((a, b) => compare(sort)(a.entry, b.entry));
+  // A search keeps a series' parts together, in order, rather than torn apart by the sort.
+  const shown = needle
+    ? keepSeriesTogether(found, (m) => seriesOf(places, { indexId: m.entry.id }))
+    : found;
 
   const featured = shown.filter((m) => m.entry.featured);
-  const grouped = sort === "featured" && featured.length > 0 && featured.length < shown.length;
+  // A search is one list, so a series' parts stay together; the cards say which are recommended.
+  const grouped =
+    sort === "featured" && !needle && featured.length > 0 && featured.length < shown.length;
   const groups = grouped
     ? [
         { key: "featured", title: t("discover.group.featured"), mods: featured },

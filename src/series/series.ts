@@ -107,6 +107,32 @@ export function seriesSearchText(place: SeriesPlace | undefined, lang: string): 
   return [place.series.name, seriesName(place.series, lang)].map((s) => s.toLowerCase());
 }
 
+/**
+ * `items` in their order, except that the parts of a series stand together
+ * where its first one is, in the series' order: a search finds them all.
+ */
+export function keepSeriesTogether<T>(
+  items: T[],
+  placeOf: (item: T) => SeriesPlace | undefined,
+): T[] {
+  const bySeries = new Map<string, T[]>();
+  for (const item of items) {
+    const id = placeOf(item)?.series.id;
+    if (id !== undefined) bySeries.set(id, [...(bySeries.get(id) ?? []), item]);
+  }
+  const out: T[] = [];
+  for (const item of items) {
+    const id = placeOf(item)?.series.id;
+    if (id === undefined) out.push(item);
+    else if (bySeries.has(id)) {
+      const parts = bySeries.get(id)!;
+      out.push(...parts.sort((a, b) => placeOf(a)!.index - placeOf(b)!.index));
+      bySeries.delete(id);
+    }
+  }
+  return out;
+}
+
 /** A part as the player has it: what it's called, where it leads, whether it was played. */
 export type PartState = {
   /** `mod-<id>` or `game-<id>`, unique in a series; the anchor on its page. */

@@ -759,8 +759,10 @@ test("a mod of a series shows the series above its episode's title, and is found
   vi.mocked(commands.indexMods).mockResolvedValue({
     status: "ok",
     data: [
-      mod(entry("desert", { name: "The Universe is Toast!: Dead in the Desert" })),
+      mod(entry("desert", { name: "The Universe is Toast!: Dead in the Desert", featured: true })),
       mod(entry("Aurora")),
+      mod(entry("Zeta")),
+      mod(entry("keys", { name: "The Universe is Toast!: The Keys of Krodacia" })),
     ],
   });
   renderDiscover();
@@ -774,8 +776,32 @@ test("a mod of a series shows the series above its episode's title, and is found
   ).toHaveTextContent("The Universe is Toast! · Part 2, Part 2");
   expect(within(card("Aurora")).queryByText(/Toast/)).not.toBeInTheDocument();
 
+  // By name, the parts lie apart; a search finds them together, in order.
+  await user.selectOptions(screen.getByRole("combobox", { name: "Sort by" }), "name");
+  expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+    "Aurora",
+    "Dead in the Desert",
+    "The Keys of Krodacia",
+    "Zeta",
+  ]);
+  await user.type(screen.getByRole("searchbox"), "a");
+  expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+    "Aurora",
+    "The Keys of Krodacia",
+    "Dead in the Desert",
+    "Zeta",
+  ]);
+  await user.clear(screen.getByRole("searchbox"));
   await user.type(screen.getByRole("searchbox"), "universe");
   expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+    "The Keys of Krodacia",
+    "Dead in the Desert",
+  ]);
+  // Recommended first otherwise, the second part doesn't come first in a search.
+  await user.selectOptions(screen.getByRole("combobox", { name: "Sort by" }), "featured");
+  expect(screen.queryByRole("region", { name: "Recommended" })).not.toBeInTheDocument();
+  expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+    "The Keys of Krodacia",
     "Dead in the Desert",
   ]);
   await user.clear(screen.getByRole("searchbox"));

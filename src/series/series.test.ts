@@ -4,6 +4,7 @@ import { galaxy, toast } from "../test/series";
 import { entry, game, indexMod } from "../test/seriesData";
 import {
   episodeTitle,
+  keepSeriesTogether,
   profileKey,
   seriesName,
   seriesOf,
@@ -11,6 +12,7 @@ import {
   seriesSearchText,
   seriesYears,
   type PartState,
+  type SeriesPlace,
 } from "./series";
 
 const places = seriesPlaces([toast, galaxy]);
@@ -88,4 +90,23 @@ test("a series' years run from its first part's release to its last's", () => {
   // A game from its first full release; a beta doesn't count.
   expect(seriesYears([part({ part: { game: "keen4" } })], [keen4])).toBe("1991");
   expect(seriesYears([mod(null)], [])).toBeNull();
+});
+
+test("a series' parts stand together where its first one is, in order", () => {
+  const place = (series: string, index: number) =>
+    ({ series: { id: series }, index }) as unknown as SeriesPlace;
+  const items = [
+    { id: "a", place: undefined },
+    { id: "s2", place: place("s", 1) },
+    { id: "b", place: undefined },
+    { id: "t1", place: place("t", 0) },
+    { id: "s1", place: place("s", 0) },
+  ];
+  expect(keepSeriesTogether(items, (i) => i.place).map((i) => i.id)).toEqual([
+    "a",
+    "s1",
+    "s2",
+    "b",
+    "t1",
+  ]);
 });
