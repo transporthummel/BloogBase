@@ -185,7 +185,8 @@ export function ProfileActions({
     disabled: profile.running,
   });
   actions.push({
-    label: mod ? t("mods.remove") : t("profile.removeGame"),
+    // It asks first, as Export does.
+    label: t("profile.removeEllipsis"),
     icon: <Trash2 className="size-4" />,
     onSelect: () => setOpen("removing"),
     disabled: profile.running,

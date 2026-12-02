@@ -678,6 +678,7 @@
     "openModFolder": "Mod-Ordner öffnen",
     "openGameFolder": "Spielordner öffnen",
     "export": "Exportieren…",
+    "removeEllipsis": "Entfernen…",
     "replaceMod": "Durch lokale Kopie ersetzen…",
     "firing": {
       "on": "Die Leertaste schießt, Enter öffnet das Statusfenster.",

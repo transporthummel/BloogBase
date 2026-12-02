@@ -258,7 +258,7 @@ test("removing a version names it and goes on to the version current then", asyn
   );
   vi.mocked(commands.removeGame).mockResolvedValue(ok(null));
   renderDetail();
-  await pick("Remove");
+  await pick("Remove…");
   const dialog = screen.getByRole("dialog", {
     name: `Remove ${keen4.title} (v1.4 EGA)?`,
   });

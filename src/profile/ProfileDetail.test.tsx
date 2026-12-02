@@ -204,7 +204,7 @@ test("a mod is removed from its page, keeping saves unless unticked", async () =
     ok([{ ...shot("video0001.avi", 1), size: 1000, duration: null, thumbnail: null }]),
   );
   renderDetail(client);
-  await pick("Remove");
+  await pick("Remove…");
   const dialog = screen.getByRole("dialog");
   expect(await within(dialog).findByText(/This also deletes 1 video\./)).toBeInTheDocument();
   // They can be copied first.
@@ -236,7 +236,7 @@ test("without saves, removing asks only about backups that would go", async () =
   vi.mocked(commands.deleteMod).mockResolvedValue(ok(null));
   // An automatic backup goes either way: nothing to ask.
   renderDetail();
-  await pick("Remove");
+  await pick("Remove…");
   await vi.waitFor(() => expect(commands.listBackups).toHaveBeenCalled());
   expect(within(screen.getByRole("dialog")).queryByRole("checkbox")).toBeNull();
   // No screenshots or videos, nothing said about them.
@@ -246,7 +246,7 @@ test("without saves, removing asks only about backups that would go", async () =
   const manual = { ...backup, id: 8, label: "mine", reason: null, auto: false };
   vi.mocked(commands.listBackups).mockResolvedValue(ok([backup, manual]));
   renderDetail();
-  await pick("Remove");
+  await pick("Remove…");
   const dialog = screen.getByRole("dialog");
   await userEvent.click(await within(dialog).findByRole("checkbox", { name: "Keep the backup" }));
   await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
@@ -441,7 +441,7 @@ test("removing a game offers to export it first and comes back after", async () 
     }),
   );
   renderDetail();
-  await pick("Remove");
+  await pick("Remove…");
   await userEvent.click(await screen.findByRole("button", { name: "Export first…" }));
   expect(await screen.findByText("2 saved games")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -485,8 +485,8 @@ test("a game is removed from its page, with its mods if asked", async () => {
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "Options" }));
   // The game's own entry, not also the one for a mod.
-  expect(screen.getAllByRole("menuitem", { name: "Remove" })).toHaveLength(1);
-  await user.click(screen.getByRole("menuitem", { name: "Remove" }));
+  expect(screen.getAllByRole("menuitem", { name: "Remove…" })).toHaveLength(1);
+  await user.click(screen.getByRole("menuitem", { name: "Remove…" }));
   const dialog = screen.getByRole("dialog");
   // Only the mod on this copy of the game counts.
   const withMods = within(dialog).getByRole("checkbox", {
@@ -544,10 +544,10 @@ test("a mod waiting for its game says which one and can't be played", async () =
   expect(screen.queryByText(/^Runs on/)).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Options" }));
   // The mod's own entry, not also the one for a game.
-  expect(screen.getAllByRole("menuitem", { name: "Remove" })).toHaveLength(1);
+  expect(screen.getAllByRole("menuitem", { name: "Remove…" })).toHaveLength(1);
 
   // Removing it doesn't mention a game that stays.
-  await userEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Remove…" }));
   const dialog = screen.getByRole("dialog");
   expect(dialog).toHaveTextContent("The mod’s files are deleted.");
   expect(dialog).not.toHaveTextContent("The game itself stays");

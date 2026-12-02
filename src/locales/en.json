@@ -678,6 +678,7 @@
     "openModFolder": "Open mod folder",
     "openGameFolder": "Open game folder",
     "export": "Export…",
+    "removeEllipsis": "Remove…",
     "replaceMod": "Replace with a local copy…",
     "firing": {
       "on": "Space shoots, Enter opens the status window.",
