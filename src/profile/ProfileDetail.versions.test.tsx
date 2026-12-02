@@ -79,9 +79,9 @@ test("a game's versions are a tab after the saves, this page's first, each leadi
   // The others link to their pages; this one is here.
   expect(within(rows[0]).getByText("v1.4 EGA").closest("a")).toBeNull();
   expect(within(rows[1]).getByText("v1.0 EGA").closest("a")).not.toBeNull();
-  // All have the same title screen: no covers.
+  // Their covers too, for the mouse.
   expect(rows[0].querySelectorAll("a")).toHaveLength(0);
-  expect(rows[1].querySelectorAll("a")).toHaveLength(1);
+  expect(rows[1].querySelectorAll("a")).toHaveLength(2);
   expect(rows[2]).toHaveTextContent("Not played yet");
   // Each keeps its own saves, as the Saves tab says.
   await userEvent.click(screen.getByRole("tab", { name: /Saves/ }));
@@ -90,19 +90,6 @@ test("a game's versions are a tab after the saves, this page's first, each leadi
   ).toHaveTextContent(/^Saves of v1.4 EGA · All versions$/);
   await userEvent.click(screen.getByRole("button", { name: "All versions" }));
   expect(screen.getByRole("tab", { name: /Versions/ })).toHaveAttribute("aria-selected", "true");
-});
-
-test("versions show their covers where they differ, such as a CGA one's", async () => {
-  withVersions();
-  vi.mocked(commands.coverDigests).mockImplementation(async (ids) =>
-    ok(ids.map((id) => (id === "keen4-3" ? "cga" : "ega"))),
-  );
-  renderDetail();
-  await userEvent.click(await screen.findByRole("tab", { name: /Versions/ }));
-  const rows = screen.getAllByRole("listitem");
-  // The others' covers link to their pages, for the mouse.
-  await vi.waitFor(() => expect(rows[1].querySelectorAll("a")).toHaveLength(2));
-  expect(rows[2].querySelectorAll("a")).toHaveLength(2);
 });
 
 test("a version without saves names the versions that have some", async () => {

@@ -1,14 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Play } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, type Game, type Profile } from "../bindings";
+import type { Game, Profile } from "../bindings";
 import { formatPlayTime, looseDateText } from "../format";
 import { Cover } from "../library/Cover";
-import { coverKeys, useCover } from "../library/covers";
+import { useCover } from "../library/covers";
 import { recommendedVersion, versionsInTurn } from "../library/gameVersions";
-import { unwrap } from "../ipc";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -18,9 +16,8 @@ import { RelativeTime } from "../ui/RelativeTime";
  * A game's versions, each a copy of its own (its own page, saves and
  * settings): this page's first, then the one played last, the recommended
  * one (`bestFit`, the catalog's ranking, as for mods) and the rest in the
- * catalog's order; when each came out, how much it was played, and Play.
- * Covers only where they differ, such as a CGA version's: the same picture
- * on every row said nothing.
+ * catalog's order: each with its cover, when it came out, how much it was
+ * played, and Play.
  */
 export function GameVersionsPanel({
   profile,
@@ -43,13 +40,6 @@ export function GameVersionsPanel({
 }) {
   const { t, i18n } = useTranslation();
   const recommended = recommendedVersion(versions, game);
-  const ids = versions.map((p) => p.id);
-  const digests = useQuery({
-    queryKey: [...coverKeys, "digests", ids, versions.map((p) => p.installId)],
-    queryFn: () => unwrap(commands.coverDigests(ids)),
-    staleTime: Infinity,
-  });
-  const covers = new Set(digests.data?.filter((d) => d !== null)).size > 1;
   return (
     <div className="grid gap-4">
       <p className="max-w-prose text-sm text-muted">{t("gameVersions.intro")}</p>
@@ -84,23 +74,22 @@ export function GameVersionsPanel({
               <Card
                 className={`flex flex-wrap items-center gap-3 px-3 py-2 ${here ? "" : "transition-colors has-[a:hover]:border-accent/35"}`}
               >
-                {covers &&
-                  (here ? (
-                    <VersionCover profile={p} game={game} className="w-24" />
-                  ) : (
-                    // A second way to its page for the mouse, as on library
-                    // cards; the name is the one for keyboards and screen readers.
-                    <Link
-                      to="/profiles/$profileId"
-                      params={{ profileId: p.id }}
-                      search={{ show: "versions" }}
-                      tabIndex={-1}
-                      aria-hidden
-                      className="shrink-0"
-                    >
-                      <VersionCover profile={p} game={game} className="block w-24" />
-                    </Link>
-                  ))}
+                {here ? (
+                  <VersionCover profile={p} game={game} className="w-24" />
+                ) : (
+                  // A second way to its page for the mouse, as on library
+                  // cards; the name is the one for keyboards and screen readers.
+                  <Link
+                    to="/profiles/$profileId"
+                    params={{ profileId: p.id }}
+                    search={{ show: "versions" }}
+                    tabIndex={-1}
+                    aria-hidden
+                    className="shrink-0"
+                  >
+                    <VersionCover profile={p} game={game} className="block w-24" />
+                  </Link>
+                )}
                 <div className="grid min-w-0 flex-1 gap-0.5">
                   {/* Next below the page's title: the tab has no heading of its own. */}
                   <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">

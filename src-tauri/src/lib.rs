@@ -97,7 +97,6 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::delete_save,
             commands::list_screenshots,
             commands::profile_cover,
-            commands::cover_digests,
             commands::mods_after_removal,
             commands::delete_screenshot,
             commands::list_videos,
