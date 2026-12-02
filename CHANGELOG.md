@@ -19,7 +19,7 @@
 - The DOSBox window and the screen shown while a game starts put its version in brackets after the title when the library has more than one copy of the game, as for a mod's variant.
 - DOS speaks the app's language: in German, its messages (such as an error shown after the game) are German, also with DOSBox Staging 0.83.1, which no longer takes the system's.
 - In the Variants tab a click on a variant's cover or name makes it current without playing, as the button beside Play does, and in the Worlds tab a click on a world's name.
-- Keen 1–3 on another version than 1.31 say so as "this is another version" instead of "this copy" where one-button firing is on, and lead to v1.31 when the library has it: its page for a game, "Play with another copy…" for a mod.
+- Keen 1–3 on another version than 1.31 say so as "this is another version" instead of "this copy" where one-button firing is on, and "version 1.31" in it leads there when the library has it: to its page for a game, to "Play with another copy…" for a mod.
 - "N variants" and "N versions" on a library card and a page lead to the Variants or Versions tab.
 - With the controller, left and right count a number field down and up, such as a new world's options or how many backups to keep; held, they keep counting.
 - Sizes, such as in the status bar's tooltip and the export, are in kilobytes at the least, written "KB" ("94 KB"), with a fraction under one ("0.7 KB") instead of "711 byte".

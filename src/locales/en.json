@@ -690,9 +690,8 @@
       "builtIn": "This mod already shoots with Space.",
       "unavailableMod": "This mod changes the controls itself, so one-button firing stays off here.",
       "unavailableGame": "One-button firing doesn’t work with this version of the game, so it stays off here.",
-      "otherVersionGame": "One-button firing is only available for version 1.31 of the game, and this is another version.",
-      "otherVersionMod": "One-button firing is only available for version 1.31 of the game, and this mod runs on another version.",
-      "openVersion": "Open {{version}}"
+      "otherVersionGame": "One-button firing is only available for <v>version 1.31</v> of the game, and this is another version.",
+      "otherVersionMod": "One-button firing is only available for <v>version 1.31</v> of the game, and this mod runs on another version."
     },
     "machine": {
       "compositeCga": "This mod is made for a CGA composite monitor: DOSBox runs as a CGA card with composite colors for it.",

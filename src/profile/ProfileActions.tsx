@@ -15,8 +15,8 @@ import {
   RefreshCw,
   Trash2,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { type ReactElement, type ReactNode, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import {
   commands,
   type Game,
@@ -272,26 +272,21 @@ export function ProfileActions({
       <FiringNote
         profileId={profile.id}
         mod={profile.modId !== null}
-        fix={
-          // Where the library has version 1.31, the way to it.
+        versionLink={
+          // Where the library has version 1.31, its name in the note leads to it.
           firingVersion ? (
             <Link
               to="/profiles/$profileId"
               params={{ profileId: firingVersion.id }}
               className="underline underline-offset-2 hover:text-ink"
-            >
-              {t("profile.firing.openVersion", {
-                version: versions?.labels.get(firingVersion.id) ?? firingVersion.label,
-              })}
-            </Link>
+            />
           ) : firingInstall && !profile.running ? (
             <button
               type="button"
+              title={t("profile.playOn")}
               className="cursor-pointer underline underline-offset-2 hover:text-ink"
               onClick={() => setOpen("picking")}
-            >
-              {t("profile.playOn")}
-            </button>
+            />
           ) : undefined
         }
       />
@@ -521,12 +516,12 @@ function GamePicker({
 function FiringNote({
   profileId,
   mod,
-  fix,
+  versionLink,
 }: {
   profileId: string;
   mod: boolean;
-  /** For another version than 1.31: the way to that one, if there is one. */
-  fix?: ReactNode;
+  /** For another version than 1.31: the way to that one, if there is one, as "version 1.31". */
+  versionLink?: ReactElement;
 }) {
   const { t } = useTranslation();
   const enabled = useQuery({
@@ -544,12 +539,16 @@ function FiringNote({
     <p className="flex items-start gap-1.5 text-sm text-muted">
       <Keyboard className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span>
-        {s === "unavailable"
-          ? t(mod ? "profile.firing.unavailableMod" : "profile.firing.unavailableGame")
-          : s === "otherVersion"
-            ? t(mod ? "profile.firing.otherVersionMod" : "profile.firing.otherVersionGame")
-            : t(`profile.firing.${s === "patchable" ? "on" : s}`, { context: keysContext() })}
-        {s === "otherVersion" && fix && <> {fix}</>}
+        {s === "unavailable" ? (
+          t(mod ? "profile.firing.unavailableMod" : "profile.firing.unavailableGame")
+        ) : s === "otherVersion" ? (
+          <Trans
+            i18nKey={mod ? "profile.firing.otherVersionMod" : "profile.firing.otherVersionGame"}
+            components={{ v: versionLink ?? <span /> }}
+          />
+        ) : (
+          t(`profile.firing.${s === "patchable" ? "on" : s}`, { context: keysContext() })
+        )}
       </span>
     </p>
   );

@@ -609,8 +609,12 @@ test("says how Keen 1-3 shoot where the setting or the mod changes it", async ()
   vi.mocked(commands.oneButtonFiring).mockResolvedValue(ok(true));
   vi.mocked(commands.profileFiring).mockResolvedValue(ok("otherVersion"));
   renderDetail();
-  expect(await screen.findByText(/only available for version 1\.31/)).toBeInTheDocument();
-  expect(screen.queryByText(/^Open /)).toBeNull();
+  const version = await screen.findByText("version 1.31");
+  expect(version.parentElement).toHaveTextContent(
+    "One-button firing is only available for version 1.31 of the game, and this is another version.",
+  );
+  // Without that version in the library, the text alone.
+  expect(version.tagName).toBe("SPAN");
   cleanup();
 
   // With that version in the library, the way to it.
@@ -630,7 +634,8 @@ test("says how Keen 1-3 shoot where the setting or the mod changes it", async ()
     ]),
   );
   renderDetail();
-  expect((await screen.findByText("Open v1.31")).tagName).toBe("A");
+  // Its name in the note leads to it.
+  await vi.waitFor(() => expect(screen.getByText("version 1.31").tagName).toBe("A"));
 });
 
 test("says which machine DOSBox runs as for a mod that needs another", async () => {
