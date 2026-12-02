@@ -1,0 +1,47 @@
+id: the-dead-in-the-desert-community-levelpa
+name: "The Dead in the Desert Community Levelpack"
+game: keen6
+authors: ["Mink", "Gridlock", "Keen Community"]
+authorLinks:
+  "Gridlock": https://keenwiki.shikadi.net/wiki/User:Gridlock
+  "Mink": https://keenwiki.shikadi.net/wiki/User:Mink
+released: 2011-12-25
+added: 2026-12-02
+type: levelpack
+description: "New levels for Dead in the Desert by thirteen members of the Keen community, with tweaks to the mod's patch."
+translations:
+  de:
+    description: "Neue Level für Dead in the Desert von dreizehn Mitgliedern der Keen-Community, mit kleinen Änderungen am Patch der Mod."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/The_Dead_in_the_Desert_Community_Levelpack
+  pckf: https://pckf.com/viewtopic.php?t=2186
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen6/m.keen_community.dead_in_the_desert.k6.2011-12-25.zip
+    sha256: 12f5ba73f1a590533c21d03e469ff80840f0663972cfafbdf276200e3ef0d65c
+    size: 726664
+    fingerprint:
+      sha256: 91ec803c4a9062fa666331f040915ee5ef2ee47851fe95c010b581bdcb0acdb8
+      files:
+        [
+          AUDIO.CK6,
+          AUDIODCT.CK6,
+          AUDIOHED.CK6,
+          CK6LOAD.BIN,
+          CK6PATCH.EXE,
+          ditdpack.bat,
+          EGAGRAPH.CK6,
+          EGAHEAD.CK6,
+          gamemaps.ck6,
+          KEEN6.EXE,
+          Keen6.tli,
+          maphead.ck6,
+          modkeen.exe,
+          PAT.PAT,
+          story.ck6,
+        ]
+# Brings an executable and all of the game's files: plays on any copy of it.
+standalone: true
+recipe:
+  type: patch
+  patcher: CK6PATCH.EXE
+  patch: PAT.PAT

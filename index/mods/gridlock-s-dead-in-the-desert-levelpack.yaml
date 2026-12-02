@@ -1,0 +1,60 @@
+id: gridlock-s-dead-in-the-desert-levelpack
+name: "Gridlock's Dead in the Desert Levelpack"
+game: keen6
+authors: ["Gridlock"]
+authorLinks:
+  "Gridlock": https://keenwiki.shikadi.net/wiki/User:Gridlock
+released: 2011-02-10
+added: 2026-12-02
+type: levelpack
+status: abandoned
+description: "Two levels for Dead in the Desert that Gridlock left unfinished. The world map is empty, so they are reached with the warp cheat."
+translations:
+  de:
+    description: "Zwei Level für Dead in the Desert, die Gridlock nicht fertiggestellt hat. Die Weltkarte ist leer, man erreicht sie mit dem Warp-Cheat."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Gridlock%27s_Dead_in_the_Desert_Levelpack
+  pckf: https://pckf.com/viewtopic.php?t=1827
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/ModPacks/l.gridlock.dead_in_the_desert.2011-02-11.zip
+    sha256: b8c381570989c0d13069c1832a13033226c3204eb3eacb04d54501b1120c241e
+    size: 950346
+    fingerprint:
+      sha256: a83306662025b2368d4b6bfc9acf53bc3d039eb04ac4aa33d5eeaa199114ec7c
+      files:
+        [
+          AUDIO.CK6,
+          AUDIODCT.CK6,
+          AUDIOHED.CK6,
+          CK6PATCH.EXE,
+          CkD456Tli.exw,
+          CUSTMAPS.CK6,
+          EGADICT.CK6,
+          EGAGRAPH.CK6,
+          EGAHEAD.CK6,
+          GAMEMAPS.CK6,
+          GFXINFOE.CK6,
+          Import6.bat,
+          instantcarma.exe,
+          instantcarma.pb,
+          KEEN6.EXE,
+          KEEN6.OLZ,
+          KEEN6.PAT,
+          Keen6.tli,
+          KeenWave.exe,
+          MAPHEAD.BAK,
+          MAPHEAD.CK6,
+          MAPTEMP.BAK,
+          MAPTEMP.CK6,
+          MAPTHEAD.BAK,
+          MAPTHEAD.CK6,
+          PATCH6.PAT,
+          Play.BAT,
+          story.ck6,
+          "~$PATCH6.PAT",
+        ]
+# Brings an executable and all of the game's files: plays on any copy of it.
+standalone: true
+recipe:
+  type: batch
+  file: Play.BAT
