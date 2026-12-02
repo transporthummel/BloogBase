@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type Profile } from "../bindings";
@@ -61,8 +62,15 @@ export function RemoveGameDialog({
     queryFn: () => unwrap(commands.modsAfterRemoval(installId)),
     enabled: moving,
   });
-  const goingTo = new Map<string | null, number>();
-  for (const m of moves.data ?? []) goingTo.set(m.installId, (goingTo.get(m.installId) ?? 0) + 1);
+  const goingTo = new Map<string, number>();
+  // Those that fit no other version won't start until this one is back.
+  const waiting: string[] = [];
+  for (const m of moves.data ?? []) {
+    if (m.installId === null)
+      waiting.push(modsOnIt.find((p) => p.id === m.profileId)?.label ?? m.profileId);
+    else goingTo.set(m.installId, (goingTo.get(m.installId) ?? 0) + 1);
+  }
+  waiting.sort((a, b) => a.localeCompare(b));
   const versionOn = (id: string) => {
     const p = others?.profiles.find((o) => o.installId === id);
     return p ? (others?.labels.get(p.id) ?? p.label) : id;
@@ -81,20 +89,31 @@ export function RemoveGameDialog({
     >
       <p className="text-sm text-muted">{t("profile.removeGameHint")}</p>
       <KeepSaves profile={profile} checked={keepSaves} onChange={setKeepSaves} />
-      {moving && moves.data && (
-        // Nothing to choose: the mods stay, on another version.
+      {/* Nothing to choose: the mods stay, on another version. */}
+      {moving && goingTo.size > 0 && (
         <ul className="grid gap-0.5 text-sm text-muted">
-          {/* Those that wait last. */}
-          {[...goingTo]
-            .sort(([a], [b]) => Number(a === null) - Number(b === null))
-            .map(([to, count]) => (
-              <li key={to ?? ""}>
-                {to === null
-                  ? t("profile.removeGameModsWait", { count })
-                  : t("profile.removeGameModsMove", { count, version: versionOn(to) })}
-              </li>
-            ))}
+          {[...goingTo].map(([to, count]) => (
+            <li key={to}>{t("profile.removeGameModsMove", { count, version: versionOn(to) })}</li>
+          ))}
         </ul>
+      )}
+      {moving && waiting.length > 0 && (
+        <div className="grid gap-1 text-sm">
+          <p className="flex items-start gap-2">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+            {t("profile.removeGameModsWait", { count: waiting.length })}
+          </p>
+          <details className="pl-6">
+            <summary className="cursor-pointer text-muted">
+              {t("profile.removeGameModsWhich")}
+            </summary>
+            <ul className="mt-1 max-h-40 overflow-y-auto text-muted select-text">
+              {waiting.map((label) => (
+                <li key={label}>{label}</li>
+              ))}
+            </ul>
+          </details>
+        </div>
       )}
       {modCount > 0 && !moving && (
         <div className="grid gap-1">

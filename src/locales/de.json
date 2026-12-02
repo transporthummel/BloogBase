@@ -700,8 +700,9 @@
     "removeGameModsKept_other": "Sonst wechseln sie auf eine andere Kopie des Spiels oder warten, bis es wieder da ist.",
     "removeGameModsMove_one": "1 Mod läuft danach mit {{version}}.",
     "removeGameModsMove_other": "{{count}} Mods laufen danach mit {{version}}.",
-    "removeGameModsWait_one": "1 Mod passt zu keiner anderen Version und wartet, bis diese wieder da ist.",
-    "removeGameModsWait_other": "{{count}} Mods passen zu keiner anderen Version und warten, bis diese wieder da ist.",
+    "removeGameModsWait_one": "1 Mod lässt sich danach nicht mehr starten, bis du diese Version wieder hinzufügst. Sie passt zu keiner anderen.",
+    "removeGameModsWait_other": "{{count}} Mods lassen sich danach nicht mehr starten, bis du diese Version wieder hinzufügst. Sie passen zu keiner anderen.",
+    "removeGameModsWhich": "Welche?",
     "tabControls": "Steuerung",
     "tabWorlds": "Welten"
   },

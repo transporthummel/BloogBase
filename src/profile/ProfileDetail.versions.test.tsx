@@ -234,19 +234,15 @@ test("removing a version names it and goes on to the version current then", asyn
   expect(
     await within(dialog).findByText("2 mods play on v1.0 EGA afterwards."),
   ).toBeInTheDocument();
-  expect(
-    within(dialog).getByText("1 mod fits no other version and waits until this one is back."),
-  ).toBeInTheDocument();
   expect(within(dialog).queryByRole("checkbox", { name: /Also remove/ })).not.toBeInTheDocument();
-  // Those that wait last.
+  // Those that won't start any more stand out, by name.
   expect(
-    within(dialog)
-      .getAllByRole("listitem")
-      .map((li) => li.textContent),
-  ).toEqual([
-    "2 mods play on v1.0 EGA afterwards.",
-    "1 mod fits no other version and waits until this one is back.",
-  ]);
+    within(dialog).getByText(
+      "1 mod won’t start afterwards until you add this version again. It fits no other.",
+    ),
+  ).toBeInTheDocument();
+  await userEvent.click(within(dialog).getByText("Which?"));
+  expect(within(dialog).getByText("c")).toBeVisible();
   expect(commands.modsAfterRemoval).toHaveBeenCalledWith("keen4-1");
   await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
   expect(commands.removeGame).toHaveBeenCalledWith("keen4-1", true, false);
