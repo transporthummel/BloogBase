@@ -122,7 +122,7 @@ test("exports into a chosen folder with what the player ticked", async () => {
   expect(screen.getByRole("checkbox", { name: /The game itself/ })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: /Lego Keen/ })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: "3 screenshots and videos (4 MB)" })).toBeChecked();
-  expect(screen.getByRole("checkbox", { name: "3 backups (500 kB)" })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "3 backups (500 KB)" })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: /10 automatic backups/ })).not.toBeChecked();
   expect(screen.getByRole("checkbox", { name: /original download \(2 MB/ })).toBeChecked();
   // Main, game, base mod, captures, backups and the original download.

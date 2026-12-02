@@ -68,11 +68,13 @@ test("downloads under a megabyte are shown in KB, with the user's decimal separa
   });
 });
 
-test("sizes are in bytes below a kilobyte, as B like kB and MB", () => {
-  expect(formatBytes("en", 0)).toBe("0 B");
-  expect(formatBytes("en", 711)).toBe("711 B");
-  expect(formatBytes("de", 711)).toBe("711 B");
-  expect(formatBytes("en", 94_000)).toBe("94 kB");
+test("sizes are in kilobytes at the least, as KB, a fraction below one", () => {
+  expect(formatBytes("en", 0)).toBe("0 KB");
+  expect(formatBytes("en", 711)).toBe("0.7 KB");
+  expect(formatBytes("de", 711)).toBe("0,7 KB");
+  expect(formatBytes("en", 12)).toBe("0.01 KB");
+  expect(formatBytes("en", 94_000)).toBe("94 KB");
+  expect(formatBytes("en", 999_999)).toBe("1 MB");
   expect(formatBytes("de", 48_300_000)).toBe("48,3 MB");
 });
 

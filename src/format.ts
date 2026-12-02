@@ -181,21 +181,23 @@ export function formatDownloadProgress(language: string, received: number, total
   return { received: inUnit(language, received, mb), total: formatDownloadSize(language, total) };
 }
 
-/** "711 B", "850 kB", "48.3 MB", "1.2 GB". */
+/**
+ * "0.7 KB", "850 KB", "48.3 MB", "1.2 GB": kilobytes at the least, as
+ * players rarely count bytes, and "KB" rather than Intl's "kB".
+ */
 export function formatBytes(language: string, bytes: number): string {
-  const units = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"];
-  let value = bytes;
+  const units = ["KB", "MB", "GB", "TB"];
+  let value = bytes / 1000;
   let unit = 0;
-  while (value >= 1000 && unit < units.length - 1) {
+  // Up as soon as it would round to 1000: "1 MB", not "1,000 KB".
+  while (value >= (unit === 0 ? 999.5 : 999.95) && unit < units.length - 1) {
     value /= 1000;
     unit++;
   }
-  // Intl writes "711 byte", next to "kB" and "MB".
-  if (unit === 0) return `${formatNumber(language, value)} B`;
-  return numberFormat(language, {
-    style: "unit",
-    unit: units[unit],
-    unitDisplay: "short",
-    maximumFractionDigits: unit < 2 ? 0 : 1,
-  }).format(value);
+  // Under a kilobyte a fraction, which isn't 0 unless it is.
+  const digits =
+    unit === 0 && value > 0 && value < 1
+      ? { maximumSignificantDigits: 1 }
+      : { maximumFractionDigits: unit === 0 ? 0 : 1 };
+  return `${numberFormat(language, digits).format(value)} ${units[unit]}`;
 }
