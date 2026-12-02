@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Play } from "lucide-react";
+import { CircleCheck, Play } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import type { Game, Profile } from "../bindings";
@@ -9,6 +9,7 @@ import { useCover } from "../library/covers";
 import { isPrerelease, recommendedVersion, versionsInTurn } from "../library/gameVersions";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
+import { buttonClass } from "../ui/buttonClass";
 import { Card } from "../ui/Card";
 import { RelativeTime } from "../ui/RelativeTime";
 
@@ -136,15 +137,41 @@ export function GameVersionsPanel({
               ))}
             </p>
           </div>
-          <Button
-            variant="secondary"
-            disabled={!canPlay || p.running}
-            onClick={() => onPlay(p)}
-            aria-label={t("gameVersions.playNamed", { name })}
-          >
-            <Play className="size-4" aria-hidden />
-            {p.running ? t("library.running") : t("gameVersions.play")}
-          </Button>
+          <div className="flex gap-1">
+            <Button
+              variant="secondary"
+              disabled={!canPlay || p.running}
+              onClick={() => onPlay(p)}
+              aria-label={t("gameVersions.playNamed", { name })}
+            >
+              <Play className="size-4" aria-hidden />
+              {p.running ? t("library.running") : t("gameVersions.play")}
+            </Button>
+            {/* To its page without playing, as a variant or world is made
+                current; greyed out on this page's, as there. */}
+            {here ? (
+              <Button
+                variant="ghost"
+                className="px-2"
+                disabled
+                aria-label={t("gameVersions.isHereNamed", { name })}
+                title={t("gameVersions.isHere")}
+              >
+                <CircleCheck className="size-4" aria-hidden />
+              </Button>
+            ) : (
+              <Link
+                to="/profiles/$profileId"
+                params={{ profileId: p.id }}
+                search={{ show: "versions" }}
+                className={buttonClass("ghost", "px-2")}
+                aria-label={t("gameVersions.switchNamed", { name })}
+                title={t("gameVersions.switch")}
+              >
+                <CircleCheck className="size-4" aria-hidden />
+              </Link>
+            )}
+          </div>
         </Card>
       </li>
     );

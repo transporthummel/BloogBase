@@ -7,7 +7,19 @@ import { vi } from "vitest";
 export const navigate = vi.fn();
 
 export const router = {
-  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+  Link: ({
+    children,
+    "aria-label": label,
+    title,
+  }: {
+    children: React.ReactNode;
+    "aria-label"?: string;
+    title?: string;
+  }) => (
+    <a aria-label={label} title={title}>
+      {children}
+    </a>
+  ),
   useNavigate: () => navigate,
   useParams: vi.fn(),
 };
