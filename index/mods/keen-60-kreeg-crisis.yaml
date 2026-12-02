@@ -1,0 +1,43 @@
+id: keen-60-kreeg-crisis
+name: "Keen 60: Kreeg Crisis!"
+game: keen4
+authors: ["Levellass"]
+authorLinks:
+  "Levellass": https://keenwiki.shikadi.net/wiki/User:Levellass
+released: 2016-04-01
+added: 2026-12-02
+type: conversion
+description: "A sequel to Underworld Ultimate starring Mortimer, now President of the United States. There's no jumping, pogo or shooting: a single level to explore down to the switch at its bottom."
+translations:
+  de:
+    description: "Eine Fortsetzung von Underworld Ultimate mit Mortimer, inzwischen Präsident der Vereinigten Staaten, in der Hauptrolle. Springen, Pogo und Schießen gibt es nicht: ein einziges Level, das man bis zum Schalter ganz unten erkundet."
+links:
+  keenwiki: "https://keenwiki.shikadi.net/wiki/Keen_60:_Kreeg_Crisis!"
+  pckf: https://pckf.com/viewtopic.php?t=3620
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen4/m.levellass.keen_60_kreeg_crisis_.k4.2016-04-03.zip
+    sha256: b4d5dc6550913c372813e2b9a9d3e479f906bbfdd89c8b1d25cdda58741c55c4
+    size: 439394
+    fingerprint:
+      sha256: 6da540f5c2a4002a94f78660abf74f519d19b8558aa429a4ff264d986fae8f73
+      files:
+        [
+          AUDIO.CK4,
+          AUDIOHED.CK4,
+          CK4PATCH.EXE,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          GAMEMAPS.CK4,
+          Keen4.tli,
+          KEEN4E.EXE,
+          Keen60.BAT,
+          Keen60.PAT,
+          MAPHEAD.CK4,
+          STORY.CK4,
+        ]
+# Brings an executable and all of the game's files: plays without a copy of it.
+standalone: true
+recipe:
+  type: patch
+  patcher: CK4PATCH.EXE
+  patch: Keen60.PAT
