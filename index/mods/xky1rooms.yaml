@@ -1,0 +1,47 @@
+id: xky1rooms
+name: "xky1rooms"
+game: keen1
+authors: ["KeenRush"]
+authorLinks:
+  "KeenRush": https://keenwiki.shikadi.net/wiki/User:KeenRush
+released: 2013-11-06
+added: 2026-12-02
+type: levelpack
+description: "Fourteen levels of Episode X rebuilt tile by tile as levels of a single screen each."
+translations:
+  de:
+    description: "Vierzehn Level von Episode X, Kachel für Kachel als Level aus je einem einzigen Bildschirm nachgebaut."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Xky1rooms
+  pckf: https://pckf.com/viewtopic.php?t=2908
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/ModPacks/l.keenrush.keen_x.2013-11-06.zip
+    sha256: baed0a71409aee9363d48e8a0c7369d154345ab3cc639613228ddb1159126e89
+    size: 6165
+    fingerprint:
+      sha256: 9e817e6b45634b7f3cf8fa0d163a8f3b40480945bb497f7827e3c96f849e6476
+      files:
+        [
+          LEVEL01.CK1,
+          LEVEL02.CK1,
+          LEVEL03.CK1,
+          LEVEL04.CK1,
+          LEVEL05.CK1,
+          LEVEL07.CK1,
+          LEVEL08.CK1,
+          LEVEL10.CK1,
+          LEVEL11.CK1,
+          LEVEL12.CK1,
+          LEVEL13.CK1,
+          LEVEL15.CK1,
+          LEVEL16.CK1,
+          LEVEL29.CK1,
+        ]
+# Levels alone: they go over Episode X and play with its patch, as its
+# XkyKeen1.bat does, without a copy of Keen 1 like Episode X.
+extends: episode-x
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: XkyKeen.pat
+minAppVersion: 1.5.0
