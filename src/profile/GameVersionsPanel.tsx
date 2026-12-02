@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CircleCheck, Play } from "lucide-react";
+import { ArrowRight, Play } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import type { Game, Profile } from "../bindings";
@@ -173,8 +173,8 @@ export function GameVersionsPanel({
               <Play className="size-4" aria-hidden />
               {p.running ? t("library.running") : t("gameVersions.play")}
             </Button>
-            {/* To its page without playing, as a variant or world is made
-                current; greyed out on this page's, as there. */}
+            {/* To its page without playing, in the place of a variant's or
+                world's "make current"; greyed out on this page's, as there. */}
             {here ? (
               <Button
                 variant="ghost"
@@ -183,7 +183,7 @@ export function GameVersionsPanel({
                 aria-label={t("gameVersions.isHereNamed", { name })}
                 title={t("gameVersions.isHere")}
               >
-                <CircleCheck className="size-4" aria-hidden />
+                <ArrowRight className="size-4" aria-hidden />
               </Button>
             ) : (
               <Link
@@ -194,7 +194,7 @@ export function GameVersionsPanel({
                 aria-label={t("gameVersions.switchNamed", { name })}
                 title={t("gameVersions.switch")}
               >
-                <CircleCheck className="size-4" aria-hidden />
+                <ArrowRight className="size-4" aria-hidden />
               </Link>
             )}
           </div>

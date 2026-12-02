@@ -83,7 +83,7 @@ test("a game's versions are a tab after the saves, this page's first, each leadi
   // Their covers too, for the mouse, and a button beside Play.
   expect(rows[0].querySelectorAll("a")).toHaveLength(0);
   expect(rows[1].querySelectorAll("a")).toHaveLength(3);
-  expect(within(rows[1]).getByLabelText("Switch to v1.0 EGA without playing").tagName).toBe("A");
+  expect(within(rows[1]).getByLabelText("Go to v1.0 EGA").tagName).toBe("A");
   expect(within(rows[0]).getByRole("button", { name: "v1.4 EGA: this version" })).toBeDisabled();
   expect(rows[2]).toHaveTextContent("Not played yet");
   // Demos and betas below a line.
