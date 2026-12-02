@@ -770,28 +770,33 @@ fn a_mod_comes_back_with_its_game_saves_captures_and_backups() {
 }
 
 #[test]
+fn a_game_whose_export_makes_no_game_needs_a_copy_of_its_version() {
+    let t = setup();
+    let out = t.export("keen4-1");
+    // Lost on the way: what's left is no Keen 4.
+    fs::remove_file(out.join("KEEN4E.EXE")).unwrap();
+    let m = manifest_in(&out).unwrap().unwrap();
+    let other = empty();
+    let s = summary(&other.paths, &other.db, &out, &m).unwrap();
+    assert!(!s.game_to_import && s.missing_game);
+    // With the copy, it's no longer missing.
+    assert!(!summary(&t.paths, &t.db, &out, &m).unwrap().missing_game);
+}
+
+#[test]
 fn a_game_comes_back_into_its_copy_and_backs_up_what_it_had() {
     let t = setup();
     let state = t.state("keen4-1");
     fs::write(state.join("SAVEGAM1.CK4"), keen4_save("exported")).unwrap();
     let out = t.export("keen4-1");
 
-    // Into another library, which has no copy of it.
+    // Into another library, which has no copy of it: the game comes along,
+    // whatever the options say.
     let other = empty();
     let m = manifest_in(&out).unwrap().unwrap();
-    assert!(
-        summary(&other.paths, &other.db, &out, &m)
-            .unwrap()
-            .game_to_import
-    );
-    let profile = import_here(
-        &other,
-        &out,
-        &ImportOptions {
-            with_game: true,
-            ..ImportOptions::default()
-        },
-    );
+    let s = summary(&other.paths, &other.db, &out, &m).unwrap();
+    assert!(s.game_to_import && !s.missing_game);
+    let profile = import_here(&other, &out, &ImportOptions::default());
     let state = profiles::get(&other.db, &profile).unwrap().1.upper;
     assert_eq!(
         fs::read(state.join("SAVEGAM1.CK4")).unwrap(),

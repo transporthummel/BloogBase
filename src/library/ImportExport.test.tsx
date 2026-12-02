@@ -88,3 +88,34 @@ test("says what an import replaces or misses", () => {
   expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
   expect(screen.queryByRole("checkbox", { name: /Add the game/ })).not.toBeInTheDocument();
 });
+
+const game: ExportSummary = {
+  ...summary,
+  kind: "game",
+  name: "Commander Keen in Keen Dreams (v1.13)",
+  gameId: "dreams",
+  versionId: "dreams-1.13",
+  indexId: null,
+  variants: 0,
+  captures: 0,
+  backups: 0,
+};
+
+test("brings a game's export with its game, not asking", async () => {
+  const user = userEvent.setup();
+  vi.mocked(commands.importExport).mockReturnValue(ok({ profileId: "dreams-1", games: [] }));
+  show(game);
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Import" }));
+  expect(commands.importExport).toHaveBeenCalledWith("D:\\Keen\\Clouds Unseen", {
+    withGame: true,
+    captures: false,
+    backups: false,
+  });
+});
+
+test("can't import a game's export that makes no game into a library without it", () => {
+  show({ ...game, gameToImport: false, missingGame: true });
+  expect(screen.getByText(/no copy of Commander Keen in Keen Dreams/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+});

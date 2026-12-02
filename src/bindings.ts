@@ -651,7 +651,10 @@ export type ExportSummary = {
 	existing: string | null,
 	/**  The mod it's played over, which isn't installed. */
 	missingBaseMod: string | null,
-	/**  The game a mod waits for, with no copy in the library or the export. */
+	/**
+	 *  No copy of the game to play on, in the library or the export: a
+	 *  mod waits for one; a game's saves can't be imported.
+	 */
 	missingGame: boolean,
 	/**  Files of the game or mod changed or gone since the export. */
 	changed: number,
@@ -826,7 +829,10 @@ export type GameVersion = {
 
 /**  What to bring in besides the game or mod and its saves. */
 export type ImportOptions = {
-	/**  The game's files, when the library has no copy. */
+	/**
+	 *  The game's files, when the library has no copy. A game's export
+	 *  always brings them.
+	 */
 	withGame: boolean,
 	captures: boolean,
 	backups: boolean,

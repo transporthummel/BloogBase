@@ -29,6 +29,8 @@ export function ImportExport({
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  // A game's export brings the game whenever the library has no copy.
+  const pickGame = s.kind === "mod" && s.gameToImport;
   const [options, setOptions] = useState<ImportOptions>({
     withGame: s.gameToImport,
     captures: s.captures > 0,
@@ -66,11 +68,11 @@ export function ImportExport({
           <li key={l}>{l}</li>
         ))}
       </ul>
-      {(s.gameToImport || s.captures > 0 || s.backups > 0) && (
+      {(pickGame || s.captures > 0 || s.backups > 0) && (
         <fieldset className="grid gap-2" disabled={run.isPending}>
-          {s.gameToImport && (
+          {pickGame && (
             <Check checked={options.withGame} onChange={set("withGame")}>
-              {t("import.withGame", { context })}
+              {t("import.withGame")}
             </Check>
           )}
           {s.captures > 0 && (
@@ -89,7 +91,12 @@ export function ImportExport({
       {s.changed > 0 && (
         <p className="text-sm text-muted">{t("import.changed", { count: s.changed, context })}</p>
       )}
-      {s.missingGame && <p className="text-sm text-muted">{t("import.missingGame")}</p>}
+      {s.missingGame &&
+        (s.kind === "game" ? (
+          <Notice tone="error">{t("import.missingGame", { name: s.name, context })}</Notice>
+        ) : (
+          <p className="text-sm text-muted">{t("import.missingGame")}</p>
+        ))}
       {s.missingBaseMod !== null && (
         <Notice tone="error">{t("import.missingBaseMod", { name: s.missingBaseMod })}</Notice>
       )}
@@ -100,7 +107,9 @@ export function ImportExport({
         </Button>
         <Button
           onClick={() => run.mutate()}
-          disabled={run.isPending || s.missingBaseMod !== null}
+          disabled={
+            run.isPending || s.missingBaseMod !== null || (s.kind === "game" && s.missingGame)
+          }
           data-autofocus
         >
           {run.isPending ? t("import.importing") : t("import.import")}

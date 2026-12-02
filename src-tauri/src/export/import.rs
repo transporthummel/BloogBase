@@ -50,7 +50,8 @@ pub struct ExportSummary {
     pub existing: Option<String>,
     /// The mod it's played over, which isn't installed.
     pub missing_base_mod: Option<String>,
-    /// The game a mod waits for, with no copy in the library or the export.
+    /// No copy of the game to play on, in the library or the export: a
+    /// mod waits for one; a game's saves can't be imported.
     pub missing_game: bool,
     /// Files of the game or mod changed or gone since the export.
     pub changed: u32,
@@ -60,7 +61,8 @@ pub struct ExportSummary {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportOptions {
-    /// The game's files, when the library has no copy.
+    /// The game's files, when the library has no copy. A game's export
+    /// always brings them.
     pub with_game: bool,
     pub captures: bool,
     pub backups: bool,
@@ -422,10 +424,13 @@ pub fn summary(paths: &AppPaths, db: &Db, dir: &Path, m: &Manifest) -> Result<Ex
             Some(b) if installed_base(db, m)?.is_none() => Some(b.name.clone()),
             _ => None,
         },
-        missing_game: m.kind == ExportKind::Mod
-            && !standalone
-            && !game_to_import
-            && copies(db, &m.game_id)?.is_empty(),
+        missing_game: !game_to_import
+            && match m.kind {
+                ExportKind::Game => !copies(db, &m.game_id)?
+                    .iter()
+                    .any(|i| i.version_id == m.version_id),
+                ExportKind::Mod => !standalone && copies(db, &m.game_id)?.is_empty(),
+            },
         changed: changed(dir, m),
     })
 }
@@ -453,8 +458,9 @@ pub fn stage(paths: &AppPaths, dir: &Path, m: &Manifest, origins: &[Origin]) -> 
     Ok(staging)
 }
 
-/// Adds the export's game to the library when it has no copy to play on;
-/// the copies added, as added from `origin` (the folder or ZIP dropped).
+/// Adds the export's game to the library when it has no copy to play on,
+/// for a mod only when `options` take it; the copies added, as added from
+/// `origin` (the folder or ZIP dropped).
 pub fn import_game(
     paths: &AppPaths,
     db: &Db,
@@ -463,7 +469,8 @@ pub fn import_game(
     m: &Manifest,
     options: &ImportOptions,
 ) -> Result<Vec<Install>> {
-    if !options.with_game || !game_to_import(paths, db, dir, m)? {
+    let wanted = options.with_game || m.kind == ExportKind::Game;
+    if !wanted || !game_to_import(paths, db, dir, m)? {
         return Ok(Vec::new());
     }
     let staging = stage(paths, dir, m, &[Origin::Game])?;

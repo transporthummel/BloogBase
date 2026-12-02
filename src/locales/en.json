@@ -766,8 +766,7 @@
   "import": {
     "title": "Import {{name}}",
     "intro": "{{name}}, exported from BloogBase {{version}} on {{date}}, with:",
-    "withGame_mod": "Add the game to the library too, which the mod plays on",
-    "withGame_game": "Add the game to the library",
+    "withGame": "Add the game to the library too, which the mod plays on",
     "captures": "Screenshots and videos ({{count}})",
     "backups": "Backups ({{count}})",
     "existing_mod": "{{name}} is in your library already. Its saved games are backed up and then replaced by those from the export.",
@@ -777,6 +776,7 @@
     "changed_game_one": "1 file of the game changed since the export.",
     "changed_game_other": "{{count}} files of the game changed since the export.",
     "missingGame": "Your library has no copy of the game yet: the mod waits for it.",
+    "missingGame_game": "Your library has no copy of {{name}}, and the export's files no longer make it: add it first.",
     "missingBaseMod": "This mod is played over {{name}}, so it needs {{name}}. Add that one first.",
     "import": "Import",
     "importing": "Importing…"
