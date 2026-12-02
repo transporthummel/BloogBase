@@ -69,17 +69,42 @@ export function VariantsPanel({
         {data?.variants.map(({ variant: v, active, saves, lastPlayedAt }) => {
           const name = variantName(v, i18n.language);
           const description = variantDescription(v, i18n.language);
+          // The cover and name make it current too, as the button beside Play.
+          const choosable = !active && !locked && !choose.isPending;
           return (
             <li key={v.id} ref={active ? activeRow : undefined}>
               <Card className="flex flex-wrap items-center gap-3 p-3">
-                {!data.sameCovers && (
-                  // Large enough to see the artwork, yet a row.
-                  <VariantCover profile={profile} variant={v.id} className="mr-3 w-40" />
-                )}
+                {!data.sameCovers &&
+                  (choosable ? (
+                    // For the mouse; the name is the one for keyboards and screen readers.
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      aria-hidden
+                      className="mr-3 shrink-0 cursor-pointer"
+                      onClick={() => choose.mutate(v.id)}
+                    >
+                      <VariantCover profile={profile} variant={v.id} className="block w-40" />
+                    </button>
+                  ) : (
+                    // Large enough to see the artwork, yet a row.
+                    <VariantCover profile={profile} variant={v.id} className="mr-3 w-40" />
+                  ))}
                 <div className="grid min-w-0 flex-1 gap-0.5">
                   {/* Next below the page's title: the tab has no heading of its own. */}
                   <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                    <span className="select-text">{name}</span>
+                    {choosable ? (
+                      <button
+                        type="button"
+                        className="cursor-pointer text-left underline-offset-2 hover:text-accent hover:underline"
+                        onClick={() => choose.mutate(v.id)}
+                        title={t("variants.choose")}
+                      >
+                        {name}
+                      </button>
+                    ) : (
+                      <span className="select-text">{name}</span>
+                    )}
                     {/* As in the dialog of the first Play: the mod's own way to play. */}
                     {v.default && <Badge>{t("variants.default")}</Badge>}
                     {active && <Badge tone="status">{t("variants.current")}</Badge>}

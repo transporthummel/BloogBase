@@ -189,6 +189,11 @@ test("the Variants tab lists them and makes one current without playing", async 
   expect(commands.setVariant).toHaveBeenCalledWith("keen4-1", "hard");
   expect(await screen.findByText(/“Hard” is current now/)).toBeInTheDocument();
   expect(commands.launchProfile).not.toHaveBeenCalled();
+  // Its name does it too; the current one's doesn't.
+  expect(within(rows[1]).queryByRole("button", { name: "Easy" })).not.toBeInTheDocument();
+  vi.mocked(commands.setVariant).mockClear();
+  await userEvent.click(within(rows[0]).getByRole("button", { name: "Hard" }));
+  expect(commands.setVariant).toHaveBeenCalledWith("keen4-1", "hard");
 
   // The Saves tab says whose saves they are.
   await userEvent.click(screen.getByRole("tab", { name: /^Saves/ }));

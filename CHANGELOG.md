@@ -18,6 +18,7 @@
 - A DOSBox Staging installed by BloogBase is brought up to the version this release was tested with by itself, shown in the Downloads panel, and the old version removed once no game runs on it; a player's own DOSBox is left alone.
 - The DOSBox window and the screen shown while a game starts put its version in brackets after the title when the library has more than one copy of the game, as for a mod's variant.
 - DOS speaks the app's language: in German, its messages (such as an error shown after the game) are German, also with DOSBox Staging 0.83.1, which no longer takes the system's.
+- In the Variants tab a click on a variant's cover or name makes it current without playing, as the button beside Play does, and in the Worlds tab a click on a world's name.
 - With the controller, left and right count a number field down and up, such as a new world's options or how many backups to keep; held, they keep counting.
 - Sizes, such as in the status bar's tooltip and the export, are in kilobytes at the least, written "KB" ("94 KB"), with a fraction under one ("0.7 KB") instead of "711 byte".
 

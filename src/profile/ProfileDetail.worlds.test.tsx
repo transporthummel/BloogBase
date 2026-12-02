@@ -222,6 +222,11 @@ test("a world can be made current without playing it", async () => {
   expect(commands.activateWorld).toHaveBeenCalledWith("keen4-1", 1);
   expect(await screen.findByText(/“Hard one” is current now/)).toBeInTheDocument();
   expect(commands.launchProfile).not.toHaveBeenCalled();
+  // Its name does it too.
+  vi.mocked(commands.activateWorld).mockClear();
+  await userEvent.click(screen.getByRole("button", { name: "Hard one" }));
+  expect(commands.activateWorld).toHaveBeenCalledWith("keen4-1", 1);
+  expect(screen.queryByRole("button", { name: "Seed 4711" })).not.toBeInTheDocument();
 });
 
 test("the Worlds tab lists the worlds and plays, renames and deletes them", async () => {

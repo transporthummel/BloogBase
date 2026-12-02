@@ -130,7 +130,19 @@ export function WorldsPanel({
                 <div className="grid min-w-0 flex-1 gap-0.5">
                   {/* Next below the page's title: the tab has no heading of its own. */}
                   <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                    <span className="select-text">{name}</span>
+                    {/* Makes it current too, as the button beside Play. */}
+                    {!w.active && !locked && !makeCurrent.isPending ? (
+                      <button
+                        type="button"
+                        className="cursor-pointer text-left underline-offset-2 hover:text-accent hover:underline"
+                        onClick={() => makeCurrent.mutate(w)}
+                        title={t("worlds.makeCurrent")}
+                      >
+                        {name}
+                      </button>
+                    ) : (
+                      <span className="select-text">{name}</span>
+                    )}
                     {w.active && <Badge>{t("worlds.playing")}</Badge>}
                   </h2>
                   {(seed !== null || options.length > 0) && (
