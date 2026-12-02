@@ -10,6 +10,7 @@
       "Several versions of a game are one game in the library.",
       "Games no longer see a joystick beside the controller, which could stop Keen from moving.",
       "On Windows, adding games and mods or starting a game no longer fails now and then with \"Access denied\".",
+      "Without internet, removing mods and other steps work again.",
       "With the controller, left and right count number fields down and up."
     ],
     "de": [
@@ -22,6 +23,7 @@
       "Mehrere Versionen eines Spiels stehen als ein Spiel in der Bibliothek.",
       "Spiele sehen neben dem Controller keinen Joystick mehr, der Keen am Laufen hindern konnte.",
       "Unter Windows schlägt das Hinzufügen von Spielen und Mods oder ein Spielstart nicht mehr ab und zu mit „Zugriff verweigert“ fehl.",
+      "Ohne Internet funktionieren das Entfernen von Mods und andere Schritte wieder.",
       "Mit dem Controller zählen links und rechts Zahlenfelder herunter und hoch."
     ]
   },

@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { info } from "@tauri-apps/plugin-log";
 import React from "react";
@@ -9,6 +9,7 @@ import { describeGamepadSupport } from "./gamepad/support";
 import "./i18n";
 import "./index.css";
 import { applyTheme } from "./preferences";
+import { createQueryClient } from "./queryClient";
 import { router } from "./router";
 
 reportCspViolations();
@@ -19,7 +20,7 @@ applyTheme();
 // In development the full menu stays, for Inspect.
 if (import.meta.env.PROD) limitContextMenu();
 
-const queryClient = new QueryClient();
+const queryClient = createQueryClient();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
