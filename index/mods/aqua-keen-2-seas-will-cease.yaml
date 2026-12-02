@@ -1,0 +1,69 @@
+id: aqua-keen-2-seas-will-cease
+name: "Aqua Keen 2: Seas Will Cease"
+game: keen1
+authors: ["Dawg"]
+authorLinks:
+  "Dawg": https://keenwiki.shikadi.net/wiki/User:Dawg
+released: 2012-11-20
+added: 2026-12-02
+type: episode
+description: "Aqua Keen dives deeper into the Sigsbee Deep to blow up the sources of the red tide with four charges, and finds the ruins of a lost city that foretell Earth's end."
+translations:
+  de:
+    description: "Aqua Keen taucht tiefer in die Sigsbee-Tiefe, um die Quellen der Roten Flut mit vier Sprengladungen zu zerstören, und findet die Ruinen einer versunkenen Stadt, die das Ende der Erde vorhersagen."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Aqua_Keen_2:_Seas_Will_Cease
+  pckf: https://pckf.com/viewtopic.php?t=2566
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen1/m.dawg.aqua_keen_2.k1.2012-11-20.zip
+    sha256: 203d4f9ec6f605e4b8b8dc303334adef281f4baf3acce1fde2771823e314d88c
+    size: 270316
+    fingerprint:
+      sha256: 39cb4947ca2a4194c54a2361e26938acef67411a8177d2c3957ed247b348505c
+      files:
+        [
+          adt.bin,
+          AK2.bat,
+          AK2.pat,
+          CK1PATCH.EXE,
+          CWSDPMI.EXE,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          LEVEL01.CK1,
+          LEVEL01a.CK1,
+          LEVEL02.CK1,
+          LEVEL03.CK1,
+          LEVEL04.CK1,
+          LEVEL05.CK1,
+          LEVEL06.CK1,
+          LEVEL07.CK1,
+          LEVEL08.CK1,
+          LEVEL09.CK1,
+          LEVEL10.CK1,
+          LEVEL11.CK1,
+          LEVEL12.CK1,
+          LEVEL13.CK1,
+          LEVEL14.CK1,
+          LEVEL15.CK1,
+          LEVEL16.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          songlist.lst,
+          SOUNDS.CK1,
+          STORYTXT.CK1,
+          tsrmusic.com,
+        ]
+# Brings an executable and all of the game's files: plays without a copy of it.
+standalone: true
+recipe:
+  type: batch
+  file: AK2.bat

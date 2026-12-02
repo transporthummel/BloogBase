@@ -1,0 +1,84 @@
+id: aqua-keen-3-doomsday-12-21-12
+name: "Aqua Keen 3: Doomsday: 12-21-12"
+game: keen1
+authors: ["Dawg"]
+authorLinks:
+  "Dawg": https://keenwiki.shikadi.net/wiki/User:Dawg
+released: 2013-04-03
+added: 2026-12-02
+type: episode
+description: "Aqua Keen travels to New Atlantis for the power crystals that can strengthen Earth's magnetic field before doomsday on 21 December 2012. With all-new tilesets."
+translations:
+  de:
+    description: "Aqua Keen reist nach Neu-Atlantis, um die Energiekristalle zu holen, die das Magnetfeld der Erde vor dem Weltuntergang am 21. Dezember 2012 stärken können. Mit ganz neuen Tilesets."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Aqua_Keen_3:_Doomsday:_12-21-12
+  pckf: https://pckf.com/viewtopic.php?t=2730
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen1/m.dawg.aqua_keen_3.k1.2013-04-03.zip
+    sha256: cbf35b37cd02e080fa407ba8551a1090a85baac89498cb235503b60f80efcb70
+    size: 816111
+    fingerprint:
+      sha256: 54f2dfd490e6209026bbf5b334bd3a98bb816fab433fe7ce7d1ca2f4fb494d14
+      files:
+        [
+          "1SCREEN.BIN",
+          adt.bin,
+          AK3.bat,
+          AK3.pat,
+          atrseg.bin,
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGAHHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          LEVEL01.CK1,
+          LEVEL02.CK1,
+          LEVEL03.CK1,
+          LEVEL04.CK1,
+          LEVEL05.CK1,
+          LEVEL06.CK1,
+          LEVEL07.CK1,
+          LEVEL09.CK1,
+          LEVEL10.CK1,
+          LEVEL11.CK1,
+          LEVEL14.CK1,
+          LEVEL15.ck1,
+          LEVEL16.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          loader.BIN,
+          mapslope.bin,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          songlist.lst,
+          SOUNDS.CK1,
+          STORYTXT.CK1,
+          TILEHEAD.CK1,
+          tilese10.tls,
+          tilese11.tls,
+          tilese14.tls,
+          tilese15.tls,
+          tilese16.tls,
+          TILESE80.tls,
+          TILESE81.tls,
+          TILESE90.tls,
+          tileset1.tls,
+          tileset2.tls,
+          tileset3.tls,
+          tileset4.tls,
+          tileset5.tls,
+          tileset6.tls,
+          tileset7.tls,
+          tileset9.tls,
+          tsrmusic.com,
+        ]
+recipe:
+  type: batch
+  file: AK3.bat
