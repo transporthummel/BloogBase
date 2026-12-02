@@ -72,10 +72,10 @@ export function GameVersionsPanel({
               {/* As on library cards, only the border colour changes over a
                   link to another version, so nothing inside moves. */}
               <Card
-                className={`flex flex-wrap items-center gap-3 px-3 py-2 ${here ? "" : "transition-colors has-[a:hover]:border-accent/35"}`}
+                className={`flex flex-wrap items-center gap-3 p-3 ${here ? "" : "transition-colors has-[a:hover]:border-accent/35"}`}
               >
                 {here ? (
-                  <VersionCover profile={p} game={game} className="w-24" />
+                  <VersionCover profile={p} game={game} className="mr-3 w-40" />
                 ) : (
                   // A second way to its page for the mouse, as on library
                   // cards; the name is the one for keyboards and screen readers.
@@ -85,9 +85,10 @@ export function GameVersionsPanel({
                     search={{ show: "versions" }}
                     tabIndex={-1}
                     aria-hidden
-                    className="shrink-0"
+                    className="mr-3 shrink-0"
                   >
-                    <VersionCover profile={p} game={game} className="block w-24" />
+                    {/* As large as a variant's. */}
+                    <VersionCover profile={p} game={game} className="block w-40" />
                   </Link>
                 )}
                 <div className="grid min-w-0 flex-1 gap-0.5">
