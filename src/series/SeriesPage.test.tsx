@@ -108,6 +108,8 @@ test("lists the episodes in order and the bonus parts, each to install or open",
     "Battle of the Brains",
   ]);
   expect(items.map((li) => li.id)).toEqual(["part-mod-keys", "part-mod-desert", "part-mod-brains"]);
+  // Screen readers hear the part's number too, which may be "1.5".
+  expect(within(items[1]).getByText("Part 2")).toHaveClass("sr-only");
   // Installed: as in the library, the title opens its page and Play is below.
   expect(within(items[0]).getByRole("link", { name: "The Keys of Krodacia" })).toHaveAttribute(
     "href",

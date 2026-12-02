@@ -127,22 +127,28 @@ export function SeriesPage({ seriesId }: { seriesId: string }) {
   // Bigger than the library's, as a series has only a few parts: as many
   // side by side as it has episodes, at most three, so a wider window makes
   // them bigger rather than more. The bonus parts take the same width.
+  // Three fit beside each other at 1280×800.
   const columns = Math.min(3, episodes.length);
+  // One width for every number, as long as the longest ("1.5"): the pixel
+  // font is as wide as high, so a character is 1ch.
+  const numberWidth = `max(1.75rem, ${Math.max(1, ...episodes.map((s) => s.number.length))}ch)`;
   const list = (parts: PartState[], numbered: boolean, from: number) => (
     <ol
       className="grid gap-4"
       style={{
-        gridTemplateColumns: `repeat(auto-fill, minmax(max(20rem, calc((100% - ${columns - 1}rem) / ${columns})), 1fr))`,
+        gridTemplateColumns: `repeat(auto-fill, minmax(max(16rem, calc((100% - ${columns - 1}rem) / ${columns})), 1fr))`,
       }}
     >
       {parts.map((s, i) => (
         <li key={s.key} id={`part-${s.key}`} className="flex scroll-mt-6 gap-2">
           {numbered && (
             <span
-              aria-hidden
-              className="w-7 shrink-0 pt-2 text-right font-pixel text-base text-muted"
+              className="shrink-0 pt-2 text-right font-pixel text-base whitespace-nowrap text-muted"
+              style={{ width: numberWidth }}
             >
-              {s.number}
+              {/* Read out as "Part 1.5": the list's own count may differ. */}
+              <span className="sr-only">{t("series.part", { number: s.number })}</span>
+              <span aria-hidden>{s.number}</span>
             </span>
           )}
           <div className="min-w-0 flex-1">{card(s, from + i)}</div>
