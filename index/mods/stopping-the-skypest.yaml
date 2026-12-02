@@ -1,0 +1,71 @@
+id: stopping-the-skypest
+name: "Stopping the Skypest"
+game: keen1
+authors: ["Benvolio"]
+authorLinks:
+  "Benvolio": https://keenwiki.shikadi.net/wiki/User:Benvolio
+version: "1.1"
+released: 2004-08-30
+added: 2026-12-02
+type: episode
+description: "Keen boards Mortimer's destroyer, the Skypest, to pull out the four plasma crystals that power its lasers, past Shikadi, Blaze-O-Lasers and sprawling security centres."
+translations:
+  de:
+    description: "Keen entert Mortimers Zerstörer, die Skypest, um die vier Plasmakristalle aus seinen Lasern zu holen, vorbei an Shikadi, Blaze-O-Lasern und weitläufigen Sicherheitszentralen."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Stopping_the_Skypest
+  keenmodding: https://keenmodding.org/viewtopic.php?t=365
+  # homepage: http://www.maguidhir.com/fionn/benvolio/skypest.html
+downloads:
+  - version: "1.1"
+    url: https://files.shikadi.net/keenwiki/mods/Keen1/m.benvolio.stopping_the_skypest.k1.2004-08-30.zip
+    sha256: 0ae43424b4a8303770db10bde4d547f6ae43b79b3bba3238bce4a8674d9cbfb4
+    size: 178034
+    fingerprint:
+      sha256: 541d41b92aba4646d35907fa0c67e2dce0a7b62826aee6aec8e0b400ca9d512a
+      files:
+        [
+          "2SKYPEST.PAT",
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          keen1.tli,
+          LEVEL01.CK1,
+          LEVEL02.CK1,
+          LEVEL03.CK1,
+          LEVEL04.CK1,
+          LEVEL05.CK1,
+          LEVEL06.CK1,
+          LEVEL07.CK1,
+          LEVEL08.CK1,
+          LEVEL09.CK1,
+          LEVEL10.CK1,
+          LEVEL11.CK1,
+          LEVEL12.CK1,
+          LEVEL13.CK1,
+          LEVEL14.CK1,
+          LEVEL15.CK1,
+          LEVEL16.CK1,
+          LEVEL22.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          Skypest2.bat,
+          SOUNDS.CK1,
+          status.ck1,
+          STORYTXT.CK1,
+        ]
+# Brings an executable and all of the game's files: plays without a copy of it.
+standalone: true
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: "2SKYPEST.PAT"

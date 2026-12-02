@@ -1,0 +1,68 @@
+id: exiting-epsilon
+name: "Exiting Epsilon"
+game: keen2
+requires: [keen2-1.31]
+authors: ["Benvolio"]
+authorLinks:
+  "Benvolio": https://keenwiki.shikadi.net/wiki/User:Benvolio
+version: "1.1"
+released: 2004-08-30
+added: 2026-12-02
+type: episode
+description: "Locked up in Mortimer's own city on Epsilon Zeta, Keen breaks out and has to save eight of his most prized possessions from Mortimer's machines, in factories, skyscrapers, docks and palaces."
+translations:
+  de:
+    description: "Eingesperrt in Mortimers eigener Stadt auf Epsilon Zeta bricht Keen aus und muss acht seiner liebsten Besitztümer vor Mortimers Maschinen retten, in Fabriken, Wolkenkratzern, Docks und Palästen."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Exiting_Epsilon
+  keenmodding: https://keenmodding.org/viewtopic.php?t=365
+  # homepage: http://www.maguidhir.com/fionn/benvolio/epsilon.html
+downloads:
+  - version: "1.1"
+    url: https://files.shikadi.net/keenwiki/mods/Keen2/m.benvolio.exiting_epsilon.k2.2004-08-30.zip
+    sha256: aa51bdacbdcf7f7d2ddaab08533c51026bd3cc57756f599773c0fa4ae41bb774
+    size: 117711
+    fingerprint:
+      sha256: f3e666ccf5dc54540c8d4b75a5d22d326a4667e8a41c9e638b1748ae657c4ae2
+      files:
+        [
+          CK2PATCH.EXE,
+          EGAHEAD.CK2,
+          EGALATCH.CK2,
+          EGASPRIT.CK2,
+          Epsilon3.bat,
+          FINALE.CK2,
+          LEVEL01.CK2,
+          LEVEL02.CK2,
+          LEVEL03.CK2,
+          LEVEL04.CK2,
+          LEVEL05.CK2,
+          LEVEL06.CK2,
+          LEVEL07.CK2,
+          LEVEL08.CK2,
+          LEVEL09.CK2,
+          LEVEL10.CK2,
+          LEVEL11.CK2,
+          LEVEL12.CK2,
+          LEVEL13.CK2,
+          LEVEL14.CK2,
+          LEVEL15.CK2,
+          LEVEL16.CK2,
+          LEVEL19.CK2,
+          LEVEL20.CK2,
+          LEVEL38.CK2,
+          LEVEL41.CK2,
+          LEVEL43.CK2,
+          LEVEL80.CK2,
+          LEVEL81.CK2,
+          LEVEL90.CK2,
+          LEVEL92.CK2,
+          LEVEL97.CK2,
+          UNLZEXE.EXE,
+          ZEpsilon.ck2,
+          zz.tli,
+        ]
+recipe:
+  type: patch
+  patcher: CK2PATCH.EXE
+  patch: ZEpsilon.ck2

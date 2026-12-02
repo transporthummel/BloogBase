@@ -1,0 +1,71 @@
+id: vanished-to-venus
+name: "Vanished To Venus"
+game: keen1
+authors: ["Benvolio"]
+authorLinks:
+  "Benvolio": https://keenwiki.shikadi.net/wiki/User:Benvolio
+version: "1.1"
+released: 2004-08-30
+added: 2026-12-02
+type: episode
+description: "Keen flies to Venus for new parts for the Bean-with-Bacon Megarocket, hidden in caverns that Shikadi and the native Venusians guard. The first episode of Benvolio's Revenge of the Shikadi, known for its huge levels."
+translations:
+  de:
+    description: "Keen fliegt zur Venus, um neue Teile für die Bean-with-Bacon Megarocket zu holen, versteckt in Höhlen, die Shikadi und Venusianer bewachen. Die erste Episode von Benvolios Revenge of the Shikadi, bekannt für ihre riesigen Level."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Vanished_To_Venus
+  keenmodding: https://keenmodding.org/viewtopic.php?t=365
+  # homepage: http://www.maguidhir.com/fionn/benvolio/venus.html
+downloads:
+  - version: "1.1"
+    url: https://files.shikadi.net/keenwiki/mods/Keen1/m.benvolio.vanished_to_venus.k1.2004-08-30.zip
+    sha256: b35464d5a51d0066aae0310fc1c49873afdcc0a423b824ef47364345c242b795
+    size: 155695
+    fingerprint:
+      sha256: 31f8c886ed794ab2d9cac20a26133f4374e31461b8749fead3459e0b478669a5
+      files:
+        [
+          "1venus.pat",
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          keen1.tli,
+          LEVEL01.CK1,
+          LEVEL02.CK1,
+          LEVEL03.CK1,
+          LEVEL04.CK1,
+          LEVEL05.CK1,
+          LEVEL06.CK1,
+          LEVEL07.CK1,
+          LEVEL08.CK1,
+          LEVEL09.CK1,
+          LEVEL10.CK1,
+          LEVEL11.CK1,
+          LEVEL12.CK1,
+          LEVEL13.CK1,
+          LEVEL14.CK1,
+          LEVEL15.CK1,
+          LEVEL16.CK1,
+          LEVEL22.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          SOUNDS.CK1,
+          status.ck1,
+          STORYTXT.CK1,
+          Venus1.bat,
+        ]
+# Brings an executable and all of the game's files: plays without a copy of it.
+standalone: true
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: "1venus.pat"

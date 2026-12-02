@@ -1,0 +1,61 @@
+id: thwarting-mort
+name: "Thwarting Mort"
+game: keen1
+authors: ["Benvolio"]
+authorLinks:
+  "Benvolio": https://keenwiki.shikadi.net/wiki/User:Benvolio
+version: "1.0"
+released: 2005-01-08
+added: 2026-12-02
+type: episode
+description: "Stranded on Epsilon Zeta, Keen reads in the paper where Mortimer hid the Bean-with-Bacon Megarocket and fights his way through an eerie forest to get it back. A short sequel to Benvolio's trilogy, in nine levels."
+translations:
+  de:
+    description: "Gestrandet auf Epsilon Zeta liest Keen in der Zeitung, wo Mortimer die Bean-with-Bacon Megarocket versteckt hat, und kämpft sich durch einen unheimlichen Wald zu ihr durch. Ein kurzer Nachtrag zu Benvolios Trilogie, in neun Leveln."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Thwarting_Mort
+  keenmodding: https://keenmodding.org/viewtopic.php?t=438
+  # homepage: http://www.maguidhir.com/fionn/benvolio/thwart.html
+downloads:
+  - version: "1.0"
+    url: https://files.shikadi.net/keenwiki/mods/Keen1/m.benvolio.thwarting_mort.k1.2005-01-08.zip
+    sha256: e00fe76e2a41b624e6e2edc0997401857d8d829a136b55a45121734d2fe25774
+    size: 190166
+    fingerprint:
+      sha256: 7b21d381a254ec1fc30df260b5025d60c1ab3ae3ec3fd6ec1c71ca60eebb50ef
+      files:
+        [
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          ep4.CK1,
+          FINALE.CK1,
+          HELPTEXT.CK1,
+          keen.bat,
+          keen.tli,
+          KEEN1.EXE,
+          LEVEL02.CK1,
+          LEVEL05.CK1,
+          LEVEL06.CK1,
+          LEVEL08.CK1,
+          LEVEL09.CK1,
+          LEVEL10.CK1,
+          LEVEL11.CK1,
+          LEVEL12.CK1,
+          LEVEL15.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          SOUNDS.CK1,
+          STATUS.CK1,
+          STORYTXT.CK1,
+        ]
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: ep4.CK1
