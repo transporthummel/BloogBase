@@ -2,12 +2,20 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import { commands, type ExportSummary } from "../bindings";
+import { commands, type ExportSummary, type Game } from "../bindings";
 import { ImportExport } from "./ImportExport";
 
 const navigate = vi.fn();
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
-vi.mock("../bindings", () => ({ commands: { importExport: vi.fn() } }));
+vi.mock("../bindings", () => ({
+  commands: {
+    importExport: vi.fn(),
+    listGames: vi.fn(),
+    freeGames: vi.fn(),
+    installFreeGame: vi.fn(),
+    listJobs: vi.fn(),
+  },
+}));
 
 const ok = <T,>(data: T) => Promise.resolve({ status: "ok" as const, data });
 
@@ -28,7 +36,23 @@ const summary: ExportSummary = {
   existing: null,
   missingBaseMod: null,
   missingGame: false,
+  requires: [],
   changed: 0,
+};
+
+const keen4: Game = {
+  id: "keen4",
+  title: "Commander Keen 4: Secret of the Oracle",
+  shortTitle: "Keen 4",
+  engine: "galaxy",
+  executables: ["KEEN4E.EXE"],
+  requiredFiles: [],
+  dataFiles: [],
+  saves: [],
+  stateFiles: [],
+  versions: [
+    { id: "keen4-1.4-ega", label: "v1.4 EGA", files: {}, shareware: false, original: null },
+  ],
 };
 
 function show(s: ExportSummary = summary) {
@@ -49,6 +73,10 @@ function show(s: ExportSummary = summary) {
 
 beforeEach(() => {
   vi.mocked(commands.importExport).mockReset();
+  vi.mocked(commands.installFreeGame).mockReset();
+  vi.mocked(commands.listGames).mockResolvedValue([keen4]);
+  vi.mocked(commands.freeGames).mockReturnValue(ok([]));
+  vi.mocked(commands.listJobs).mockResolvedValue([]);
   navigate.mockReset();
 });
 
@@ -118,4 +146,38 @@ test("can't import a game's export that makes no game into a library without it"
   show({ ...game, gameToImport: false, missingGame: true });
   expect(screen.getByText(/no copy of Commander Keen in Keen Dreams/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+});
+
+const waiting: ExportSummary = { ...summary, gameToImport: false, missingGame: true };
+
+test("gets a free copy of the game a mod waits for, as when installed", async () => {
+  const user = userEvent.setup();
+  vi.mocked(commands.freeGames).mockReturnValue(
+    ok([{ gameId: "keen4", versionId: "keen4-1.4-ega", setup: true, size: 1, installed: false }]),
+  );
+  vi.mocked(commands.installFreeGame).mockResolvedValue({
+    id: 7,
+    kind: "freeGame",
+    subject: "keen4-1.4-ega",
+    phase: "done",
+    received: 1,
+    total: 1,
+    error: null,
+  });
+  vi.mocked(commands.importExport).mockReturnValue(ok({ profileId: "clouds-unseen", games: [] }));
+  show({ ...waiting, requires: ["keen4-1.4-ega"] });
+  expect(await screen.findByText("With Keen 4 v1.4 EGA (shareware)")).toBeInTheDocument();
+  expect(screen.queryByText(/the mod waits for it/)).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Import" }));
+  expect(commands.installFreeGame).toHaveBeenCalledWith("keen4-1.4-ega");
+  await vi.waitFor(() => expect(commands.importExport).toHaveBeenCalled());
+});
+
+test("says a mod waits for its game when no free one fits", async () => {
+  vi.mocked(commands.freeGames).mockReturnValue(
+    ok([{ gameId: "keen4", versionId: "keen4-1.4-ega", setup: true, size: 1, installed: false }]),
+  );
+  show({ ...waiting, requires: ["keen4-1.2-ega"] });
+  expect(await screen.findByText(/the mod waits for it/)).toBeInTheDocument();
+  expect(screen.queryByText(/shareware/)).not.toBeInTheDocument();
 });

@@ -3,9 +3,14 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type ExportSummary, type ImportOptions } from "../bindings";
+import { useGames } from "../catalog";
+import { freeFit } from "../discover/fit";
+import { useFreeGames } from "../discover/queries";
 import { errorMessage } from "../errors";
 import { formatDate } from "../format";
 import { unwrap } from "../ipc";
+import { JobRow } from "../jobs/JobList";
+import { isFinished, useJob, useStartJob, waitForJob } from "../jobs/queries";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Notice } from "../ui/Notice";
@@ -36,8 +41,26 @@ export function ImportExport({
     captures: s.captures > 0,
     backups: s.backups > 0,
   });
+  // A mod waiting for its game gets a free one along, as when installed.
+  const games = useGames();
+  const game = games.data?.find((g) => g.id === s.gameId);
+  const freeGames = useFreeGames();
+  const free =
+    s.kind === "mod" && s.missingGame ? freeFit(s.requires, game, freeGames.data ?? []) : undefined;
+  const freeLabel = (versionId: string) =>
+    `${game?.shortTitle ?? s.gameId} ${game?.versions.find((v) => v.id === versionId)?.label ?? ""}`.trim();
+  const startFree = useStartJob((versionId: string) => commands.installFreeGame(versionId));
+  const [withFree, setWithFree] = useState<string | null>(null);
+  const freeJob = useJob("freeGame", withFree);
   const run = useMutation({
-    mutationFn: () => unwrap(commands.importExport(path, options)),
+    mutationFn: async () => {
+      if (free) {
+        setWithFree(free.versionId);
+        const job = await waitForJob(queryClient, (await startFree.mutateAsync(free.versionId)).id);
+        if (job.phase === "failed") throw job.error;
+      }
+      return unwrap(commands.importExport(path, options));
+    },
     onSuccess: ({ profileId }) => {
       queryClient.invalidateQueries({ queryKey: profilesKey });
       queryClient.invalidateQueries({ queryKey: installsKey });
@@ -94,11 +117,20 @@ export function ImportExport({
       {s.missingGame &&
         (s.kind === "game" ? (
           <Notice tone="error">{t("import.missingGame", { name: s.name, context })}</Notice>
+        ) : free ? (
+          <p className="text-sm text-muted">
+            {t("discover.withShareware", { game: freeLabel(free.versionId) })}
+          </p>
         ) : (
           <p className="text-sm text-muted">{t("import.missingGame")}</p>
         ))}
       {s.missingBaseMod !== null && (
         <Notice tone="error">{t("import.missingBaseMod", { name: s.missingBaseMod })}</Notice>
+      )}
+      {run.isPending && withFree && freeJob && !isFinished(freeJob) && (
+        <div className="grid gap-1.5">
+          <JobRow job={freeJob} label={freeLabel(withFree)} />
+        </div>
       )}
       {run.error && <Notice tone="error">{errorMessage(t, run.error)}</Notice>}
       <div className="flex justify-end gap-3">
