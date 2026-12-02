@@ -1,5 +1,5 @@
 minimumReleaseAge: 10080
 permissions:
-  '@tanstack/react-router':
+  "@tanstack/react-router":
     build: false
     skills: false
