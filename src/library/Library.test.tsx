@@ -1063,8 +1063,16 @@ test("a game of a series shows the series above its own title, leads to it and i
   renderLibrary();
   const heading = await screen.findByRole("heading", { name: "The Armageddon Machine" });
   const card = heading.closest("article") as HTMLElement;
-  expect(within(card).getByText(/Commander Keen 4–6/)).toHaveTextContent(
-    "Commander Keen 4–6 · 2, Part 2",
+  expect(
+    within(card)
+      .getByText(/Commander Keen 4–6/)
+      .closest("p"),
+  ).toHaveTextContent("Commander Keen 4–6 · 2, Part 2");
+  // One line on a card, the name cut short and whole on hover.
+  expect(within(card).getByText("Commander Keen 4–6")).toHaveClass("truncate");
+  expect(within(card).getByText("Commander Keen 4–6").closest("a")).toHaveAttribute(
+    "title",
+    "Commander Keen 4–6",
   );
   expect(within(card).getByRole("link", { name: /Commander Keen 4–6/ })).toHaveAttribute(
     "href",

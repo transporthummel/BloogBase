@@ -120,7 +120,7 @@ export const ProfileCard = memo(function ProfileCard({
         {/* Room for the title's focus ring, which mustn't cover the lines
             above and below. */}
         <div className="grid gap-1">
-          {series && seriesLine && <SeriesLine place={series} link />}
+          {series && seriesLine && <SeriesLine place={series} link oneLine />}
           <Heading className={`${large ? "text-base" : "text-sm"} leading-tight font-semibold`}>
             <Link
               to="/profiles/$profileId"

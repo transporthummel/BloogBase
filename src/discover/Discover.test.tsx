@@ -767,9 +767,11 @@ test("a mod of a series shows the series above its episode's title, and is found
   const user = userEvent.setup();
   await screen.findByRole("heading", { name: "Dead in the Desert" });
   const desert = card("Dead in the Desert");
-  expect(within(desert).getByText(/The Universe is Toast!/)).toHaveTextContent(
-    "The Universe is Toast! · 2, Part 2",
-  );
+  expect(
+    within(desert)
+      .getByText(/The Universe is Toast!/)
+      .closest("p"),
+  ).toHaveTextContent("The Universe is Toast! · 2, Part 2");
   expect(within(card("Aurora")).queryByText(/Toast/)).not.toBeInTheDocument();
 
   await user.type(screen.getByRole("searchbox"), "universe");

@@ -10,6 +10,7 @@ export function SeriesLine({
   place,
   link = false,
   count = false,
+  oneLine = false,
   className = "",
 }: {
   place: SeriesPlace;
@@ -17,6 +18,11 @@ export function SeriesLine({
   link?: boolean;
   /** Says how many episodes there are too, on a details page. */
   count?: boolean;
+  /**
+   * On a card: one line, the name cut short rather than the number, so the
+   * titles of a row of cards stand level.
+   */
+  oneLine?: boolean;
   className?: string;
 }) {
   const { t, i18n } = useTranslation();
@@ -30,7 +36,17 @@ export function SeriesLine({
     : count
       ? t("series.partOf", { number, count: episodes })
       : t("series.part", { number });
-  const text = (
+  const style = `text-xs font-semibold tracking-wide text-muted uppercase ${className}`;
+  const text = oneLine ? (
+    <>
+      <span className="truncate">{name}</span>
+      <span className="shrink-0 whitespace-pre" aria-hidden>
+        {" · "}
+        {shown}
+      </span>
+      <span className="sr-only">, {spoken}</span>
+    </>
+  ) : (
     <>
       {name}
       {/* No-break spaces: the number wraps with the name's last word. */}
@@ -38,15 +54,16 @@ export function SeriesLine({
       <span className="sr-only">, {spoken}</span>
     </>
   );
-  const style = `text-xs font-semibold tracking-wide text-muted uppercase ${className}`;
+  const line = oneLine ? "flex min-w-0" : "";
   return (
-    <p className={style}>
+    <p className={`${style} ${line}`} title={oneLine && !link ? name : undefined}>
       {link ? (
         <Link
           to="/series/$seriesId"
           params={{ seriesId: place.series.id }}
+          title={oneLine ? name : undefined}
           // The focus ring close, so it doesn't cover the title below.
-          className="underline-offset-2 hover:text-accent hover:underline focus-visible:outline-offset-0! pad-focus:outline-offset-0!"
+          className={`${line} underline-offset-2 hover:text-accent hover:underline focus-visible:outline-offset-0! pad-focus:outline-offset-0!`}
         >
           {text}
         </Link>
