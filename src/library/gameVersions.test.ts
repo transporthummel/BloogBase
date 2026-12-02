@@ -1,7 +1,12 @@
 import type { TFunction } from "i18next";
 import { expect, test } from "vitest";
 import type { Game, GameVersion, Profile } from "../bindings";
-import { currentGameVersion, gameVersionLabels, groupGameVersions } from "./gameVersions";
+import {
+  currentGameVersion,
+  gameVersionLabels,
+  groupGameVersions,
+  versionsInTurn,
+} from "./gameVersions";
 
 const version = (id: string, label: string, kind?: GameVersion["kind"]) =>
   ({ id, label, files: {}, shareware: false, kind }) as GameVersion;
@@ -95,4 +100,17 @@ test("unknown versions say when they were added once there are several", () => {
     "Unknown version, added Nov 30, 2026 (2)",
     "Unknown version, added Dec 1, 2026",
   ]);
+});
+
+test("versions in turn: the first, the one played last, the recommended one, then the rest", () => {
+  const demo = profile("keen4-3", "keen4-demo");
+  const v10 = profile("keen4-2", "keen4-v10e", { lastPlayedAt: 5 });
+  const v14 = profile("keen4-1", "keen4-v14e");
+  const all = [v14, v10, demo];
+  const ids = (ps: Profile[]) => ps.map((p) => p.id);
+  expect(ids(versionsInTurn(all, keen4, demo, v10))).toEqual(["keen4-3", "keen4-2", "keen4-1"]);
+  // None played: the recommended one leads.
+  expect(ids(versionsInTurn(all, keen4, demo, v14))).toEqual(["keen4-3", "keen4-1", "keen4-2"]);
+  // Each once.
+  expect(ids(versionsInTurn(all, keen4, v14, v14))).toEqual(["keen4-1", "keen4-2", "keen4-3"]);
 });

@@ -62,6 +62,11 @@ export const commands = {
 	 *  keeps the placeholder.
 	 */
 	profileCover: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<ProfileCover | null, CommandError>(__TAURI_INVOKE("profile_cover", { profileId, variant }, options)),
+	/**
+	 *  Per profile, in their order, what tells its cover apart ([`covers::digest`]):
+	 *  a game's Versions tab shows covers only where its versions' differ.
+	 */
+	coverDigests: (profileIds: string[], options?: InvokeOptions) => typedError<(string | null)[], CommandError>(__TAURI_INVOKE("cover_digests", { profileIds }, options)),
 	deleteScreenshot: (profileId: string, file: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("delete_screenshot", { profileId, file }, options)),
 	/**  Videos recorded in DOSBox, newest first. */
 	listVideos: (profileId: string, options?: InvokeOptions) => typedError<Video[], CommandError>(__TAURI_INVOKE("list_videos", { profileId }, options)),

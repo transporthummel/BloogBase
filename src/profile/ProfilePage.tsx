@@ -174,10 +174,8 @@ export function ProfileDetail({
   const gameKeys = !!game && !profile?.modId;
   const controls = { id: "controls" as const, label: t("profile.tabControls") };
   const tabs: TabItem<Tab>[] = [
-    // What to play comes first: a game's versions, a mod's worlds or variants.
-    ...(versions
-      ? [{ id: "versions" as const, label: t("gameVersions.tab"), count: versions.versions.length }]
-      : []),
+    // What to play comes first: a mod's worlds or variants. A game's
+    // versions come after its saves: few players need them often.
     ...(profile?.worlds
       ? [
           {
@@ -203,6 +201,9 @@ export function ProfileDetail({
     ...(gameKeys && readme ? [controls] : []),
     { id: "saves", label: t("profile.tabSaves"), count: saves.data?.length },
     ...(gameKeys && !readme ? [controls] : []),
+    ...(versions
+      ? [{ id: "versions" as const, label: t("gameVersions.tab"), count: versions.versions.length }]
+      : []),
     {
       id: "screenshots",
       label: t("profile.tabScreenshots"),
@@ -212,8 +213,8 @@ export function ProfileDetail({
     ...(game && profile?.modId ? [controls] : []),
     { id: "config", label: t("profile.tabConfig") },
   ];
-  // Opens on the first: the versions, worlds or variants, else the README,
-  // else the saves.
+  // Opens on the first: the worlds or variants, else the README, else the
+  // saves.
   const tab = tabs.find((x) => x.id === picked)?.id ?? tabs[0].id;
   // Wait for the README so the first tab doesn't change under the player.
   const tabsReady = !(readmes.isEnabled && readmes.isPending);

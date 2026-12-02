@@ -140,6 +140,19 @@ pub fn cover_of(
     Ok(found(state))
 }
 
+/// The profile's cover told apart from others by its content: equal title
+/// screens give equal PNG files, so equal digests. `None` without a cover.
+pub fn digest(paths: &AppPaths, db: &Db, profile_id: &str) -> Result<Option<String>> {
+    match cover_of(paths, db, profile_id, None)? {
+        Some(c) => Ok(Some(png_digest(&c.png)?)),
+        None => Ok(None),
+    }
+}
+
+fn png_digest(png: &Path) -> Result<String> {
+    Ok(hex(&Sha256::digest(fs::read(png)?)))
+}
+
 /// The folders whose files the cover comes from: those DOS sees in the
 /// drive root, or with `cover_from` its folder in each of them that has it.
 fn cover_sources(sources: &[&Path], cover_from: Option<&CoverFrom>) -> Vec<PathBuf> {
@@ -900,6 +913,33 @@ mod tests {
         assert!(!stamp.exists() && !of_variant.exists());
         assert!(cover(&paths, &db, "nope").is_err());
         assert!(cover_of(&paths, &db, "keen4-1", Some("hard")).is_err());
+    }
+
+    #[test]
+    fn equal_title_screens_have_equal_digests() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (a, b, c) = (
+            tmp.path().join("a.png"),
+            tmp.path().join("b.png"),
+            tmp.path().join("c.png"),
+        );
+        let ega = vec![0u8; 320 * 200 * 3];
+        let mut cga = ega.clone();
+        cga[0] = 0xAA;
+        write_rgb_png(320, 200, &ega, &a).unwrap();
+        write_rgb_png(320, 200, &ega, &b).unwrap();
+        write_rgb_png(320, 200, &cga, &c).unwrap();
+        assert_eq!(png_digest(&a).unwrap(), png_digest(&b).unwrap());
+        assert_ne!(png_digest(&a).unwrap(), png_digest(&c).unwrap());
+
+        // Without a title, no digest.
+        let paths = AppPaths::new(tmp.path().join("data"));
+        paths.ensure().unwrap();
+        let db = Db::open_in_memory().unwrap();
+        let src = tmp.path().join("k4");
+        write_folder(&src, KEEN4);
+        library::import(&paths, &db, &src).unwrap();
+        assert_eq!(digest(&paths, &db, "keen4-1").unwrap(), None);
     }
 
     #[test]

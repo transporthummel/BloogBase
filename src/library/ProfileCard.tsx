@@ -18,7 +18,7 @@ import { RelativeTime } from "../ui/RelativeTime";
 import { SplitButton } from "../ui/SplitButton";
 import { Cover } from "./Cover";
 import { useCover } from "./covers";
-import { gameVersionLabels } from "./gameVersions";
+import { gameVersionLabels, versionsInTurn } from "./gameVersions";
 
 // Memoized so a refetch only redraws the cards whose profile changed.
 export const ProfileCard = memo(function ProfileCard({
@@ -296,7 +296,8 @@ function CardChoices({
 }) {
   const { t, i18n } = useTranslation();
   const others: OtherVersions | undefined = versions && {
-    profiles: versions.filter((p) => p.id !== profile.id),
+    // As the Versions tab lists them, the one Play starts left out.
+    profiles: versionsInTurn(versions, game, profile, profile).slice(1),
     labels: gameVersionLabels(versions, game, t, i18n.language),
     play: (p) => onPlay(p, null),
   };

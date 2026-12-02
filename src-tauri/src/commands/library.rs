@@ -99,6 +99,24 @@ pub async fn profile_cover(
     .await
 }
 
+/// Per profile, in their order, what tells its cover apart ([`covers::digest`]):
+/// a game's Versions tab shows covers only where its versions' differ.
+#[tauri::command]
+#[specta::specta]
+pub async fn cover_digests(
+    app: AppHandle,
+    profile_ids: Vec<String>,
+) -> CommandResult<Vec<Option<String>>> {
+    blocking(move || {
+        let (paths, db) = (app.state::<AppPaths>(), app.state::<Db>());
+        profile_ids
+            .iter()
+            .map(|id| covers::digest(&paths, &db, id))
+            .collect()
+    })
+    .await
+}
+
 /// Uninstalls a game; `with_mods` removes the mods played on it too, else
 /// they move to another fitting game or wait for one.
 #[tauri::command]

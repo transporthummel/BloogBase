@@ -75,6 +75,7 @@ export const bindings = () => {
     "freeGames",
     "listScreenshots",
     "profileCover",
+    "coverDigests",
     "deleteScreenshot",
     "listVideos",
     "deleteVideo",

@@ -38,6 +38,35 @@ export function currentGameVersion(versions: Profile[], game: Game | undefined):
 }
 
 /**
+ * The version the catalog ranks first (`bestFit`, the one mods go on), only
+ * a version it knows: it can't rank unknown ones.
+ */
+export function recommendedVersion(
+  versions: Profile[],
+  game: Game | undefined,
+): Profile | undefined {
+  const best = bestFit(game, versions);
+  return game?.versions.some((v) => v.id === best?.versionId) ? best : undefined;
+}
+
+/**
+ * `versions` (in their order) as the Versions tab and the arrow beside Play
+ * list them: `first`, the one played last, the recommended one, then the rest.
+ */
+export function versionsInTurn(
+  versions: Profile[],
+  game: Game | undefined,
+  first: Profile,
+  current: Profile,
+): Profile[] {
+  const lead = [first, current.lastPlayedAt !== null ? current : undefined]
+    .concat(recommendedVersion(versions, game))
+    .filter((p): p is Profile => p !== undefined);
+  const ids = new Set(lead.map((p) => p.id));
+  return [...new Set(lead), ...versions.filter((p) => !ids.has(p.id))];
+}
+
+/**
  * The games' play profiles by game id, each with its versions. `previous`,
  * the last result, keeps a game's object while its versions didn't change,
  * so the library's cards stay memoized.

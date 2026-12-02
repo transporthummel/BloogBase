@@ -135,6 +135,8 @@ export function stubDetail() {
   vi.mocked(commands.listScreenshots).mockResolvedValue(ok([]));
   vi.mocked(commands.listVideos).mockResolvedValue(ok([]));
   vi.mocked(commands.profileCover).mockResolvedValue(ok(null));
+  // The same title screen for every version.
+  vi.mocked(commands.coverDigests).mockImplementation(async (ids) => ok(ids.map(() => "ega")));
   vi.mocked(commands.oneButtonFiring).mockResolvedValue(ok(false));
   vi.mocked(commands.profileFiring).mockResolvedValue(ok(null));
   vi.mocked(commands.profileMachine).mockResolvedValue(ok(null));

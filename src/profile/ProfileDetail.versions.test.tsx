@@ -54,25 +54,34 @@ function withVersions() {
   vi.mocked(commands.listProfiles).mockResolvedValue(ok([v10, v14, demo]));
 }
 
-test("a game with several versions opens on them, each leading to its page", async () => {
+test("a game's versions are a tab after the saves, this page's first, each leading to its page", async () => {
   withVersions();
   renderDetail();
   const tab = await screen.findByRole("tab", { name: /Versions/ });
-  expect(tab).toHaveAttribute("aria-selected", "true");
+  // Few players need them often: the page opens on what it did before.
+  expect(tab).toHaveAttribute("aria-selected", "false");
+  const names = screen.getAllByRole("tab").map((x) => x.textContent);
+  expect(names.indexOf(tab.textContent)).toBeGreaterThan(
+    names.findIndex((n) => n?.startsWith("Saves")),
+  );
   expect(screen.getByText("3 versions")).toBeInTheDocument();
+  await userEvent.click(tab);
   const rows = screen.getAllByRole("listitem");
+  // This page's, the one played last (and recommended: ranked first in the
+  // catalog's list), then the rest; what each is to the player in a line.
   expect(rows.map((r) => within(r).getByRole("heading").textContent)).toEqual([
-    "v1.4 EGAThis page",
-    // Ranked first in the catalog's list.
-    "v1.0 EGARecommendedPlayed last",
+    "v1.4 EGA",
+    "v1.0 EGA",
     "Special demoDemo",
   ]);
+  expect(within(rows[0]).getByText("This page")).toBeInTheDocument();
+  expect(within(rows[1]).getByText("Played last · Recommended")).toBeInTheDocument();
   // The others link to their pages; this one is here.
   expect(within(rows[0]).getByText("v1.4 EGA").closest("a")).toBeNull();
   expect(within(rows[1]).getByText("v1.0 EGA").closest("a")).not.toBeNull();
-  // Their covers too, for the mouse.
+  // All have the same title screen: no covers.
   expect(rows[0].querySelectorAll("a")).toHaveLength(0);
-  expect(rows[1].querySelectorAll("a")).toHaveLength(2);
+  expect(rows[1].querySelectorAll("a")).toHaveLength(1);
   expect(rows[2]).toHaveTextContent("Not played yet");
   // Each keeps its own saves, as the Saves tab says.
   await userEvent.click(screen.getByRole("tab", { name: /Saves/ }));
@@ -81,6 +90,19 @@ test("a game with several versions opens on them, each leading to its page", asy
   ).toHaveTextContent(/^Saves of v1.4 EGA · All versions$/);
   await userEvent.click(screen.getByRole("button", { name: "All versions" }));
   expect(screen.getByRole("tab", { name: /Versions/ })).toHaveAttribute("aria-selected", "true");
+});
+
+test("versions show their covers where they differ, such as a CGA one's", async () => {
+  withVersions();
+  vi.mocked(commands.coverDigests).mockImplementation(async (ids) =>
+    ok(ids.map((id) => (id === "keen4-3" ? "cga" : "ega"))),
+  );
+  renderDetail();
+  await userEvent.click(await screen.findByRole("tab", { name: /Versions/ }));
+  const rows = screen.getAllByRole("listitem");
+  // The others' covers link to their pages, for the mouse.
+  await vi.waitFor(() => expect(rows[1].querySelectorAll("a")).toHaveLength(2));
+  expect(rows[2].querySelectorAll("a")).toHaveLength(2);
 });
 
 test("a version without saves names the versions that have some", async () => {

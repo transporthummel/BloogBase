@@ -54,7 +54,7 @@ import { oneButtonFiringKey, profileFiringKey } from "./firing";
 import { ExportDialog } from "./ExportDialog";
 import { RemoveGameDialog } from "./RemoveGameDialog";
 import { type OtherVersions, usePlayChoices } from "./playChoices";
-import { byVersion, currentGameVersion } from "../library/gameVersions";
+import { byVersion, currentGameVersion, versionsInTurn } from "../library/gameVersions";
 
 /** A game's versions on its page: all of them, this one too. */
 export type PageVersions = OtherVersions & { current: Profile };
@@ -114,7 +114,10 @@ export function ProfileActions({
   // Its update is swapping the files: Play waits for it.
   const updating = useUpdatingMods().has(profile.modId ?? "");
   const check = useModUpdateCheck(mod);
-  const others = versions?.profiles.filter((p) => p.id !== profile.id) ?? [];
+  // As the Versions tab lists them, this page's left out.
+  const others = versions
+    ? versionsInTurn(versions.profiles, game, profile, versions.current).slice(1)
+    : [];
   const choices = usePlayChoices(profile, onPlay, {
     versions: versions && { ...versions, profiles: others },
   });
