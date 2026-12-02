@@ -741,7 +741,7 @@
     "quitFirst": "Quit the game first.",
     "target": "It goes into this folder:",
     "targetZip": "It goes into this file:",
-    "zip": "As a ZIP file instead of a folder, handy for passing it on",
+    "zip": "As a ZIP file instead of a folder",
     "size": "Size: {{size}}",
     "sizeZip": "Size before compression: {{size}}",
     "free": "{{size}} free there",

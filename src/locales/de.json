@@ -741,7 +741,7 @@
     "quitFirst": "Beende zuerst das Spiel.",
     "target": "Es landet in diesem Ordner:",
     "targetZip": "Es landet in dieser Datei:",
-    "zip": "Als ZIP-Datei statt als Ordner, praktisch zum Weitergeben",
+    "zip": "Als ZIP-Datei statt als Ordner",
     "size": "Größe: {{size}}",
     "sizeZip": "Größe vor dem Komprimieren: {{size}}",
     "free": "{{size}} frei",
