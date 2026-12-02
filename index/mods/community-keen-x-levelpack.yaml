@@ -1,0 +1,59 @@
+id: community-keen-x-levelpack
+name: "Community Keen X Levelpack"
+game: keen1
+authors: ["Fleexy", "Tulip", "Keen Community"]
+authorLinks:
+  "Fleexy": https://keenwiki.shikadi.net/wiki/User:Fleexy
+  "Tulip": https://keenwiki.shikadi.net/wiki/User:Tulip
+released: 2009-11-01
+updated: 2010-03-14
+added: 2026-12-02
+type: levelpack
+description: "Ten new levels for Episode X by members of the Keen community, released for Keen Day 2010."
+translations:
+  de:
+    description: "Zehn neue Level für Episode X von Mitgliedern der Keen-Community, erschienen zum Keen Day 2010."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Community_Keen_X_Levelpack
+  pckf: https://pckf.com/viewtopic.php?t=945
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/ModPacks/l.keen_community.keen_x.2010-03-14.zip
+    sha256: e433907534f386261ed1a1319134e40f548b36d2875d131d721bac4935e1412e
+    size: 141249
+    fingerprint:
+      sha256: 8d97ffe0050473748770aae5f76cee95feb206ea3b280124814eac7c8d27c186
+      files:
+        [
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          LEVEL01.CK1,
+          LEVEL02.CK1,
+          LEVEL03.CK1,
+          LEVEL04.CK1,
+          LEVEL05.CK1,
+          LEVEL06.CK1,
+          LEVEL07.CK1,
+          LEVEL08.CK1,
+          LEVEL09.CK1,
+          LEVEL10.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          SOUNDS.CK1,
+          STORYTXT.CK1,
+          XkyKeen.pat,
+          XLevelpack.bat,
+        ]
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: XkyKeen.pat

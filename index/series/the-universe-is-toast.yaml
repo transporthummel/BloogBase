@@ -1,0 +1,10 @@
+name: "The Universe is Toast"
+episodes:
+  - mod: episode-x
+  - mod: episode-y
+  - mod: episode-z
+  - mod: episode-null
+  - mod: episode-dash
+bonus:
+  - mod: xky1tuned
+  - mod: community-keen-x-levelpack
