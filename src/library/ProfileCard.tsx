@@ -117,14 +117,16 @@ export const ProfileCard = memo(function ProfileCard({
         />
       </Link>
       <div className={`flex flex-1 flex-col gap-2 ${large ? "p-4" : "p-3"}`}>
-        <div className="grid gap-0.5">
+        {/* Room for the title's focus ring, which mustn't cover the lines
+            above and below. */}
+        <div className="grid gap-1">
           {series && seriesLine && <SeriesLine place={series} link />}
           <Heading className={`${large ? "text-base" : "text-sm"} leading-tight font-semibold`}>
             <Link
               to="/profiles/$profileId"
               params={{ profileId: profile.id }}
               // A block, so the focus ring is one box around a wrapped title.
-              className="block hover:underline"
+              className="block hover:underline focus-visible:outline-offset-0! pad-focus:outline-offset-0!"
               title={t("library.details")}
               // Also keeps the no-break spaces of the wrapped title out of its name.
               aria-label={name}

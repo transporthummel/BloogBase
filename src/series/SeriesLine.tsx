@@ -45,7 +45,8 @@ export function SeriesLine({
         <Link
           to="/series/$seriesId"
           params={{ seriesId: place.series.id }}
-          className="underline-offset-2 hover:text-accent hover:underline"
+          // The focus ring close, so it doesn't cover the title below.
+          className="underline-offset-2 hover:text-accent hover:underline focus-visible:outline-offset-0! pad-focus:outline-offset-0!"
         >
           {text}
         </Link>
