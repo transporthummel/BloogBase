@@ -39,6 +39,33 @@ downloads:
           play.bat,
         ]
     version: "Beta 1.7b"
+  - version: "1.5"
+    url: https://files.shikadi.net/keenwiki/mods/Keen5/m.dr_colossus.marooned_on_mars_-_galaxy_mod_v.1.5.k5.2017-04-08.zip
+    sha256: 2f015570591353de7ac55ebe09067a95e47745eca936b21997d5f171326ea254
+    size: 731594
+    fingerprint:
+      sha256: 1d0c1450d652d6c1f3551f560c11e0f90a1a2adde53960b2bde4bfb7c818e326
+      files:
+        [
+          AUDIO.CK5,
+          AUDIODCT.CK5,
+          AUDIOHED.CK5,
+          CK5PATCH.EXE,
+          editmaps.ck5,
+          EGAGRAPH.CK5,
+          EGAHEAD.CK5,
+          GAMEMAPS.CK5,
+          Keen5.tli,
+          maphead.ck5,
+          mymod.PAT,
+          play.bat,
+        ]
+    # Starts unlike the newest.
+    recipe:
+      type: patch
+      patcher: CK5PATCH.EXE
+      patch: mymod.PAT
+      args: ["-nowait"]
 recipe:
   type: patch
   patcher: CK5PATCH.EXE

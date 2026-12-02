@@ -43,6 +43,45 @@ downloads:
           maphead.ck4,
           play.bat,
         ]
+  - version: "1.1"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.ceilick.the_keys_of_krodacia_v1.1.k4.2006-06-27.zip
+    sha256: 005694a881e068622c5244c219018980eb79385894e29d23299f97a2e92ebae6
+    size: 675767
+    fingerprint:
+      sha256: 8b39268d9217b5eeb02026a6870e6f15b18678fa0c49bd407529df1742486189
+      files:
+        [
+          AUDIO.CK4,
+          CK4PATCH.EXE,
+          DEMO0.CK4,
+          DEMO1.CK4,
+          DEMO2.CK4,
+          DEMO3.CK4,
+          DEMO4.CK4,
+          DEMO5.CK4,
+          DEMO6.CK4,
+          DEMO7.CK4,
+          DEMO8.CK4,
+          DEMO9.CK4,
+          editmaps.ck4,
+          EGADICT.CK4,
+          Egagraph.ck4,
+          EGAHEAD.CK4,
+          Gamemaps.ck4,
+          KEEN4.PAT,
+          KEEN4E.EXE,
+          KEEN7.bat,
+          maphead.ck4,
+          play.bat,
+          slugged.mid,
+          SONG01.mid,
+          SONG02.mid,
+        ]
+    # Starts unlike the newest.
+    recipe:
+      type: patch
+      patcher: CK4PATCH.EXE
+      patch: KEEN4.PAT
 # Brings an executable and all of the game's files: plays without a copy of it.
 standalone: true
 recipe:

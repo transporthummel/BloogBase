@@ -49,6 +49,42 @@ downloads:
           TITLE.CK6,
           TITLE.RU6,
         ]
+  - version: "1.0"
+    url: "https://files.shikadi.net/keenwiki/mods/Keen6/m.kohntarkosz_.the_prisoner's_dilemma_v1.0.k6.2021-07-16.zip"
+    sha256: 4a4f0fb8d5d75b5c16fced2f0111e765ad4179be177122e23b0f7a8bdeb68352
+    size: 916001
+    fingerprint:
+      sha256: 6d05f342dd0eb03ea0631193c4f091ef70db350e5569071889ac155c9b7061f3
+      files:
+        [
+          Audio.ck6,
+          AUDIO.RU6,
+          AUDIODCT.CK6,
+          AUDIOHED.CK6,
+          AUDIOHED.RU6,
+          BRT71ENR.EXE,
+          CK6PATCH.EXE,
+          CK6start.EXE,
+          CK6start.PIF,
+          Egagraph.ck6,
+          EGAGRAPH.ru6,
+          EGAHEAD.CK6,
+          EGAHEAD.ru6,
+          Gamemaps.ck6,
+          HELPGRPH.CK6,
+          HELPTEXT.CK6,
+          maphead.ck6,
+          patch1.ck6,
+          patch2.ck6,
+          patch3.ck6,
+          play.bat,
+          tileinfo.ck6,
+          tileinfo.ru6,
+        ]
+    # Starts unlike the newest.
+    recipe:
+      type: program
+      program: CK6start.EXE
 recipe:
   type: program
   program: DILEMMA.EXE

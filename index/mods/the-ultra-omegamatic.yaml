@@ -106,6 +106,62 @@ downloads:
           maphead.ck5,
           STORY.CK5,
         ]
+  - version: "1.1"
+    url: https://files.shikadi.net/keenwiki/Packs/Keen5/l.alessandro.the_ultra_omegamatic_v1.1.k5.2020-04-22.zip
+    sha256: 8c9cd3e925f8d8fd1e1ea39fea2bcb6dce512f1a9723f316b264a174e802bb78
+    size: 612972
+    fingerprint:
+      sha256: 93a0c70f05e3f74269a9588e4e48a276ce0f7aa3a898d759f487b7a245331234
+      files:
+        [
+          AUDIO.CK5,
+          AUDIODCT.CK5,
+          AUDIOHED.CK5,
+          CK5LOAD.BIN,
+          CK5PATCH.EXE,
+          CWSDPMI.EXE,
+          EGAGRAPH.CK5,
+          EGAHEAD.CK5,
+          GAMEMAPS.CK5,
+          maphead.ck5,
+          PATCH5.PAT,
+          Play.BAT,
+          STORY.CK5,
+          Ultra.tli,
+        ]
+    # Starts unlike the newest.
+    recipe:
+      type: patch
+      patcher: CK5PATCH.EXE
+      patch: PATCH5.PAT
+  - version: "1.0"
+    url: https://files.shikadi.net/keenwiki/Packs/Keen5/l.alessandro.the_ultra_omegamatic.k5.2020-04-21.zip
+    sha256: da12c6045f9c64d7bd15e0e6bcca229b9c68f2e170b9025b9d4e59ff02539d66
+    size: 612973
+    fingerprint:
+      sha256: 38a6c84dbe76d24622af79fe9d4fcd76f133a3a3c69787984f2d1aca391e1b68
+      files:
+        [
+          AUDIO.CK5,
+          AUDIODCT.CK5,
+          AUDIOHED.CK5,
+          CK5LOAD.BIN,
+          CK5PATCH.EXE,
+          CWSDPMI.EXE,
+          EGAGRAPH.CK5,
+          EGAHEAD.CK5,
+          GAMEMAPS.CK5,
+          maphead.ck5,
+          PATCH5.PAT,
+          Play.BAT,
+          STORY.CK5,
+          Ultra.tli,
+        ]
+    # Starts unlike the newest.
+    recipe:
+      type: patch
+      patcher: CK5PATCH.EXE
+      patch: PATCH5.PAT
 recipe:
   type: patch
   patcher: CK5PATCH.EXE

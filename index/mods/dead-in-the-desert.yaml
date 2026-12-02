@@ -42,6 +42,66 @@ downloads:
           play.bat,
           story.ck6,
         ]
+  - version: "2.1"
+    url: https://files.shikadi.net/keenwiki/mods/Keen6/m.ceilick.dead_in_the_desert_v2.1.k6.2009-09-14.zip
+    sha256: 6777dee328cc80d8551724e9471a0d214bc2e8eb7fa2dbe2f59c437106813ec4
+    size: 917617
+    fingerprint:
+      sha256: 53d8ac583e46bb02846fd446b9dcd6e8c449c129361387fe59c6523de45be3c2
+      files:
+        [
+          AUDIO.CK6,
+          AUDIODCT.CK6,
+          AUDIOHED.CK6,
+          CK6LOAD.BIN,
+          CK6PATCH.EXE,
+          editmaps.ck6,
+          EGAGRAPH.CK6,
+          EGAHEAD.CK6,
+          GAMEMAPS.CK6,
+          KEEN6.EXE,
+          Keen6.tli,
+          KEEN8.BAT,
+          maphead.ck6,
+          PAT.PAT,
+          play.bat,
+          story.ck6,
+        ]
+    # Starts unlike the newest.
+    recipe:
+      type: patch
+      patcher: CK6PATCH.EXE
+      patch: PAT.PAT
+  - version: "1.0"
+    url: https://files.shikadi.net/keenwiki/mods/Keen6/m.ceilick.dead_in_the_desert_v1.0.k6.2009-07-21.zip
+    sha256: 43945da0539cac781b2c94e35ed7e79614b3cbf32c3390d0903dbc7116a47a6b
+    size: 916832
+    fingerprint:
+      sha256: cfc342b6fdbb38141bd4758a91494d91a21f44154d487542162e3eb261eb290b
+      files:
+        [
+          AUDIO.CK6,
+          AUDIODCT.CK6,
+          AUDIOHED.CK6,
+          CK6LOAD.BIN,
+          CK6PATCH.EXE,
+          editmaps.ck6,
+          EGAGRAPH.CK6,
+          EGAHEAD.CK6,
+          GAMEMAPS.CK6,
+          KEEN6.EXE,
+          Keen6.tli,
+          KEEN8.BAT,
+          maphead.ck6,
+          PAT.PAT,
+          play.bat,
+          story.ck6,
+        ]
+    # Starts unlike the newest.
+    recipe:
+      type: patch
+      patcher: CK6PATCH.EXE
+      patch: PAT.PAT
 # Brings an executable and all of the game's files: plays on any copy of it.
 standalone: true
 recipe:

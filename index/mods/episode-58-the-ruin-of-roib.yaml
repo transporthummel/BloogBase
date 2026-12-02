@@ -62,6 +62,130 @@ downloads:
           play.bat,
           sprites.ini,
         ]
+  - version: "3.1"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.bernie.the_ruin_of_roib_v3.1_unofficial.k4.2019-07-03.zip
+    sha256: 3b2781c4252914a0005dbd4577f53b745a174b4f1247a583de5a52c57c71ca64
+    size: 930031
+    fingerprint:
+      sha256: 5c5afa62011f29bc8702fd3a46054951b81fab3405201d1c754f3c77b4db334d
+      files:
+        [
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          CK4LOAD.BIN,
+          CK4PATCH.exe,
+          custmaps.ck4,
+          editmaps.ck4,
+          EGADICT.CK4,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          Keen4.tli,
+          KEEN4E.EXE,
+          MAPHEAD.CK4,
+          play.bat,
+          ROIB.PAT,
+          ROIBEND.BIN,
+        ]
+    # Starts unlike the newest.
+    recipe:
+      type: patch
+      patcher: CK4PATCH.exe
+      patch: ROIB.PAT
+  - version: "3.0"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.bernie.the_ruin_of_roib_v3.0.k4.2013-07-01.zip
+    sha256: 8bea946b043a260015b4010cac3b98db5570455d9c22fd464c704eb0d5034085
+    size: 945713
+    fingerprint:
+      sha256: a2f3cf5b16737d56176fe39f4c0bab346324cdd7ba84ab20f7a2aa5196a4c5e1
+      files:
+        [
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          CK4LOAD.BIN,
+          CK4PATCH.exe,
+          custmaps.ck4,
+          editmaps.ck4,
+          EGADICT.CK4,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          Keen4.tli,
+          KEEN4E.EXE,
+          KEEN58.BAT,
+          MAPHEAD.CK4,
+          play.bat,
+          ROIB.PAT,
+          ROIBEND.BIN,
+        ]
+    # Starts unlike the newest.
+    recipe:
+      type: patch
+      patcher: CK4PATCH.exe
+      patch: ROIB.PAT
+  - version: "2.0"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.bernie.the_ruin_of_roib_v2.0.k4.2013-06-09.zip
+    sha256: 5aea6949b2b0d13f887d3809bbf3d27a10bd4963428b98172038263605321a0d
+    size: 944193
+    fingerprint:
+      sha256: ae7c96fca928c59e25a89079e7630f4534153ceb54e1da618f28add3eb3fa192
+      files:
+        [
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          CK4LOAD.BIN,
+          CK4PATCH.exe,
+          custmaps.ck4,
+          editmaps.ck4,
+          EGADICT.CK4,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          Keen4.tli,
+          KEEN4E.EXE,
+          KEEN58.BAT,
+          MAPHEAD.CK4,
+          play.bat,
+          ROIB.PAT,
+          ROIBEND.BIN,
+        ]
+    # Starts unlike the newest.
+    recipe:
+      type: patch
+      patcher: CK4PATCH.exe
+      patch: ROIB.PAT
+  - version: "1.0"
+    url: https://files.shikadi.net/keenwiki/mods/Keen4/m.bernie.the_ruin_of_roib_v1.0.k4.2013-05-25.zip
+    sha256: cb148e1b6eb8176d50734d5c43c428ab7f03bfaa51c07c0578feef730217aabc
+    size: 939321
+    fingerprint:
+      sha256: 1f127f3dfd298edf6d419ebbf6d4a5548c8968dd36735a123833dbae36b6c91c
+      files:
+        [
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          CK4LOAD.BIN,
+          CK4PATCH.exe,
+          custmaps.ck4,
+          editmaps.ck4,
+          EGADICT.CK4,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          Keen4.tli,
+          KEEN4E.EXE,
+          KEEN58.BAT,
+          MAPHEAD.BAK,
+          MAPHEAD.CK4,
+          play.bat,
+          ROIB.PAT,
+          ROIBEND.BIN,
+        ]
+    # Starts unlike the newest.
+    recipe:
+      type: patch
+      patcher: CK4PATCH.exe
+      patch: ROIB.PAT
 recipe:
   type: patch
   patcher: CK4PATCH.exe

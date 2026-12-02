@@ -47,6 +47,36 @@ downloads:
           story.ck5,
           unlzexe.exe,
         ]
+  - version: "1.0"
+    url: https://files.shikadi.net/keenwiki/mods/Keen5/m.ceilick_mink_tulip.battle_of_the_brains_v.1.0.k5.2011-02-02.zip
+    sha256: 844db40825a61bf8607bfa0d1e36fe8661aee3e31e00c50cb26e9abc773e852b
+    size: 994858
+    fingerprint:
+      sha256: 286e05e3d7b2a7dbf7a3ac243e0b8bad9123bf52d462f0bfb1e2c3e1267aeece
+      files:
+        [
+          AUDIO.CK5,
+          AUDIODCT.CK5,
+          AUDIOHED.CK5,
+          CK5LOAD.BIN,
+          CK5PATCH.EXE,
+          editmaps.ck5,
+          EGAGRAPH.CK5,
+          EGAHEAD.CK5,
+          Keen9.bat,
+          Keen9.tli,
+          maphead.ck5,
+          PATCH5.PAT,
+          play.bat,
+          Setup.bat,
+          story.ck5,
+          unlzexe.exe,
+        ]
+    # Starts unlike the newest.
+    recipe:
+      type: patch
+      patcher: CK5PATCH.EXE
+      patch: PATCH5.PAT
 recipe:
   type: patch
   patcher: CK5PATCH.EXE
