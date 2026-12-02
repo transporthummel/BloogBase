@@ -1,0 +1,67 @@
+id: the-grand-intelligence-cybernetic-dream
+name: "The Grand Intelligence: Cybernetic Dream"
+game: keen1
+authors: ["Szemigi"]
+authorLinks:
+  "Szemigi": https://keenwiki.shikadi.net/wiki/User:Szemigi
+released: 2011-05-18
+updated: 2013-09-06
+added: 2026-12-02
+type: episode
+description: "Play as Martinez McMeyer, Mortimer's good counterpart from a parallel universe, on the frozen planet Frostian V, where he has to get back the four radioactive pipes of his Miracle Machine."
+translations:
+  de:
+    description: "Als Martinez McMeyer, Mortimers gutes Gegenstück aus einem Paralleluniversum, auf dem Eisplaneten Frostian V: Er muss die vier radioaktiven Rohre seiner Wundermaschine zurückholen."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/The_Grand_Intelligence:_Cybernetic_Dream
+  pckf: https://pckf.com/viewtopic.php?t=1971
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen1/m.szemigi.cybernetic_dream.k1.2013-09-06.zip
+    sha256: ed4821140e0a8475d0dde50180d45cd6ae0885f04f22950126d6f13e5e144466
+    size: 251885
+    fingerprint:
+      sha256: 67bb596b800a30b0a1303b90ec34f11c518ed1fee6ad7c24733f47c91a971461
+      files:
+        [
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          LEVEL01.CK1,
+          LEVEL02.CK1,
+          LEVEL03.CK1,
+          LEVEL04.CK1,
+          LEVEL05.CK1,
+          LEVEL06.CK1,
+          LEVEL07.CK1,
+          LEVEL08.CK1,
+          LEVEL09.CK1,
+          LEVEL10.CK1,
+          LEVEL11.CK1,
+          LEVEL12.CK1,
+          LEVEL13.CK1,
+          LEVEL14.CK1,
+          LEVEL15.CK1,
+          LEVEL16.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          Mart1.bat,
+          Mart1.pat,
+          Mart1.tli,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          SOUNDS.CK1,
+          STORYTXT.CK1,
+        ]
+# Brings an executable and all of the game's files: plays without a copy of it.
+standalone: true
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: Mart1.pat

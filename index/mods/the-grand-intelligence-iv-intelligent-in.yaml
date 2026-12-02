@@ -1,0 +1,46 @@
+id: the-grand-intelligence-iv-intelligent-in
+name: "The Grand Intelligence IV: Intelligent Intellect"
+game: keen4
+authors: ["Szemigi"]
+authorLinks:
+  "Szemigi": https://keenwiki.shikadi.net/wiki/User:Szemigi
+released: 2013-09-02
+updated: 2013-12-07
+added: 2026-12-02
+type: episode
+description: "Martinez McMeyer is pulled into Commander Keen's universe and has to save Keen and his friends from Mortimer, his evil counterpart, on a space station, in rockets and in Mortimer's lab."
+translations:
+  de:
+    description: "Martinez McMeyer wird in Commander Keens Universum gezogen und muss Keen und seine Freunde vor Mortimer retten, seinem bösen Gegenstück, auf einer Raumstation, in Raketen und in Mortimers Labor."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/The_Grand_Intelligence_IV:_Intelligent_Intellect
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen4/m.szemigi.intelligent_intellect.k4.2013-12-07.zip
+    sha256: d4d308c0d5a52b8c9aeccfa4dca4669b0ec37177ab7322115b10c998ddc7edbc
+    size: 434577
+    fingerprint:
+      sha256: d67b048123f0380c65e26fc96dc6a324e1f675326680f882e84d1bc7598cb90c
+      files:
+        [
+          AUDIO.CK4,
+          AUDIODCT.CK4,
+          AUDIOHED.CK4,
+          CK4LOAD.BIN,
+          CK4PATCH.EXE,
+          EGADICT.CK4,
+          EGAGRAPH.CK4,
+          EGAHEAD.CK4,
+          GAMEMAPS.CK4,
+          KEEN4E.EXE,
+          MAPHEAD.CK4,
+          Mart4.bat,
+          Mart4.pat,
+          Mart4.tli,
+          STORY.CK4,
+        ]
+# Brings an executable and all of the game's files: plays without a copy of it.
+standalone: true
+recipe:
+  type: patch
+  patcher: CK4PATCH.EXE
+  patch: Mart4.pat

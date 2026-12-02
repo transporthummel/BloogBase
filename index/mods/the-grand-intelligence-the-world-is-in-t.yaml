@@ -1,0 +1,65 @@
+id: the-grand-intelligence-the-world-is-in-t
+name: "The Grand Intelligence: The World is in trouble"
+game: keen2
+authors: ["Szemigi"]
+authorLinks:
+  "Szemigi": https://keenwiki.shikadi.net/wiki/User:Szemigi
+released: 2012-11-25
+updated: 2013-09-06
+added: 2026-12-02
+type: episode
+description: "Martinez McMeyer goes to the scorching planet Hellion X to save his friends from Oppressor Keen, who wants to rule the whole parallel universe."
+translations:
+  de:
+    description: "Martinez McMeyer reist auf den glühend heißen Planeten Hellion X, um seine Freunde vor Oppressor Keen zu retten, der das ganze Paralleluniversum beherrschen will."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/The_Grand_Intelligence:_The_World_is_in_trouble
+  pckf: https://pckf.com/viewtopic.php?t=2574
+  keenmodding: https://keenmodding.org/viewtopic.php?t=1629
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen2/m.szemigi.the_world_is_in_trouble.k2.2013-09-06.zip
+    sha256: 21deb3a163bcbef4adcd039a4b5bdd13c0d9b4b257f79291a72c34f6bfa91db6
+    size: 130243
+    fingerprint:
+      sha256: 1b19b9bb86334e80be6b955a032bc6252e20f7e732d57265ad94b8e07e9a2ea1
+      files:
+        [
+          CK2PATCH.EXE,
+          EGAHEAD.CK2,
+          EGALATCH.CK2,
+          EGASPRIT.CK2,
+          ENDTEXT.CK2,
+          FINALE.CK2,
+          HELPTEXT.CK2,
+          KEEN2.EXE,
+          LEVEL01.CK2,
+          LEVEL02.CK2,
+          LEVEL03.CK2,
+          LEVEL04.CK2,
+          LEVEL05.CK2,
+          LEVEL06.CK2,
+          LEVEL07.CK2,
+          LEVEL08.CK2,
+          LEVEL09.CK2,
+          LEVEL10.CK2,
+          LEVEL11.CK2,
+          LEVEL12.CK2,
+          LEVEL13.CK2,
+          LEVEL14.CK2,
+          LEVEL15.CK2,
+          LEVEL16.CK2,
+          LEVEL80.CK2,
+          LEVEL81.CK2,
+          LEVEL90.CK2,
+          Mart2.bat,
+          Mart2.pat,
+          Mart2.tli,
+          PREVIEWS.CK2,
+          STORYTXT.CK2,
+        ]
+# Brings an executable and all of the game's files: plays on any copy of it.
+standalone: true
+recipe:
+  type: patch
+  patcher: CK2PATCH.EXE
+  patch: Mart2.pat

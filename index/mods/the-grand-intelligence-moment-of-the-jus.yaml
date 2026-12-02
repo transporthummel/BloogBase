@@ -1,0 +1,64 @@
+id: the-grand-intelligence-moment-of-the-jus
+name: "The Grand Intelligence: Moment of the Justice"
+game: keen3
+authors: ["Szemigi"]
+authorLinks:
+  "Szemigi": https://keenwiki.shikadi.net/wiki/User:Szemigi
+released: 2013-01-19
+updated: 2013-09-06
+added: 2026-12-02
+type: episode
+description: "The end of the trilogy: Martinez McMeyer faces his nemesis Collapser Keen to save the parallel universe."
+translations:
+  de:
+    description: "Der Abschluss der Trilogie: Martinez McMeyer stellt sich seinem Erzfeind Collapser Keen, um das Paralleluniversum zu retten."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/The_Grand_Intelligence:_Moment_of_the_Justice
+  pckf: https://pckf.com/viewtopic.php?t=2625
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen3/m.szemigi.moment_of_the_justice.k3.2013-09-06.zip
+    sha256: f5926a276d725a6a6e0fc647c6b634981da6cf0c1d22eedef3191bdea3db8b3f
+    size: 139632
+    fingerprint:
+      sha256: 483850b5cff71d639969fb001ead91d31fa6865b07cced0de5279caa315f45b1
+      files:
+        [
+          CK3PATCH.exe,
+          EGAHEAD.CK3,
+          EGALATCH.CK3,
+          EGASPRIT.CK3,
+          ENDTEXT.CK3,
+          FINALE.CK3,
+          HELPTEXT.CK3,
+          KEEN3.EXE,
+          LEVEL01.CK3,
+          LEVEL02.CK3,
+          LEVEL03.CK3,
+          LEVEL04.CK3,
+          LEVEL05.CK3,
+          LEVEL06.CK3,
+          LEVEL07.CK3,
+          LEVEL08.CK3,
+          LEVEL09.CK3,
+          LEVEL10.CK3,
+          LEVEL11.CK3,
+          LEVEL12.CK3,
+          LEVEL13.CK3,
+          LEVEL14.CK3,
+          LEVEL15.CK3,
+          LEVEL16.CK3,
+          LEVEL80.CK3,
+          LEVEL81.CK3,
+          LEVEL90.CK3,
+          Mart3.bat,
+          Mart3.pat,
+          Mart3.tli,
+          PREVIEWS.CK3,
+          STORYTXT.CK3,
+        ]
+# Brings an executable and all of the game's files: plays on any copy of it.
+standalone: true
+recipe:
+  type: patch
+  patcher: CK3PATCH.exe
+  patch: Mart3.pat
