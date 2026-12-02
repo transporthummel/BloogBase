@@ -1,0 +1,65 @@
+id: tribulation-of-the-yorps
+name: "Tribulation of the Yorps"
+game: keen3
+requires: [keen3-1.0, keen3-1.31]
+authors: ["Ceilick", "Tulip", "Shikadi", "Stealthy71088"]
+authorLinks:
+  "Ceilick": https://keenwiki.shikadi.net/wiki/User:Ceilick
+  "Shikadi": https://keenwiki.shikadi.net/wiki/User:Shikadi
+  "Stealthy71088": https://keenwiki.shikadi.net/wiki/User:Stealthy71088
+  "Tulip": https://keenwiki.shikadi.net/wiki/User:Tulip
+released: 2009-08-30
+added: 2026-12-02
+type: episode
+description: "Keen follows the Yorp battleship to Yorpicon IV to shut down Mortimer's Governorbot, whose brainwashing waves turn the Yorps against him. Started by Ceilick and finished years later by Tulip."
+translations:
+  de:
+    description: "Keen folgt dem Yorp-Schlachtschiff nach Yorpicon IV, um Mortimers Governorbot abzuschalten, dessen Gehirnwäsche-Wellen die Yorps gegen ihn aufbringen. Von Ceilick begonnen und Jahre später von Tulip fertiggestellt."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Tribulation_of_the_Yorps
+  pckf: https://pckf.com/viewtopic.php?t=837
+  keenmodding: https://keenmodding.org/viewtopic.php?t=27
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen3/m.ceilick_et_al_.tribulation_of_the_yorps.k3.2009-08-30.zip
+    sha256: 5d7c5741e53fcd9eb6fb566c4ba0fd9e493b8a7db567a67ca8f5c21b0b9031ab
+    size: 96382
+    fingerprint:
+      sha256: e109e76ff6fbfd98debb20d34feef76b486f93688c011967f1e1cbfc8b4e0957
+      files:
+        [
+          blocks.tli,
+          CK3PATCH.EXE,
+          EGAHEAD.CK3,
+          EGALATCH.CK3,
+          EGASPRIT.CK3,
+          ENDTXT.CK3,
+          FINALE.CK3,
+          HELPTEXT.CK3,
+          Level01.ck3,
+          Level02.ck3,
+          Level03.ck3,
+          level04.ck3,
+          Level05.ck3,
+          Level06.ck3,
+          Level07.ck3,
+          Level08.ck3,
+          level09.ck3,
+          Level10.ck3,
+          Level11.ck3,
+          Level12.ck3,
+          Level13.ck3,
+          Level14.CK3,
+          level15.CK3,
+          level16.ck3,
+          Level80.ck3,
+          level81.ck3,
+          Level90.ck3,
+          STORYTXT.CK3,
+          UNLZEXE.EXE,
+          Yorp3.bat,
+          Yorp3.pat,
+        ]
+recipe:
+  type: patch
+  patcher: CK3PATCH.EXE
+  patch: Yorp3.pat

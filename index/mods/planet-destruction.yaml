@@ -1,0 +1,61 @@
+id: planet-destruction
+name: "Planet Destruction"
+game: keen2
+requires: [keen2-1.31]
+authors: ["Ceilick"]
+authorLinks:
+  "Ceilick": https://keenwiki.shikadi.net/wiki/User:Ceilick
+released: 2003-01-16
+updated: 2009-10-04
+added: 2026-12-02
+type: episode
+description: "Back from Gobo III, Keen finds a Yorp mothership above Earth: Mortimer has brainwashed the Yorps into destroying planets, and Keen has to wreck the ship's laser machines. Ceilick's first mod with all-new graphics."
+translations:
+  de:
+    description: "Zurück von Gobo III findet Keen ein Yorp-Mutterschiff über der Erde: Mortimer hat die Yorps einer Gehirnwäsche unterzogen, damit sie Planeten zerstören, und Keen muss die Lasermaschinen des Schiffs zerlegen. Ceilicks erste Mod mit ganz neuen Grafiken."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Planet_Destruction
+  # pckf: http://archive.shikadi.net/pckf/other/567.htm
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen2/m.ceilick_tulip.planet_destruction.k2.2009-10-04.zip
+    sha256: 857b24f34271c2c695e9e4cce70d4a2909fd56fed104a53fb59e854d59ac3773
+    size: 81509
+    fingerprint:
+      sha256: 6f4e048ec04eae40a0d0f7cd25347519b8e33dc4ec2376cae7786985a922371c
+      files:
+        [
+          CK2PATCH.EXE,
+          EGAHEAD.CK2,
+          EGALATCH.CK2,
+          EGASPRIT.CK2,
+          endtext.ck2,
+          FINALE.CK2,
+          HELPTEXT.CK2,
+          LEVEL01.CK2,
+          LEVEL02.CK2,
+          Level03.ck2,
+          LEVEL04.CK2,
+          LEVEL05.CK2,
+          LEVEL06.CK2,
+          LEVEL07.CK2,
+          LEVEL08.CK2,
+          LEVEL09.CK2,
+          LEVEL10.CK2,
+          LEVEL11.CK2,
+          LEVEL12.CK2,
+          LEVEL13.CK2,
+          LEVEL14.CK2,
+          LEVEL15.CK2,
+          LEVEL16.CK2,
+          LEVEL80.CK2,
+          LEVEL81.CK2,
+          LEVEL90.CK2,
+          PD.bat,
+          storytxt.ck2,
+          UNLZEXE.EXE,
+          yorp2.pat,
+        ]
+recipe:
+  type: patch
+  patcher: CK2PATCH.EXE
+  patch: yorp2.pat
