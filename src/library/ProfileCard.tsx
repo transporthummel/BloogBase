@@ -199,7 +199,7 @@ export const ProfileCard = memo(function ProfileCard({
               params={{ profileId: profile.id }}
               search={{ show: "variant" }}
               tabIndex={-1}
-              className="rounded"
+              className="flex rounded"
             >
               <Badge link>{t("variants.badge", { count: profile.variantCount })}</Badge>
             </Link>
@@ -212,7 +212,7 @@ export const ProfileCard = memo(function ProfileCard({
               params={{ profileId: profile.id }}
               search={{ show: "versions" }}
               tabIndex={-1}
-              className="rounded"
+              className="flex rounded"
             >
               <Badge link>{t("gameVersions.badge", { count: versions.length })}</Badge>
             </Link>
