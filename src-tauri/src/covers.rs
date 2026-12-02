@@ -1267,14 +1267,14 @@ mod tests {
     }
 
     /// Revival of Bliss's cover from its folder `CRAIG` with its patch, on
-    /// the owner's copy of the mod.
+    /// the mod unpacked into `$KEEN_MODS`, as `pnpm test:all` does.
     ///
-    /// `cargo test covers::tests::revival_of_bliss -- --ignored`
+    /// `KEEN_MODS=… cargo test covers::tests::revival_of_bliss -- --ignored`
     #[test]
     #[ignore]
     fn revival_of_bliss() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../.local/m.dave216.revival_of_bliss_v.1.1.k4.2024-06-08");
+        let root = PathBuf::from(std::env::var("KEEN_MODS").expect("KEEN_MODS"))
+            .join("m.dave216.revival_of_bliss_v.1.1.k4.2024-06-08");
         let c = CoverFrom {
             dir: "CRAIG".into(),
             patch: "abiathar.pat".into(),
