@@ -83,6 +83,9 @@ test("a game's versions are a tab after the saves, this page's first, each leadi
   expect(rows[0].querySelectorAll("a")).toHaveLength(0);
   expect(rows[1].querySelectorAll("a")).toHaveLength(2);
   expect(rows[2]).toHaveTextContent("Not played yet");
+  // Demos and betas below a line.
+  expect(rows[1].closest("ul")).not.toBe(rows[2].closest("ul"));
+  expect(rows[2].closest("ul")!.previousElementSibling!.tagName).toBe("HR");
   // Each keeps its own saves, as the Saves tab says.
   await userEvent.click(screen.getByRole("tab", { name: /Saves/ }));
   expect(
