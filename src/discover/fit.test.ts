@@ -24,6 +24,14 @@ describe("source mods and mods with all of their game's files", () => {
     expect([listedUnder(complete, NO_GAME), listedUnder(complete, "keen4")]).toEqual([true, true]);
   });
 
+  it("plays levels over a mod that needs no copy without one too", () => {
+    const pack = entry({ game: "keen1", overStandalone: true });
+    expect([needsNoGame(pack), isSourceMod(pack)]).toEqual([true, false]);
+    expect([listedUnder(pack, NO_GAME), listedUnder(pack, "keen1")]).toEqual([true, true]);
+    const k6 = entry({ game: "keen6", overStandalone: true, requiresGame: true });
+    expect(needsNoGame(k6)).toBe(false);
+  });
+
   it("lists one that needs a copy of any version under its game alone", () => {
     const k6 = entry({ game: "keen6", standalone: true, requiresGame: true });
     expect([needsNoGame(k6), isSourceMod(k6)]).toEqual([false, false]);

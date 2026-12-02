@@ -6,7 +6,7 @@
 //! The index decides what gets downloaded and run, so anything that isn't
 //! signed by one of [`PUBLIC_KEYS`] is ignored and the cached copy stays.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -493,7 +493,7 @@ fn parse(data: &[u8]) -> Result<Parsed> {
     // Debug builds run the code of the next release, which entries made for
     // it need, so they skip `minAppVersion` (tests keep it).
     let app = (!cfg!(all(debug_assertions, not(test)))).then_some(env!("CARGO_PKG_VERSION"));
-    let entries: Vec<IndexEntry> = raw
+    let mut entries: Vec<IndexEntry> = raw
         .mods
         .into_iter()
         .filter_map(|v| {
@@ -503,11 +503,7 @@ fn parse(data: &[u8]) -> Result<Parsed> {
                 .unwrap_or("?")
                 .to_string();
             match serde_json::from_value::<IndexEntry>(v) {
-                Ok(mut e) if usable(&e, app) => {
-                    // For the interface, which reads the field.
-                    e.requires_game = e.standalone && !e.needs_no_game();
-                    Some(e)
-                }
+                Ok(e) if usable(&e, app) => Some(e),
                 Ok(_) => None,
                 Err(err) => {
                     tracing::debug!("index entry {id} not understood: {err}");
@@ -516,6 +512,17 @@ fn parse(data: &[u8]) -> Result<Parsed> {
             }
         })
         .collect();
+    // A mod over a standalone one plays as that one does (decided 2026-12-02).
+    let standalone: HashSet<String> = entries
+        .iter()
+        .filter(|e| e.standalone)
+        .map(|e| e.id.clone())
+        .collect();
+    for e in &mut entries {
+        e.over_standalone = e.extends.as_ref().is_some_and(|b| standalone.contains(b));
+        // For the interface, which reads the field.
+        e.requires_game = (e.standalone || e.over_standalone) && !e.needs_no_game();
+    }
     let series = raw
         .series
         .into_iter()
@@ -797,6 +804,34 @@ mod tests {
         assert_eq!(parsed("kdreams", false), (true, false));
         assert_eq!(parsed("keen6", false), (false, true));
         assert_eq!(parsed("keen2", true), (false, true));
+    }
+
+    #[test]
+    fn a_mod_over_a_standalone_one_plays_as_that_one_does() {
+        // (base's game, base standalone) → the pack's (needs no game, requires game, own files).
+        let parsed = |game: &str, standalone: bool| {
+            let mut index: serde_json::Value = serde_json::from_str(SAMPLE).unwrap();
+            let mods = index["mods"].as_array_mut().unwrap();
+            let base = mods.iter_mut().find(|m| m["id"] == "sample-patch").unwrap();
+            base["game"] = game.into();
+            base["standalone"] = standalone.into();
+            base["requires"] = serde_json::json!([]);
+            let mut pack = base.clone();
+            pack["id"] = "sample-pack".into();
+            pack["standalone"] = false.into();
+            pack["extends"] = "sample-patch".into();
+            mods.push(pack);
+            let p = parse(index.to_string().as_bytes()).unwrap();
+            let e = p
+                .entries
+                .into_iter()
+                .find(|e| e.id == "sample-pack")
+                .unwrap();
+            (e.needs_no_game(), e.requires_game, e.standalone)
+        };
+        assert_eq!(parsed("keen1", true), (true, false, false));
+        assert_eq!(parsed("keen6", true), (false, true, false));
+        assert_eq!(parsed("keen1", false), (false, false, false));
     }
 
     #[test]

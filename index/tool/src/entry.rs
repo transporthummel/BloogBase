@@ -1175,8 +1175,30 @@ fn download_problems(entry: &Entry, d: &Download, newest: bool, fail: &mut impl 
     }
 }
 
+/// The first app that plays a mod over a standalone one without the game
+/// too when both come from the index.
+const OVER_STANDALONE: &str = "1.5.0";
+
+/// Whether `version` is `min` or later, as numbers ("1.10.0" after "1.9.2").
+fn version_at_least(version: &str, min: &str) -> bool {
+    let parts = |v: &str| -> Vec<u64> {
+        v.split(['-', '+'])
+            .next()
+            .unwrap_or("")
+            .split('.')
+            .map(|p| p.parse().unwrap_or(0))
+            .collect()
+    };
+    let (mut a, mut b) = (parts(version), parts(min));
+    let len = a.len().max(b.len());
+    a.resize(len, 0);
+    b.resize(len, 0);
+    a >= b
+}
+
 /// What's wrong with the `extends` of `entries` among each other: the entry
-/// it names has to exist, be for the same game and not extend another one.
+/// it names has to exist, be for the same game, not extend another one and
+/// be no source mod.
 pub fn extends_problems(entries: &[Entry]) -> Vec<String> {
     let mut out = Vec::new();
     for e in entries {
@@ -1191,8 +1213,22 @@ pub fn extends_problems(entries: &[Entry]) -> Vec<String> {
                 "{}: extends `{base_id}`, which extends another mod itself",
                 e.id
             )),
-            Some(b) if b.standalone => {
-                out.push(format!("{}: extends `{base_id}`, a standalone mod", e.id))
+            Some(b) if b.standalone && b.downloads.iter().any(|d| !d.programs.is_empty()) => {
+                out.push(format!("{}: extends `{base_id}`, a source mod", e.id))
+            }
+            // A pack over a mod that plays without its game does too, from
+            // 1.5.0 on; older apps put it on a copy (decided 2026-12-02).
+            Some(b)
+                if b.standalone
+                    && !e
+                        .min_app_version
+                        .as_deref()
+                        .is_some_and(|v| version_at_least(v, OVER_STANDALONE)) =>
+            {
+                out.push(format!(
+                    "{}: extends `{base_id}`, a standalone mod, so it needs minAppVersion {OVER_STANDALONE}",
+                    e.id
+                ))
             }
             Some(b) if !b.variants.is_empty() => out.push(format!(
                 "{}: extends `{base_id}`, a mod with variants",
@@ -1716,6 +1752,28 @@ minAppVersion: 1.4.0
         e.extends = Some("x".into());
         // The programs no longer fit the recipe either.
         assert_eq!(problems(&e, "aurora-bliss", &catalog()).len(), 5);
+    }
+
+    #[test]
+    fn levels_go_over_a_standalone_mod_that_is_no_source_mod() {
+        // Aurora Bliss with all of Keen 4's files: plays without the game.
+        let mut base = parse(AURORA).unwrap();
+        base.standalone = true;
+        base.requires.clear();
+        let mut pack = base.clone();
+        pack.id = "pack".into();
+        pack.standalone = false;
+        pack.extends = Some("aurora-bliss".into());
+        pack.min_app_version = Some(OVER_STANDALONE.into());
+        assert_eq!(
+            extends_problems(&[base.clone(), pack.clone()]),
+            Vec::<String>::new()
+        );
+        // Older apps would put the pack on a copy of the game.
+        pack.min_app_version = Some("1.4.0".into());
+        let p = extends_problems(&[base, pack]);
+        assert_eq!(p.len(), 1, "{p:#?}");
+        assert!(p[0].contains(OVER_STANDALONE), "{p:#?}");
     }
 
     #[test]

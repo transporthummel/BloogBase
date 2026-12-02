@@ -22,6 +22,7 @@
 - Keen 1–3 on another version than 1.31 say so as "this is another version" instead of "this copy" where one-button firing is on, and "version 1.31" in it leads there when the library has it: to its page for a game, to "Play with another copy…" for a mod.
 - "N variants" and "N versions" on a library card and a page lead to the Variants or Versions tab.
 - With the controller, left and right count a number field down and up, such as a new world's options or how many backups to keep; held, they keep counting.
+- A level pack from the mod list that goes over a mod needing no game (xky1rooms over Episode X) plays without the game too, as that mod does.
 - Sizes, such as in the status bar's tooltip and the export, are in kilobytes at the least, written "KB" ("94 KB"), with a fraction under one ("0.7 KB") instead of "711 byte".
 
 ### Bug Fixes

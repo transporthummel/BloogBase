@@ -145,7 +145,9 @@ For each candidate `analyze` also works out:
   mod it belongs over instead (xky1rooms' "Then run XkyKeen1.bat").
 
 Installed over another mod (`extends`), a level pack that would start with
-`episode` takes the recipe of the mod below.
+`episode` takes the recipe of the mod below. Over a standalone mod it plays
+without a copy of the game too (`Base::standalone` for packs added by hand;
+for index entries the index's parser marks them `overStandalone`).
 
 ## Curated recipes
 

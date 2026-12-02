@@ -95,7 +95,11 @@ By hand:
    older apps would install the mod without them. `norp-the-yorp-3.yaml`
    uses the first two. With `extends`, the mod's files go over those of the
    entry it names, and its recipe may run that mod's files (e.g. its
-   patcher). The entry must be for the same game and not extend another one.
+   patcher). The entry must be for the same game and not extend another one,
+   nor a source mod. Over a mod with all of its game's files (`standalone`,
+   below) it plays as that one does, without a copy of the game or on any
+   copy, and needs `minAppVersion: 1.5.0`: older apps put it on a copy
+   (xky1rooms over Episode X).
    Packs like that usually need no entry: when the player adds one by hand,
    BloogBase finds the mod it belongs over and plays it there. It goes by
    the files the pack lacks: those its patch loads (Lego Levels lacks Lego
@@ -117,9 +121,9 @@ By hand:
    without any Keen. `game` stays the game it's built on: its saves, settings
    and DOSBox defaults are that game's. The recipe has to run a `program` or
    `batch` file of the mod, without `requires`, `versionRecipes` or
-   `extends`, and no other entry can extend it (that goes for every
-   standalone mod). Mods added by hand can go over it, through its
-   `provides` (Episode X for xky1rooms), and then need no copy either. Only entries can make a source mod standalone: added
+   `extends`, and no other entry can extend it. Mods added by hand can go
+   over it, through its `provides`, and then need no copy either. Only
+   entries can make a source mod standalone: added
    by hand, the same files play on a copy of `game`, unless the app knows
    them by their `programs` or `fingerprint` (below). Apps
    before 1.2.0 ignore the field and play the mod on that game, so an entry

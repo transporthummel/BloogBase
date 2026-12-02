@@ -889,6 +889,12 @@ export type IndexEntry = {
 	 *  1.3.0, and [`parse`] overwrites it. Apps before 1.2.0 ignore it.
 	 */
 	requiresGame?: boolean,
+	/**
+	 *  Extends a standalone entry, so plays as that one does: without a
+	 *  copy of `game`, or on any copy (`requires_game`), with its files
+	 *  over the other mod's. The app sets it in [`parse`], not the index.
+	 */
+	overStandalone?: boolean,
 	tags?: string[],
 	featured?: boolean,
 	/**

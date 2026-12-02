@@ -21,12 +21,13 @@ export function fitsEntry(entry: IndexEntry, owned: Owned, game: Game | undefine
 /** Discover's game filter for mods that need no game. */
 export const NO_GAME = "none";
 
-/** Whether `entry` plays without a copy of its game: standalone, and not
- * `requiresGame`, which the app sets on standalone mods of games without
- * free shareware (`IndexEntry::needs_no_game`); those are listed and
- * installed like any other mod. */
+/** Whether `entry` plays without a copy of its game: standalone, or played
+ * over a standalone mod (`overStandalone`), and not `requiresGame`, which
+ * the app sets on those of games without free shareware
+ * (`IndexEntry::needs_no_game`); those are listed and installed like any
+ * other mod. */
 export function needsNoGame(entry: IndexEntry): boolean {
-  return !!entry.standalone && !entry.requiresGame;
+  return (!!entry.standalone || !!entry.overStandalone) && !entry.requiresGame;
 }
 
 /** A standalone mod that shares nothing with its game but the engine, known

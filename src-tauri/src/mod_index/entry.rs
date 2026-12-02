@@ -73,6 +73,11 @@ pub struct IndexEntry {
     /// 1.3.0, and [`parse`] overwrites it. Apps before 1.2.0 ignore it.
     #[serde(default)]
     pub requires_game: bool,
+    /// Extends a standalone entry, so plays as that one does: without a
+    /// copy of `game`, or on any copy (`requires_game`), with its files
+    /// over the other mod's. The app sets it in [`parse`], not the index.
+    #[serde(default)]
+    pub over_standalone: bool,
     #[serde(default)]
     pub tags: Vec<String>,
     #[serde(default)]
@@ -201,7 +206,7 @@ impl IndexEntry {
     /// shareware is free (decided 2026-11-14: a licence question, so the
     /// app's call, not the index's).
     pub fn needs_no_game(&self) -> bool {
-        self.standalone && crate::free_games::has_shareware(&self.game)
+        (self.standalone || self.over_standalone) && crate::free_games::has_shareware(&self.game)
     }
 
     /// A standalone mod that shares nothing with its game but the engine,
