@@ -31,6 +31,7 @@ import { QuitGuard } from "./QuitGuard";
 import { scroller } from "../library/scroll";
 import { Snow } from "./Snow";
 import { buttonClass } from "../ui/buttonClass";
+import { useLastSection } from "./navSection";
 import { Wordmark } from "../ui/Wordmark";
 
 /**
@@ -40,6 +41,8 @@ import { Wordmark } from "../ui/Wordmark";
 export function Shell() {
   const { t } = useTranslation();
   const inSetup = useRouterState({ select: (s) => s.location.pathname === "/setup" });
+  // A series' page belongs where it was opened from.
+  const section = useLastSection();
   useJobEvents();
   useIndexEvents();
   const router = useRouter();
@@ -123,9 +126,18 @@ export function Shell() {
           <Wordmark className="hidden h-5 w-auto translate-y-1 xl:block" />
           <span className="sr-only">BloogBase</span>
         </Link>
-        <NavItem to="/" icon={LibraryBig} label={t("nav.library")} />
-        {/* A series' page is part of Discover. */}
-        <NavItem to="/discover" also="/series/" icon={Compass} label={t("nav.discover")} />
+        <NavItem
+          to="/"
+          also={section === "/" ? "/series/" : undefined}
+          icon={LibraryBig}
+          label={t("nav.library")}
+        />
+        <NavItem
+          to="/discover"
+          also={section === "/discover" ? "/series/" : undefined}
+          icon={Compass}
+          label={t("nav.discover")}
+        />
         <div className="mt-auto grid gap-1">
           <JobsPanel />
           <FullscreenButton />
