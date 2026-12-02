@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { commands, type Profile } from "../bindings";
 import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
+import { useExporting } from "../jobs/queries";
 import { useProfiles } from "../library/queries";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
@@ -46,6 +47,7 @@ export function RemoveGameDialog({
   const name = modsOnIt.length === 1 ? modsOnIt[0].label : "";
   // With its mods, theirs go too.
   const modProfiles = withMods ? modsOnIt : [];
+  const exporting = useExporting(profile.id);
   const remove = useMutation({
     mutationFn: () => unwrap(commands.removeGame(installId, keepSaves, withMods)),
     onSuccess: onRemoved,
@@ -84,7 +86,11 @@ export function RemoveGameDialog({
         <Button variant="ghost" onClick={onClose} data-autofocus>
           {t("common.cancel")}
         </Button>
-        <Button variant="danger" onClick={() => remove.mutate()} disabled={remove.isPending}>
+        <Button
+          variant="danger"
+          onClick={() => remove.mutate()}
+          disabled={remove.isPending || exporting}
+        >
           {t("profile.removeGame")}
         </Button>
       </div>

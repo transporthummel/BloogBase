@@ -57,7 +57,16 @@ function size(preview: ExportPreview, o: ExportOptions): number {
  * "Export…" from a game's or mod's Options: a folder that plays without
  * BloogBase, with the saves, which BloogBase can import again (PLAN.md §9.5).
  */
-export function ExportDialog({ profile, onClose }: { profile: Profile; onClose: () => void }) {
+export function ExportDialog({
+  profile,
+  version,
+  onClose,
+}: {
+  profile: Profile;
+  /** A game's version, where it has several, as the remove dialog names it. */
+  version?: string;
+  onClose: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [dest, setDest] = useState<string | null>(null);
@@ -103,7 +112,13 @@ export function ExportDialog({ profile, onClose }: { profile: Profile; onClose: 
       </Button>
     </div>
   ) : (
-    <div className="flex justify-end gap-3">
+    <div className="flex items-center justify-end gap-3">
+      {/* Why Export can't go yet. */}
+      {!run.isPending && (dest === null || profile.running) && (
+        <p className="mr-auto text-sm text-muted">
+          {profile.running ? t("export.quitFirst") : t("export.chooseFirst")}
+        </p>
+      )}
       <Button variant="ghost" onClick={onClose} disabled={run.isPending}>
         {t("common.cancel")}
       </Button>
@@ -117,13 +132,46 @@ export function ExportDialog({ profile, onClose }: { profile: Profile; onClose: 
   );
 
   return (
-    <Dialog title={t("export.title", { name: profile.label })} onClose={onClose} footer={footer}>
+    <Dialog
+      title={t("export.title", {
+        name: version ? `${profile.label} (${version})` : profile.label,
+      })}
+      // Not away from an export under way, as Cancel isn't: it would go on
+      // unseen, and a remove dialog waiting for it would come back.
+      onClose={() => !run.isPending && onClose()}
+      footer={footer}
+    >
       <p className="text-sm text-muted">
         {t("export.intro", { context: profile.modId === null ? "game" : "mod" })}
       </p>
       {preview.error && <Notice tone="error">{errorMessage(t, preview.error)}</Notice>}
       {p && chosen && !done && (
         <>
+          {/* Where it goes first: Export waits for it. */}
+          <div className="grid justify-items-start gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => choose.mutate()}
+              disabled={choose.isPending || run.isPending}
+            >
+              <FolderOpen className="size-4" aria-hidden />
+              {dest === null ? t("export.choose") : t("export.chooseOther")}
+            </Button>
+            {dest !== null && (options.zip ? p.zip : p.folder) !== null && (
+              <p className="grid gap-0.5 text-sm">
+                <span className="text-muted">
+                  {options.zip ? t("export.targetZip") : t("export.target")}
+                </span>
+                <span className="select-text break-all">{options.zip ? p.zip : p.folder}</span>
+              </p>
+            )}
+            <Option
+              checked={options.zip}
+              onChange={set("zip")}
+              label={t("export.zip")}
+              disabled={run.isPending}
+            />
+          </div>
           <Contents preview={p} />
           <fieldset className="grid gap-2" disabled={run.isPending}>
             {p.canIncludeGame && (
@@ -175,30 +223,6 @@ export function ExportDialog({ profile, onClose }: { profile: Profile; onClose: 
               />
             )}
           </fieldset>
-          <div className="grid justify-items-start gap-2">
-            <Option
-              checked={options.zip}
-              onChange={set("zip")}
-              label={t("export.zip")}
-              disabled={run.isPending}
-            />
-            <Button
-              variant="secondary"
-              onClick={() => choose.mutate()}
-              disabled={choose.isPending || run.isPending}
-            >
-              <FolderOpen className="size-4" aria-hidden />
-              {dest === null ? t("export.choose") : t("export.chooseOther")}
-            </Button>
-            {dest !== null && (options.zip ? p.zip : p.folder) !== null && (
-              <p className="grid gap-0.5 text-sm">
-                <span className="text-muted">
-                  {options.zip ? t("export.targetZip") : t("export.target")}
-                </span>
-                <span className="select-text break-all">{options.zip ? p.zip : p.folder}</span>
-              </p>
-            )}
-          </div>
           <p className="text-sm text-muted">
             {t(options.zip ? "export.sizeZip" : "export.size", { size: fmt(bytes) })}
             {dest !== null && p.free !== null && <> · {t("export.free", { size: fmt(p.free) })}</>}
@@ -234,11 +258,14 @@ function Contents({ preview }: { preview: ExportPreview }) {
   ].filter((l): l is string => !!l);
   if (lines.length === 0) return null;
   return (
-    <ul className="grid list-disc gap-0.5 pl-5 text-sm">
-      {lines.map((l) => (
-        <li key={l}>{l}</li>
-      ))}
-    </ul>
+    <div className="grid gap-1 text-sm">
+      <p className="text-muted">{t("export.always")}</p>
+      <ul className="grid list-disc gap-0.5 pl-5">
+        {lines.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

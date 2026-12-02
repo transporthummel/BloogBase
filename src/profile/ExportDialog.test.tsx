@@ -75,12 +75,12 @@ const preview: ExportPreview = {
   },
 };
 
-function show(p: Profile = profile) {
+function show(p: Profile = profile, version?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const onClose = vi.fn();
   render(
     <QueryClientProvider client={client}>
-      <ExportDialog profile={p} onClose={onClose} />
+      <ExportDialog profile={p} version={version} onClose={onClose} />
     </QueryClientProvider>,
   );
   return { onClose };
@@ -116,6 +116,9 @@ test("exports into a chosen folder with what the player ticked", async () => {
   expect(screen.getByText(/1 other variant/)).toBeInTheDocument();
   const exportButton = screen.getByRole("button", { name: "Export" });
   expect(exportButton).toBeDisabled();
+  // And says why.
+  expect(screen.getByText("Choose a folder first.")).toBeInTheDocument();
+  expect(screen.getByText("Always included:")).toBeInTheDocument();
   expect(screen.getByRole("checkbox", { name: /The game itself/ })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: /Lego Keen/ })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: "3 screenshots and videos (4 MB)" })).toBeChecked();
@@ -130,6 +133,7 @@ test("exports into a chosen folder with what the player ticked", async () => {
   await user.click(screen.getByRole("button", { name: "Choose folder…" }));
   expect(await screen.findByText("D:\\Keen\\Lego Levels (2)")).toBeInTheDocument();
   expect(screen.getByText(/100 MB free/)).toBeInTheDocument();
+  expect(screen.queryByText("Choose a folder first.")).not.toBeInTheDocument();
 
   await user.click(screen.getByRole("button", { name: "Export" }));
   expect(commands.exportProfile).toHaveBeenCalledWith("lego-levels", "D:\\Keen", {
@@ -205,4 +209,28 @@ test("exports into one ZIP file when asked", async () => {
     "D:\\Keen",
     expect.objectContaining({ zip: true }),
   );
+});
+
+test("Escape doesn't leave an export under way", async () => {
+  const user = userEvent.setup();
+  vi.mocked(open).mockResolvedValue("D:\\Keen");
+  let finish: (v: { status: "ok"; data: string }) => void = () => {};
+  vi.mocked(commands.exportProfile).mockReturnValue(new Promise((r) => (finish = r)));
+  const { onClose } = show();
+  await user.click(await screen.findByRole("button", { name: "Choose folder…" }));
+  await screen.findByText("D:\\Keen\\Lego Levels (2)");
+  await user.click(screen.getByRole("button", { name: "Export" }));
+  await user.keyboard("{Escape}");
+  expect(onClose).not.toHaveBeenCalled();
+  finish({ status: "ok", data: "D:\\Keen\\Lego Levels (2)" });
+  expect(await screen.findByText(/Exported to/)).toBeInTheDocument();
+  await user.keyboard("{Escape}");
+  expect(onClose).toHaveBeenCalled();
+});
+
+test("a game's version is in the title, as when removing it", async () => {
+  show({ ...profile, modId: null, label: "Commander Keen 4" }, "v1.4 EGA");
+  expect(
+    await screen.findByRole("heading", { name: "Export Commander Keen 4 (v1.4 EGA)" }),
+  ).toBeInTheDocument();
 });

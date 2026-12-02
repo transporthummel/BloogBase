@@ -301,9 +301,19 @@ export function ProfileActions({
         />
       )}
       {choices.dialog}
-      {open === "exporting" && <ExportDialog profile={profile} onClose={close} />}
+      {open === "exporting" && (
+        <ExportDialog
+          profile={profile}
+          version={versions?.labels.get(profile.id)}
+          onClose={close}
+        />
+      )}
       {open === "exportingFirst" && (
-        <ExportDialog profile={profile} onClose={() => setOpen("removing")} />
+        <ExportDialog
+          profile={profile}
+          version={versions?.labels.get(profile.id)}
+          onClose={() => setOpen("removing")}
+        />
       )}
       {open === "reporting" && (
         <ModReportDialog profileId={profile.id} name={profile.label} onClose={close} />

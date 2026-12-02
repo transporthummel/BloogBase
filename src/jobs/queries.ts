@@ -18,6 +18,12 @@ export function useJob(kind: JobKind, subject: string | null = null) {
   return useJobs().data?.find((j) => j.kind === kind && j.subject === subject);
 }
 
+/** An export of this profile is under way: it can't be removed meanwhile. */
+export function useExporting(profileId: string): boolean {
+  const job = useJob("export", profileId);
+  return !!job && job.phase !== "done" && job.phase !== "failed";
+}
+
 /**
  * The mods (by id) whose update is swapping their files right now: they
  * can't start until it's done. Not while it downloads or waits for the game.

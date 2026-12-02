@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { commands, type Profile } from "../bindings";
 import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
+import { useExporting } from "../jobs/queries";
 import { useMods } from "../library/queries";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
@@ -33,6 +34,7 @@ export function RemoveModDialog({
   const mods = useMods();
   // Mods played over this one go with it.
   const extensions = (mods.data ?? []).filter((m) => m.extends === profile.modId);
+  const exporting = useExporting(profile.id);
   const remove = useMutation({
     mutationFn: () => unwrap(commands.deleteMod(profile.modId, keepSaves)),
     onSuccess: onRemoved,
@@ -62,7 +64,11 @@ export function RemoveModDialog({
         <Button variant="ghost" onClick={onClose} data-autofocus>
           {t("common.cancel")}
         </Button>
-        <Button variant="danger" onClick={() => remove.mutate()} disabled={remove.isPending}>
+        <Button
+          variant="danger"
+          onClick={() => remove.mutate()}
+          disabled={remove.isPending || exporting}
+        >
           {t("mods.remove")}
         </Button>
       </div>
