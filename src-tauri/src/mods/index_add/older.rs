@@ -64,12 +64,17 @@ pub(super) fn candidates<'a>(
 }
 
 /// What the page says a download is when it's no release of the mod
-/// itself: its source code, or a demo of it.
+/// itself: its source code, a demo of it, its soundtrack or a tool for it
+/// (KeenWiki's files keep those two under `music/` and `tools/`).
 fn other_kind(d: &WikiDownload) -> Option<&'static str> {
     let file = crate::downloads::url_file_name(&d.url);
     let said =
         format!("{} {} {file}", d.label, d.note.as_deref().unwrap_or("")).to_ascii_lowercase();
-    if said.contains("source") {
+    if d.url.contains("/keenwiki/music/") {
+        Some("its soundtrack")
+    } else if d.url.contains("/keenwiki/tools/") {
+        Some("a tool for it")
+    } else if said.contains("source") {
         Some("its source code")
     } else if said.contains("demo") {
         Some("a demo")
@@ -177,7 +182,11 @@ fn draft(
                 .iter()
                 .map(|f| split_dir(f).0)
                 .find(|dir| dir.eq_ignore_ascii_case(r) || dir.eq_ignore_ascii_case(&inner(r)))
-                .ok_or(format!("has no folder `{r}` (the entry's root)"))?
+                .ok_or(if r.is_empty() {
+                    "doesn't start from the archive's root (the entry's root)".to_string()
+                } else {
+                    format!("has no folder `{r}` (the entry's root)")
+                })?
                 .to_string()
         }
     };
@@ -350,7 +359,7 @@ mod tests {
     }
 
     #[test]
-    fn source_code_and_demos_are_no_versions() {
+    fn source_code_demos_soundtracks_and_tools_are_no_versions() {
         fn kind(url: &str, label: &str) -> Option<&'static str> {
             other_kind(&download(url, label, None))
         }
@@ -361,6 +370,18 @@ mod tests {
             Some("its source code")
         );
         assert_eq!(kind(&format!("{at}m.x.zip"), "v0.2 (demo)"), Some("a demo"));
+        let files = "https://files.shikadi.net/keenwiki/";
+        assert_eq!(
+            kind(&format!("{files}music/ost.x_v.1.1.soundtrack.zip"), "1.1"),
+            Some("its soundtrack")
+        );
+        assert_eq!(
+            kind(
+                &format!("{files}tools/t.x_savegame_converter.zip"),
+                "savegame converter"
+            ),
+            Some("a tool for it")
+        );
     }
 
     fn patch() -> Recipe {

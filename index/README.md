@@ -31,8 +31,9 @@ in as further `downloads`, each with its `fingerprint`, so the app knows
 those versions in a player's own folder or ZIP too. One is left out, and
 listed with the reason, when it doesn't start as the newest does (a
 standalone mod's may run a program of its own, `recipe`), is made for other
-game versions, isn't older by its version number, or is in the index
-already. `pnpm index:add --older <id>` does the same for an existing entry.
+game versions, isn't older by its version number, is in the index already,
+or is no release of the mod (its source code, a demo, its soundtrack or a
+tool). `pnpm index:add --older <id>` does the same for an existing entry.
 
 By hand:
 
