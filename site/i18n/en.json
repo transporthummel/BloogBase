@@ -132,7 +132,7 @@
   "details.mods.li6": "Some mods bring <strong>their whole game</strong> along, like Foray in the Forest: they play without any copy of Keen.",
   "details.mods.li7": "Mods of a series show which part they are and lead to the next one; the series' page lists every part.",
   "details.dosbox.title": "DOSBox, handled",
-  "details.dosbox.li1": "Downloads a pinned, hash-checked <strong>DOSBox Staging</strong> for your system and keeps it at that version, or uses your own.",
+  "details.dosbox.li1": "Downloads a pinned, hash-checked <strong>DOSBox Staging</strong> for your system and updates it along with BloogBase, or uses your own.",
   "details.dosbox.li2": "Every DOSBox setting stays within reach, as text, for all games or one, with BloogBase's defaults shown beside it.",
   "details.dosbox.li3": "Your own DOSBox setup is never touched, and BloogBase's never touches it.",
   "details.dosbox.li4": "Sound, music, the score box and keys are set once for all games. While you are in another window, a game keeps running, goes quiet or pauses.",

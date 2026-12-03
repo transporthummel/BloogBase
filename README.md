@@ -166,8 +166,8 @@ Midnight Galaxy; above it is in Vintage Beige. In English and German.
   time.
 - Fullscreen, a CRT monitor effect and tear-free scrolling as simple
   switches; every DOSBox setting as text for all games or per game.
-- The DOSBox Staging BloogBase downloads is kept at the version it was
-  tested with; your own DOSBox is left alone.
+- BloogBase updates the DOSBox Staging it downloaded to the version each
+  release was tested with, and leaves your own DOSBox alone.
 - Keys follow your keyboard layout, so a German or French keyboard
   answers "Y" with Y.
 - When a game ends with a message on the DOS screen, BloogBase shows it.
