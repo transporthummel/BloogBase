@@ -1,77 +1,69 @@
 {
   "unreleased": {
     "en": [
-      "Games and mods can be exported into a folder or ZIP file with their saves, and imported again.",
-      "Mods of a series show their series and lead to the other parts, and the library can be grouped by series.",
+      "Games and mods can be exported with their saves, and imported again.",
+      "Mods of a series show which part they are and lead to the other parts.",
+      "The library can be grouped by series.",
       "The library's groups can be collapsed.",
-      "BloogBase updates its DOSBox by itself, now to DOSBox Staging 0.83.1, and DOS messages come in the app's language.",
-      "Several versions of a game are one game in the library.",
-      "Games no longer see a joystick beside the controller, which could stop Keen from moving.",
-      "On Windows, adding games and mods or starting a game no longer fails now and then with \"Access denied\".",
-      "Without internet, removing mods and other steps work again.",
-      "With the controller, left and right count number fields down and up."
+      "Several versions of a game are one game in the library."
     ],
     "de": [
-      "Spiele und Mods lassen sich mit ihren Spielständen in einen Ordner oder eine ZIP-Datei exportieren und wieder importieren.",
-      "Mods einer Serie zeigen ihre Serie und führen zu den anderen Teilen, und die Bibliothek lässt sich nach Serie gruppieren.",
+      "Spiele und Mods lassen sich mit ihren Spielständen exportieren und wieder importieren.",
+      "Mods einer Serie zeigen, welcher Teil sie sind, und führen zu den anderen Teilen.",
+      "Die Bibliothek lässt sich nach Serie gruppieren.",
       "Die Gruppen der Bibliothek lassen sich einklappen.",
-      "BloogBase aktualisiert sein DOSBox selbst, jetzt auf DOSBox Staging 0.83.1, und DOS-Meldungen kommen in der Sprache der App.",
-      "Mehrere Versionen eines Spiels stehen als ein Spiel in der Bibliothek.",
-      "Spiele sehen neben dem Controller keinen Joystick mehr, der Keen am Laufen hindern konnte.",
-      "Unter Windows schlägt das Hinzufügen von Spielen und Mods oder ein Spielstart nicht mehr ab und zu mit „Zugriff verweigert“ fehl.",
-      "Ohne Internet funktionieren das Entfernen von Mods und andere Schritte wieder.",
-      "Mit dem Controller zählen links und rechts Zahlenfelder herunter und hoch."
+      "Mehrere Versionen eines Spiels stehen als ein Spiel in der Bibliothek."
     ]
   },
   "releases": [
     {
       "version": "1.4.0",
       "en": [
-        "Added support for randomised mods: Keep and replay seeds, with their own saves.",
-        "Mods with several variants, like difficulty levels, install all of them, each with its own saves.",
-        "Saves can be imported from a folder, e.g. an old copy of the game.",
+        "Randomised mods keep their seeds to play again, each with its own saves.",
+        "Mods with several variants install all of them, each with its own saves.",
+        "Saves can be imported from a folder, such as an old copy.",
         "On the controller, R3 takes a screenshot and View+LT records a video.",
-        "Discover's filters are buttons now, choose several games and types at once and can hide installed mods.",
+        "Discover's filters are buttons now and pick several games and types at once.",
         "Games and demos have a description with their release date.",
-        "Screenshots and videos can be copied to a folder, also before removing a mod or game.",
-        "Discover, the library and mod pages mark mods that are in alpha, beta or abandoned.",
-        "Revival of Bliss starts its own menu: play as Keen or Craig, and the epilogue."
+        "Screenshots and videos can be copied to a folder, also before removing.",
+        "Mods in alpha or beta and abandoned mods are marked.",
+        "Revival of Bliss starts its own menu: Keen, Craig and the epilogue."
       ],
       "de": [
-        "Unterstützung für Zufalls-Mods: Behalte und spiele Seeds erneut spielen, mit eigenen Spielständen.",
-        "Mods mit mehreren Varianten, etwa Schwierigkeitsstufen, bringen alle mit, jede mit eigenen Spielständen.",
-        "Spielstände lassen sich aus einem Ordner importieren, z. B. aus einer alten Kopie des Spiels.",
+        "Zufalls-Mods behalten ihre Seeds zum erneuten Spielen, jeden mit eigenen Spielständen.",
+        "Mods mit mehreren Varianten bringen alle mit, jede mit eigenen Spielständen.",
+        "Spielstände lassen sich aus einem Ordner importieren, etwa aus einer alten Kopie.",
         "Am Controller macht R3 einen Screenshot und View+LT ein Video.",
-        "Die Filter in Entdecken sind jetzt Knöpfe, wählen mehrere Spiele und Arten zugleich und blenden installierte Mods aus.",
+        "Die Filter in Entdecken sind jetzt Knöpfe und wählen mehrere Spiele und Arten zugleich.",
         "Spiele und Demos haben eine Beschreibung mit ihrem Erscheinungsdatum.",
-        "Screenshots und Videos lassen sich in einen Ordner kopieren, auch vor dem Entfernen einer Mod oder eines Spiels.",
-        "Entdecken, die Bibliothek und Mod-Seiten kennzeichnen Mods in Alpha oder Beta und aufgegebene Mods.",
-        "Revival of Bliss startet mit seinem eigenen Menü: als Keen oder Craig spielen, dazu der Epilog."
+        "Screenshots und Videos lassen sich in einen Ordner kopieren, auch vor dem Entfernen.",
+        "Mods in Alpha oder Beta und aufgegebene Mods sind gekennzeichnet.",
+        "Revival of Bliss startet mit eigenem Menü: Keen, Craig und der Epilog."
       ]
     },
     {
       "version": "1.3.0",
       "en": [
-        "Xbox and PlayStation controllers work in every game, with your own keys and in the menus, on Linux too.",
-        "BloogBase itself can be used with a controller, with an on-screen keyboard for text fields.",
+        "Xbox and PlayStation controllers work in every game, on Linux too.",
+        "BloogBase itself can be used with a controller, with an on-screen keyboard.",
         "The Controls tab and the first start with a controller show its buttons.",
         "German and French keyboards type the right letters on Linux and macOS too.",
         "On a Mac, the app names keys and shortcuts as on its keyboard.",
         "Adding a mod shows how many saves come with it.",
         "A mod that needs another version of your game says which one you have, and why.",
-        "Mods that bring their whole game play on any version of it, or without it where its shareware is free.",
+        "Mods that bring their whole game play on any version of it.",
         "A mod made for a free shareware episode you don't have installs it along with the mod."
       ],
       "de": [
-        "Xbox- und PlayStation-Controller funktionieren in jedem Spiel, mit deinen eigenen Tasten und in den Menüs, auch unter Linux.",
-        "BloogBase lässt sich selbst mit dem Controller bedienen, mit einer Bildschirmtastatur für Textfelder.",
+        "Xbox- und PlayStation-Controller funktionieren in jedem Spiel, auch unter Linux.",
+        "BloogBase lässt sich selbst mit dem Controller bedienen, mit Bildschirmtastatur.",
         "Der Tab Steuerung und der erste Start mit Controller zeigen seine Knöpfe.",
-        "Deutsche und französische Tastaturen tippen jetzt auch unter Linux und macOS die richtigen Buchstaben.",
+        "Deutsche und französische Tastaturen tippen jetzt auch unter Linux und macOS richtig.",
         "Auf dem Mac nennt die App Tasten und Kürzel wie auf seiner Tastatur.",
         "Beim Hinzufügen einer Mod siehst du, wie viele Spielstände sie mitbringt.",
         "Braucht eine Mod eine andere Version deines Spiels, sagt sie, welche du hast und warum.",
-        "Mods, die ihr ganzes Spiel mitbringen, laufen auf jeder Version davon, oder ganz ohne, wo seine Shareware kostenlos ist.",
-        "Eine Mod für eine kostenlose Shareware-Episode, die dir fehlt, installiert diese gleich mit."
+        "Mods, die ihr ganzes Spiel mitbringen, laufen auf jeder Version davon.",
+        "Eine Mod für eine fehlende kostenlose Shareware-Episode installiert diese mit."
       ]
     },
     {
@@ -81,7 +73,7 @@
         "Source mods you already have are recognised and keep their saves."
       ],
       "de": [
-        "Liegen ein Spiel und eine Mod dafür in einem Ordner, kannst du beides auf einmal hinzufügen.",
+        "Ein Spiel und eine Mod dafür in einem Ordner lassen sich zusammen hinzufügen.",
         "Source-Mods, die du schon hast, werden erkannt und behalten ihre Spielstände."
       ]
     },
@@ -95,7 +87,7 @@
         "Added support for Atroxian Realm, Keen Dreams Gold Edition and Return to the Shadowlands.",
         "Games can mute or pause while you are in another window.",
         "Add your own patches to a game copy, and its mods get them too.",
-        "Library and Discover keep their search and filter settings when you switch pages.",
+        "Library and Discover keep their search and filters when you switch pages.",
         "On Windows the title bar matches BloogBase's theme.",
         "Keen Dreams v1.0 and v1.05 show their title screen as cover.",
         "The settings page is split into clear parts you can jump to."
@@ -108,7 +100,7 @@
         "Support für Atroxian Realm, Keen Dreams Gold Edition und Return to the Shadowlands.",
         "Spiele können stummschalten oder anhalten, während du in einem anderen Fenster bist.",
         "Eigene Patches für eine Spielkopie gelten auch für ihre Mods.",
-        "Bibliothek und Mod-Liste behalten Suche, Filter und Sortierung beim Wechsel zwischen den Seiten.",
+        "Bibliothek und Mod-Liste behalten Suche und Filter beim Seitenwechsel.",
         "Unter Windows passt die Titelleiste zum Theme von BloogBase.",
         "Keen Dreams v1.0 und v1.05 zeigen ihren Titelbildschirm als Cover.",
         "Die Einstellungsseite ist in klare Bereiche geteilt, zu denen du springen kannst."
@@ -121,7 +113,7 @@
         "Games show their readmes in their own tab.",
         "BloogBase offers to report an issue when a new mod fails to start.",
         "New Controls tab with the keys and cheat codes, also shown on first start.",
-        "Added support for mods with own game, save and graphics files, like Foray in the Forest",
+        "Added support for mods with own game, save and graphics files, like Foray in the Forest.",
         "BloogBase has a website, linked from the About page.",
         "Games now start in fullscreen by default, switchable in Settings.",
         "In Keen 1–3, Space shoots by default, no Ctrl+Alt needed.",
