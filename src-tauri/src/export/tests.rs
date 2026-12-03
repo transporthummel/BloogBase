@@ -674,7 +674,15 @@ fn import_here(t: &T, dir: &Path, options: &ImportOptions) -> String {
                 .as_ref()
                 .map(|p| profiles::get(&t.db, p).unwrap().0.mod_id.unwrap());
             let staging = stage(&t.paths, dir, &m, &[Origin::Mod]).unwrap();
-            let installed = install_mod(&t.paths, &t.db, &staging, &m, replace).unwrap();
+            let installed = install_mod(
+                &t.paths,
+                &t.db,
+                &staging,
+                &m,
+                replace,
+                options.install_id.as_deref(),
+            )
+            .unwrap();
             installed.profile_id
         }
     };
@@ -686,6 +694,7 @@ const ALL_IN: ImportOptions = ImportOptions {
     with_game: true,
     captures: true,
     backups: true,
+    install_id: None,
 };
 
 /// A library without games.
@@ -946,11 +955,85 @@ fn tells_what_an_import_is_missing() {
     assert_eq!(s.changed, 2);
     let staging = stage(&other.paths, &out, &m, &[Origin::Mod]).unwrap();
     assert!(matches!(
-        install_mod(&other.paths, &other.db, &staging, &m, None),
+        install_mod(&other.paths, &other.db, &staging, &m, None, None),
         Err(Error::MissingGame(name)) if name == "Lego Keen"
     ));
     // Not an export.
     assert!(manifest_in(other.tmp.path()).unwrap().is_none());
+}
+
+#[test]
+fn a_mod_goes_on_the_copy_it_fits() {
+    let t = setup();
+    let profile = t.install("Clouds Unseen", MOD);
+    let out = t.export_with(
+        &profile,
+        &ExportOptions {
+            with_game: false,
+            ..ExportOptions::default()
+        },
+    );
+    let m = manifest_in(&out).unwrap().unwrap();
+
+    // Two copies, the first another version than the patch names.
+    let other = setup();
+    let src = other.tmp.path().join("k4b");
+    let second: Vec<(&str, &[u8])> = KEEN4
+        .iter()
+        .map(|&(name, bytes)| match name {
+            "KEEN4E.EXE" => (name, &b"another exe"[..]),
+            _ => (name, bytes),
+        })
+        .collect();
+    write_folder(&src, &second);
+    library::import(&other.paths, &other.db, &src).unwrap();
+    other
+        .db
+        .conn()
+        .execute_batch(
+            "UPDATE installs SET version_id = 'keen4-1.0' WHERE id = 'keen4-1';
+             UPDATE installs SET version_id = 'keen4-1.4-ega' WHERE id = 'keen4-2';",
+        )
+        .unwrap();
+    let s = summary(&other.paths, &other.db, &out, &m).unwrap();
+    assert_eq!(s.copies, ["keen4-2"]);
+    assert!(!s.missing_game);
+    assert_eq!(
+        install_for(&other.db, &m, Some("keen4-2"))
+            .unwrap()
+            .as_deref(),
+        Some("keen4-2")
+    );
+    let staging = stage(&other.paths, &out, &m, &[Origin::Mod]).unwrap();
+    let installed =
+        install_mod(&other.paths, &other.db, &staging, &m, None, Some("keen4-2")).unwrap();
+    let (_, layers) = profiles::get(&other.db, &installed.profile_id).unwrap();
+    assert!(layers.lower.is_some());
+    let install: Option<String> = other
+        .db
+        .conn()
+        .query_row(
+            "SELECT install_id FROM profiles WHERE id = ?1",
+            [&installed.profile_id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(install.as_deref(), Some("keen4-2"));
+}
+
+#[test]
+fn a_game_or_a_mod_without_the_game_offers_no_copy() {
+    let t = setup();
+    let game: String =
+        t.db.conn()
+            .query_row("SELECT id FROM profiles WHERE mod_id IS NULL", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+    let out = t.export(&game);
+    let m = manifest_in(&out).unwrap().unwrap();
+    let s = summary(&t.paths, &t.db, &out, &m).unwrap();
+    assert!(s.copies.is_empty());
 }
 
 #[test]

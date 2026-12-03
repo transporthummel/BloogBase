@@ -61,12 +61,16 @@ pub struct ExportSummary {
     /// The versions of the game a waiting mod plays on, as catalog ids;
     /// empty when any, as for a free one to come along.
     pub requires: Vec<String>,
+    /// The library's copies of the game the mod fits, the best first: of
+    /// the version it was played on, then as mods go on them. None for a
+    /// game, or a mod that plays without one.
+    pub copies: Vec<String>,
     /// Files of the game or mod changed or gone since the export.
     pub changed: u32,
 }
 
 /// What to bring in besides the game or mod and its saves.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Type)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportOptions {
     /// The game's files, when the library has no copy. A game's export
@@ -74,6 +78,10 @@ pub struct ImportOptions {
     pub with_game: bool,
     pub captures: bool,
     pub backups: bool,
+    /// The copy of the game a mod goes on, one of the summary's `copies`;
+    /// else that of the version it was played on, or the first.
+    #[serde(default)]
+    pub install_id: Option<String>,
 }
 
 /// The export's manifest in `dir`, if it is one.
@@ -386,32 +394,63 @@ fn game_needed(paths: &AppPaths, db: &Db, dir: &Path, m: &Manifest) -> Result<Op
     if d.standalone {
         return Ok(None);
     }
-    if m.base_mod.is_some() {
-        // A mod over a standalone one plays without the game too.
-        return Ok(match installed_base(db, m)? {
-            Some(b) if mods::standalone(db, &b.id)? => None,
-            _ => Some(Vec::new()),
-        });
-    }
+    // A mod over a standalone one plays without the game too; over another
+    // one where that one plays, unless its patch names versions. One that
+    // isn't installed counts as playing anywhere.
+    let below = match &m.base_mod {
+        None => None,
+        Some(_) => match installed_base(db, m)? {
+            Some(b) if mods::standalone(db, &b.id)? => return Ok(None),
+            Some(b) => Some(base_requires(db, &b.id)?),
+            None => Some(Vec::new()),
+        },
+    };
     let staging = stage(paths, dir, m, &[Origin::Mod])?;
     let found = mods::inspect(&staging, Some(&m.game_id));
     let _ = fs::remove_dir_all(&staging);
     let Ok(info) = found else {
-        return Ok(Some(Vec::new()));
+        return Ok(Some(below.unwrap_or_default()));
     };
-    if info.standalone {
+    if info.standalone && below.is_none() {
         return Ok(None);
     }
     // As `mods::install` takes them: a complete mod plays on any version,
     // a patch that names versions on those only.
-    let requires = info
+    let own = info
         .recipes
         .iter()
         .find(|o| o.recipe == d.recipe)
-        .filter(|o| !info.complete && !o.game_versions.is_empty())
-        .map(|o| o.version_ids.clone())
-        .unwrap_or_default();
-    Ok(Some(requires))
+        .filter(|o| !o.game_versions.is_empty())
+        .map(|o| o.version_ids.clone());
+    Ok(Some(match below {
+        None if info.complete => Vec::new(),
+        None => own.unwrap_or_default(),
+        Some(below) => own.unwrap_or(below),
+    }))
+}
+
+/// The versions installed mod `mod_id` plays on; empty for any.
+fn base_requires(db: &Db, mod_id: &str) -> Result<Vec<String>> {
+    let json: Option<String> = db.conn().query_row(
+        "SELECT requires_json FROM mods WHERE id = ?1",
+        [mod_id],
+        |r| r.get(0),
+    )?;
+    Ok(mods::parse_requires(json.as_deref()).unwrap_or_default())
+}
+
+/// The library's copies of `m`'s game that a mod playing on `requires`
+/// (empty: any) fits, those of the version it was played on first, then
+/// as [`mods::fit_rank`] ranks them.
+fn fitting_copies(db: &Db, m: &Manifest, requires: &[String]) -> Result<Vec<Install>> {
+    let game = saves::game_of(&m.game_id)?;
+    let requires = (!requires.is_empty()).then_some(requires);
+    let mut fitting: Vec<Install> = copies(db, &m.game_id)?
+        .into_iter()
+        .filter(|i| mods::fits(game, requires, i))
+        .collect();
+    fitting.sort_by_key(|i| (i.version_id != m.version_id, mods::fit_rank(game, i)));
+    Ok(fitting)
 }
 
 /// What `dir`, an export, holds, for the import dialog.
@@ -450,20 +489,23 @@ pub fn summary(paths: &AppPaths, db: &Db, dir: &Path, m: &Manifest) -> Result<Ex
         .filter(|f| matches!(f.origin, Origin::Screenshot | Origin::Video))
         .count() as u32;
     let game_to_import = game_to_import(paths, db, dir, m)?;
-    let (missing_game, requires) = match m.kind {
+    let (missing_game, requires, copies) = match m.kind {
         ExportKind::Game => (
             !game_to_import
                 && !copies(db, &m.game_id)?
                     .iter()
                     .any(|i| i.version_id == m.version_id),
             Vec::new(),
+            Vec::new(),
         ),
-        ExportKind::Mod if game_to_import || !copies(db, &m.game_id)?.is_empty() => {
-            (false, Vec::new())
-        }
         ExportKind::Mod => match game_needed(paths, db, dir, m)? {
-            Some(requires) => (true, requires),
-            None => (false, Vec::new()),
+            None => (false, Vec::new(), Vec::new()),
+            Some(requires) => {
+                let fitting = fitting_copies(db, m, &requires)?;
+                let missing = fitting.is_empty() && !game_to_import;
+                let copies = fitting.into_iter().map(|i| i.id).collect();
+                (missing, if missing { requires } else { Vec::new() }, copies)
+            }
         },
     };
     Ok(ExportSummary {
@@ -488,6 +530,7 @@ pub fn summary(paths: &AppPaths, db: &Db, dir: &Path, m: &Manifest) -> Result<Ex
         },
         missing_game,
         requires,
+        copies,
         changed: changed(dir, m),
     })
 }
@@ -551,9 +594,12 @@ pub fn import_game(
     Ok(imported)
 }
 
-/// The copy of the game a mod from the export plays on: the version it
-/// was played on, else any.
-pub fn install_for(db: &Db, m: &Manifest) -> Result<Option<String>> {
+/// The copy of the game a mod from the export plays on: the one picked,
+/// else of the version it was played on, else any.
+pub fn install_for(db: &Db, m: &Manifest, picked: Option<&str>) -> Result<Option<String>> {
+    if let Some(id) = picked {
+        return Ok(Some(id.to_string()));
+    }
     let copies = copies(db, &m.game_id)?;
     Ok(copies
         .iter()
@@ -583,6 +629,7 @@ pub fn install_mod(
     staging: &Path,
     m: &Manifest,
     replace: Option<String>,
+    picked: Option<&str>,
 ) -> Result<Mod> {
     let d = m
         .mod_details
@@ -617,7 +664,7 @@ pub fn install_mod(
             path: staging.display().to_string(),
             name: m.name.clone(),
             recipe: d.recipe.clone(),
-            install_id: install_for(db, m)?,
+            install_id: install_for(db, m, picked)?,
             keenwiki,
             extends,
             replace,

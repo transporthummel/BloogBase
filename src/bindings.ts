@@ -668,6 +668,12 @@ export type ExportSummary = {
 	 *  empty when any, as for a free one to come along.
 	 */
 	requires: string[],
+	/**
+	 *  The library's copies of the game the mod fits, the best first: of
+	 *  the version it was played on, then as mods go on them. None for a
+	 *  game, or a mod that plays without one.
+	 */
+	copies: string[],
 	/**  Files of the game or mod changed or gone since the export. */
 	changed: number,
 };
@@ -848,6 +854,11 @@ export type ImportOptions = {
 	withGame: boolean,
 	captures: boolean,
 	backups: boolean,
+	/**
+	 *  The copy of the game a mod goes on, one of the summary's `copies`;
+	 *  else that of the version it was played on, or the first.
+	 */
+	installId?: string | null,
 };
 
 /**  What [`import_export`] brought in. */

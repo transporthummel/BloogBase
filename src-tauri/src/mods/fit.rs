@@ -45,7 +45,7 @@ fn fits_version(game: &Game, requires: &[String], version_id: &str) -> bool {
 /// Lower is better, among installs a mod [`fits`]: a release, a
 /// third-party build, an unknown version; then the game's preferred
 /// versions. `bestFit` in catalog.ts mirrors it.
-pub(super) fn fit_rank(game: &Game, install: &Install) -> (u8, usize) {
+pub fn fit_rank(game: &Game, install: &Install) -> (u8, usize) {
     match &install.version_id {
         Some(v) => (
             u8::from(version(game, v).is_some_and(GameVersion::modified)),

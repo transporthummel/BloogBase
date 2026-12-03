@@ -11,7 +11,7 @@ import {
   type ModInfo,
   type RecipeOption,
 } from "../bindings";
-import { gameTitle, shortGameTitle, useGames } from "../catalog";
+import { gameTitle, useGames } from "../catalog";
 import { errorMessage } from "../errors";
 import { formatLooseDate } from "../format";
 import { unwrap } from "../ipc";
@@ -27,6 +27,7 @@ import { Notice } from "../ui/Notice";
 import { WhyExactVersion } from "./OtherVersion";
 import { useBeforeInstall } from "./beforeInstall";
 import { useOwnedVersions } from "./ownedVersions";
+import { PlayOn } from "./PlayOn";
 import { useEnterAction } from "../ui/useEnterAction";
 import { RecipeLabel } from "./RecipeLabel";
 import { fits } from "./recipes";
@@ -252,22 +253,7 @@ export function SetUp({
           </span>
         </p>
       )}
-      {candidates && candidates.length > 1 && (
-        <label className="grid gap-1 text-sm">
-          <span className="font-medium">{t("mods.playOn")}</span>
-          <select
-            className="rounded-lg border border-border bg-surface-raised px-3 py-2"
-            value={target?.id}
-            onChange={(e) => setInstallId(e.target.value)}
-          >
-            {candidates.map((i) => (
-              <option key={i.id} value={i.id}>
-                {shortGameTitle(games.data, i.gameId)} ({versionLabel(i)})
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      <PlayOn installs={candidates ?? []} value={target?.id} onChange={setInstallId} />
       {warnings.assumedInstead && target && (
         <Notice>
           {t("mods.assumedVersion", {

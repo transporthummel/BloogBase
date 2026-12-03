@@ -151,16 +151,15 @@ async fn import_export_from(
     let (app, dir) = (app.clone(), dir.to_path_buf());
     let d = dir.clone();
     let m = blocking(move || export::manifest_in(&d)?.ok_or(Error::UnsupportedSource(d))).await?;
-    let (a, d, o, mm) = (app.clone(), dir.clone(), origin.to_path_buf(), m.clone());
+    let (a, d, o, mm, opts) = (
+        app.clone(),
+        dir.clone(),
+        origin.to_path_buf(),
+        m.clone(),
+        options.clone(),
+    );
     let games = blocking(move || {
-        export::import_game(
-            &a.state::<AppPaths>(),
-            &a.state::<Db>(),
-            &d,
-            &o,
-            &mm,
-            &options,
-        )
+        export::import_game(&a.state::<AppPaths>(), &a.state::<Db>(), &d, &o, &mm, &opts)
     })
     .await?;
     let (a, mm) = (app.clone(), m.clone());
@@ -174,14 +173,23 @@ async fn import_export_from(
         // export's files over its own.
         (Some(details), Some(profile_id)) => {
             if details.index_id.is_none() {
-                let mod_id = profiles::get(&app.state::<Db>(), &profile_id)?.0.mod_id;
+                // It stays on its copy unless another one was picked.
+                let (profile, _) = profiles::get(&app.state::<Db>(), &profile_id)?;
+                let mod_id = profile.mod_id;
+                let picked = options.install_id.clone().or(profile.install_id);
                 let (a, d, mm) = (app.clone(), dir.clone(), m.clone());
                 blocking(move || {
                     let _claim = a.state::<Running>().claim_all(mod_id.clone())?;
                     let paths = a.state::<AppPaths>();
                     let staging = export::stage(&paths, &d, &mm, &[export::Origin::Mod])?;
-                    let installed =
-                        export::install_mod(&paths, &a.state::<Db>(), &staging, &mm, mod_id);
+                    let installed = export::install_mod(
+                        &paths,
+                        &a.state::<Db>(),
+                        &staging,
+                        &mm,
+                        mod_id,
+                        picked.as_deref(),
+                    );
                     let _ = std::fs::remove_dir_all(&staging);
                     installed
                 })
@@ -189,7 +197,7 @@ async fn import_export_from(
             }
             profile_id
         }
-        (Some(_), None) => import_mod(&app, &dir, &m).await?,
+        (Some(_), None) => import_mod(&app, &dir, &m, options.install_id.as_deref()).await?,
     };
     let (d, mm, id) = (dir.clone(), m.clone(), profile_id.clone());
     with_profile_locked(&app, &profile_id, move |paths, db| {
@@ -205,14 +213,19 @@ async fn import_export_from(
 /// the files are one of its downloads, getting the other variants as an
 /// install from the player's files does; else with the recipe it was played
 /// with. Its profile.
-async fn import_mod(app: &AppHandle, dir: &Path, m: &export::Manifest) -> Result<String> {
+async fn import_mod(
+    app: &AppHandle,
+    dir: &Path,
+    m: &export::Manifest,
+    picked: Option<&str>,
+) -> Result<String> {
     let entry = m
         .mod_details
         .as_ref()
         .and_then(|d| d.index_id.as_deref())
         .and_then(|id| app.state::<ModIndex>().entry(id));
     if let Some(entry) = &entry
-        && let Some(installed) = import_from_archive(app, dir, m, entry).await?
+        && let Some(installed) = import_from_archive(app, dir, m, entry, picked).await?
     {
         return Ok(installed);
     }
@@ -225,12 +238,13 @@ async fn import_mod(app: &AppHandle, dir: &Path, m: &export::Manifest) -> Result
         .as_ref()
         .and_then(|e| mod_index::players_download(e, &staging));
     let (a, s, mm, e) = (app.clone(), staging.clone(), m.clone(), entry.clone());
+    let picked = picked.map(str::to_string);
     let installed = tauri::async_runtime::spawn_blocking(move || {
         let (paths, db) = (a.state::<AppPaths>(), a.state::<Db>());
         match (e, download) {
             (Some(entry), Some(download)) => {
                 let curated = Curated::new(&entry, download).without_variants();
-                let install_id = export::install_for(&db, &mm)?;
+                let install_id = export::install_for(&db, &mm, picked.as_deref())?;
                 let without_game = install_id.is_none();
                 mods::install_players_files(
                     &paths,
@@ -241,7 +255,7 @@ async fn import_mod(app: &AppHandle, dir: &Path, m: &export::Manifest) -> Result
                     without_game,
                 )
             }
-            _ => export::install_mod(&paths, &db, &s, &mm, None),
+            _ => export::install_mod(&paths, &db, &s, &mm, None, picked.as_deref()),
         }
     })
     .await
@@ -268,6 +282,7 @@ async fn import_from_archive(
     dir: &Path,
     m: &export::Manifest,
     entry: &mod_index::IndexEntry,
+    picked: Option<&str>,
 ) -> Result<Option<String>> {
     let Some(newest) = entry.downloads.first() else {
         return Ok(None);
@@ -292,9 +307,10 @@ async fn import_from_archive(
     };
     curated.part_files = parts.clone();
     let (a, mm, main) = (app.clone(), m.clone(), main.clone());
+    let picked = picked.map(str::to_string);
     let installed = tauri::async_runtime::spawn_blocking(move || {
         let db = a.state::<Db>();
-        let install_id = export::install_for(&db, &mm)?;
+        let install_id = export::install_for(&db, &mm, picked.as_deref())?;
         let without_game = install_id.is_none();
         mods::install_curated(
             &a.state::<AppPaths>(),

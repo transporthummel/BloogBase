@@ -9,12 +9,12 @@ import { useFreeGames } from "../discover/queries";
 import { errorMessage } from "../errors";
 import { formatDate } from "../format";
 import { unwrap } from "../ipc";
-import { JobRow } from "../jobs/JobList";
-import { isFinished, useJob, useStartJob, waitForJob } from "../jobs/queries";
+import { useBeforeInstall } from "../mods/beforeInstall";
+import { PlayOn } from "../mods/PlayOn";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Notice } from "../ui/Notice";
-import { installsKey, modsKey, profilesKey } from "./queries";
+import { installsKey, modsKey, profilesKey, useInstalls } from "./queries";
 
 /**
  * A folder or ZIP BloogBase exported a game or mod to, added again: what it holds,
@@ -51,19 +51,20 @@ export function ImportExport({
     s.kind === "mod" && s.missingGame && !s.gameFiles
       ? freeFit(s.requires, game, freeGames.data ?? [])
       : undefined;
-  const freeLabel = (versionId: string) =>
-    `${game?.shortTitle ?? s.gameId} ${game?.versions.find((v) => v.id === versionId)?.label ?? ""}`.trim();
-  const startFree = useStartJob((versionId: string) => commands.installFreeGame(versionId));
-  const [withFree, setWithFree] = useState<string | null>(null);
-  const freeJob = useJob("freeGame", withFree);
+  // As when installing: on the copy it fits best, or the one picked; one
+  // in the library already stays on its own.
+  const installs = useInstalls();
+  const candidates =
+    s.existing === null
+      ? s.copies.flatMap((id) => installs.data?.filter((i) => i.id === id) ?? [])
+      : [];
+  const [picked, setPicked] = useState<string | null>(null);
+  const target = candidates.find((i) => i.id === picked) ?? candidates[0];
+  const before = useBeforeInstall(game, s.gameId);
   const run = useMutation({
     mutationFn: async () => {
-      if (free) {
-        setWithFree(free.versionId);
-        const job = await waitForJob(queryClient, (await startFree.mutateAsync(free.versionId)).id);
-        if (job.phase === "failed") throw job.error;
-      }
-      return unwrap(commands.importExport(path, options));
+      const { installId } = await before.run({ free, installId: target?.id ?? null });
+      return unwrap(commands.importExport(path, { ...options, installId }));
     },
     onSuccess: ({ profileId }) => {
       queryClient.invalidateQueries({ queryKey: profilesKey });
@@ -114,6 +115,12 @@ export function ImportExport({
           )}
         </fieldset>
       )}
+      <PlayOn
+        installs={candidates}
+        value={target?.id}
+        onChange={setPicked}
+        disabled={run.isPending}
+      />
       {s.existing !== null && <Notice>{t("import.existing", { name: s.name, context })}</Notice>}
       {s.changed > 0 && (
         <p className="text-sm text-muted">{t("import.changed", { count: s.changed, context })}</p>
@@ -123,7 +130,7 @@ export function ImportExport({
           <Notice tone="error">{t("import.missingGame", { name: s.name, context })}</Notice>
         ) : free ? (
           <p className="text-sm text-muted">
-            {t("discover.withShareware", { game: freeLabel(free.versionId) })}
+            {t("discover.withShareware", { game: before.freeLabel(free.versionId) })}
           </p>
         ) : (
           <p className="text-sm text-muted">{t("import.missingGame")}</p>
@@ -131,11 +138,7 @@ export function ImportExport({
       {s.missingBaseMod !== null && (
         <Notice tone="error">{t("import.missingBaseMod", { name: s.missingBaseMod })}</Notice>
       )}
-      {run.isPending && withFree && freeJob && !isFinished(freeJob) && (
-        <div className="grid gap-1.5">
-          <JobRow job={freeJob} label={freeLabel(withFree)} />
-        </div>
-      )}
+      {run.isPending && before.progress}
       {run.error && <Notice tone="error">{errorMessage(t, run.error)}</Notice>}
       <div className="flex justify-end gap-3">
         <Button variant="ghost" onClick={onCancel} disabled={run.isPending}>

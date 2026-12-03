@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import { commands, type ExportSummary, type Game } from "../bindings";
+import { commands, type ExportSummary, type Game, type Install } from "../bindings";
 import { ImportExport } from "./ImportExport";
 
 const navigate = vi.fn();
@@ -11,6 +11,7 @@ vi.mock("../bindings", () => ({
   commands: {
     importExport: vi.fn(),
     listGames: vi.fn(),
+    listInstalls: vi.fn(),
     freeGames: vi.fn(),
     installFreeGame: vi.fn(),
     listJobs: vi.fn(),
@@ -38,6 +39,7 @@ const summary: ExportSummary = {
   missingBaseMod: null,
   missingGame: false,
   requires: [],
+  copies: [],
   changed: 0,
 };
 
@@ -53,8 +55,19 @@ const keen4: Game = {
   stateFiles: [],
   versions: [
     { id: "keen4-1.4-ega", label: "v1.4 EGA", files: {}, shareware: false, original: null },
+    { id: "keen4-1.4-cga", label: "v1.4 CGA", files: {}, shareware: false, original: null },
   ],
 };
+
+const copy = (id: string, versionId: string): Install => ({
+  id,
+  gameId: "keen4",
+  versionId,
+  label: keen4.title,
+  source: "folder",
+  path: "/x",
+  addedAt: 0,
+});
 
 function show(s: ExportSummary = summary) {
   const client = new QueryClient();
@@ -76,6 +89,7 @@ beforeEach(() => {
   vi.mocked(commands.importExport).mockReset();
   vi.mocked(commands.installFreeGame).mockReset();
   vi.mocked(commands.listGames).mockResolvedValue([keen4]);
+  vi.mocked(commands.listInstalls).mockReturnValue(ok([]));
   vi.mocked(commands.freeGames).mockReturnValue(ok([]));
   vi.mocked(commands.listJobs).mockResolvedValue([]);
   navigate.mockReset();
@@ -95,6 +109,7 @@ test("imports an export with what the player ticked and opens its page", async (
     withGame: true,
     captures: false,
     backups: true,
+    installId: null,
   });
   expect(onDone).toHaveBeenCalled();
   expect(navigate).toHaveBeenCalledWith({
@@ -140,6 +155,7 @@ test("brings a game's export with its game, not asking", async () => {
     withGame: true,
     captures: false,
     backups: false,
+    installId: null,
   });
 });
 
@@ -195,4 +211,43 @@ test("says a mod waits for the game its export brought too little of", async () 
   show({ ...waiting, gameFiles: true });
   expect(await screen.findByText(/the mod waits for it/)).toBeInTheDocument();
   expect(screen.queryByText(/shareware/)).not.toBeInTheDocument();
+});
+
+test("puts a mod on the copy of its game it fits, as when installed", async () => {
+  const user = userEvent.setup();
+  vi.mocked(commands.listInstalls).mockReturnValue(
+    ok([
+      copy("keen4-1", "keen4-1.4-cga"),
+      copy("keen4-2", "keen4-1.4-ega"),
+      copy("keen4-3", "keen4-1.0"),
+    ]),
+  );
+  vi.mocked(commands.importExport).mockReturnValue(ok({ profileId: "clouds-unseen", games: [] }));
+  show({ ...summary, gameToImport: false, copies: ["keen4-2", "keen4-1"] });
+  const playOn = await screen.findByRole("combobox", { name: "Play with" });
+  expect(playOn).toHaveValue("keen4-2");
+  expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+    "Keen 4 (v1.4 EGA)",
+    "Keen 4 (v1.4 CGA)",
+  ]);
+  await user.selectOptions(playOn, "keen4-1");
+  await user.click(screen.getByRole("button", { name: "Import" }));
+  expect(commands.importExport).toHaveBeenCalledWith(
+    "D:\\Keen\\Clouds Unseen",
+    expect.objectContaining({ installId: "keen4-1" }),
+  );
+});
+
+test("leaves a mod in the library on its copy", async () => {
+  vi.mocked(commands.listInstalls).mockReturnValue(
+    ok([copy("keen4-1", "keen4-1.4-cga"), copy("keen4-2", "keen4-1.4-ega")]),
+  );
+  show({
+    ...summary,
+    gameToImport: false,
+    existing: "clouds-unseen",
+    copies: ["keen4-2", "keen4-1"],
+  });
+  await screen.findByText(/in your library already/);
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 });
