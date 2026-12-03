@@ -339,8 +339,9 @@ remembered for that profile; a profile added again later is asked again.
 ## Exporting a game or mod
 
 "Export…" in a game's or mod's Options (`src-tauri/src/export.rs`) writes a
-folder named after it into the folder the player picks, "Name (2)" when
-taken, first as `Name.part`, renamed when complete. Asked to, it writes the
+folder named after it into the folder the player picks (a game's with its
+version in brackets when the library has more than one copy of it), "Name
+(2)" when taken, first as `Name.part`, renamed when complete. Asked to, it writes the
 same layout into one ZIP file instead, `Name.zip` ("Name (2).zip"), first as
 `Name.zip.part`; each entry keeps its file's time as Info-ZIP's extended
 timestamp (and as DOS time in UTC), files already packed (ZIP, PNG, AVI, …)
@@ -382,7 +383,11 @@ unpacked into `cache/import/zip-<key>` once, used for the summary and the
 import, and removed after the import (or when another ZIP is unpacked).
 
 Adding the folder again (`inspect_dropped` finds the manifest first,
-`import_export`) brings the game when the library has no copy, the mod (as
+`import_export`) brings the game when the library has no copy (for a game's
+export, of its version) and the export's files still make that game (a
+mod's export lacks the game's files the mod replaced: then the mod waits
+for a copy as when installing; a game's export that no longer makes its
+game isn't imported), the mod (as
 its index entry's download where the files fit, which then gets its other
 variants as any install from the player's files does; else with the recipe
 it was played with) on the copy of its game it fits (the summary's

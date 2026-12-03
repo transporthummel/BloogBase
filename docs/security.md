@@ -44,6 +44,11 @@ Only the latest release gets fixes. The in-app updater brings them.
 - An entry larger than 256 MB, or one that unpacks to more, is refused, so a
   damaged or hostile archive can't fill the memory.
 - A mod's archive is kept under its file name only, never a path.
+- An export added back is read by its `bloogbase-export.json`, which could
+  come from anywhere: a manifest with a path that would leave its folder
+  (`..`, a drive, a leading slash) is refused. A game comes in from an
+  export only when its files are still recognized as that game
+  ([saves.md](saves.md#exporting-a-game-or-mod)).
 
 ### Running mods
 
