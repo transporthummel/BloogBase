@@ -1,21 +1,26 @@
 {
   "unreleased": {
-    "en": [
-      "Games and mods can be exported with their saves, and imported again.",
-      "Mods of a series show which part they are and lead to the other parts.",
-      "The library can be grouped by series.",
-      "The library's groups can be collapsed.",
-      "Several versions of a game are one game in the library."
-    ],
-    "de": [
-      "Spiele und Mods lassen sich mit ihren Spielständen exportieren und wieder importieren.",
-      "Mods einer Serie zeigen, welcher Teil sie sind, und führen zu den anderen Teilen.",
-      "Die Bibliothek lässt sich nach Serie gruppieren.",
-      "Die Gruppen der Bibliothek lassen sich einklappen.",
-      "Mehrere Versionen eines Spiels stehen als ein Spiel in der Bibliothek."
-    ]
+    "en": [],
+    "de": []
   },
   "releases": [
+    {
+      "version": "1.5.0",
+      "en": [
+        "Games and mods can be exported with their saves, and imported again.",
+        "Mods of a series show which part they are and lead to the other parts.",
+        "The library can be grouped by series.",
+        "The library's groups can be collapsed.",
+        "Several versions of a game are one game in the library."
+      ],
+      "de": [
+        "Spiele und Mods lassen sich mit ihren Spielständen exportieren und wieder importieren.",
+        "Mods einer Serie zeigen, welcher Teil sie sind, und führen zu den anderen Teilen.",
+        "Die Bibliothek lässt sich nach Serie gruppieren.",
+        "Die Gruppen der Bibliothek lassen sich einklappen.",
+        "Mehrere Versionen eines Spiels stehen als ein Spiel in der Bibliothek."
+      ]
+    },
     {
       "version": "1.4.0",
       "en": [

@@ -4,6 +4,16 @@
 
 ### Features
 
+### Improvements
+
+### Bug Fixes
+
+### Misc
+
+## 1.5.0 (2026-12-03)
+
+### Features
+
 - Mods of a series show the series' title and which part they are.
 - Added the ability to navigate through parts of a series.
 - Each series has a page with all its parts in order.
