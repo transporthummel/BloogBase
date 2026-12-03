@@ -105,7 +105,9 @@ one wins for every setting it sets:
 - **Launch** settings belong to the launch itself and come last so they
   can't be broken by accident: `automount = off`, `startup_verbosity =
 quiet`, the window title ("<game or mod> – BloogBase", with the variant
-  played in brackets after a mod's name, without cycles and mouse hints), `capture_dir` and the profile's mapper file (below). DOSBox
+  played in brackets after a mod's name, and a game's version after its
+  title when the library has more than one copy of the game; without
+  cycles and mouse hints), `capture_dir` and the profile's mapper file (below). DOSBox
   resolves a relative `capture_dir` and `mapperfile` against the config
   file's folder, so they are `../capture` and `keyboard.map`. While BloogBase's
   own window is in fullscreen, the launch also sets `fullscreen = on`, over

@@ -146,10 +146,26 @@ listed size is stopped. The archive is imported only if
 `cargo test free_games -- --ignored` downloads every mirror and checks it;
 run it after changing the manifest.
 
+## Versions of a game
+
+Several copies of one game (the full version, the shareware, a demo) are
+kept apart, each with its own library folder and profile, and shown as the
+game's versions (`src/library/gameVersions.ts`): one card in the library,
+a page each. They're in the catalog's version order, then as they were
+added. Play starts the version played last, else the one mods would go on
+(`bestFit`); that one, where the catalog knows it, is marked as recommended.
+The Versions tab of a game's page and the arrow beside Play list them as
+`versionsInTurn` does: the page's own, the one played last, the recommended
+one, then the other releases, demos and betas last.
+
 ## Removing a game
 
 Removing a game deletes its library folder, its profile and the profile's
 caches (composed folder, cover). With "keep saves", the saves are archived
 as a backup first; the profile's automatic backups go either way, the
 player's own only without it ([saves.md](saves.md)). Mods played on it are either
-removed too or move to another copy they fit; without one, they wait.
+removed too or move to another copy they fit; without one, they wait. When
+the game has other versions, the dialog doesn't offer to remove its mods:
+it says how many go on which version (`mods_after_removal`, which asks the
+same rule as moving them, `rehome_plan`, without moving anything) and names
+those that won't start until a fitting copy is back.

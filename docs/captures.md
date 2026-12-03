@@ -21,6 +21,12 @@ Screenshots and Videos tabs can copy theirs too (`copy_to`): into a folder
 named after the game or mod in the folder the player picks, one per profile,
 with a number added to a name that's taken.
 
+A game's versions each have their own profile and capture folder. Its
+Screenshots and Videos tabs show those of all versions, grouped by version
+(the page's own first), each group with its own folder to open; copying
+them puts each version's into a folder named with it, as exports are named
+("<name> (v1.4 EGA)").
+
 ## Reading an AVI
 
 DOSBox records ZMBV video and 16-bit PCM sound into an AVI (RIFF) file.
