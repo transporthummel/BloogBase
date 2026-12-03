@@ -656,7 +656,7 @@ export type ExportSummary = {
 	 */
 	existing: string | null,
 	/**  The mod it's played over, which isn't installed. */
-	missingBaseMod: string | null,
+	missingBaseMod: MissingBaseMod | null,
 	/**
 	 *  No copy of the game to play on, in the library or the export: a
 	 *  mod waits for one, unless it plays without; a game's saves can't be
@@ -1150,6 +1150,13 @@ export type Machine =
 "compositeCga" | 
 /**  It uses video memory only a Paradise SVGA gives it. */
 "paradiseSvga";
+
+/**  The mod an export's mod is played over, which the library lacks. */
+export type MissingBaseMod = {
+	name: string,
+	/**  Its entry in the mod list, from which it comes along. */
+	indexId: string | null,
+};
 
 export type Mod = {
 	id: string,

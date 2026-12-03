@@ -2,7 +2,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import { commands, type ExportSummary, type Game, type Install } from "../bindings";
+import {
+  commands,
+  type ExportSummary,
+  type Game,
+  type IndexMod,
+  type Install,
+  type Job,
+  type Mod,
+} from "../bindings";
 import { ImportExport } from "./ImportExport";
 
 const navigate = vi.fn();
@@ -12,6 +20,9 @@ vi.mock("../bindings", () => ({
     importExport: vi.fn(),
     listGames: vi.fn(),
     listInstalls: vi.fn(),
+    listMods: vi.fn(),
+    indexMods: vi.fn(),
+    installIndexMod: vi.fn(),
     freeGames: vi.fn(),
     installFreeGame: vi.fn(),
     listJobs: vi.fn(),
@@ -90,6 +101,9 @@ beforeEach(() => {
   vi.mocked(commands.installFreeGame).mockReset();
   vi.mocked(commands.listGames).mockResolvedValue([keen4]);
   vi.mocked(commands.listInstalls).mockReturnValue(ok([]));
+  vi.mocked(commands.listMods).mockReturnValue(ok([]));
+  vi.mocked(commands.indexMods).mockReturnValue(ok([]));
+  vi.mocked(commands.installIndexMod).mockReset();
   vi.mocked(commands.freeGames).mockReturnValue(ok([]));
   vi.mocked(commands.listJobs).mockResolvedValue([]);
   navigate.mockReset();
@@ -123,7 +137,7 @@ test("says what an import replaces or misses", () => {
     ...summary,
     existing: "clouds-unseen",
     gameToImport: false,
-    missingBaseMod: "Lego Keen",
+    missingBaseMod: { name: "Lego Keen", indexId: null },
     changed: 2,
   });
   expect(screen.getByText(/in your library already/)).toBeInTheDocument();
@@ -250,4 +264,116 @@ test("leaves a mod in the library on its copy", async () => {
   });
   await screen.findByText(/in your library already/);
   expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+});
+
+const fromIndex = (id: string, more: Partial<IndexMod["entry"]> = {}): IndexMod => ({
+  entry: {
+    id,
+    name: id,
+    game: "keen4",
+    requires: [],
+    authors: [],
+    added: "2026-01-01",
+    type: "episode",
+    links: {},
+    downloads: [{ url: "https://x/y.zip", sha256: "00", size: 1 }],
+    recipe: { type: "episode" },
+    ...more,
+  },
+  modId: null,
+  updateAvailable: false,
+  new: false,
+});
+
+const doneJob = (kind: Job["kind"], subject: string): Job => ({
+  id: 9,
+  kind,
+  subject,
+  phase: "done",
+  received: 1,
+  total: 1,
+  error: null,
+});
+
+test("installs the mod it's played over from the mod list first", async () => {
+  const user = userEvent.setup();
+  vi.mocked(commands.listInstalls).mockReturnValue(ok([copy("keen4-1", "keen4-1.4-ega")]));
+  vi.mocked(commands.indexMods).mockReturnValue(ok([fromIndex("lego-keen")]));
+  vi.mocked(commands.installIndexMod).mockImplementation(async () => {
+    vi.mocked(commands.listMods).mockReturnValue(ok([{ id: "lego", indexId: "lego-keen" } as Mod]));
+    return doneJob("mod", "lego-keen");
+  });
+  vi.mocked(commands.importExport).mockReturnValue(ok({ profileId: "lego-levels", games: [] }));
+  show({
+    ...summary,
+    name: "Lego Levels",
+    gameToImport: false,
+    missingBaseMod: { name: "Lego Keen", indexId: "lego-keen" },
+    copies: ["keen4-1"],
+  });
+  expect(
+    await screen.findByText("Played over Lego Keen, which is installed with it"),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/needs Lego Keen/)).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Import" }));
+  expect(commands.installIndexMod).toHaveBeenCalledWith("lego-keen", "keen4-1", false, null);
+  await vi.waitFor(() =>
+    expect(commands.importExport).toHaveBeenCalledWith(
+      "D:\\Keen\\Clouds Unseen",
+      expect.objectContaining({ installId: "keen4-1" }),
+    ),
+  );
+});
+
+test("levels over a mod from the list that needs no game need none either", async () => {
+  const user = userEvent.setup();
+  vi.mocked(commands.freeGames).mockReturnValue(
+    ok([{ gameId: "keen4", versionId: "keen4-1.4-ega", setup: true, size: 1, installed: false }]),
+  );
+  vi.mocked(commands.indexMods).mockReturnValue(ok([fromIndex("episode-x", { standalone: true })]));
+  vi.mocked(commands.installIndexMod).mockResolvedValue(doneJob("mod", "episode-x"));
+  vi.mocked(commands.importExport).mockReturnValue(ok({ profileId: "rooms", games: [] }));
+  show({
+    ...waiting,
+    missingBaseMod: { name: "Episode X", indexId: "episode-x" },
+  });
+  await screen.findByText("Played over Episode X, which is installed with it");
+  expect(screen.queryByText(/shareware/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/the mod waits for it/)).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Import" }));
+  expect(commands.installIndexMod).toHaveBeenCalledWith("episode-x", null, true, null);
+  await vi.waitFor(() => expect(commands.importExport).toHaveBeenCalled());
+  expect(commands.installFreeGame).not.toHaveBeenCalled();
+});
+
+test("gets the free version the mod below needs, then that mod on it", async () => {
+  const user = userEvent.setup();
+  vi.mocked(commands.freeGames).mockReturnValue(
+    ok([
+      { gameId: "keen4", versionId: "keen4-1.4-ega", setup: true, size: 1, installed: false },
+      { gameId: "keen4", versionId: "keen4-1.4-cga", setup: true, size: 1, installed: false },
+    ]),
+  );
+  vi.mocked(commands.installFreeGame).mockImplementation(async () => {
+    vi.mocked(commands.listInstalls).mockReturnValue(ok([copy("keen4-1", "keen4-1.4-cga")]));
+    return doneJob("freeGame", "keen4-1.4-cga");
+  });
+  vi.mocked(commands.indexMods).mockReturnValue(
+    ok([fromIndex("lego-keen", { requires: ["keen4-1.4-cga"] })]),
+  );
+  vi.mocked(commands.installIndexMod).mockResolvedValue(doneJob("mod", "lego-keen"));
+  vi.mocked(commands.importExport).mockReturnValue(ok({ profileId: "lego-levels", games: [] }));
+  show({ ...waiting, missingBaseMod: { name: "Lego Keen", indexId: "lego-keen" } });
+  expect(await screen.findByText("With Keen 4 v1.4 CGA (shareware)")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Import" }));
+  expect(commands.installFreeGame).toHaveBeenCalledWith("keen4-1.4-cga");
+  await vi.waitFor(() =>
+    expect(commands.installIndexMod).toHaveBeenCalledWith("lego-keen", "keen4-1", false, null),
+  );
+  await vi.waitFor(() =>
+    expect(commands.importExport).toHaveBeenCalledWith(
+      "D:\\Keen\\Clouds Unseen",
+      expect.objectContaining({ installId: "keen4-1" }),
+    ),
+  );
 });

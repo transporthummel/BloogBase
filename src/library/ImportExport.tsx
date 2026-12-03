@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type ExportSummary, type ImportOptions } from "../bindings";
 import { useGames } from "../catalog";
-import { freeFit } from "../discover/fit";
-import { useFreeGames } from "../discover/queries";
+import { fitsEntry, freeFit, needsNoGame } from "../discover/fit";
+import { useFreeGames, useIndexMods } from "../discover/queries";
 import { errorMessage } from "../errors";
 import { formatDate } from "../format";
 import { unwrap } from "../ipc";
@@ -41,29 +41,53 @@ export function ImportExport({
     captures: s.captures > 0,
     backups: s.backups > 0,
   });
+  const games = useGames();
+  const game = games.data?.find((g) => g.id === s.gameId);
+  // The mod it's played over comes along from the mod list, as when
+  // installed; one that isn't there has to be added first.
+  const indexMods = useIndexMods();
+  const missingBase = s.missingBaseMod;
+  const baseEntry = missingBase?.indexId
+    ? indexMods.data?.find((m) => m.entry.id === missingBase.indexId)?.entry
+    : undefined;
+  const baseLoading = !!missingBase?.indexId && indexMods.isPending;
+  const blocked = missingBase !== null && !baseEntry;
+  // Over one that needs no game, it needs none either.
+  const withoutGame = !!baseEntry && needsNoGame(baseEntry);
+  // As when installing: on the copy it fits best, which the mod below fits
+  // too, or the one picked; one in the library already stays on its own.
+  const installs = useInstalls();
+  const fitting = withoutGame
+    ? []
+    : s.copies.flatMap(
+        (id) =>
+          installs.data?.filter(
+            (i) => i.id === id && (!baseEntry || fitsEntry(baseEntry, i, game)),
+          ) ?? [],
+      );
+  const candidates = s.existing === null ? fitting : [];
+  const [picked, setPicked] = useState<string | null>(null);
+  const target = candidates.find((i) => i.id === picked) ?? candidates[0];
   // A mod waiting for its game gets a free one along, as when installed,
   // unless the export brought the game, if not all of it: the folder plays
   // as it is, so it only says the mod waits.
-  const games = useGames();
-  const game = games.data?.find((g) => g.id === s.gameId);
+  const waits =
+    s.kind === "mod" &&
+    !withoutGame &&
+    (s.missingGame || (!!installs.data && s.copies.length > 0 && fitting.length === 0));
   const freeGames = useFreeGames();
-  const free =
-    s.kind === "mod" && s.missingGame && !s.gameFiles
-      ? freeFit(s.requires, game, freeGames.data ?? [])
-      : undefined;
-  // As when installing: on the copy it fits best, or the one picked; one
-  // in the library already stays on its own.
-  const installs = useInstalls();
-  const candidates =
-    s.existing === null
-      ? s.copies.flatMap((id) => installs.data?.filter((i) => i.id === id) ?? [])
-      : [];
-  const [picked, setPicked] = useState<string | null>(null);
-  const target = candidates.find((i) => i.id === picked) ?? candidates[0];
+  // The versions the mod names, else those the mod below plays on.
+  const requires = s.requires.length > 0 || !baseEntry ? s.requires : baseEntry.requires;
+  const free = waits && !s.gameFiles ? freeFit(requires, game, freeGames.data ?? []) : undefined;
   const before = useBeforeInstall(game, s.gameId);
   const run = useMutation({
     mutationFn: async () => {
-      const { installId } = await before.run({ free, installId: target?.id ?? null });
+      const { installId } = await before.run({
+        free,
+        base:
+          baseEntry && missingBase ? { indexId: baseEntry.id, name: missingBase.name } : undefined,
+        installId: target?.id ?? null,
+      });
       return unwrap(commands.importExport(path, { ...options, installId }));
     },
     onSuccess: ({ profileId }) => {
@@ -125,19 +149,26 @@ export function ImportExport({
       {s.changed > 0 && (
         <p className="text-sm text-muted">{t("import.changed", { count: s.changed, context })}</p>
       )}
-      {s.missingGame &&
-        (s.kind === "game" ? (
-          <Notice tone="error">{t("import.missingGame", { name: s.name, context })}</Notice>
-        ) : free ? (
+      {missingBase !== null &&
+        !baseLoading &&
+        (blocked ? (
+          <Notice tone="error">{t("import.missingBaseMod", { name: missingBase.name })}</Notice>
+        ) : (
+          <p className="text-sm text-muted">
+            {t("discover.extendsInstall", { name: missingBase.name })}
+          </p>
+        ))}
+      {s.kind === "game" && s.missingGame && (
+        <Notice tone="error">{t("import.missingGame", { name: s.name, context })}</Notice>
+      )}
+      {waits &&
+        (free ? (
           <p className="text-sm text-muted">
             {t("discover.withShareware", { game: before.freeLabel(free.versionId) })}
           </p>
         ) : (
           <p className="text-sm text-muted">{t("import.missingGame")}</p>
         ))}
-      {s.missingBaseMod !== null && (
-        <Notice tone="error">{t("import.missingBaseMod", { name: s.missingBaseMod })}</Notice>
-      )}
       {run.isPending && before.progress}
       {run.error && <Notice tone="error">{errorMessage(t, run.error)}</Notice>}
       <div className="flex justify-end gap-3">
@@ -146,9 +177,7 @@ export function ImportExport({
         </Button>
         <Button
           onClick={() => run.mutate()}
-          disabled={
-            run.isPending || s.missingBaseMod !== null || (s.kind === "game" && s.missingGame)
-          }
+          disabled={run.isPending || blocked || (s.kind === "game" && s.missingGame)}
           data-autofocus
         >
           {run.isPending ? t("import.importing") : t("import.import")}

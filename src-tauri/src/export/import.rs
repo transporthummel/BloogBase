@@ -53,7 +53,7 @@ pub struct ExportSummary {
     /// the export's replace, after a backup.
     pub existing: Option<String>,
     /// The mod it's played over, which isn't installed.
-    pub missing_base_mod: Option<String>,
+    pub missing_base_mod: Option<MissingBaseMod>,
     /// No copy of the game to play on, in the library or the export: a
     /// mod waits for one, unless it plays without; a game's saves can't be
     /// imported.
@@ -67,6 +67,15 @@ pub struct ExportSummary {
     pub copies: Vec<String>,
     /// Files of the game or mod changed or gone since the export.
     pub changed: u32,
+}
+
+/// The mod an export's mod is played over, which the library lacks.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct MissingBaseMod {
+    pub name: String,
+    /// Its entry in the mod list, from which it comes along.
+    pub index_id: Option<String>,
 }
 
 /// What to bring in besides the game or mod and its saves.
@@ -525,7 +534,10 @@ pub fn summary(paths: &AppPaths, db: &Db, dir: &Path, m: &Manifest) -> Result<Ex
         game_files: has_game_files(m),
         existing: existing(db, m)?,
         missing_base_mod: match &m.base_mod {
-            Some(b) if installed_base(db, m)?.is_none() => Some(b.name.clone()),
+            Some(b) if installed_base(db, m)?.is_none() => Some(MissingBaseMod {
+                name: b.name.clone(),
+                index_id: b.index_id.clone(),
+            }),
             _ => None,
         },
         missing_game,

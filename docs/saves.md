@@ -385,11 +385,18 @@ Adding the folder again (`inspect_dropped` finds the manifest first,
 `import_export`) brings the game when the library has no copy, the mod (as
 its index entry's download where the files fit, which then gets its other
 variants as any install from the player's files does; else with the recipe
-it was played with), and into its profile the saves of each variant (while
+it was played with) on the copy of its game it fits (the summary's
+`copies`, its version's first, then by `fit_rank`; the dialog's "Play with"
+picks another, `ImportOptions.installId`), and into its profile the saves
+of each variant (while
 it's played) and world (each a new one, the one played made current),
 settings, captures and backups with their dates, variants and (renumbered)
 worlds. Files the game writes that the player saved in the folder after the
-export count too. A game or mod already in the library keeps its profile;
+export count too. Before the import, the dialog brings what installing the
+mod would (`useBeforeInstall`, shared with the add dialog): a free version
+of the game it waits for, and the mod it's played over from the index
+(`missingBaseMod.indexId`); one not in the index has to be added first. A
+game or mod already in the library keeps its profile and its copy;
 what it had is backed up before (`before-restore`). Where the export holds
 the original download unchanged and it is the index entry's newest, the mod
 installs from it as from the index, with every variant, the further

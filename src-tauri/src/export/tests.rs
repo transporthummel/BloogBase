@@ -943,6 +943,12 @@ fn variants_and_worlds_get_their_saves_back() {
 fn tells_what_an_import_is_missing() {
     let t = setup();
     let profile = mod_over_mod(&t);
+    t.db.conn()
+        .execute(
+            "UPDATE mods SET index_id = 'lego-keen' WHERE name = 'Lego Keen'",
+            [],
+        )
+        .unwrap();
     let out = t.export(&profile);
     fs::write(out.join("LEVEL01.CK4"), b"edited").unwrap();
     fs::remove_file(out.join("MOD.PAT")).unwrap();
@@ -950,7 +956,13 @@ fn tells_what_an_import_is_missing() {
     let other = empty();
     let m = manifest_in(&out).unwrap().unwrap();
     let s = summary(&other.paths, &other.db, &out, &m).unwrap();
-    assert_eq!(s.missing_base_mod.as_deref(), Some("Lego Keen"));
+    assert_eq!(
+        s.missing_base_mod,
+        Some(MissingBaseMod {
+            name: "Lego Keen".into(),
+            index_id: Some("lego-keen".into()),
+        })
+    );
     assert!(s.missing_game && !s.game_to_import);
     assert_eq!(s.changed, 2);
     let staging = stage(&other.paths, &out, &m, &[Origin::Mod]).unwrap();
