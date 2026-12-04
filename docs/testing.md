@@ -179,7 +179,9 @@ nothing changes there. No mod may fail; it prints them all, level packs
 first. Run it after changing the rules, and look at the mods whose label
 changed. A code patch makes a mod, unless it only changes the rules a level
 pack is played by (items gone after each level, cheats off) or lets it have
-more levels: those are listed in `RULE_PATCHES`.
+more levels: those are listed in `RULE_PATCHES`. Level packs that bring the
+mod they're played with instead of being played over it are declared by their
+KeenWiki page in `DECLARED_LEVEL_PACKS` (`insight/stored.rs`).
 
 Screenshots land in `src-tauri/target/e2e-mods/shots/`. Look at them: "running"
 only means DOSBox was still open after seven seconds. A mod patched onto the

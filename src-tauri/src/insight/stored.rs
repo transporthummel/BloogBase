@@ -36,6 +36,24 @@ impl Stored {
     }
 }
 
+/// Level packs their files don't tell, by their KeenWiki page. They bring
+/// the mod they're played with instead of being played over it (A New
+/// Dope, A Christmas Mod, Yorphius II); the last with an ending picture of
+/// its own and the tank robots aiming lower.
+const DECLARED_LEVEL_PACKS: &[&str] = &[
+    "A_New_Dope_Levelpack",
+    "Keen_XMas_2010_Levelpack",
+    "Yorphius_II_Level_Pack",
+];
+
+/// Whether the mod with the KeenWiki page `keenwiki_url` is one of
+/// [`DECLARED_LEVEL_PACKS`].
+fn declared_level_pack(keenwiki_url: Option<&str>) -> bool {
+    keenwiki_url
+        .and_then(|url| url.rsplit_once("/wiki/"))
+        .is_some_and(|(_, page)| DECLARED_LEVEL_PACKS.contains(&page))
+}
+
 /// Classifies the mod `mod_id` and stores what it changes.
 pub fn refresh(db: &Db, mod_id: &str) -> Result<()> {
     let profile_id: Option<String> = db
@@ -71,6 +89,16 @@ pub fn refresh(db: &Db, mod_id: &str) -> Result<()> {
                 level_pack: s.level_pack && contents.level_pack(),
             },
         });
+    }
+    let keenwiki_url: Option<String> = db.conn().query_row(
+        "SELECT keenwiki_url FROM mods WHERE id = ?1",
+        [mod_id],
+        |r| r.get(0),
+    )?;
+    if declared_level_pack(keenwiki_url.as_deref())
+        && let Some(s) = &mut stored
+    {
+        s.level_pack = true;
     }
     let json = stored.map(|s| serde_json::to_string(&s).expect("contents serialize"));
     db.conn().execute(
@@ -157,6 +185,21 @@ mod tests {
     use std::path::Path;
 
     use super::*;
+
+    #[test]
+    fn some_level_packs_are_known_by_their_page() {
+        for url in [
+            "https://keenwiki.shikadi.net/wiki/A_New_Dope_Levelpack",
+            "https://keenwiki.shikadi.net/wiki/Keen_XMas_2010_Levelpack",
+            "https://keenwiki.shikadi.net/wiki/Yorphius_II_Level_Pack",
+        ] {
+            assert!(declared_level_pack(Some(url)), "{url}");
+        }
+        assert!(!declared_level_pack(Some(
+            "https://keenwiki.shikadi.net/wiki/A_New_Dope"
+        )));
+        assert!(!declared_level_pack(None));
+    }
 
     /// Classifies every mod installed in the data folder of debug builds,
     /// `.local/dev-data` (or `BLOOGBASE_DATA_DIR`), from a copy of its
