@@ -7,6 +7,7 @@
 //! them ("Keen 1-3 file formats", "Galaxy file formats", "CKPatch").
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
 
@@ -18,7 +19,7 @@ use crate::recipe::{self, Recipe, has_ext};
 use crate::source::{Source, split_dir};
 
 /// Bump when the rules change: every installed mod is classified again.
-pub const VERSION: i64 = 1;
+pub const VERSION: i64 = 2;
 
 /// How many changed files and patch directives there are of each kind.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -157,7 +158,10 @@ fn classify_with(
         if unchanged(name, &data) {
             continue;
         }
-        for d in found.iter().filter(|d| !known.contains(d)) {
+        for d in found
+            .iter()
+            .filter(|d| !known.contains(d) && !is_rule_patch(&game.id, d))
+        {
             if let Some(category) = d.category(engine, image.as_deref()) {
                 contents.add(category);
             }
@@ -440,6 +444,39 @@ impl Directive {
     }
 }
 
+/// Patches that change only the rules a level pack is played by, the
+/// game's id with the patch: they change no category.
+const RULE_PATCHES: &[(&str, &str)] = &[
+    // Items and ammo gone after each level (Keen 1 Level Competition,
+    // Lego Levels).
+    (
+        "keen1",
+        "%patch $4F43 $31 $C0 $A3 $9E $AA $A3 $A0 $AA $A3 $A2 $AA $A3 $A4 $AA $A3 $9A $AA          $A3 $C8 $AA $90 $90 $90 $90 $90 $90 $90",
+    ),
+    // Lives never lost (Lego Levels).
+    ("keen1", "%patch $8041 $90 $90 $90 $90"),
+    // Ammo gone after each level (Keen 2 Level Competition).
+    (
+        "keen2",
+        "%patch $7C9A $31 $C0 $A3 $9E $AA $A3 $A0 $AA $A3 $A2 $AA $A3 $A4 $AA $A3 $9A $AA          $A3 $DE $9A $90 $90 $90 $90 $90 $90 $90",
+    ),
+    // No item cheat (C+T+Space), no flying on the pogo in god mode (Keen 2
+    // Level Competition).
+    ("keen2", "%patch $0DB0 $C3"),
+    ("keen2", "%patch $6D94 $90"),
+];
+
+/// Whether `d` is one of [`RULE_PATCHES`] for the game `game_id`.
+fn is_rule_patch(game_id: &str, d: &Directive) -> bool {
+    static PATCHES: LazyLock<Vec<(&str, Directive)>> = LazyLock::new(|| {
+        RULE_PATCHES
+            .iter()
+            .flat_map(|(game, text)| directives(text).into_iter().map(move |d| (*game, d)))
+            .collect()
+    });
+    PATCHES.iter().any(|(game, p)| *game == game_id && p == d)
+}
+
 /// What the files a directive like `%maphead` loads are.
 fn loader(name: &str) -> Option<Category> {
     Some(match name {
@@ -635,6 +672,43 @@ mod tests {
             );
             assert!(!c.level_pack(), "{line}");
         }
+    }
+
+    #[test]
+    fn known_rule_patches_dont_make_a_mod() {
+        // The Keen 1 Level Competition's and Lego Levels': items and ammo
+        // gone after each level, lives never lost.
+        let pat = b"%ext ck1\n\
+            %patch $4F43 $31 $C0 $A3 $9E $AA $A3 $A0 $AA $A3 $A2 $AA $A3 $A4 $AA $A3 $9A $AA $A3 $C8 $AA $90 $90 $90 $90 $90 $90 $90\n\
+            %patch $8041 $90 $90 $90 $90 # lives\n%end\n";
+        let c = contents(
+            "keen1",
+            &[("LEVEL01.CK1", b"new"), ("stuff.pat", pat)],
+            &[],
+            &patch("stuff.pat"),
+        );
+        assert!(c.level_pack(), "{c:?}");
+        // The Keen 2 one's, over several lines, cheats off too.
+        let pat = b"%patch $7C9A $31 $C0 $A3 $9E $AA $A3 $A0 $AA $A3\n\
+            $A2 $AA $A3 $A4 $AA $A3 $9A $AA $A3\n\
+            $DE $9A $90 $90 $90 $90 $90 $90 $90\n\
+            %patch $0DB0 $C3\n%patch $6D94 $90\n%end\n";
+        let c = contents(
+            "keen2",
+            &[("LEVEL01.CK2", b"new"), ("patches.PAT", pat)],
+            &[],
+            &patch("patches.PAT"),
+        );
+        assert!(c.level_pack(), "{c:?}");
+        // Only in the game it was made for.
+        let pat = b"%ext ck2\n%patch $8041 $90 $90 $90 $90\n";
+        let c = contents(
+            "keen2",
+            &[("LEVEL01.CK2", b"new"), ("stuff.pat", pat)],
+            &[],
+            &patch("stuff.pat"),
+        );
+        assert!(!c.level_pack());
     }
 
     #[test]
