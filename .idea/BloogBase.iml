@@ -21,6 +21,11 @@
       <excludeFolder url="file://$MODULE_DIR$/.local/dev-webview" />
       <excludeFolder url="file://$MODULE_DIR$/.local/keensource123" />
       <excludeFolder url="file://$MODULE_DIR$/.local/target-cross" />
+      <excludeFolder url="file://$MODULE_DIR$/.claude/skills" />
+      <excludeFolder url="file://$MODULE_DIR$/.impeccable" />
+      <excludeFolder url="file://$MODULE_DIR$/.local/keensource456" />
+      <excludeFolder url="file://$MODULE_DIR$/.local/keensourcedreams" />
+      <excludeFolder url="file://$MODULE_DIR$/.superpowers" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
