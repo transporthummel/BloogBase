@@ -178,8 +178,8 @@ the mod it's played over, as levels, graphics, sound, texts and program
 nothing changes there. No mod may fail; it prints them all, level packs
 first. Run it after changing the rules, and look at the mods whose label
 changed. A code patch makes a mod, unless it only changes the rules a level
-pack is played by (items gone after each level, cheats off): those are listed
-in `RULE_PATCHES`.
+pack is played by (items gone after each level, cheats off) or lets it have
+more levels: those are listed in `RULE_PATCHES`.
 
 Screenshots land in `src-tauri/target/e2e-mods/shots/`. Look at them: "running"
 only means DOSBox was still open after seven seconds. A mod patched onto the

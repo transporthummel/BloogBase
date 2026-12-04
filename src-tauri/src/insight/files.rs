@@ -19,7 +19,7 @@ use crate::recipe::{self, Recipe, has_ext};
 use crate::source::{Source, split_dir};
 
 /// Bump when the rules change: every installed mod is classified again.
-pub const VERSION: i64 = 2;
+pub const VERSION: i64 = 3;
 
 /// How many changed files and patch directives there are of each kind.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -444,8 +444,9 @@ impl Directive {
     }
 }
 
-/// Patches that change only the rules a level pack is played by, the
-/// game's id with the patch: they change no category.
+/// Patches that change only the rules a level pack is played by, or let
+/// it have more levels, the game's id with the patch: they change no
+/// category.
 const RULE_PATCHES: &[(&str, &str)] = &[
     // Items and ammo gone after each level (Keen 1 Level Competition,
     // Lego Levels).
@@ -464,6 +465,13 @@ const RULE_PATCHES: &[(&str, &str)] = &[
     // Level Competition).
     ("keen2", "%patch $0DB0 $C3"),
     ("keen2", "%patch $6D94 $90"),
+    // 32 levels, done ones kept in the space for 16 (Art Pass Competition).
+    ("keen3", "%patch $8AE2 $90 $90 $80 $BF $26 $9D $00"),
+    ("keen3", "%patch $8D9A $90 $90 $80 $BF $25 $9D $00"),
+    ("keen3", "%patch $9944 $90 $90 $C6 $87 $26 $9D $00 $90"),
+    ("keen3", "%patch $994F $20"),
+    ("keen3", "%patch $8DE1 $90 $90 $C6 $87 $25 $9D $01 $90"),
+    ("keen3", "%patch $8BF9 $20"),
 ];
 
 /// Whether `d` is one of [`RULE_PATCHES`] for the game `game_id`.
@@ -698,6 +706,18 @@ mod tests {
             &[("LEVEL01.CK2", b"new"), ("patches.PAT", pat)],
             &[],
             &patch("patches.PAT"),
+        );
+        assert!(c.level_pack(), "{c:?}");
+        // The Art Pass Competition's: 32 levels in Keen 3.
+        let pat = b"%ext ck3\n%patch $8AE2  $90 $90 $80 $BF $26 $9D $00\n\
+            %patch $8D9A  $90 $90 $80 $BF $25 $9D $00\n\
+            %patch $9944  $90 $90 $C6 $87 $26 $9D $00 $90\n%patch $994F  $20\n\
+            %patch $8DE1  $90 $90 $C6 $87 $25 $9D $01 $90\n%patch $8BF9  $20\n%end";
+        let c = contents(
+            "keen3",
+            &[("LEVEL01.CK3", b"new"), ("xkyk3ld.pat", pat)],
+            &[],
+            &patch("xkyk3ld.pat"),
         );
         assert!(c.level_pack(), "{c:?}");
         // Only in the game it was made for.
