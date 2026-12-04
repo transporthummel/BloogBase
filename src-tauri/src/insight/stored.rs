@@ -43,10 +43,12 @@ impl Stored {
 /// has it. Most bring the mod they're played with instead of being played
 /// over it (A New Dope, A Christmas Mod, Yorphius II); the last with an
 /// ending picture of its own and the tank robots aiming lower. DarkAle's is
-/// a source mod that plays like a level pack.
+/// a source mod that plays like a level pack; Fleex & Markeen's has a
+/// title screen of its own and faster Shikadi Mines.
 const DECLARED_LEVEL_PACKS: &[&str] = &[
     "A_New_Dope_Levelpack",
     "DarkAle%27s_New_Keen_5_Levelpack",
+    "Fleex_%26_Markeen%27s_Keen_5_Level_Pack",
     "Keen_XMas_2010_Levelpack",
     "Yorphius_II_Level_Pack",
 ];
@@ -199,6 +201,7 @@ mod tests {
         for url in [
             "https://keenwiki.shikadi.net/wiki/A_New_Dope_Levelpack",
             "https://keenwiki.shikadi.net/wiki/DarkAle%27s_New_Keen_5_Levelpack",
+            "https://keenwiki.shikadi.net/wiki/Fleex_%26_Markeen%27s_Keen_5_Level_Pack",
             "https://keenwiki.shikadi.net/wiki/Keen_XMas_2010_Levelpack",
             "https://keenwiki.shikadi.net/wiki/Yorphius_II_Level_Pack",
         ] {
