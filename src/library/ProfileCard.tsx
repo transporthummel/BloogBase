@@ -188,7 +188,9 @@ export const ProfileCard = memo(function ProfileCard({
           })()}
         </div>
         <div className="flex flex-wrap gap-1">
-          {profile.modId !== null && !profile.sourceMod && <Badge>{t("mods.badge")}</Badge>}
+          {profile.modId !== null && !profile.sourceMod && (
+            <Badge>{t(profile.levelPack ? "discover.kind.levelpack" : "mods.badge")}</Badge>
+          )}
           {profile.sourceMod && <Badge>{t("mods.sourceMod")}</Badge>}
           {profile.worlds && <Badge>{t("mods.randomWorlds")}</Badge>}
           {/* The counts lead to their tab, for the mouse: the variant's and

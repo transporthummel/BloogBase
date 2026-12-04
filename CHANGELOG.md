@@ -4,6 +4,8 @@
 
 ### Features
 
+- Mods that bring only new levels are labelled level packs in the library and on their page, and grouping by type shows them apart.
+
 ### Improvements
 
 ### Bug Fixes

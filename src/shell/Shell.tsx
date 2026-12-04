@@ -17,6 +17,7 @@ import { navItemClass } from "./navItemClass";
 import { QuitButton } from "./QuitButton";
 import { LaunchOverlay } from "./LaunchOverlay";
 import { useJobEvents } from "../jobs/queries";
+import { useContentsEvents } from "../library/queries";
 import { PadKeyboard } from "../gamepad/keyboard/PadKeyboard";
 import { LateController } from "../gamepad/LateController";
 import { PadHint } from "../gamepad/PadHint";
@@ -47,6 +48,7 @@ export function Shell() {
   usePageHistory();
   useJobEvents();
   useIndexEvents();
+  useContentsEvents();
   const router = useRouter();
   // B goes a page back, but not from the library (the home page) or the
   // setup, which has steps of its own.

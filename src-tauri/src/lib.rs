@@ -20,6 +20,7 @@ mod firing;
 mod free_games;
 mod fs_retry;
 mod game_settings;
+mod insight;
 mod jobs;
 mod keenwiki;
 mod keymap;
@@ -195,6 +196,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             launcher::PlaySessionEnded,
             launcher::QuitRequested,
             mod_index::IndexUpdated,
+            insight::ContentsUpdated,
             source::ArchiveDamaged
         ])
 }
@@ -311,6 +313,7 @@ pub fn run() {
             app.manage(location);
 
             check_index_regularly(app.handle().clone());
+            classify_mods(app.handle().clone());
             Ok(())
         })
         .on_window_event(on_window_event)
@@ -422,6 +425,21 @@ fn check_index_regularly(handle: tauri::AppHandle) {
             }
             let _ = IndexUpdated(status).emit(&handle);
             tokio::time::sleep(mod_index::REFRESH_EVERY).await;
+        }
+    });
+}
+
+/// Classifies installed mods that weren't yet, or by older rules, in the
+/// background (`insight`); the library then shows which are level packs.
+fn classify_mods(handle: tauri::AppHandle) {
+    tauri::async_runtime::spawn_blocking(move || {
+        match insight::refresh_pending(&handle.state::<Db>()) {
+            Ok(0) => {}
+            Ok(n) => {
+                tracing::info!("classified the files of {n} mods");
+                let _ = insight::ContentsUpdated(n).emit(&handle);
+            }
+            Err(e) => tracing::warn!("could not classify the files of mods: {e}"),
         }
     });
 }

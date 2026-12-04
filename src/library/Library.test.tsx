@@ -126,6 +126,7 @@ const profile: Profile = {
   variantCount: 0,
   activeVariant: null,
   variantChosen: false,
+  levelPack: false,
 };
 
 const runtime = { id: "dosbox-staging-0.83.0", version: "0.83.0", path: "/x", managed: true };
@@ -325,6 +326,20 @@ test("a standalone mod is a source mod, not a mod on its game", async () => {
   renderLibrary();
   expect(await screen.findByText("Standalone")).toBeInTheDocument();
   expect(screen.getByText("Source mod")).toBeInTheDocument();
+  expect(screen.queryByText("Mod")).not.toBeInTheDocument();
+});
+
+test("a mod that brings only levels is a level pack", async () => {
+  const pack: Profile = {
+    ...profile,
+    id: "lego",
+    modId: "lego",
+    label: "Lego Levels",
+    levelPack: true,
+  };
+  vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [pack] });
+  renderLibrary();
+  expect(await screen.findByText("Level pack")).toBeInTheDocument();
   expect(screen.queryByText("Mod")).not.toBeInTheDocument();
 });
 
@@ -976,6 +991,7 @@ test("a mod with variants asks which one until the player chose", async () => {
     variantCount: 2,
     activeVariant: variant(easy),
     variantChosen: false,
+    levelPack: false,
   };
   vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [mod] });
   vi.mocked(commands.listVariants).mockResolvedValue({
@@ -1042,6 +1058,7 @@ test("once chosen, the arrow beside Play starts the other variants", async () =>
     variantCount: 2,
     activeVariant: variant("easy", "Easy"),
     variantChosen: true,
+    levelPack: false,
   };
   vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [mod] });
   vi.mocked(commands.listVariants).mockResolvedValue({

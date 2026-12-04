@@ -213,6 +213,95 @@ fn index_entries_say_whether_they_bring_their_game() {
     eprintln!("{checked} downloads as expected");
 }
 
+/// Classifies the newest download of every index entry as an installed
+/// mod is (`insight`): what it changes against the game's releases and
+/// the entry it extends. Lists the entries whose `type` says otherwise
+/// about being a level pack, for the owner to correct; only an archive
+/// that can't be read fails. Reads `index/dist/index.json`
+/// (`pnpm index:build`) and the archives `pnpm index:check` cached.
+///
+/// `cargo test index_level_packs -- --ignored --nocapture`
+#[test]
+#[ignore = "needs the index's cached downloads"]
+fn index_level_packs_are_what_their_files_say() {
+    use crate::catalog;
+    use crate::error::{Error, Result};
+    use crate::insight::files::{self, Layer};
+    use crate::mod_index::{IndexEntry, ModKind};
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let index: serde_json::Value =
+        serde_json::from_slice(&fs::read(root.join("index/dist/index.json")).unwrap()).unwrap();
+    let cache = root.join(".local/mods/index-cache");
+    let entries: Vec<IndexEntry> = index["mods"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| serde_json::from_value(e.clone()).unwrap())
+        .collect();
+    // The newest download's archive and the folder the mod is in.
+    let open = |entry: &IndexEntry| -> Result<(Source, String)> {
+        let d = &entry.downloads[0];
+        let path = cache.join(format!("{}.zip", d.sha256.to_ascii_lowercase()));
+        if !path.is_file() {
+            return Err(Error::NotFound(format!("{} not cached", d.url)));
+        }
+        let source = Source::open(&path)?;
+        let root =
+            analyze::analyze_in(&source, &path, Some(&entry.game), entry.root.as_deref())?.root;
+        Ok((source, root))
+    };
+    let mut failed = Vec::new();
+    let mut differ = Vec::new();
+    let mut packs = 0;
+    for entry in &entries {
+        let (source, dir) = match open(entry) {
+            Ok(o) => o,
+            Err(e) => {
+                failed.push(format!("{}: {e}", entry.id));
+                continue;
+            }
+        };
+        let base = match entry
+            .extends
+            .as_ref()
+            .and_then(|id| entries.iter().find(|e| e.id == *id))
+            .map(open)
+            .transpose()
+        {
+            Ok(b) => b,
+            Err(e) => {
+                failed.push(format!("{} extends {:?}: {e}", entry.id, entry.extends));
+                continue;
+            }
+        };
+        let game = catalog::game(&entry.game).unwrap();
+        let own = Layer::new(&source, &dir).unwrap();
+        let below: Vec<Layer> = base
+            .iter()
+            .map(|(s, dir)| Layer::new(s, dir).unwrap())
+            .collect();
+        let contents = files::classify(game, &own, &below, &entry.recipe);
+        let level_pack = contents.level_pack() && entry.worlds.is_none() && !entry.is_source_mod();
+        packs += usize::from(level_pack);
+        if level_pack != (entry.kind == ModKind::Levelpack) {
+            differ.push(format!(
+                "{}: type {:?}, its files {} ({contents:?})",
+                entry.id,
+                entry.kind,
+                if level_pack { "a level pack" } else { "a mod" },
+            ));
+        }
+    }
+    eprintln!(
+        "{} entries, {packs} level packs; type differs for {}:\n{}",
+        entries.len(),
+        differ.len(),
+        differ.join("\n")
+    );
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
+}
+
 /// Every index download's `fingerprint` is the one its archive gives
 /// ([`super::index_add::fingerprint`]). With
 /// `BLOOGBASE_WRITE_FINGERPRINTS=1` it writes missing or wrong ones into

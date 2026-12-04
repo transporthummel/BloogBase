@@ -78,6 +78,7 @@
     "group": {
       "games": "Games",
       "mods": "Mods",
+      "levelpacks": "Level packs",
       "standalone": "Standalone",
       "noSeries": "No series"
     },

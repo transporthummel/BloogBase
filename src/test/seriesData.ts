@@ -60,5 +60,6 @@ export const profile = (id: string, more: Partial<Profile> = {}): Profile => ({
   variantCount: 0,
   activeVariant: null,
   variantChosen: false,
+  levelPack: false,
   ...more,
 });

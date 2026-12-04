@@ -279,7 +279,12 @@ pub fn follow_entry(
         [mod_id],
     )?;
     tx.commit()?;
+    drop(conn);
     tracing::info!("mod {mod_id} takes its entry's recipe {:?}", s.recipe);
+    // Another patch file may change other things.
+    if let Err(e) = crate::insight::refresh(db, mod_id) {
+        tracing::warn!("could not classify the files of mod {mod_id}: {e}");
+    }
     Ok(true)
 }
 

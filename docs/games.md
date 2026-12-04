@@ -106,7 +106,11 @@ of its game is a mod too, and its game isn't offered for the library, as
 the mod's levels would come along as the game's. The original hashes are in
 `src-tauri/catalog/original-data.json`, written by
 `node scripts/original-data.mjs` from the copies in `.local/games/versions`;
-rerun it when a release is added to the catalog. Otherwise detected games
+rerun it when a release is added to the catalog. The load images of the
+releases' executables (unpacked, as mods often ship them after UNLZEXE) are
+in `src-tauri/catalog/original-images.json`, written by
+`cargo test --lib detect::tests::write_original_images -- --ignored`; rerun
+that too. Otherwise detected games
 are imported as games.
 
 ## Steam and GOG

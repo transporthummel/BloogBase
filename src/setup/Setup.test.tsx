@@ -44,7 +44,7 @@ vi.mock("../bindings", () => {
       refreshIndex: vi.fn(),
       installIndexMod: vi.fn(),
     },
-    events: { jobUpdated: event, indexUpdated: event },
+    events: { jobUpdated: event, indexUpdated: event, contentsUpdated: event },
   };
 });
 

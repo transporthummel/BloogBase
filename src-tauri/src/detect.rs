@@ -230,6 +230,53 @@ fn modified_against(source: &Source, detection: &Detection, originals: &Original
     Ok(false)
 }
 
+/// Whether `data` is the file `name` as some release of `game_id` has it.
+/// The extension doesn't count, as mods rename it (Keen Q's `CKQ`).
+pub fn is_original(game_id: &str, name: &str, data: &[u8]) -> bool {
+    is_original_in(&ORIGINAL_DATA, game_id, name, data)
+}
+
+fn is_original_in(originals: &Originals, game_id: &str, name: &str, data: &[u8]) -> bool {
+    let Some(known) = originals.get(game_id) else {
+        return false;
+    };
+    let stem = |n: &str| {
+        n.rsplit_once('.')
+            .map_or(n, |(s, _)| s)
+            .to_ascii_uppercase()
+    };
+    let wanted = stem(name);
+    let mut hashes = known
+        .iter()
+        .filter(|(n, _)| stem(n) == wanted)
+        .flat_map(|(_, h)| h)
+        .peekable();
+    if hashes.peek().is_none() {
+        return false;
+    }
+    let hash = sha256_hex(data);
+    hashes.any(|h| *h == hash)
+}
+
+/// The SHA-256 of the load image of every release's executables, by game
+/// id: an executable a mod unpacked with UNLZEXE is still the release's.
+static ORIGINAL_IMAGES: LazyLock<HashMap<String, Vec<String>>> = LazyLock::new(|| {
+    let mut all: serde_json::Map<String, serde_json::Value> =
+        serde_json::from_str(include_str!("../catalog/original-images.json"))
+            .expect("bundled original-images.json is invalid");
+    all.remove("$comment");
+    serde_json::from_value(all.into()).expect("bundled original-images.json is invalid")
+});
+
+/// Whether `exe` is an executable of a release of `game_id`, packed or
+/// unpacked.
+pub fn is_original_executable(game_id: &str, exe: &[u8]) -> bool {
+    let Some(images) = ORIGINAL_IMAGES.get(game_id) else {
+        return false;
+    };
+    keen_graphics::lzexe::load_image(exe).is_ok_and(|image| images.contains(&sha256_hex(&image)))
+}
+
 pub fn sha256_hex(data: &[u8]) -> String {
     hex(&Sha256::digest(data))
 }
@@ -501,6 +548,96 @@ mod tests {
         assert!(modified_against(&source, &known, &originals(b"other")).unwrap());
         // An unknown release may have levels of its own.
         assert!(!modified_against(&source, &detection(None), &originals(b"other")).unwrap());
+    }
+
+    #[test]
+    fn original_files_are_known_by_their_name_without_extension() {
+        let originals: Originals = HashMap::from([(
+            "keen2".into(),
+            HashMap::from([("LEVEL01.CK2".into(), vec![sha256_hex(b"level")])]),
+        )]);
+        let known = |name: &str, data: &[u8]| is_original_in(&originals, "keen2", name, data);
+        assert!(known("level01.ck2", b"level"));
+        assert!(known("LEVEL01.CKQ", b"level"));
+        assert!(!known("LEVEL01.CK2", b"other"));
+        assert!(!known("LEVEL02.CK2", b"level"));
+        assert!(!is_original_in(
+            &originals,
+            "keen1",
+            "LEVEL01.CK2",
+            b"level"
+        ));
+    }
+
+    #[test]
+    fn every_release_has_its_executable_images() {
+        for game in catalog::games() {
+            assert!(
+                ORIGINAL_IMAGES.get(&game.id).is_some_and(|i| !i.is_empty()),
+                "{}",
+                game.id
+            );
+        }
+        assert!(!is_original_executable("keen1", b"MZ not a game"));
+    }
+
+    /// Writes `catalog/original-images.json` from the releases in
+    /// `$KEEN_GAMES/versions` (default `.local/games`). Rerun when a release
+    /// is added to the catalog.
+    ///
+    /// `cargo test --lib detect::tests::write_original_images -- --ignored`
+    #[test]
+    #[ignore = "needs the real games"]
+    fn write_original_images() {
+        let root = std::env::var_os("KEEN_GAMES")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.local/games")
+            })
+            .join("versions");
+        let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for entry in std::fs::read_dir(&root).unwrap() {
+            let dir = entry.unwrap().path();
+            if !dir.is_dir() {
+                continue;
+            }
+            let source = Source::open(&dir).unwrap();
+            for d in detect(&source).unwrap() {
+                let game = catalog::game(&d.game_id).unwrap();
+                for rel in &d.base_files {
+                    let name = d.library_name(rel);
+                    if !game
+                        .executables
+                        .iter()
+                        .any(|e| e.eq_ignore_ascii_case(name))
+                    {
+                        continue;
+                    }
+                    let image = keen_graphics::lzexe::load_image(&source.read(rel).unwrap())
+                        .unwrap_or_else(|e| panic!("{}/{rel}: {e}", dir.display()));
+                    let list = out.entry(d.game_id.clone()).or_default();
+                    list.push(sha256_hex(&image));
+                    list.sort();
+                    list.dedup();
+                }
+            }
+        }
+        let mut json = serde_json::Map::new();
+        json.insert(
+            "$comment".into(),
+            "SHA-256 of the load image (unpacked, without the header) of every executable of \
+             every release in games.json, by game. A mod's executable unpacked with UNLZEXE is \
+             still the release's. Written by `cargo test --lib detect::tests::write_original_images \
+             -- --ignored` from .local/games/versions."
+                .into(),
+        );
+        for (game, images) in out {
+            json.insert(game, images.into());
+        }
+        let path =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("catalog/original-images.json");
+        let text = serde_json::to_string_pretty(&json).unwrap() + "\n";
+        std::fs::write(path, text).unwrap();
     }
 
     #[test]

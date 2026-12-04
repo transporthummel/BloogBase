@@ -58,6 +58,20 @@ test("grouped sorts put base games first in catalog order", () => {
   expect(arrange([profiles[1]], "type", games, "en").map((g) => g.key)).toEqual(["games"]);
 });
 
+test("level packs follow the other mods when grouped by type", () => {
+  const pack = { ...profile("lego", "keen1", "Lego Levels", 2, true), levelPack: true };
+  expect(
+    arrange([...profiles, pack], "type", games, "en").map((g) => [
+      g.key,
+      g.profiles.map((p) => p.id),
+    ]),
+  ).toEqual([
+    ["games", ["keen1-1", "keen4-1", "kdreams-1"]],
+    ["mods", ["aurora", "fire", "keen10"]],
+    ["levelpacks", ["lego"]],
+  ]);
+});
+
 test("copies of one game keep their order whichever was played last", () => {
   const keen4 = {
     ...game("keen4"),

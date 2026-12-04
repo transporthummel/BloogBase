@@ -865,14 +865,17 @@ fn store(
 
     let _ = fs::remove_dir_all(&staging);
     match &result {
-        Ok(m) => tracing::info!(
-            "installed mod {} for {} on {:?}: {} files, recipe {:?}",
-            m.id,
-            m.game_id,
-            target.map(|t| &t.id),
-            analysis.files.len(),
-            m.recipe
-        ),
+        Ok(m) => {
+            tracing::info!(
+                "installed mod {} for {} on {:?}: {} files, recipe {:?}",
+                m.id,
+                m.game_id,
+                target.map(|t| &t.id),
+                analysis.files.len(),
+                m.recipe
+            );
+            crate::insight::refresh_with_dependents(db, &m.id);
+        }
         Err(err) => {
             tracing::warn!("install of mod {id} failed, cleaning up: {err}");
             let _ = fs::remove_dir_all(&mod_dir);
@@ -988,6 +991,7 @@ fn update(
     if target.is_none() {
         rehome(db, None)?;
     }
+    crate::insight::refresh_with_dependents(db, mod_id);
     list(db)?
         .into_iter()
         .find(|m| m.id == mod_id)

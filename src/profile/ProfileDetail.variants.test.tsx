@@ -43,6 +43,7 @@ function withVariants() {
         variantCount: 2,
         activeVariant: easy,
         variantChosen: true,
+        levelPack: false,
       },
     ]),
   );

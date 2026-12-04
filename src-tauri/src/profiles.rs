@@ -70,6 +70,10 @@ pub struct Profile {
     pub active_variant: Option<Variant>,
     /// The player chose `active_variant`; until then "Play" asks.
     pub variant_chosen: bool,
+    /// A mod that changes levels and nothing but texts besides, as its
+    /// files tell (`insight`), every variant of it; not a source mod nor
+    /// one with worlds. Only [`list`] knows about source mods.
+    pub level_pack: bool,
 }
 
 /// The mod another one is played over.
@@ -145,7 +149,8 @@ const SELECT: &str = "
             WHERE p.mod_id IS NOT NULL AND gp.install_id = p.install_id AND gp.mod_id IS NULL)
              AS game_profile_id,
            m.worlds_json IS NOT NULL AS has_worlds, p.active_world, m.status,
-           m.save_dirs_json, m.variants_json, p.active_variant, p.variant_chosen, m.index_id
+           m.save_dirs_json, m.variants_json, p.active_variant, p.variant_chosen, m.index_id,
+           m.contents_json
     FROM profiles p
     LEFT JOIN installs i ON i.id = p.install_id
     LEFT JOIN mods m ON m.id = p.mod_id
@@ -183,6 +188,7 @@ fn from_row(db: &Db, r: &Row<'_>, as_variant: Option<&str>) -> rusqlite::Result<
         _ => Vec::new(),
     };
     let state_path = db.resolve(&r.get::<_, String>("state_path")?);
+    let has_worlds: bool = r.get("has_worlds")?;
     let mod_path = at(r.get("mod_path")?);
     let recipe: Option<String> = r.get("recipe_json")?;
     let version_id: Option<String> = r.get("version_id")?;
@@ -244,7 +250,7 @@ fn from_row(db: &Db, r: &Row<'_>, as_variant: Option<&str>) -> rusqlite::Result<
                 .zip(r.get::<_, Option<String>>("base_profile_id")?)
                 .map(|(name, profile_id)| PlayedOver { profile_id, name }),
             game_profile_id: r.get("game_profile_id")?,
-            worlds: r.get("has_worlds")?,
+            worlds: has_worlds,
             active_world: r.get("active_world")?,
             mod_status: r
                 .get::<_, Option<String>>("status")?
@@ -253,6 +259,10 @@ fn from_row(db: &Db, r: &Row<'_>, as_variant: Option<&str>) -> rusqlite::Result<
             variant_count: variants.len() as u32,
             active_variant: variant,
             variant_chosen: r.get("variant_chosen")?,
+            level_pack: !has_worlds
+                && crate::insight::stored_level_pack(
+                    r.get::<_, Option<String>>("contents_json")?.as_deref(),
+                ),
         },
         layers: Layers {
             lower: install_path.map(|p| p.join("base")),
@@ -285,6 +295,7 @@ pub fn list(
                 let mut p = row.profile;
                 p.running = is_running(&p.id);
                 p.source_mod = row.index_id.as_deref().is_some_and(&is_source_mod);
+                p.level_pack &= !p.source_mod;
                 if let Ok(game) = crate::saves::profile_game(&p.game_id, &row.layers) {
                     p.save_count = count_saves(game, &row.layers)
                         .and_then(|n| {

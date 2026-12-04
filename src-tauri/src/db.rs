@@ -32,6 +32,7 @@ const MIGRATIONS_SLICE: &[M<'_>] = &[
     M::up(include_str!("../migrations/0019_status.sql")),
     M::up(include_str!("../migrations/0020_root.sql")),
     M::up(include_str!("../migrations/0021_variants.sql")),
+    M::up(include_str!("../migrations/0022_contents.sql")),
 ];
 const MIGRATIONS: Migrations<'_> = Migrations::from_slice(MIGRATIONS_SLICE);
 
@@ -47,6 +48,13 @@ impl Db {
     pub fn open(path: &Path) -> Result<Self> {
         let root = path.parent().map(Path::to_path_buf);
         Self::init(Connection::open(path)?, root)
+    }
+
+    /// A copy of a data folder's database at `path`, whose stored paths
+    /// still point into `root`, the data folder.
+    #[cfg(test)]
+    pub fn open_copy(path: &Path, root: &Path) -> Result<Self> {
+        Self::init(Connection::open(path)?, Some(root.to_path_buf()))
     }
 
     #[cfg(test)]

@@ -464,7 +464,17 @@ fn draft(facts: &Facts, path: &Path) -> crate::error::Result<Draft> {
         })
         .collect();
 
+    // As an installed mod's label says, over the game alone: a pack for a
+    // mod brings that mod's patch, whose code makes it one.
+    let level_pack = !source_mod
+        && game.is_some_and(|g| {
+            let own = crate::insight::files::Layer::new(&source, root);
+            own.is_ok_and(|own| {
+                crate::insight::files::classify(g, &own, &[], &start.recipe).level_pack()
+            })
+        });
     let found = Found {
+        level_pack,
         fingerprint: fingerprint(&source, &analysis)?,
         hashes,
         info,
@@ -556,6 +566,8 @@ struct Found<'a> {
     programs: Vec<String>,
     names: Vec<String>,
     source_mod: bool,
+    /// Changes levels and nothing but texts besides (`insight`).
+    level_pack: bool,
     /// The recipe's files with their SHA-256, for a standalone mod's
     /// `programs`.
     hashes: Vec<(String, String)>,
@@ -598,9 +610,8 @@ fn keen_folders(files: &[String], root: &str) -> Vec<String> {
     folders
 }
 
-fn kind(facts: &Facts) -> &'static str {
-    let file = crate::downloads::url_file_name(&facts.download.url);
-    if file.to_ascii_lowercase().starts_with("l.") {
+fn kind(found: &Found) -> &'static str {
+    if found.level_pack {
         "levelpack"
     } else {
         "episode"
@@ -642,7 +653,7 @@ pub(super) fn is_document(name: &str) -> bool {
     DOCUMENTS.iter().any(|ext| has_ext(name, ext))
 }
 
-const DOCUMENTS: &[&str] = &[
+pub(crate) const DOCUMENTS: &[&str] = &[
     "TXT", "DOC", "DOCX", "RTF", "WRI", "PDF", "HTM", "HTML", "MD", "NFO", "DIZ", "JPG", "JPEG",
     "PNG", "GIF", "CHM", "HLP", "ZIP", "RAR", "7Z", "ARJ", "LZH",
 ];
@@ -794,7 +805,7 @@ fn yaml(facts: &Facts, found: &Found) -> String {
     if let Some(d) = date(wiki.updated.as_deref()).filter(|d| Some(*d) != released) {
         y += &format!("updated: {d}\n");
     }
-    y += &format!("added: {}\ntype: {}\n", facts.today, kind(facts));
+    y += &format!("added: {}\ntype: {}\n", facts.today, kind(found));
     if let Some(status) = status(wiki.status.as_deref()) {
         y += &format!("status: {status}\n");
     }
@@ -1000,7 +1011,7 @@ fn notes(facts: &Facts, found: &Found) -> (Vec<String>, Vec<String>) {
 
     check.push(format!(
         "type: {} is a guess; levelpack for new levels only, conversion if it plays unlike Keen",
-        kind(facts)
+        kind(found)
     ));
     if !found.folders.is_empty() {
         check.push(format!(
@@ -1251,6 +1262,7 @@ mod tests {
         draft(&facts, &path).unwrap()
     }
 
+    // Levels and a patch that changes nothing else: a level pack by its files.
     const PATCH_MOD: &[(&str, &[u8])] = &[
         ("Aurora/CK4PATCH.EXE", b"patcher"),
         ("Aurora/abiathar.pat", b"%ext ck4\n%version 1.4\n"),
@@ -1274,7 +1286,7 @@ version: "1.2"
 released: 2022-08-01
 updated: 2023-08-23
 added: 2026-11-06
-type: episode
+type: levelpack
 # TODO: description (your own words, in English) and translations.de.description.
 # KeenWiki says:
 #   Keen finds spare parts.
@@ -1364,10 +1376,14 @@ recipe:
 
     #[test]
     fn a_level_pack_and_a_source_mod() {
+        // The files tell, not the download's name.
+        let d = draft_of(&page(), "levels.zip", &[("GAMEMAPS.CK4", b"l")]);
+        assert!(d.yaml.contains("type: levelpack\n"), "{}", d.yaml);
         let mut wiki = page();
         wiki.downloads[0].url = "https://example.com/l.a.k4.2020-01-02.zip".into();
-        let d = draft_of(&wiki, "l.a.k4.2020-01-02.zip", &[("LEVEL01.CK4", b"l")]);
-        assert!(d.yaml.contains("type: levelpack\n"), "{}", d.yaml);
+        let files: &[(&str, &[u8])] = &[("GAMEMAPS.CK4", b"l"), ("EGAGRAPH.CK4", b"g")];
+        let d = draft_of(&wiki, "l.a.k4.2020-01-02.zip", files);
+        assert!(d.yaml.contains("type: episode\n"), "{}", d.yaml);
 
         let files: &[(&str, &[u8])] = &[
             ("FITF.EXE", b"menu"),

@@ -52,6 +52,7 @@ const profile: Profile = {
   variantCount: 2,
   activeVariant: null,
   variantChosen: true,
+  levelPack: false,
 };
 
 const MB = 1_000_000;

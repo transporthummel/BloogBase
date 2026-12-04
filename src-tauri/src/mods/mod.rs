@@ -234,8 +234,8 @@ pub(crate) mod variant_files;
 pub use analyze::*;
 pub use fit::*;
 pub use follow::*;
-pub(crate) use index_add::date_of;
 pub use index_add::index_add;
+pub(crate) use index_add::{DOCUMENTS, date_of};
 pub use install::*;
 pub use queries::*;
 

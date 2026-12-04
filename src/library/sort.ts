@@ -92,7 +92,8 @@ export function arrange(
       const sorted = [...profiles].sort(gamesFirst);
       return [
         { key: "games", profiles: sorted.filter((p) => p.modId === null) },
-        { key: "mods", profiles: sorted.filter((p) => p.modId !== null) },
+        { key: "mods", profiles: sorted.filter((p) => p.modId !== null && !p.levelPack) },
+        { key: "levelpacks", profiles: sorted.filter((p) => p.levelPack) },
       ].filter((g) => g.profiles.length > 0);
     }
     case "series": {

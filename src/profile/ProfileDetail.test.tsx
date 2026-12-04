@@ -112,6 +112,18 @@ const indexed = (modId: string, status: IndexEntry["status"]): IndexMod => ({
   new: false,
 });
 
+test("a level pack's page says it is one", async () => {
+  vi.mocked(commands.listProfiles).mockResolvedValue(
+    ok([
+      { ...profile, id: "keen4-1", modId: "aurora-bliss", label: "Aurora Bliss", levelPack: true },
+    ]),
+  );
+  vi.mocked(commands.listMods).mockResolvedValue(ok([aurora]));
+  renderDetail();
+  expect(await screen.findByText("Level pack")).toBeInTheDocument();
+  expect(screen.queryByText("Mod")).not.toBeInTheDocument();
+});
+
 test("a game of a series shows the series above its title and in the page's title", async () => {
   vi.mocked(commands.indexSeries).mockResolvedValue([galaxy]);
   renderDetail();

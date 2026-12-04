@@ -1,5 +1,6 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
-import { commands } from "../bindings";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { commands, events } from "../bindings";
 import { unwrap } from "../ipc";
 
 export const profilesKey = ["profiles"] as const;
@@ -14,6 +15,19 @@ export const profilesQuery = queryOptions({
 
 export function useProfiles({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({ ...profilesQuery, enabled });
+}
+
+/** Mods classified in the background after a start say whether they're level packs. */
+export function useContentsEvents() {
+  const client = useQueryClient();
+  useEffect(() => {
+    const unlisten = events.contentsUpdated.listen(() =>
+      client.invalidateQueries({ queryKey: profilesKey }),
+    );
+    return () => {
+      unlisten.then((f) => f());
+    };
+  }, [client]);
 }
 
 export function useInstalls() {

@@ -164,6 +164,21 @@ BLOOGBASE_E2E_DOSBOX=<path to dosbox.exe> \
 `BLOOGBASE_E2E_ONLY=<part of the archive name>` launches only those mods. A
 mod that needs no game is launched once, on none.
 
+### Level packs among the installed mods
+
+```sh
+cd src-tauri
+cargo test --lib insight::stored::tests::installed_mods -- --ignored --nocapture
+```
+
+Classifies every mod installed in `.local/dev-data` (or `BLOOGBASE_DATA_DIR`)
+as the app does after a start: what each changes against its game copy and
+the mod it's played over, as levels, graphics, sound, texts and program
+(`src-tauri/src/insight/files.rs`). It works on a copy of the database, so
+nothing changes there. No mod may fail; it prints them all, level packs
+first. Run it after changing the rules, and look at the mods whose label
+changed.
+
 Screenshots land in `src-tauri/target/e2e-mods/shots/`. Look at them: "running"
 only means DOSBox was still open after seven seconds. A mod patched onto the
 wrong game version can still be running, just showing garbage.
@@ -180,10 +195,16 @@ cd src-tauri && cargo test --lib index_entries_say -- --ignored
                                        # standalone where the download has all of the game's files
 cd src-tauri && cargo test --lib index_fingerprints -- --ignored
                                        # every fingerprint is the app's for its download
+cd src-tauri && cargo test --lib index_level_packs -- --ignored --nocapture
+                                       # entries whose type the files contradict
 ```
 
-The last two read `index/dist/index.json` (`pnpm index:build`) and the
-downloads `pnpm index:check` cached.
+The last three read `index/dist/index.json` (`pnpm index:build`) and the
+downloads `pnpm index:check` cached. `index_level_packs` classifies each
+entry's newest download as an installed mod is labelled (over the entry it
+extends, if any) and lists the entries whose `type` says otherwise about
+being a level pack; it fails only on archives it can't read. The list is for
+correcting the entries by hand.
 
 CI (`.github/workflows/index.yml`) runs both on every change to `index/` and
 weekly, then also asking the servers whether each download still exists. The

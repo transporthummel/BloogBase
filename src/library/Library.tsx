@@ -332,6 +332,7 @@ export function Library() {
             ? seriesName(group.series, i18n.language)
             : group.key === "games" ||
                 group.key === "mods" ||
+                group.key === "levelpacks" ||
                 group.key === STANDALONE ||
                 group.key === NO_SERIES
               ? t(`library.group.${group.key}`)

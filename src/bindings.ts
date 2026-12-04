@@ -316,6 +316,7 @@ export const commands = {
 /** Events */
 export const events = {
 	archiveDamaged: makeEvent<ArchiveDamaged, ArchiveDamaged>("archive-damaged"),
+	contentsUpdated: makeEvent<ContentsUpdated, ContentsUpdated>("contents-updated"),
 	controllerTooLate: makeEvent<ControllerTooLate, ControllerTooLate>("controller-too-late"),
 	gameLaunch: makeEvent<GameLaunch, GameLaunch>("game-launch"),
 	indexUpdated: makeEvent<IndexUpdated, IndexUpdated>("index-updated"),
@@ -427,6 +428,12 @@ export type ConfigWarning = {
 	line: number,
 	kind: WarningKind,
 };
+
+/**
+ *  Sent after mods were classified in the background; their profiles now
+ *  say whether they're level packs.
+ */
+export type ContentsUpdated = number;
 
 /**
  *  A controller's button layout, as DOSBox's SDL2 numbers its inputs (which
@@ -1378,6 +1385,12 @@ export type Profile = {
 	activeVariant: Variant | null,
 	/**  The player chose `active_variant`; until then "Play" asks. */
 	variantChosen: boolean,
+	/**
+	 *  A mod that changes levels and nothing but texts besides, as its
+	 *  files tell (`insight`), every variant of it; not a source mod nor
+	 *  one with worlds. Only [`list`] knows about source mods.
+	 */
+	levelPack: boolean,
 };
 
 export type ProfileConfig = {
