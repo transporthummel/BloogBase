@@ -282,7 +282,9 @@ fn index_level_packs_are_what_their_files_say() {
             .map(|(s, dir)| Layer::new(s, dir).unwrap())
             .collect();
         let contents = files::classify(game, &own, &below, &entry.recipe);
-        let level_pack = contents.level_pack() && entry.worlds.is_none() && !entry.is_source_mod();
+        let level_pack =
+            (contents.level_pack() && entry.worlds.is_none() && !entry.is_source_mod())
+                || crate::insight::declared_level_pack(entry.links.keenwiki.as_deref());
         packs += usize::from(level_pack);
         if level_pack != (entry.kind == ModKind::Levelpack) {
             differ.push(format!(

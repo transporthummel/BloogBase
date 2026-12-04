@@ -161,6 +161,8 @@ struct ProfileRow {
     layers: Layers,
     /// The mod's index entry, if it has one.
     index_id: Option<String>,
+    /// What the mod changes ([`crate::insight`]).
+    contents_json: Option<String>,
 }
 
 /// With `as_variant`, that variant of the mod stands in for the one played.
@@ -259,9 +261,11 @@ fn from_row(db: &Db, r: &Row<'_>, as_variant: Option<&str>) -> rusqlite::Result<
             variant_count: variants.len() as u32,
             active_variant: variant,
             variant_chosen: r.get("variant_chosen")?,
+            // `list` knows whether it's a source mod.
             level_pack: !has_worlds
-                && crate::insight::stored_level_pack(
+                && crate::insight::level_pack(
                     r.get::<_, Option<String>>("contents_json")?.as_deref(),
+                    false,
                 ),
         },
         layers: Layers {
@@ -270,6 +274,7 @@ fn from_row(db: &Db, r: &Row<'_>, as_variant: Option<&str>) -> rusqlite::Result<
             mod_layer,
         },
         index_id: r.get("index_id")?,
+        contents_json: r.get("contents_json")?,
     })
 }
 
@@ -295,7 +300,8 @@ pub fn list(
                 let mut p = row.profile;
                 p.running = is_running(&p.id);
                 p.source_mod = row.index_id.as_deref().is_some_and(&is_source_mod);
-                p.level_pack &= !p.source_mod;
+                p.level_pack = !p.worlds
+                    && crate::insight::level_pack(row.contents_json.as_deref(), p.source_mod);
                 if let Ok(game) = crate::saves::profile_game(&p.game_id, &row.layers) {
                     p.save_count = count_saves(game, &row.layers)
                         .and_then(|n| {

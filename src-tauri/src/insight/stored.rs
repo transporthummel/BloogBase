@@ -28,6 +28,9 @@ pub(crate) struct Stored {
     pub contents: Contents,
     /// Every variant is one, so switching doesn't change the label.
     pub level_pack: bool,
+    /// One of [`DECLARED_LEVEL_PACKS`], whatever its files say.
+    #[serde(default)]
+    pub declared: bool,
 }
 
 impl Stored {
@@ -36,19 +39,21 @@ impl Stored {
     }
 }
 
-/// Level packs their files don't tell, by their KeenWiki page. They bring
-/// the mod they're played with instead of being played over it (A New
-/// Dope, A Christmas Mod, Yorphius II); the last with an ending picture of
-/// its own and the tank robots aiming lower.
+/// Level packs their files don't tell, by their KeenWiki page as its URL
+/// has it. Most bring the mod they're played with instead of being played
+/// over it (A New Dope, A Christmas Mod, Yorphius II); the last with an
+/// ending picture of its own and the tank robots aiming lower. DarkAle's is
+/// a source mod that plays like a level pack.
 const DECLARED_LEVEL_PACKS: &[&str] = &[
     "A_New_Dope_Levelpack",
+    "DarkAle%27s_New_Keen_5_Levelpack",
     "Keen_XMas_2010_Levelpack",
     "Yorphius_II_Level_Pack",
 ];
 
 /// Whether the mod with the KeenWiki page `keenwiki_url` is one of
 /// [`DECLARED_LEVEL_PACKS`].
-fn declared_level_pack(keenwiki_url: Option<&str>) -> bool {
+pub(crate) fn declared_level_pack(keenwiki_url: Option<&str>) -> bool {
     keenwiki_url
         .and_then(|url| url.rsplit_once("/wiki/"))
         .is_some_and(|(_, page)| DECLARED_LEVEL_PACKS.contains(&page))
@@ -83,10 +88,12 @@ pub fn refresh(db: &Db, mod_id: &str) -> Result<()> {
             None => Stored {
                 contents,
                 level_pack: contents.level_pack(),
+                declared: false,
             },
             Some(s) => Stored {
                 contents: s.contents.max(contents),
                 level_pack: s.level_pack && contents.level_pack(),
+                declared: false,
             },
         });
     }
@@ -99,6 +106,7 @@ pub fn refresh(db: &Db, mod_id: &str) -> Result<()> {
         && let Some(s) = &mut stored
     {
         s.level_pack = true;
+        s.declared = true;
     }
     let json = stored.map(|s| serde_json::to_string(&s).expect("contents serialize"));
     db.conn().execute(
@@ -190,6 +198,7 @@ mod tests {
     fn some_level_packs_are_known_by_their_page() {
         for url in [
             "https://keenwiki.shikadi.net/wiki/A_New_Dope_Levelpack",
+            "https://keenwiki.shikadi.net/wiki/DarkAle%27s_New_Keen_5_Levelpack",
             "https://keenwiki.shikadi.net/wiki/Keen_XMas_2010_Levelpack",
             "https://keenwiki.shikadi.net/wiki/Yorphius_II_Level_Pack",
         ] {
