@@ -19,7 +19,7 @@ use crate::recipe::{self, Recipe, has_ext};
 use crate::source::{Source, split_dir};
 
 /// Bump when the rules change: every installed mod is classified again.
-pub const VERSION: i64 = 6;
+pub const VERSION: i64 = 7;
 
 /// How many changed files and patch directives there are of each kind.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -121,6 +121,18 @@ fn classify_with(
     let lower = |name: &str| below.iter().find_map(|l| l.read(name));
     let unchanged =
         |name: &str, data: &[u8]| lower(name).is_some_and(|b| b == data) || is_original(name, data);
+    // A file a patch loads, with what it is by its name and, where that
+    // doesn't tell, by what it holds.
+    let holds = |(file, category): (String, Category)| {
+        let category = match category {
+            Category::Program => own
+                .read(&file)
+                .or_else(|| lower(&file))
+                .map_or(category, |data| held(game, &data)),
+            known => known,
+        };
+        (file, category)
+    };
 
     // The patch files below, with what they do already, and the files any
     // patch loads, which are of what it loads them as (`%gamemaps
@@ -133,7 +145,7 @@ fn classify_with(
                 continue;
             };
             for d in directives(&String::from_utf8_lossy(&data)) {
-                loaded.extend(d.loads(engine));
+                loaded.extend(d.loads(engine).map(&holds));
                 known.insert(d);
             }
         }
@@ -153,7 +165,7 @@ fn classify_with(
         };
         let found = directives(&String::from_utf8_lossy(&data));
         for d in &found {
-            loaded.extend(d.loads(engine));
+            loaded.extend(d.loads(engine).map(&holds));
         }
         if unchanged(name, &data) {
             continue;
@@ -162,7 +174,11 @@ fn classify_with(
             .iter()
             .filter(|d| !known.contains(d) && !is_rule_patch(&game.id, d))
         {
-            if let Some(category) = d.category(engine, image.as_deref()) {
+            let category = match d.name.as_str() {
+                "patchfile" => d.loads(engine).map(|l| holds(l).1),
+                _ => d.category(engine, image.as_deref()),
+            };
+            if let Some(category) = category {
                 contents.add(category);
             }
         }
@@ -312,14 +328,52 @@ fn by_name(engine: Engine, name: &str) -> Option<Category> {
     }
 }
 
-/// What a file a patch loads is: by its name, a tile info file as the
-/// graphics it describes, anything else as program.
+/// What a file a patch loads is by its name: a tile info file as the
+/// graphics it describes, anything else as program until what it holds
+/// says otherwise ([`held`]).
 fn loaded_as(engine: Engine, name: &str) -> Category {
-    by_name(engine, name).unwrap_or(if has_ext(name, "TLI") {
+    let tile_info = has_ext(name, "TLI")
+        || name
+            .split('.')
+            .next()
+            .is_some_and(|stem| stem.eq_ignore_ascii_case("TILEINFO"));
+    by_name(engine, name).unwrap_or(if tile_info {
         Category::Graphics
     } else {
         Category::Program
     })
+}
+
+/// What a file a patch loads holds, where its name doesn't tell: the
+/// game's tile info, by its size; text, or a screen of it as text mode
+/// shows it (whole lines of 80 characters and their colours, the start-up
+/// screen); anything else is program.
+fn held(game: &Game, data: &[u8]) -> Category {
+    // The size of each game's tile info, as all the mods' `.TLI` files have
+    // it.
+    let tile_info = match game.id.as_str() {
+        "keen1" => 7332,
+        "keen2" => 8268,
+        "keen3" => 8580,
+        "keen4" => 23004,
+        "keen5" => 23688,
+        "keen6" => 23904,
+        "kdreams" => 11322,
+        _ => 0,
+    };
+    const LINE: usize = 160;
+    let screen = (LINE..=25 * LINE + 2).contains(&data.len()) && data.len() % LINE <= 2;
+    let printable = data
+        .iter()
+        .filter(|&&b| (0x20..0x7F).contains(&b) || matches!(b, b'\t' | b'\r' | b'\n' | 0x1A))
+        .count();
+    if data.len() == tile_info {
+        Category::Graphics
+    } else if screen || printable * 10 >= data.len() * 9 {
+        Category::Text
+    } else {
+        Category::Program
+    }
 }
 
 /// One directive of a patch file with its words, comments left out, so
@@ -683,6 +737,47 @@ mod tests {
     }
 
     #[test]
+    fn files_a_patch_loads_are_what_they_hold() {
+        let tile_info = vec![0u8; 23688];
+        let screen: Vec<u8> = [0xB0, 0x01].repeat(2000);
+        let banner: Vec<u8> = [0x20, 0x1F].repeat(480);
+        let code: Vec<u8> = [0x55, 0x8B, 0xEC, 0x90].repeat(100);
+        let pat = b"%ext ck5\n\
+            %patchfile $25B22 tileinfo.ck5\n%patchfile $25B22 \"THING.TXT\"\n\
+            %patchfile $1FDE0 story.ck5\n\
+            %patchfile $20CD8 startup.ck5\n%patchfile $20CD7 CK5LOAD.BIN\n\
+            %patchfile $1234 HACK.BIN\n%end\n";
+        let c = contents(
+            "keen5",
+            &[
+                ("GAMEMAPS.CK5", b"new"),
+                ("tileinfo.ck5", &tile_info),
+                ("THING.TXT", &tile_info),
+                ("story.ck5", b"Keen was\r\nbored again.\r\n\x1a"),
+                ("startup.ck5", &screen),
+                ("CK5LOAD.BIN", &banner),
+                ("HACK.BIN", &code),
+                ("ck55.pat", pat),
+            ],
+            &[],
+            &patch("ck55.pat"),
+        );
+        // Tile info is graphics, text and text screens text; each counts as
+        // the file and as the directive loading it (THING.TXT, a document by
+        // its name, only as the directive).
+        assert_eq!(
+            c,
+            Contents {
+                levels: 1,
+                graphics: 3,
+                texts: 6,
+                program: 2,
+                ..Default::default()
+            }
+        );
+    }
+
+    #[test]
     fn known_rule_patches_dont_make_a_mod() {
         // The Keen 1 Level Competition's and Lego Levels': items and ammo
         // gone after each level, lives never lost.
@@ -736,7 +831,7 @@ mod tests {
         let base_pat = b"%ext ck3\n%patchfile $184E0 HAMARTIA.CK3\n%patch $A08C $00 $01\n";
         let base: &[(&str, &[u8])] = &[
             ("stuff.pat", base_pat),
-            ("HAMARTIA.CK3", b"base"),
+            ("HAMARTIA.CK3", b"\x55\x8B\xEC"),
             ("EGALATCH.CK3", b"mod graphics"),
         ];
         // The whole mod below along, its patch with level names added.
@@ -746,7 +841,7 @@ mod tests {
             "keen3",
             &[
                 ("stuff.pat", own_pat),
-                ("HAMARTIA.CK3", b"base"),
+                ("HAMARTIA.CK3", b"\x55\x8B\xEC"),
                 ("EGALATCH.CK3", b"mod graphics"),
                 ("LEVEL01.CK3", b"new"),
             ],
@@ -761,10 +856,10 @@ mod tests {
                 ..Default::default()
             }
         );
-        // A file the patch below loads is what it loads it as.
+        // A file the patch below loads is what it loads it as: code here.
         let c = contents(
             "keen3",
-            &[("HAMARTIA.CK3", b"changed"), ("LEVEL01.CK3", b"new")],
+            &[("HAMARTIA.CK3", b"\x55\x8B\xED"), ("LEVEL01.CK3", b"new")],
             base,
             &Recipe::Episode,
         );
