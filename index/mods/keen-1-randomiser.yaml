@@ -8,7 +8,7 @@ version: "1.1"
 released: 2020-12-14
 updated: 2021-03-14
 added: 2026-11-16
-type: levelpack
+type: episode
 description: "Keen 1 shuffled anew at every start: level entrances, ship parts, pogo stick, enemies, keycards and door colours land somewhere else, and Yorp statues hint where. The seed is on the status screen."
 translations:
   de:
