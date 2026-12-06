@@ -33,6 +33,7 @@ const MIGRATIONS_SLICE: &[M<'_>] = &[
     M::up(include_str!("../migrations/0020_root.sql")),
     M::up(include_str!("../migrations/0021_variants.sql")),
     M::up(include_str!("../migrations/0022_contents.sql")),
+    M::up(include_str!("../migrations/0023_managed_dosbox_only.sql")),
 ];
 const MIGRATIONS: Migrations<'_> = Migrations::from_slice(MIGRATIONS_SLICE);
 
@@ -182,7 +183,7 @@ const STORED_PATHS: &[StoredPath] = &[
     StoredPath {
         table: "runtimes",
         column: "path",
-        rows: "managed = 1",
+        rows: "TRUE",
         parts: &[Some("runtimes"), Some(crate::runtime::KIND), None, None],
         deeper: true,
     },
@@ -285,6 +286,24 @@ mod tests {
     }
 
     #[test]
+    fn a_players_own_dosbox_is_forgotten_by_the_migration() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        MIGRATIONS.to_version(&mut conn, 22).unwrap();
+        conn.execute_batch(
+            "INSERT INTO runtimes (id, kind, version, path, managed)
+                 VALUES ('dosbox-staging-0.83.1', 'dosbox-staging', '0.83.1', 'x', 1),
+                        ('custom', 'dosbox-staging', '0.82.0', 'y', 0);",
+        )
+        .unwrap();
+        let db = Db::init(conn, None).unwrap();
+        let left: String = db
+            .conn()
+            .query_row("SELECT group_concat(id) FROM runtimes", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(left, "dosbox-staging-0.83.1");
+    }
+
+    #[test]
     fn mods_without_a_game_keep_their_play_sessions_through_the_migration() {
         let mut conn = Connection::open_in_memory().unwrap();
         MIGRATIONS.to_version(&mut conn, 5).unwrap();
@@ -379,12 +398,6 @@ mod tests {
                 .display()
                 .to_string()
         };
-        let own = tmp
-            .path()
-            .join("dosbox")
-            .join("dosbox.exe")
-            .display()
-            .to_string();
         {
             // As earlier versions wrote them.
             let db = Db::open(&old.join("bloogbase.db")).unwrap();
@@ -399,8 +412,7 @@ mod tests {
                      INSERT INTO save_backups (profile_id, archive_path, created_at, files_json)
                          VALUES ('keen4-1', '{}', 0, '[]');
                      INSERT INTO runtimes (id, kind, version, path, managed)
-                         VALUES ('dosbox-staging-0.83.0', 'dosbox-staging', '0.83.0', '{}', 1),
-                                ('custom', 'dosbox-staging', '0.82.0', '{own}', 0);",
+                         VALUES ('dosbox-staging-0.83.0', 'dosbox-staging', '0.83.0', '{}', 1);",
                     at(&["library", "keen4-1"]),
                     at(&["mods", "mura"]),
                     at(&["profiles", "keen4-1", "state"]),
@@ -427,7 +439,6 @@ mod tests {
             stored("SELECT path FROM runtimes WHERE managed = 1"),
             "runtimes/dosbox-staging/0.83.0/bin/dosbox.exe"
         );
-        assert_eq!(stored("SELECT path FROM runtimes WHERE managed = 0"), own);
         assert_eq!(
             db.resolve(&stored("SELECT path FROM mods")),
             new.join("mods").join("mura")

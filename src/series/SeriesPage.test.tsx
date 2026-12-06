@@ -28,11 +28,9 @@ vi.mock("../bindings", () => ({
       Promise.resolve({
         status: "ok",
         data: {
-          active: { id: "dosbox", version: "0.83.0", path: "/x", managed: true },
-          managed: null,
+          active: { id: "dosbox", version: "0.83.0", path: "/x" },
           pinnedVersion: "0.83.0",
           downloadAvailable: true,
-          crtSwitchIgnored: false,
         },
       }),
     ),

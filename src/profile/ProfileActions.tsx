@@ -254,11 +254,7 @@ export function ProfileActions({
               label={t("runtime.install", { version: runtime.data.pinnedVersion })}
             />
           ) : (
-            <p className="text-sm">
-              <Link to="/settings" className="underline">
-                {t("runtime.chooseInSettings")}
-              </Link>
-            </p>
+            <p className="text-sm">{t("errors.unsupportedPlatform")}</p>
           )}
         </div>
       )}

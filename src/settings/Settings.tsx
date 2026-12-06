@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { open } from "@tauri-apps/plugin-dialog";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Eraser, FileCog, Keyboard, RefreshCw, Wand } from "lucide-react";
+import { Eraser, Keyboard, RefreshCw, Wand } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -31,8 +30,7 @@ import {
   type Theme,
 } from "../preferences";
 import { InstallRuntimeButton } from "../runtime/InstallRuntimeButton";
-import { OldRuntimeWarning } from "../runtime/OldRuntimeWarning";
-import { useRuntimeMutation, useRuntimeStatus } from "../runtime/queries";
+import { useRuntimeStatus } from "../runtime/queries";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Notice } from "../ui/Notice";
@@ -346,63 +344,29 @@ function UpdateSection() {
 
 function RuntimeSection() {
   const { t } = useTranslation();
-  const status = useRuntimeStatus();
-  const setCustom = useRuntimeMutation((path: string | null) =>
-    unwrap(commands.setCustomRuntime(path)),
-  );
-  const st = status.data;
+  const st = useRuntimeStatus().data;
   const active = st?.active;
-  const managedOutdated = st?.managed && st.managed.version !== st.pinnedVersion;
-
-  async function chooseCustom() {
-    const path = await open({ title: t("runtime.chooseCustom") });
-    if (path) setCustom.mutate(path);
-  }
 
   return (
     <Group title={t("settings.dosbox")}>
       <p className="text-sm">
         {!st
           ? null
-          : !active
-            ? t("runtime.notInstalled")
-            : active.managed
-              ? t("runtime.activeManaged", { version: active.version })
-              : t("runtime.activeCustom", { version: active.version })}
+          : active
+            ? t("runtime.activeManaged", { version: active.version })
+            : t("runtime.notInstalled")}
       </p>
       {active && <p className="text-xs break-all text-muted select-text">{active.path}</p>}
-      {st?.crtSwitchIgnored && <OldRuntimeWarning testedVersion={st.pinnedVersion} />}
-
-      {/* With the player's own DOSBox in use, ours is downloaded after
-          switching back to it, not next to it. */}
-      {st?.downloadAvailable && (!st.managed || managedOutdated) && (!active || active.managed) && (
+      {st?.downloadAvailable && active?.version !== st.pinnedVersion && (
         <InstallRuntimeButton
           label={
-            st.managed
+            active
               ? t("runtime.update", { version: st.pinnedVersion })
               : t("runtime.install", { version: st.pinnedVersion })
           }
         />
       )}
       {st && !st.downloadAvailable && <Notice>{t("errors.unsupportedPlatform")}</Notice>}
-
-      <div className="flex flex-wrap gap-3">
-        <Button variant="secondary" onClick={chooseCustom} disabled={setCustom.isPending}>
-          <FileCog className="size-4" aria-hidden />
-          {t("runtime.chooseCustom")}
-        </Button>
-        {active && !active.managed && (
-          <Button
-            variant="ghost"
-            onClick={() => setCustom.mutate(null)}
-            disabled={setCustom.isPending}
-          >
-            {t(st?.managed ? "runtime.useManaged" : "runtime.useManagedFirst")}
-          </Button>
-        )}
-      </div>
-      <p className="max-w-prose text-xs text-muted">{t("runtime.customHint")}</p>
-      {setCustom.error && <Notice tone="error">{errorMessage(t, setCustom.error)}</Notice>}
     </Group>
   );
 }

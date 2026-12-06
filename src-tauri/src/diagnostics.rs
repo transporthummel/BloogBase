@@ -72,8 +72,7 @@ fn versions(out: &mut String, db: &Db, app: &App) -> Result<()> {
     }
     let rt = runtime::status(db)?;
     let _ = match &rt.active {
-        Some(r) if r.managed => writeln!(out, "- DOSBox Staging {} (managed)", r.version),
-        Some(r) => writeln!(out, "- DOSBox {} (own executable)", r.version),
+        Some(r) => writeln!(out, "- DOSBox Staging {}", r.version),
         None => writeln!(out, "- DOSBox not installed"),
     };
     let _ = writeln!(

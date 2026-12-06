@@ -1570,10 +1570,11 @@ $bmp.Save($env:SHOT_PATH)
             },
         )
         .unwrap();
-        let rt = runtime::set_custom(&db, Some(Path::new(&dosbox)))
-            .unwrap()
-            .active
-            .unwrap();
+        let rt = Runtime {
+            id: "e2e".into(),
+            version: runtime::pinned_version().into(),
+            path: dosbox,
+        };
 
         let games = local.join("games");
         let folders = sorted_entries(&games.join("platforms"))

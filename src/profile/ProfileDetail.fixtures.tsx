@@ -98,11 +98,9 @@ export const backup: Backup = {
 };
 
 export const ready: RuntimeStatus = {
-  active: { id: "x", version: "0.83.0", path: "/x", managed: true },
-  managed: null,
+  active: { id: "x", version: "0.83.0", path: "/x" },
   pinnedVersion: "0.83.0",
   downloadAvailable: true,
-  crtSwitchIgnored: false,
 };
 
 export const ok = <T,>(data: T) => ({ status: "ok" as const, data });

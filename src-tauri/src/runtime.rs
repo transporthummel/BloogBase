@@ -1,13 +1,12 @@
-//! The DOSBox Staging runtime: pinned downloads, install, custom executables
-//! (PLAN.md §2.1).
+//! The DOSBox Staging runtime: the pinned build, downloaded, installed and
+//! kept up to date by BloogBase (PLAN.md §2.1).
 
 use std::fs::{self, File};
 use std::io::{BufReader, Cursor};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::sync::LazyLock;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
 
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
@@ -20,15 +19,6 @@ use crate::jobs::JobPhase;
 use crate::paths::AppPaths;
 
 pub const KIND: &str = "dosbox-staging";
-const CUSTOM_ID: &str = "custom";
-
-/// The oldest DOSBox Staging a player's own executable may be: `cpu_cycles`,
-/// which sets how fast the games run, came in 0.82.0. The error text in the
-/// locales names it too.
-const MIN_VERSION: &str = "0.82.0";
-/// The first version with the `shader` setting behind the CRT switch; older
-/// ones skip it and stay on `crt-auto`.
-const SHADER_SETTING_VERSION: &str = "0.83.0";
 
 #[derive(Debug, Deserialize)]
 struct Manifest {
@@ -84,8 +74,6 @@ pub struct Runtime {
     pub version: String,
     /// Path to the executable.
     pub path: String,
-    /// Downloaded and managed by BloogBase, as opposed to a custom executable.
-    pub managed: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -93,46 +81,31 @@ pub struct Runtime {
 pub struct RuntimeStatus {
     /// The runtime launches use; `None` if DOSBox still has to be installed.
     pub active: Option<Runtime>,
-    /// The managed runtime, if installed (also when a custom one is active).
-    pub managed: Option<Runtime>,
     pub pinned_version: String,
-    /// Whether a managed download exists for this OS/architecture.
+    /// Whether a download exists for this OS/architecture.
     pub download_available: bool,
-    /// The active runtime is too old for the CRT switch to have an effect.
-    pub crt_switch_ignored: bool,
 }
 
 pub fn status(db: &Db) -> Result<RuntimeStatus> {
-    let runtimes = list(db)?;
-    let custom = runtimes.iter().find(|r| !r.managed).cloned();
-    let managed = runtimes
-        .iter()
-        .filter(|r| r.managed)
+    let active = list(db)?
+        .into_iter()
         // Prefer the pinned version, else the newest one that's installed.
-        .max_by_key(|r| (r.version == pinned_version(), version_key(&r.version)))
-        .cloned();
-    let active = custom.or_else(|| managed.clone());
-    let crt_switch_ignored = active
-        .as_ref()
-        .is_some_and(|r| version_key(&r.version) < version_key(SHADER_SETTING_VERSION));
+        .max_by_key(|r| (r.version == pinned_version(), version_key(&r.version)));
     Ok(RuntimeStatus {
         active,
-        managed,
         pinned_version: pinned_version().to_string(),
         download_available: current_download().is_some(),
-        crt_switch_ignored,
     })
 }
 
-/// Whether the DOSBox in use is a managed one older than the pinned build,
-/// which is then installed without asking. A player's own DOSBox is left
-/// alone, and a first install is the setup wizard's.
+/// Whether the DOSBox in use is older than the pinned build, which is then
+/// installed without asking. A first install is the setup wizard's.
 pub fn wants_update(status: &RuntimeStatus) -> bool {
     status.download_available
         && status
             .active
             .as_ref()
-            .is_some_and(|a| a.managed && a.version != status.pinned_version)
+            .is_some_and(|a| a.version != status.pinned_version)
 }
 
 /// The runtime to launch with, or `RuntimeMissing`.
@@ -140,19 +113,16 @@ pub fn active(db: &Db) -> Result<Runtime> {
     status(db)?.active.ok_or(Error::RuntimeMissing)
 }
 
-/// Registered runtimes that can be used: their executable still exists, and
-/// a player's own isn't too old (it may have been chosen before there was a
-/// minimum).
+/// Installed runtimes whose executable still exists.
 fn list(db: &Db) -> Result<Vec<Runtime>> {
     let conn = db.conn();
     let mut stmt =
-        conn.prepare("SELECT id, version, path, managed FROM runtimes WHERE kind = ?1")?;
+        conn.prepare("SELECT id, version, path FROM runtimes WHERE kind = ?1 AND managed")?;
     let rows = stmt.query_map([KIND], |r| {
         Ok(Runtime {
             id: r.get(0)?,
             version: r.get(1)?,
             path: db.resolve(&r.get::<_, String>(2)?).display().to_string(),
-            managed: r.get(3)?,
         })
     })?;
     let all: Vec<Runtime> = rows.collect::<rusqlite::Result<_>>()?;
@@ -163,18 +133,9 @@ fn list(db: &Db) -> Result<Vec<Runtime>> {
             if !exists {
                 tracing::warn!("runtime {} is gone: {}", r.id, r.path);
             }
-            let usable = r.managed || supported(&r.version);
-            if !usable {
-                tracing::warn!("runtime {} is too old: {}", r.id, r.version);
-            }
-            exists && usable
+            exists
         })
         .collect())
-}
-
-/// Whether a player's own DOSBox Staging may run the games.
-fn supported(version: &str) -> bool {
-    version_key(version) >= version_key(MIN_VERSION)
 }
 
 fn version_key(v: &str) -> Vec<u32> {
@@ -187,13 +148,7 @@ fn register(db: &Db, rt: &Runtime) -> Result<()> {
     db.conn().execute(
         "INSERT OR REPLACE INTO runtimes (id, kind, version, path, managed)
          VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![
-            rt.id,
-            KIND,
-            rt.version,
-            db.store(Path::new(&rt.path)),
-            rt.managed
-        ],
+        params![rt.id, KIND, rt.version, db.store(Path::new(&rt.path)), true],
     )?;
     Ok(())
 }
@@ -203,10 +158,7 @@ fn register(db: &Db, rt: &Runtime) -> Result<()> {
 /// left running when BloogBase quit) stays for the next try. Returns the
 /// versions removed.
 pub fn remove_old_managed(paths: &AppPaths, db: &Db) -> Result<Vec<String>> {
-    if !list(db)?
-        .iter()
-        .any(|r| r.managed && r.version == pinned_version())
-    {
+    if !list(db)?.iter().any(|r| r.version == pinned_version()) {
         return Ok(Vec::new());
     }
     let old: Vec<(String, String, PathBuf)> = {
@@ -251,88 +203,6 @@ pub fn remove_old_managed(paths: &AppPaths, db: &Db) -> Result<Vec<String>> {
 /// running executable for writing. Nothing is written.
 fn in_use(exe: &Path) -> bool {
     exe.is_file() && fs::OpenOptions::new().write(true).open(exe).is_err()
-}
-
-// ---------------------------------------------------------------------------
-// Custom executable
-
-/// Sets (`Some`) or clears (`None`) the user's own DOSBox Staging executable.
-pub fn set_custom(db: &Db, path: Option<&Path>) -> Result<RuntimeStatus> {
-    match path {
-        None => {
-            db.conn()
-                .execute("DELETE FROM runtimes WHERE id = ?1", [CUSTOM_ID])?;
-        }
-        Some(path) => {
-            if !path.is_file() {
-                return Err(Error::InvalidRuntime(format!(
-                    "{} is not a file",
-                    path.display()
-                )));
-            }
-            let version = probe(path)?;
-            if !supported(&version) {
-                return Err(Error::RuntimeTooOld(version));
-            }
-            register(
-                db,
-                &Runtime {
-                    id: CUSTOM_ID.into(),
-                    version,
-                    path: path.display().to_string(),
-                    managed: false,
-                },
-            )?;
-        }
-    }
-    status(db)
-}
-
-/// Runs `<exe> --version` and returns the DOSBox Staging version it reports.
-/// Plain DOSBox and other forks are rejected: launches rely on Staging's
-/// overlay mounts and command-line switches.
-fn probe(exe: &Path) -> Result<String> {
-    let mut cmd = Command::new(exe);
-    cmd.arg("--version")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    hide_console(&mut cmd);
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| Error::InvalidRuntime(format!("could not start {}: {e}", exe.display())))?;
-    let deadline = Instant::now() + Duration::from_secs(10);
-    while child.try_wait()?.is_none() {
-        if Instant::now() > deadline {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err(Error::InvalidRuntime("no answer to --version".into()));
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    let out = child.wait_with_output()?;
-    let text = format!(
-        "{}{}",
-        String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
-    );
-    parse_version_output(&text).ok_or_else(|| {
-        let first = text.lines().next().unwrap_or("").trim();
-        Error::InvalidRuntime(format!("not DOSBox Staging (reported \"{first}\")"))
-    })
-}
-
-/// Extracts the version from Staging's `--version` banner, e.g.
-/// `dosbox-staging, version 0.83.0`.
-fn parse_version_output(text: &str) -> Option<String> {
-    let line = text.lines().find(|l| {
-        let l = l.to_ascii_lowercase();
-        l.contains("dosbox-staging") || l.contains("dosbox staging")
-    })?;
-    line.split(|c: char| c.is_whitespace() || c == ',')
-        .map(|w| w.trim_start_matches(['v', 'V']))
-        .find(|w| w.starts_with(|c: char| c.is_ascii_digit()) && w.contains('.'))
-        .map(str::to_string)
 }
 
 /// Keeps console-subsystem programs (like DOSBox on Windows) from opening a
@@ -459,7 +329,6 @@ fn install_archive(
         id: format!("{KIND}-{version}"),
         version: version.into(),
         path: exe.display().to_string(),
-        managed: true,
     })
 }
 
@@ -615,20 +484,6 @@ mod tests {
     }
 
     #[test]
-    fn parses_staging_version_banner() {
-        assert_eq!(
-            parse_version_output("dosbox-staging, version 0.83.0\n\nCopyright (C) ...").as_deref(),
-            Some("0.83.0")
-        );
-        assert_eq!(
-            parse_version_output("DOSBox Staging version v0.84.0-alpha-0fdf9").as_deref(),
-            Some("0.84.0-alpha-0fdf9")
-        );
-        assert_eq!(parse_version_output("DOSBox version 0.74-3"), None);
-        assert_eq!(parse_version_output(""), None);
-    }
-
-    #[test]
     fn installs_zip_and_strips_top_folder() {
         let (tmp, paths, db) = setup();
         let archive = tmp.path().join("dosbox.zip");
@@ -718,87 +573,36 @@ mod tests {
     }
 
     #[test]
-    fn custom_runtime_wins_and_vanishes_when_deleted() {
-        let (tmp, paths, db) = setup();
+    fn prefers_the_pinned_build_and_skips_a_vanished_one() {
+        let (_tmp, paths, db) = setup();
         assert!(matches!(active(&db), Err(Error::RuntimeMissing)));
 
-        let managed = paths.runtimes.join("dosbox.exe");
-        let custom = tmp.path().join("my-dosbox.exe");
-        fs::write(&managed, b"").unwrap();
-        fs::write(&custom, b"").unwrap();
-        for (id, path, is_managed) in [
-            ("dosbox-staging-0.1", &managed, true),
-            (CUSTOM_ID, &custom, false),
-        ] {
+        let installed = |version: &str| {
+            let exe = paths.runtimes.join(format!("dosbox-{version}.exe"));
+            fs::write(&exe, b"").unwrap();
             register(
                 &db,
                 &Runtime {
-                    id: id.into(),
-                    version: if is_managed { "0.1" } else { "0.83.0" }.into(),
-                    path: path.display().to_string(),
-                    managed: is_managed,
-                },
-            )
-            .unwrap();
-        }
-        assert_eq!(active(&db).unwrap().id, CUSTOM_ID);
-        assert_eq!(
-            status(&db).unwrap().managed.unwrap().id,
-            "dosbox-staging-0.1"
-        );
-
-        fs::remove_file(&custom).unwrap();
-        assert_eq!(active(&db).unwrap().id, "dosbox-staging-0.1");
-        set_custom(&db, None).unwrap();
-        assert!(matches!(
-            set_custom(&db, Some(&tmp.path().join("nope"))),
-            Err(Error::InvalidRuntime(_))
-        ));
-    }
-
-    #[test]
-    fn minimum_version_of_a_players_own_dosbox() {
-        for version in ["0.82.0", "0.82.2", "0.83.0", "0.84.0-alpha-5854b", "1.0.0"] {
-            assert!(supported(version), "{version}");
-        }
-        for version in ["0.81.2", "0.80.1", "0.75.0"] {
-            assert!(!supported(version), "{version}");
-        }
-    }
-
-    #[test]
-    fn own_dosbox_from_before_the_minimum_is_skipped() {
-        let (tmp, _paths, db) = setup();
-        let exe = tmp.path().join("my-dosbox.exe");
-        fs::write(&exe, b"").unwrap();
-        let own = |version: &str| {
-            register(
-                &db,
-                &Runtime {
-                    id: CUSTOM_ID.into(),
+                    id: format!("dosbox-staging-{version}"),
                     version: version.into(),
                     path: exe.display().to_string(),
-                    managed: false,
                 },
             )
             .unwrap();
-            status(&db).unwrap()
+            exe
         };
+        installed("0.1");
+        let pinned = installed(pinned_version());
+        installed("99.0");
+        assert_eq!(active(&db).unwrap().version, pinned_version());
 
-        let old = own("0.81.2");
-        assert!(old.active.is_none());
-        assert!(!old.crt_switch_ignored);
-
-        let limited = own("0.82.2");
-        assert_eq!(limited.active.unwrap().version, "0.82.2");
-        assert!(limited.crt_switch_ignored);
-
-        assert!(!own("0.83.0").crt_switch_ignored);
+        fs::remove_file(&pinned).unwrap();
+        assert_eq!(active(&db).unwrap().version, "99.0");
     }
 
     #[test]
     fn only_an_older_managed_dosbox_in_use_is_updated() {
-        let (tmp, paths, db) = setup();
+        let (_tmp, paths, db) = setup();
         // Nothing installed yet: the setup wizard asks.
         assert!(!wants_update(&status(&db).unwrap()));
 
@@ -811,7 +615,6 @@ mod tests {
                     id: format!("dosbox-staging-{version}"),
                     version: version.into(),
                     path: exe.display().to_string(),
-                    managed: true,
                 },
             )
             .unwrap();
@@ -819,29 +622,13 @@ mod tests {
         managed("0.1");
         assert!(wants_update(&status(&db).unwrap()) == current_download().is_some());
 
-        // The player's own DOSBox is left alone.
-        let custom = tmp.path().join("my-dosbox.exe");
-        fs::write(&custom, b"").unwrap();
-        register(
-            &db,
-            &Runtime {
-                id: CUSTOM_ID.into(),
-                version: "0.83.0".into(),
-                path: custom.display().to_string(),
-                managed: false,
-            },
-        )
-        .unwrap();
-        assert!(!wants_update(&status(&db).unwrap()));
-        set_custom(&db, None).unwrap();
-
         managed(pinned_version());
         assert!(!wants_update(&status(&db).unwrap()));
     }
 
     #[test]
     fn old_managed_versions_go_once_the_pinned_one_is_there() {
-        let (tmp, paths, db) = setup();
+        let (_tmp, paths, db) = setup();
         let managed = |version: &str| {
             let dir = paths.runtimes.join(KIND).join(version);
             fs::create_dir_all(dir.join("resources")).unwrap();
@@ -854,25 +641,12 @@ mod tests {
                     id: format!("dosbox-staging-{version}"),
                     version: version.into(),
                     path: exe.display().to_string(),
-                    managed: true,
                 },
             )
             .unwrap();
             dir
         };
         let old = managed("0.1");
-        let own = tmp.path().join("my-dosbox.exe");
-        fs::write(&own, b"").unwrap();
-        register(
-            &db,
-            &Runtime {
-                id: CUSTOM_ID.into(),
-                version: "0.83.0".into(),
-                path: own.display().to_string(),
-                managed: false,
-            },
-        )
-        .unwrap();
 
         // Not while the old one is all there is.
         assert!(remove_old_managed(&paths, &db).unwrap().is_empty());
@@ -883,10 +657,8 @@ mod tests {
         assert!(!old.exists());
         assert!(!paths.runtimes.join(KIND).join(".0.1.old").exists());
         assert!(pinned.is_dir());
-        assert!(own.is_file());
-        let left: Vec<String> = list(&db).unwrap().into_iter().map(|r| r.id).collect();
-        assert_eq!(left.len(), 2);
-        assert!(left.contains(&CUSTOM_ID.to_string()));
+        let left: Vec<String> = list(&db).unwrap().into_iter().map(|r| r.version).collect();
+        assert_eq!(left, [pinned_version()]);
         assert!(remove_old_managed(&paths, &db).unwrap().is_empty());
     }
 

@@ -1,7 +1,5 @@
 //! DOSBox Staging: its status, installing it and keeping it current.
 
-use std::path::Path;
-
 use tauri::{AppHandle, Manager, State};
 
 use crate::db::Db;
@@ -10,8 +8,6 @@ use crate::jobs::{self, Job, JobKind};
 use crate::launcher::Playing;
 use crate::paths::AppPaths;
 use crate::runtime::{self, RuntimeStatus};
-
-use super::blocking;
 
 #[tauri::command]
 #[specta::specta]
@@ -68,15 +64,4 @@ pub async fn keep_runtime_current(app: &AppHandle) {
         Ok(_) => remove_old_runtimes(app).await,
         Err(e) => tracing::warn!("could not check the DOSBox version: {e}"),
     }
-}
-
-/// Uses the given DOSBox Staging executable instead of the managed one;
-/// `None` switches back.
-#[tauri::command]
-#[specta::specta]
-pub async fn set_custom_runtime(
-    app: AppHandle,
-    path: Option<String>,
-) -> CommandResult<RuntimeStatus> {
-    blocking(move || runtime::set_custom(&app.state::<Db>(), path.as_deref().map(Path::new))).await
 }

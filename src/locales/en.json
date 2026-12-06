@@ -109,13 +109,6 @@
     "update": "Update to DOSBox Staging {{version}}",
     "notInstalled": "DOSBox Staging is not installed yet.",
     "activeManaged": "Using DOSBox Staging {{version}}, installed by BloogBase.",
-    "activeCustom": "Using your own DOSBox Staging {{version}}.",
-    "chooseCustom": "Use my own DOSBox Staging…",
-    "useManaged": "Use BloogBase's DOSBox again",
-    "useManagedFirst": "Use BloogBase's DOSBox instead",
-    "customHint": "For advanced users. It has to be DOSBox Staging 0.82 or newer. Plain DOSBox and other forks can't keep your saves separate from the game files.",
-    "crtSwitchIgnored": "BloogBase is tested with DOSBox Staging {{version}}. This older version may behave differently, and the CRT monitor effect can't be turned off in the settings.",
-    "chooseInSettings": "Choose an existing DOSBox Staging in the settings.",
     "missing": "DOSBox missing",
     "missingHint": "BloogBase needs DOSBox Staging to start games."
   },
@@ -246,10 +239,8 @@
     "archive": "The archive could not be read.",
     "network": "The download didn't work. Please check your internet connection and try again.",
     "checksumMismatch": "The downloaded file was damaged or changed, so it wasn't used. Please try again.",
-    "unsupportedPlatform": "There's no DOSBox Staging download for your system. You can choose an existing installation instead.",
+    "unsupportedPlatform": "There's no DOSBox Staging download for your system.",
     "runtimeMissing": "DOSBox Staging is needed to play. Download it first.",
-    "invalidRuntime": "That doesn't look like DOSBox Staging ({{message}}).",
-    "runtimeTooOld": "BloogBase needs DOSBox Staging 0.82 or newer. This one is version {{message}}.",
     "busy": "That's already in progress.",
     "alreadyRunning": "This game is already running.",
     "changingFiles": "BloogBase is changing this game's files right now. Try again in a moment.",
@@ -359,7 +350,6 @@
       "mods_one": "{{n}} mod to try",
       "mods_other": "{{n}} mods to try",
       "engine": "DOSBox Staging {{version}} is ready",
-      "ownEngine": "Your own DOSBox is ready",
       "noEngine": "DOSBox is still missing"
     },
     "mods": {

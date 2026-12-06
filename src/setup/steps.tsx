@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { open } from "@tauri-apps/plugin-dialog";
-import { CircleCheck, CircleDashed, FileArchive, FileCog, FolderOpen } from "lucide-react";
+import { CircleCheck, CircleDashed, FileArchive, FolderOpen } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type FreeGame, type Install, type Job } from "../bindings";
@@ -18,8 +18,7 @@ import { useFreeGames, useIndexMods, useIndexStatus } from "../discover/queries"
 import { useInstalls, useProfiles } from "../library/queries";
 import { getTheme, setLanguage, setTheme, type Language, type Theme } from "../preferences";
 import { InstallRuntimeButton } from "../runtime/InstallRuntimeButton";
-import { OldRuntimeWarning } from "../runtime/OldRuntimeWarning";
-import { useRuntimeMutation, useRuntimeStatus } from "../runtime/queries";
+import { useRuntimeStatus } from "../runtime/queries";
 import { Badge } from "../ui/Badge";
 import { Bloog } from "../ui/Bloog";
 import { Button } from "../ui/Button";
@@ -192,14 +191,8 @@ export function EngineStep({ next, back }: StepProps) {
   const { t } = useTranslation();
   const status = useRuntimeStatus();
   const jobs = useJobs().data;
-  const setCustom = useRuntimeMutation((path: string) => unwrap(commands.setCustomRuntime(path)));
   const st = status.data;
   const started = jobs?.some((j) => j.kind === "runtime");
-
-  async function chooseCustom() {
-    const path = await open({ title: t("runtime.chooseCustom") });
-    if (path) setCustom.mutate(path);
-  }
 
   return (
     <>
@@ -209,9 +202,7 @@ export function EngineStep({ next, back }: StepProps) {
       {st?.active ? (
         <p className="flex items-center gap-2 text-sm">
           <CircleCheck className="size-4 shrink-0 text-accent" aria-hidden />
-          {st.active.managed
-            ? t("runtime.activeManaged", { version: st.active.version })
-            : t("runtime.activeCustom", { version: st.active.version })}
+          {t("runtime.activeManaged", { version: st.active.version })}
         </p>
       ) : st?.downloadAvailable ? (
         <>
@@ -222,20 +213,6 @@ export function EngineStep({ next, back }: StepProps) {
       ) : (
         st && <Notice>{t("errors.unsupportedPlatform")}</Notice>
       )}
-      {st?.crtSwitchIgnored && <OldRuntimeWarning testedVersion={st.pinnedVersion} />}
-      <details className="text-sm">
-        <summary className="cursor-pointer text-muted">{t("setup.advanced")}</summary>
-        <div className="mt-3 grid gap-3">
-          <div>
-            <Button variant="secondary" onClick={chooseCustom} disabled={setCustom.isPending}>
-              <FileCog className="size-4" aria-hidden />
-              {t("runtime.chooseCustom")}
-            </Button>
-          </div>
-          <p className="text-xs text-muted">{t("runtime.customHint")}</p>
-          {setCustom.error && <Notice tone="error">{errorMessage(t, setCustom.error)}</Notice>}
-        </div>
-      </details>
       <Footer back={back} skip={st?.active || started ? undefined : next}>
         {(st?.active || started) && <Button onClick={next}>{t("setup.next")}</Button>}
       </Footer>
@@ -629,12 +606,7 @@ function Recap({ jobs }: { jobs: Job[] }) {
   else if (!pending("freeGame")) items.push({ done: false, text: t("setup.done.noGames") });
   if (mods > 0) items.push({ done: true, text: t("setup.done.mods", n(mods)) });
   if (active) {
-    items.push({
-      done: true,
-      text: active.managed
-        ? t("setup.done.engine", { version: active.version })
-        : t("setup.done.ownEngine"),
-    });
+    items.push({ done: true, text: t("setup.done.engine", { version: active.version }) });
   } else if (!pending("runtime")) {
     items.push({ done: false, text: t("setup.done.noEngine") });
   }

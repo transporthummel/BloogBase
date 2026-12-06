@@ -8,6 +8,8 @@
 
 ### Improvements
 
+- BloogBase runs only the DOSBox Staging it installs and keeps up to date; choosing your own DOSBox is gone.
+
 ### Bug Fixes
 
 ### Misc

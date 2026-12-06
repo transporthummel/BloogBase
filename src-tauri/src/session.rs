@@ -250,7 +250,6 @@ mod tests {
             id: "none".into(),
             version: "0".into(),
             path: "does-not-exist.exe".into(),
-            managed: false,
         };
 
         assert!(

@@ -272,11 +272,6 @@ export const commands = {
 	runtimeStatus: (options?: InvokeOptions) => typedError<RuntimeStatus, CommandError>(__TAURI_INVOKE("runtime_status", undefined, options)),
 	/**  Starts downloading and installing the pinned DOSBox Staging build. */
 	installRuntime: (options?: InvokeOptions) => __TAURI_INVOKE<Job>("install_runtime", undefined, options),
-	/**
-	 *  Uses the given DOSBox Staging executable instead of the managed one;
-	 *  `None` switches back.
-	 */
-	setCustomRuntime: (path: string | null, options?: InvokeOptions) => typedError<RuntimeStatus, CommandError>(__TAURI_INVOKE("set_custom_runtime", { path }, options)),
 	listJobs: (options?: InvokeOptions) => __TAURI_INVOKE<Job[]>("list_jobs", undefined, options),
 	clearFinishedJobs: (options?: InvokeOptions) => __TAURI_INVOKE<void>("clear_finished_jobs", undefined, options),
 	freeGames: (options?: InvokeOptions) => typedError<FreeGame[], CommandError>(__TAURI_INVOKE("free_games", undefined, options)),
@@ -558,7 +553,7 @@ export type EarlierBackup = {
 export type Engine = "vorticons" | "galaxy" | "dreams";
 
 /**  Error category the frontend can branch on (e.g. to pick a translated message). */
-export type ErrorKind = "database" | "io" | "internal" | "archive" | "unsupportedSource" | "noGamesFound" | "alreadyInLibrary" | "network" | "checksumMismatch" | "unsupportedPlatform" | "runtimeMissing" | "invalidRuntime" | "runtimeTooOld" | "busy" | "alreadyRunning" | "changingFiles" | "notFound" | "invalidLocation" | "invalidSetting" | "noModFound" | "incompatibleInstall" | "missingGame" | "badSignature" | "olderIndex" | "notKeenWikiLink" | "notAModPage" | "deadLink" | "tooLarge" | "webPage" | "unsupportedDownload" | "noSavesFound" | "otherGame" | "worldIncomplete" | "notEnoughSpace";
+export type ErrorKind = "database" | "io" | "internal" | "archive" | "unsupportedSource" | "noGamesFound" | "alreadyInLibrary" | "network" | "checksumMismatch" | "unsupportedPlatform" | "runtimeMissing" | "busy" | "alreadyRunning" | "changingFiles" | "notFound" | "invalidLocation" | "invalidSetting" | "noModFound" | "incompatibleInstall" | "missingGame" | "badSignature" | "olderIndex" | "notKeenWikiLink" | "notAModPage" | "deadLink" | "tooLarge" | "webPage" | "unsupportedDownload" | "noSavesFound" | "otherGame" | "worldIncomplete" | "notEnoughSpace";
 
 /**  What is exported. */
 export type ExportKind = "game" | "mod";
@@ -1534,20 +1529,14 @@ export type Runtime = {
 	version: string,
 	/**  Path to the executable. */
 	path: string,
-	/**  Downloaded and managed by BloogBase, as opposed to a custom executable. */
-	managed: boolean,
 };
 
 export type RuntimeStatus = {
 	/**  The runtime launches use; `None` if DOSBox still has to be installed. */
 	active: Runtime | null,
-	/**  The managed runtime, if installed (also when a custom one is active). */
-	managed: Runtime | null,
 	pinnedVersion: string,
-	/**  Whether a managed download exists for this OS/architecture. */
+	/**  Whether a download exists for this OS/architecture. */
 	downloadAvailable: boolean,
-	/**  The active runtime is too old for the CRT switch to have an effect. */
-	crtSwitchIgnored: boolean,
 };
 
 /**  A folder right in a mod's root the game keeps saves and settings in. */

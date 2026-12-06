@@ -12,8 +12,6 @@ const translated: ErrorKind[] = [
   "checksumMismatch",
   "unsupportedPlatform",
   "runtimeMissing",
-  "invalidRuntime",
-  "runtimeTooOld",
   "busy",
   "alreadyRunning",
   "changingFiles",

@@ -171,7 +171,6 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::index_suggestion_url,
             commands::runtime_status,
             commands::install_runtime,
-            commands::set_custom_runtime,
             commands::list_jobs,
             commands::clear_finished_jobs,
             commands::free_games,

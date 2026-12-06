@@ -37,7 +37,7 @@ export function About() {
   const [showDiagnostics, setShowDiagnostics] = useState(false);
 
   // The source of the exact DOSBox version BloogBase downloads (GPL §3).
-  const dosboxVersion = runtime.data?.managed?.version ?? runtime.data?.pinnedVersion;
+  const dosboxVersion = runtime.data?.active?.version ?? runtime.data?.pinnedVersion;
 
   return (
     <>

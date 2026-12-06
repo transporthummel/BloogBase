@@ -32,35 +32,26 @@ to install it:
    history, mapper files) there instead of sharing the user's. Writing into
    the macOS app bundle would break its signature.
 
-Only one install runs at a time. Platforms without a pinned build (e.g.
-Linux on ARM) can only use their own DOSBox.
+Only one install runs at a time. BloogBase runs only the DOSBox Staging it
+installed itself, so every launch gets the version it was tested with. A
+player's own executable, which earlier versions could choose, is forgotten
+by a database migration; the managed one is then installed like on a first
+start. Platforms without a pinned build (e.g. Linux on ARM, for which there's
+no BloogBase build either) can't start games.
 
 When a new BloogBase pins a newer version, a managed DOSBox in use is updated
 without asking: after each successful check of the mod list (at start and
 every few hours, so offline starts don't fail a download each time), the
-pinned build is installed as a job in the Downloads panel. A player's own
-DOSBox is left alone; the settings page offers the update then, once they
-switch back. Games already running keep the old version, the next start
-takes the new one. Once the pinned version is installed, older managed ones
-are removed, folder and record, right after the install and at every later
-check, but not while a game runs; a DOSBox still running from one (a game
-left running when BloogBase quit, its `dosbox.exe` can't be opened for
-writing) keeps that version until the next check.
+pinned build is installed as a job in the Downloads panel. Games already
+running keep the old version, the next start takes the new one. Once the
+pinned version is installed, older managed ones are removed, folder and
+record, right after the install and at every later check, but not while a
+game runs; a DOSBox still running from one (a game left running when
+BloogBase quit, its `dosbox.exe` can't be opened for writing) keeps that
+version until the next check.
 
-### Custom executable
-
-On the settings page the player can pick their own DOSBox Staging instead.
-BloogBase runs it with `--version` (10 seconds at most) and accepts it only if
-the banner says DOSBox Staging; plain DOSBox and other forks are refused,
-since launches rely on Staging's overlay mounts and command-line switches.
-Versions below 0.82.0 are refused too: they don't know `cpu_cycles`, so the
-games wouldn't run at the speed they're set to. One chosen before there was a
-minimum is skipped. 0.82.x works from what its source shows, but only 0.83 is
-tested; it doesn't know `shader` and stays on `crt-auto`, so the settings page
-and the setup wizard say the CRT switch has no effect there.
-A custom executable wins over the managed one while it's set; clearing it
-goes back to the managed one. Among managed installs, the pinned version
-wins, else the newest. Runtimes whose executable is gone are skipped.
+Among installed versions, the pinned one wins, else the newest. Runtimes
+whose executable is gone are skipped.
 
 Changing the managed version means checking everything that copies Staging
 0.83's behavior, above all the default key bindings in `keymap.rs`.

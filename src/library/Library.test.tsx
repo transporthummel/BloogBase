@@ -129,13 +129,10 @@ const profile: Profile = {
   levelPack: false,
 };
 
-const runtime = { id: "dosbox-staging-0.83.0", version: "0.83.0", path: "/x", managed: true };
 const ready: RuntimeStatus = {
-  active: runtime,
-  managed: runtime,
+  active: { id: "dosbox-staging-0.83.0", version: "0.83.0", path: "/x" },
   pinnedVersion: "0.83.0",
   downloadAvailable: true,
-  crtSwitchIgnored: false,
 };
 
 function renderLibrary(container?: HTMLElement) {
@@ -723,7 +720,7 @@ test("asks for DOSBox when no runtime is installed", async () => {
   vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [profile] });
   vi.mocked(commands.runtimeStatus).mockResolvedValue({
     status: "ok",
-    data: { ...ready, active: null, managed: null },
+    data: { ...ready, active: null },
   });
   renderLibrary();
   expect(

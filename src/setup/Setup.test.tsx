@@ -29,7 +29,6 @@ vi.mock("../bindings", () => {
       setSetupStep: vi.fn(),
       runtimeStatus: vi.fn(),
       installRuntime: vi.fn(),
-      setCustomRuntime: vi.fn(),
       listJobs: vi.fn(),
       freeGames: vi.fn(),
       installFreeGame: vi.fn(),
@@ -63,10 +62,8 @@ const game = (id: string, title: string, versionId: string): Game => ({
 
 const missing: RuntimeStatus = {
   active: null,
-  managed: null,
   pinnedVersion: "0.83.0",
   downloadAvailable: true,
-  crtSwitchIgnored: false,
 };
 
 const job = (versionId: string): Job => ({
@@ -175,19 +172,16 @@ test("resumes at the step the library kept", async () => {
   expect(await screen.findByText("/data")).toBeInTheDocument();
 });
 
-test("says what an older DOSBox of the player's own can't do", async () => {
+test("says which DOSBox is installed", async () => {
   resumeAt("engine");
   vi.mocked(commands.runtimeStatus).mockResolvedValue({
     status: "ok",
-    data: {
-      ...missing,
-      active: { id: "custom", version: "0.82.2", path: "dosbox.exe", managed: false },
-      crtSwitchIgnored: true,
-    },
+    data: { ...missing, active: { id: "staging", version: "0.83.0", path: "dosbox.exe" } },
   });
   renderSetup();
-  expect(await screen.findByText("Using your own DOSBox Staging 0.82.2.")).toBeInTheDocument();
-  expect(screen.getByText(/tested with DOSBox Staging 0\.83\.0/)).toBeInTheDocument();
+  expect(
+    await screen.findByText("Using DOSBox Staging 0.83.0, installed by BloogBase."),
+  ).toBeInTheDocument();
 });
 
 test("skipping setup refreshes the cached status before leaving", async () => {
@@ -454,7 +448,7 @@ test("sums up what the player has at the end", async () => {
     status: "ok",
     data: {
       ...missing,
-      active: { id: "staging", version: "0.83.0", path: "dosbox.exe", managed: true },
+      active: { id: "staging", version: "0.83.0", path: "dosbox.exe" },
     },
   });
   vi.mocked(commands.listJobs).mockResolvedValue([

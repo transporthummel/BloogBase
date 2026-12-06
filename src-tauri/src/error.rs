@@ -37,10 +37,6 @@ pub enum Error {
     UnsupportedPlatform,
     #[error("DOSBox is not installed")]
     RuntimeMissing,
-    #[error("not a usable DOSBox Staging executable: {0}")]
-    InvalidRuntime(String),
-    #[error("DOSBox Staging {0} is too old")]
-    RuntimeTooOld(String),
     #[error("already in progress")]
     Busy,
     #[error("this game is already running")]
@@ -97,8 +93,6 @@ impl Error {
             | Error::MissingGame(s)
             | Error::OtherGame(s)
             | Error::IncompatibleInstall(s)
-            | Error::InvalidRuntime(s)
-            | Error::RuntimeTooOld(s)
             | Error::InvalidLocation(s)
             | Error::InvalidSetting(s)
             | Error::UnsupportedDownload(s) => s.clone(),
@@ -122,8 +116,6 @@ impl Error {
             Error::Extract(_) => ErrorKind::Archive,
             Error::UnsupportedPlatform => ErrorKind::UnsupportedPlatform,
             Error::RuntimeMissing => ErrorKind::RuntimeMissing,
-            Error::InvalidRuntime(_) => ErrorKind::InvalidRuntime,
-            Error::RuntimeTooOld(_) => ErrorKind::RuntimeTooOld,
             Error::Busy => ErrorKind::Busy,
             Error::AlreadyRunning => ErrorKind::AlreadyRunning,
             Error::ChangingFiles => ErrorKind::ChangingFiles,
@@ -164,8 +156,6 @@ pub enum ErrorKind {
     ChecksumMismatch,
     UnsupportedPlatform,
     RuntimeMissing,
-    InvalidRuntime,
-    RuntimeTooOld,
     Busy,
     AlreadyRunning,
     ChangingFiles,
