@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Info } from "lucide-react";
+import { ChevronRight, Info, Keyboard } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -13,6 +13,7 @@ import {
 } from "../bindings";
 import { buttonName, padLayout } from "../gamepad/buttons";
 import { unwrap } from "../ipc";
+import { KeysDialog } from "../settings/KeysDialog";
 import { gameSettingsKey } from "../settings/queries";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -215,6 +216,7 @@ export function ControlsSheet({
   });
   // Kept for this visit only.
   const [chosen, setChosen] = useState<ControlsView | undefined>(initialView);
+  const [choosingKeys, setChoosingKeys] = useState(false);
   const view = chosen ?? (connected.data ? "controller" : "keyboard");
   const chosenLayout = useQuery({
     queryKey: controllerLayoutKey,
@@ -287,6 +289,22 @@ export function ControlsSheet({
           {t("controls.macFn")}
         </p>
       )}
+      {ready && view === "keyboard" && (
+        <p className="flex items-start gap-2 text-sm text-muted">
+          <Keyboard className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>
+            {t("controls.keysInSettings")}{" "}
+            <button
+              type="button"
+              className="cursor-pointer text-ink underline underline-offset-2"
+              onClick={() => setChoosingKeys(true)}
+            >
+              {t("settings.keysOpen")}
+            </button>
+          </span>
+        </p>
+      )}
+      {choosingKeys && <KeysDialog onClose={() => setChoosingKeys(false)} />}
 
       {ready && view === "controller" && (
         <ControllerSheet pad={padFor(game.engine, space)} layout={layout} heading={heading}>

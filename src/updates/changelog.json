@@ -2,11 +2,13 @@
   "unreleased": {
     "en": [
       "Mods that bring only new levels are labelled level packs.",
-      "Games always run in the DOSBox Staging BloogBase keeps up to date; your own can't be chosen anymore."
+      "Games always run in the DOSBox Staging BloogBase keeps up to date; your own can't be chosen anymore.",
+      "The controls lead to setting the keys for all games."
     ],
     "de": [
       "Mods, die nur neue Level mitbringen, heißen jetzt Level-Paket.",
-      "Spiele laufen immer im DOSBox Staging, das BloogBase aktuell hält; ein eigenes lässt sich nicht mehr wählen."
+      "Spiele laufen immer im DOSBox Staging, das BloogBase aktuell hält; ein eigenes lässt sich nicht mehr wählen.",
+      "Die Steuerung führt dahin, wo du die Tasten für alle Spiele festlegst."
     ]
   },
   "releases": [

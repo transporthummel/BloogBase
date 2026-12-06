@@ -15,6 +15,7 @@ vi.mock("../bindings", () => ({
     profileFiring: vi.fn(),
     controllerConnected: vi.fn(),
     controllerLayout: vi.fn(),
+    gameSettings: vi.fn(),
   },
 }));
 
@@ -64,6 +65,27 @@ beforeEach(() => {
   setFiring(false, null);
   vi.mocked(commands.controllerConnected).mockResolvedValue(null);
   vi.mocked(commands.controllerLayout).mockResolvedValue(ok(null));
+  vi.mocked(commands.gameSettings).mockResolvedValue(
+    ok({
+      sound: false,
+      music: null,
+      device: null,
+      scoreBox: null,
+      keys: { up: null, down: null, left: null, right: null, jump: null, pogo: null, fire: null },
+    }),
+  );
+});
+
+test("the keyboard view says where the keys for all games are set, and sets them right there", async () => {
+  await renderSheet(game("keen4", "galaxy"));
+  expect(screen.getByText(/The keys for all games are set in Settings/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Set keys…" }));
+  expect(await screen.findByRole("dialog", { name: "Keys for all games" })).toBeInTheDocument();
+});
+
+test("the controller view has no pointer to the keys", async () => {
+  await renderSheet(game("keen4", "galaxy"), profile(), "controller");
+  expect(screen.queryByRole("button", { name: "Set keys…" })).not.toBeInTheDocument();
 });
 
 test("Keen 1-3 shoot with Ctrl and Alt, Space opens the status window", async () => {

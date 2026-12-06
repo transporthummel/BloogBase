@@ -1082,6 +1082,7 @@
       "dreams": "You can change the keys in the game's menu."
     },
     "macFn": "On a Mac keyboard, press the F-keys with fn, unless they're set as standard function keys in System Settings.",
+    "keysInSettings": "The keys for all games are set in Settings.",
     "mod": "Mods may change keys and cheats. If something works differently, the README usually says so.",
     "moving": "Moving",
     "actions": "Actions",
