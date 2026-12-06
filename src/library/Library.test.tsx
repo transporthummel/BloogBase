@@ -78,6 +78,7 @@ vi.mock("../bindings", () => {
       gameSettings: vi.fn(() => Promise.resolve({ status: "ok", data: null })),
       indexSeries: vi.fn(() => Promise.resolve([])),
       indexMods: vi.fn(() => Promise.resolve({ status: "ok", data: [] })),
+      freeGames: vi.fn(() => Promise.resolve({ status: "ok", data: [] })),
       listVariants: vi.fn(),
       profileWorlds: vi.fn(),
     },
@@ -652,23 +653,36 @@ test("the search finds a game by any of its versions", async () => {
   await userEvent.clear(screen.getByRole("searchbox", { name: "Search library" }));
 });
 
-test("a mod waiting for its game can't be played", async () => {
-  const waiting: Profile = {
-    ...profile,
-    id: "galactic",
-    installId: null,
-    versionId: null,
-    modId: "galactic",
-    label: "Galactic",
-    missingGame: "Commander Keen 5 (v1.4 EGA)",
-    missingVersions: [],
-  };
+const waiting: Profile = {
+  ...profile,
+  id: "galactic",
+  installId: null,
+  versionId: null,
+  modId: "galactic",
+  label: "Galactic",
+  missingGame: "Commander Keen 5 (v1.4 EGA)",
+  missingVersions: [],
+};
+
+test("a mod waiting for its game offers to add it instead of Play", async () => {
   vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [waiting] });
   renderLibrary();
   expect(await screen.findByText("Needs Commander Keen 5 (v1.4 EGA)")).toBeInTheDocument();
-  const play = screen.getByRole("button", { name: "Play Galactic" });
-  expect(play).toHaveTextContent("Game missing");
-  expect(play).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Play Galactic" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Add the game for Galactic" }));
+  expect(screen.getByText("offers the store search")).toBeInTheDocument();
+});
+
+test("a mod waiting for a shareware episode leads to it in Discover", async () => {
+  vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [waiting] });
+  vi.mocked(commands.freeGames).mockResolvedValueOnce({
+    status: "ok",
+    data: [{ gameId: "keen5", versionId: "keen5-1.4-ega" }],
+  } as never);
+  renderLibrary();
+  const link = await screen.findByRole("link", { name: "Add the game for Galactic" });
+  expect(link).toHaveAttribute("href", "/discover");
+  expect(link).toHaveTextContent("Add game");
 });
 
 test("a mod whose update swaps its files can't be played meanwhile", async () => {

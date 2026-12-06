@@ -48,6 +48,7 @@
     "unknownVersion": "Unknown version",
     "play": "Play",
     "playGame": "Play {{game}}",
+    "addGameFor": "Add the game for {{game}}",
     "gameVersionsMore": "Other versions of {{game}}",
     "variantsMore": "Other variants of {{game}}",
     "worldsMore": "More ways to start {{game}}",

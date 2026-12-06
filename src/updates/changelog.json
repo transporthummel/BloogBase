@@ -3,12 +3,14 @@
     "en": [
       "Mods that bring only new levels are labelled level packs.",
       "Games always run in the DOSBox Staging BloogBase keeps up to date; your own can't be chosen anymore.",
-      "The controls lead to setting the keys for all games."
+      "The controls lead to setting the keys for all games.",
+      "A mod that needs a game you don't have offers to add it right in the library."
     ],
     "de": [
       "Mods, die nur neue Level mitbringen, heißen jetzt Level-Paket.",
       "Spiele laufen immer im DOSBox Staging, das BloogBase aktuell hält; ein eigenes lässt sich nicht mehr wählen.",
-      "Die Steuerung führt dahin, wo du die Tasten für alle Spiele festlegst."
+      "Die Steuerung führt dahin, wo du die Tasten für alle Spiele festlegst.",
+      "Fehlt einer Mod ihr Spiel, bietet die Bibliothek gleich an, es hinzuzufügen."
     ]
   },
   "releases": [

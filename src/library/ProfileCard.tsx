@@ -7,6 +7,7 @@ import { StatusBadge } from "../discover/StatusBadge";
 import { useIndexMods } from "../discover/queries";
 import { formatPlayTime } from "../format";
 import { RunsOn } from "../mods/RunsOn";
+import { GetGame } from "../profile/GetGame";
 import { type OtherVersions, usePlayChoices } from "../profile/playChoices";
 import { variantName } from "../profile/variants";
 import { SeriesLine } from "../series/SeriesLine";
@@ -260,7 +261,18 @@ export const ProfileCard = memo(function ProfileCard({
           )}
         </dl>
         <div className="mt-auto flex gap-2 pt-1.5">
-          {profile.variantCount > 0 || profile.worlds || versions ? (
+          {profile.missingGame !== null ? (
+            // What to do about it, rather than a Play that can't.
+            <GetGame
+              profile={profile}
+              game={game}
+              variant={lead ? "primary" : "card"}
+              // The narrowest cards (11rem) still fit the label on one line.
+              className="min-w-0 flex-1 gap-1.5! px-1.5! whitespace-nowrap"
+              short
+              aria-label={t("library.addGameFor", { game: name })}
+            />
+          ) : profile.variantCount > 0 || profile.worlds || versions ? (
             <CardChoices
               profile={profile}
               game={game}
@@ -278,18 +290,16 @@ export const ProfileCard = memo(function ProfileCard({
               variant={lead ? "primary" : "card"}
               className="flex-1"
               onClick={() => play(null)}
-              disabled={!canPlay || stats.running || updating || profile.missingGame !== null}
+              disabled={!canPlay || stats.running || updating}
               aria-label={t("library.playGame", { game: name })}
             >
-              {profile.missingGame !== null
-                ? t("mods.gameMissing")
-                : updating
-                  ? t("library.updating")
-                  : stats.running
-                    ? t("library.running")
-                    : lead
-                      ? t(`series.${lead}`)
-                      : t("library.play")}
+              {updating
+                ? t("library.updating")
+                : stats.running
+                  ? t("library.running")
+                  : lead
+                    ? t(`series.${lead}`)
+                    : t("library.play")}
             </PlayButton>
           )}
         </div>
@@ -343,7 +353,7 @@ function CardChoices({
   const choices = usePlayChoices(profile, play, { short: true, versions: others });
   return (
     <>
-      {choices.split && !running && !updating && profile.missingGame === null ? (
+      {choices.split && !running && !updating ? (
         <SplitButton
           variant={lead ? "primary" : "card"}
           // Narrow cards: both halves fit inside, the label on one line.
@@ -363,20 +373,18 @@ function CardChoices({
           variant={lead ? "primary" : "card"}
           className="flex-1"
           onClick={() => (profile.worlds ? choices.newWorld() : play(null))}
-          disabled={!canPlay || running || updating || profile.missingGame !== null}
+          disabled={!canPlay || running || updating}
           aria-label={t("library.playGame", { game: name })}
         >
-          {profile.missingGame !== null
-            ? t("mods.gameMissing")
-            : updating
-              ? t("library.updating")
-              : running
-                ? t("library.running")
-                : profile.worlds
-                  ? choices.newLabel
-                  : lead
-                    ? t(`series.${lead}`)
-                    : t("library.play")}
+          {updating
+            ? t("library.updating")
+            : running
+              ? t("library.running")
+              : profile.worlds
+                ? choices.newLabel
+                : lead
+                  ? t(`series.${lead}`)
+                  : t("library.play")}
         </PlayButton>
       )}
       {/* Out of the card, whose containment would clip a fixed dialog. */}

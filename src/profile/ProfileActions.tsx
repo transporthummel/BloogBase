@@ -5,13 +5,11 @@ import {
   Bug,
   ChevronDown,
   CircleAlert,
-  Download,
   FileArchive,
   FolderOpen,
   FolderOutput,
   Keyboard,
   MonitorCog,
-  PackagePlus,
   RefreshCw,
   Trash2,
 } from "lucide-react";
@@ -25,11 +23,9 @@ import {
   type Profile,
   type WorldStart,
 } from "../bindings";
-import { useFreeGames } from "../discover/queries";
 import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
 import { keysContext } from "../platform";
-import { FindOwnedDialog } from "../library/FindOwnedDialog";
 import { forgetRemovedCovers } from "../library/covers";
 import { installsKey, modsKey, profilesKey } from "../library/queries";
 import { AddModDialog } from "../mods/AddModDialog";
@@ -44,7 +40,6 @@ import { useUpdatingMods } from "../jobs/queries";
 import { InstallRuntimeButton } from "../runtime/InstallRuntimeButton";
 import { useRuntimeStatus } from "../runtime/queries";
 import { Button } from "../ui/Button";
-import { buttonClass } from "../ui/buttonClass";
 import { Dialog } from "../ui/Dialog";
 import { Menu, type MenuItem } from "../ui/Menu";
 import { Notice } from "../ui/Notice";
@@ -52,6 +47,7 @@ import { PlayButton } from "../ui/PlayButton";
 import { SplitButton } from "../ui/SplitButton";
 import { oneButtonFiringKey, profileFiringKey } from "./firing";
 import { ExportDialog } from "./ExportDialog";
+import { GetGame } from "./GetGame";
 import { RemoveGameDialog } from "./RemoveGameDialog";
 import { type OtherVersions, usePlayChoices } from "./playChoices";
 import { byVersion, currentGameVersion, versionsInTurn } from "../library/gameVersions";
@@ -377,7 +373,7 @@ function Missing({ children }: { children: ReactNode }) {
   );
 }
 
-/** What a mod waits for, and where to get it: free shareware from Discover, else the add dialog. */
+/** What a mod waits for, and where to get it. */
 function MissingGame({
   profile,
   missingGame,
@@ -388,20 +384,9 @@ function MissingGame({
   game?: Game;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const free = useFreeGames();
-  const [adding, setAdding] = useState(false);
-  const [finding, setFinding] = useState(false);
   // A copy of another version: say which, and why it won't do.
   const requires = profile.missingVersions;
   const yours = useOwnedVersions(profile.gameId, game);
-  // A full shareware episode, not a demo or beta.
-  const shareware = (free.data ?? []).some(
-    (f) =>
-      f.gameId === profile.gameId &&
-      (game?.versions.find((v) => v.id === f.versionId)?.kind ?? "release") === "release",
-  );
   return (
     <div className="grid justify-items-start gap-2">
       <Missing>
@@ -417,38 +402,7 @@ function MissingGame({
           </>
         )}
       </Missing>
-      {shareware ? (
-        <Link to="/discover" search={{ tab: "games" }} className={buttonClass("secondary")}>
-          <Download className="size-4" aria-hidden />
-          {t("mods.getFreeGame")}
-        </Link>
-      ) : (
-        <Button variant="secondary" onClick={() => setAdding(true)}>
-          <PackagePlus className="size-4" aria-hidden />
-          {t("mods.addGame")}
-        </Button>
-      )}
-      {adding && (
-        <AddModDialog
-          onClose={() => setAdding(false)}
-          onInstalled={(mod, games) => {
-            setAdding(false);
-            queryClient.invalidateQueries({ queryKey: profilesKey });
-            // Added with its game, like several at once: the library shows both.
-            if (games.length > 0) navigate({ to: "/" });
-            else navigate({ to: "/profiles/$profileId", params: { profileId: mod.profileId } });
-          }}
-          // The mod's profile takes the game as soon as the list is fetched again.
-          onGamesImported={() => setAdding(false)}
-          onFindOwned={() => {
-            setAdding(false);
-            setFinding(true);
-          }}
-        />
-      )}
-      {finding && (
-        <FindOwnedDialog onClose={() => setFinding(false)} onImported={() => setFinding(false)} />
-      )}
+      <GetGame profile={profile} game={game} />
     </div>
   );
 }

@@ -11,6 +11,7 @@
 - BloogBase runs only the DOSBox Staging it installs and keeps up to date; choosing your own DOSBox is gone.
 - The button beside the KeenWiki link field is called "Check link" and shows an arrow instead of a magnifier, so it no longer reads as a search.
 - The keys shown before a game's first start and on its Controls tab point to the keys for all games in Settings, and can set them right there.
+- A mod waiting for its game offers "Add game" on its library card instead of a Play button that can't start.
 
 ### Bug Fixes
 
