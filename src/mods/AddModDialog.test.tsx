@@ -906,7 +906,7 @@ const page: WikiMod = {
 async function lookUp(url = page.pageUrl) {
   const user = userEvent.setup();
   await user.type(screen.getByRole("textbox", { name: "Add a mod from KeenWiki" }), url);
-  await user.click(screen.getByRole("button", { name: "Look up" }));
+  await user.click(screen.getByRole("button", { name: "Check link" }));
   return user;
 }
 
@@ -1319,7 +1319,7 @@ test("leads with the mod list, or with the KeenWiki link once it's all installed
   renderDialog(all);
   expect(screen.getByRole("textbox", { name: "Add a mod from KeenWiki" })).toHaveFocus();
   // Green, unlike the list's button now.
-  expect(screen.getByRole("button", { name: "Look up" })).toHaveClass("bg-accent");
+  expect(screen.getByRole("button", { name: "Check link" })).toHaveClass("bg-accent");
   expect(screen.getByRole("link", { name: "Browse mods" })).not.toHaveClass("bg-accent");
   expect(
     screen.getByText("You have every mod from the list. New ones are added by themselves."),

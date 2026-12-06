@@ -9,6 +9,7 @@
 ### Improvements
 
 - BloogBase runs only the DOSBox Staging it installs and keeps up to date; choosing your own DOSBox is gone.
+- The button beside the KeenWiki link field is called "Check link" and shows an arrow instead of a magnifier, so it no longer reads as a search.
 
 ### Bug Fixes
 

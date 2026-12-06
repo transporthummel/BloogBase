@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { ArrowLeft, Download, ExternalLink, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, ExternalLink } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type KeenwikiLookup, type WikiMod } from "../bindings";
@@ -36,7 +36,7 @@ export function KeenwikiImport({
   onCancel: () => void;
   /** Ways to add a mod shown above the link. */
   before?: ReactNode;
-  /** The link leads: Look up is the green button. Its field always takes the focus. */
+  /** The link leads: Check link is the green button. Its field always takes the focus. */
   leads?: boolean;
   /** Ways to add a mod shown below the link. */
   children: ReactNode;
@@ -105,8 +105,8 @@ export function KeenwikiImport({
             variant={leads ? "primary" : "secondary"}
             disabled={disabled || lookup.isPending || !url.trim()}
           >
-            <Search className="size-4" aria-hidden />
             {t("keenwiki.lookUp")}
+            <ArrowRight className="size-4" aria-hidden />
           </Button>
         </div>
       </form>
