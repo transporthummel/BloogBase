@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { commands, type SetupStatus } from "../bindings";
 import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
+import { setDiscoverHint } from "../preferences";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Notice } from "../ui/Notice";
@@ -71,6 +72,7 @@ function Wizard({ resume }: { resume: string | null }) {
   const finish = useMutation({
     mutationFn: () => unwrap(commands.completeSetup()),
     onSuccess: async () => {
+      setDiscoverHint(true);
       // The status query has no observer on most steps; refetch it anyway so
       // the library doesn't see the stale "not completed" and send us back.
       await client.invalidateQueries({ queryKey: setupStatusKey, refetchType: "all" });

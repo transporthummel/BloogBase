@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { type Game, type ModKind } from "../bindings";
 import { useGames } from "../catalog";
 import { errorMessage } from "../errors";
+import { setDiscoverHint } from "../preferences";
 import { useInstalls } from "../library/queries";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
@@ -52,12 +53,13 @@ export function Discover() {
     setLinked(search.tab);
     if (search.tab) setTab(search.tab);
   }
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // Been here: the library needn't point here any more.
+    setDiscoverHint(false);
+    return () => {
       lastLink = undefined;
-    },
-    [],
-  );
+    };
+  }, []);
 
   return (
     <>

@@ -477,7 +477,11 @@ export function ModsStep({ next, back }: StepProps) {
           );
         })}
       </ul>
-      {suggestions.length > 0 && <p className="text-xs text-muted">{t("setup.mods.later")}</p>}
+      {suggestions.length > 0 && (
+        <p className="text-sm">
+          {t("setup.mods.later", { n: formatNumber(i18n.language, mods.data?.length ?? 0) })}
+        </p>
+      )}
       {start.error && <Notice tone="error">{errorMessage(t, start.error)}</Notice>}
       <Footer back={back} skip={toStart.length > 0 ? next : undefined}>
         {toStart.length > 0 ? (

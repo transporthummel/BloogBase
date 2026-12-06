@@ -117,6 +117,20 @@ export function setShowTrivia(show: boolean) {
   write(SHOW_TRIVIA_KEY, show ? null : "false");
 }
 
+const DISCOVER_HINT_KEY = "bloogbase.discoverHint";
+
+/**
+ * Whether the library points to Discover: set when setup finishes, whose few
+ * suggested mods looked like all there are; cleared by the first visit there.
+ */
+export function getDiscoverHint(): boolean {
+  return read(DISCOVER_HINT_KEY) === "true";
+}
+
+export function setDiscoverHint(show: boolean) {
+  write(DISCOVER_HINT_KEY, show ? "true" : null);
+}
+
 const LAST_VERSION_KEY = "bloogbase.lastVersion";
 
 /** The BloogBase version whose changes this device has shown; null before the first start. */

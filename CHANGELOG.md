@@ -12,6 +12,7 @@
 - The button beside the KeenWiki link field is called "Check link" and shows an arrow instead of a magnifier, so it no longer reads as a search.
 - The keys shown before a game's first start and on its Controls tab point to the keys for all games in Settings, and can set them right there.
 - A mod waiting for its game offers "Add game" on its library card instead of a Play button that can't start.
+- Setup calls its suggested mods a few picks, and afterwards the library points to all the mods in Discover until you first go there.
 
 ### Bug Fixes
 

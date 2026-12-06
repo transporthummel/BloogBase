@@ -167,6 +167,13 @@ beforeEach(() => {
   });
 });
 
+test("a visit ends the library's pointer here", async () => {
+  localStorage.setItem("bloogbase.discoverHint", "true");
+  renderDiscover();
+  await screen.findByText("Aurora");
+  expect(localStorage.getItem("bloogbase.discoverHint")).toBeNull();
+});
+
 /** A choice of the filter `group`, e.g. "Game". */
 function choice(group: string, name: string) {
   return within(screen.getByRole("group", { name: group })).getByRole("button", { name });

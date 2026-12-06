@@ -13,8 +13,10 @@ import { AddModDialog } from "../mods/AddModDialog";
 import { useIndexMods } from "../discover/queries";
 import { useUpdatingMods } from "../jobs/queries";
 import { profilesKey, profilesQuery, useProfiles } from "./queries";
+import { formatNumber } from "../format";
 import {
   getCollapsedGroups,
+  getDiscoverHint,
   getLibrarySort,
   getShowTrivia,
   setCollapsedGroups,
@@ -78,6 +80,8 @@ export function Library() {
   const [added, setAdded] = useState<Outcome | null>(null);
   const [sort, setSort] = useState(getLibrarySort);
   const [collapsed, setCollapsed] = useState(getCollapsedGroups);
+  // Read once: going to Discover clears it, and leaves the page anyway.
+  const [discoverHint] = useState(getDiscoverHint);
   function toggleGroup(key: string) {
     const next = new Set(collapsed);
     if (!next.delete(key)) next.add(key);
@@ -445,6 +449,20 @@ export function Library() {
           );
         })}
       </div>
+      {discoverHint && !needle && profiles.data && profiles.data.length > 0 && indexMods && (
+        <Card className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 p-5">
+          <div className="grid min-w-60 flex-1 gap-1">
+            <h2 className="font-semibold">{t("library.moreMods")}</h2>
+            <p className="max-w-2xl text-sm text-muted">
+              {t("library.moreModsText", { n: formatNumber(i18n.language, indexMods.length) })}
+            </p>
+          </div>
+          <Link to="/discover" className={buttonClass("secondary")}>
+            <Compass className="size-4" aria-hidden />
+            {t("library.toDiscover")}
+          </Link>
+        </Card>
+      )}
       {profiles.data && profiles.data.length > 0 && (
         <StatusBar profiles={profiles.data} updatedAt={profiles.dataUpdatedAt} />
       )}

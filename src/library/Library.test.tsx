@@ -265,6 +265,23 @@ test("a mod in beta or abandoned says so", async () => {
   expect(within(await card("Wiki")).getByText("Abandoned")).toBeInTheDocument();
 });
 
+test("after setup, the library points to all the mods in Discover", async () => {
+  vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [profile] });
+  vi.mocked(commands.indexMods).mockResolvedValue({
+    status: "ok",
+    data: [indexed("Beta", "beta"), indexed("Done", "complete")],
+  });
+  localStorage.setItem("bloogbase.discoverHint", "true");
+  renderLibrary();
+  expect(await screen.findByText(/Discover has all 2 mods of the mod list/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Go to Discover" })).toHaveAttribute("href", "/discover");
+  cleanup();
+  localStorage.removeItem("bloogbase.discoverHint");
+  renderLibrary();
+  await screen.findByRole("link", { name: profile.label });
+  expect(screen.queryByText("Many more mods")).toBeNull();
+});
+
 test("a mod played over another one names it with its game", async () => {
   const pack: Profile = {
     ...profile,

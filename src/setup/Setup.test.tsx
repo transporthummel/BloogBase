@@ -164,6 +164,9 @@ test("walks through all steps, skipping each, and finishes", async () => {
 
   expect(commands.completeSetup).toHaveBeenCalled();
   await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/" }));
+  // The few mods suggested aren't all: the library points to Discover.
+  expect(localStorage.getItem("bloogbase.discoverHint")).toBe("true");
+  localStorage.removeItem("bloogbase.discoverHint");
 });
 
 test("resumes at the step the library kept", async () => {

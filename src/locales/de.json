@@ -40,6 +40,9 @@
     "add": "Spiel oder Mod hinzufügen",
     "findOwned": "Meine Spiele bei Steam und GOG suchen",
     "freeGames": "Kostenlose Spiele holen",
+    "moreMods": "Noch viel mehr Mods",
+    "moreModsText": "Beim Einrichten hast du nur eine kleine Auswahl gesehen. Unter „Entdecken“ findest du alle {{n}} Mods der Modliste, jede mit einem Klick installiert.",
+    "toDiscover": "Zu „Entdecken“",
     "importFolder": "Ordner importieren",
     "importZip": "ZIP importieren",
     "importing": "Importiere…",
@@ -355,10 +358,10 @@
     },
     "mods": {
       "title": "Probier eine Mod aus",
-      "intro": "Fans haben viele neue Abenteuer für Commander Keen gebaut. Diese laufen mit deinen Spielen:",
+      "intro": "Fans haben viele neue Abenteuer für Commander Keen gebaut. Hier ein paar Empfehlungen für den Anfang, passend zu deinen Spielen:",
       "loading": "Mod-Liste wird geladen…",
       "none": "Für deine Spiele gibt es gerade keine Vorschläge. Sobald du ein Spiel hast, findest du Mods unter „Entdecken“.",
-      "later": "Viele weitere findest du unter „Entdecken“.",
+      "later": "Das ist nur eine Auswahl: Unter „Entdecken“ findest du alle {{n}} Mods der Modliste.",
       "unavailable": "BloogBase konnte die Mod-Liste nicht herunterladen, darum gibt es gerade keine Vorschläge. Du kannst auch ohne weitermachen und Mods später unter „Entdecken“ finden.",
       "install_one": "{{count}} Mod installieren",
       "install_other": "{{count}} Mods installieren"
