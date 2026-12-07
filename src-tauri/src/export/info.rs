@@ -19,6 +19,9 @@ pub const DOSBOX_CONF: &str = "dosbox.conf";
 /// Its name where the game or mod has a file of that name.
 pub const DOSBOX_CONF_BESIDE: &str = "dosbox-bloogbase.conf";
 
+/// BloogBase's website, as the About page links it, in the note's footer.
+const WEBSITE: &str = "https://transporthummel.github.io/BloogBase/";
+
 /// Where to get CKPatch, which BloogBase brings along for mods that don't.
 const CKPATCH: &str = "https://keenwiki.shikadi.net/wiki/CKPatch";
 
@@ -306,6 +309,10 @@ impl Info<'_> {
         line(&format!(
             "{MANIFEST}: what BloogBase needs to bring all of this back. Add this folder to BloogBase, or drop it on its window, to import it again."
         ));
+        line("");
+        line("--");
+        line("BloogBase by transporthummel");
+        line(WEBSITE);
         s
     }
 }

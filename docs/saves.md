@@ -374,7 +374,8 @@ are stored:
   DOSBox (the recipe as a command line, the episode's program for a game),
   what has to come in first (the game's or base mod's files left out, the
   patcher BloogBase brings itself), the DOSBox override and what the
-  folders hold. It isn't in the manifest's files, so it never counts as a
+  folders hold, and ends with a footer naming BloogBase, its author and its
+  website. It isn't in the manifest's files, so it never counts as a
   file of the game or mod; a mod with a file of that name keeps its own.
 - Optionally (on by default) `dosbox.conf` (`dosconf::export_conf`), which
   DOSBox Staging and the original DOSBox 0.74-3 read by themselves when

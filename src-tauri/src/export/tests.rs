@@ -1298,6 +1298,12 @@ fn tells_a_person_what_the_export_is_and_how_to_start_it() {
     assert!(info.contains("with 1 saved game."), "{info}");
     assert!(info.contains("\r\n    CK4PATCH.EXE MOD.PAT\r\n"), "{info}");
     assert!(info.contains("    cycles = 3000"), "{info}");
+    assert!(
+        info.ends_with(
+            "\r\n--\r\nBloogBase by transporthummel\r\nhttps://transporthummel.github.io/BloogBase/\r\n"
+        ),
+        "{info}"
+    );
     // A manual mod's source is a path here, no link.
     assert!(
         !info.contains(&t.tmp.path().display().to_string()),
