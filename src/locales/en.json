@@ -1395,11 +1395,11 @@
     "dialogTitle": "Only the new levels",
     "replaces_one": "This level pack replaces level {{levels}}.",
     "replaces_other": "This level pack replaces {{count}} levels: {{levels}}.",
-    "done": "All other levels are marked done on the world map, so you start right with the new ones.",
+    "done": "All other levels are marked done on the world map, so you can focus on the new ones.",
     "secretExits_one": "Level {{levels}} stays open too: its secret exit leads to one of the new levels.",
     "secretExits_other": "Levels {{levels}} stay open too: their secret exits lead to the new levels.",
     "start": "Keen starts on the world map right by level {{level}}.",
-    "pogo": "Keen starts with the pogo stick, which lies in a level marked done.",
+    "pogo": "Keen already has the pogo stick: it lies in a level marked done.",
     "and": "{{list}} and {{last}}"
   }
 }

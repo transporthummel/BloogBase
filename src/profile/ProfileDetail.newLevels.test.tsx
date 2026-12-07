@@ -36,7 +36,7 @@ test("Play starts the new levels, after saying what that does", async () => {
   const dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
   expect(dialog).toHaveTextContent("This level pack replaces 3 levels: 2, 3 and 7.");
   expect(dialog).toHaveTextContent("Level 13 stays open too");
-  expect(dialog).toHaveTextContent("Keen starts with the pogo stick");
+  expect(dialog).toHaveTextContent("Keen already has the pogo stick");
   expect(dialog).toHaveTextContent("Keen starts on the world map right by level 2.");
   expect(commands.launchProfile).not.toHaveBeenCalled();
   await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
