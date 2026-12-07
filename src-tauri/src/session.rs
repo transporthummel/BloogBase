@@ -37,6 +37,7 @@ pub fn start(
     profile_id: &str,
     world: Option<WorldStart>,
     variant: Option<&str>,
+    only_new_levels: bool,
     fullscreen: bool,
     letters: &[(char, u16)],
     language: &str,
@@ -55,7 +56,15 @@ pub fn start(
     // First, so the backup sees the saves of the world played.
     let run = worlds::prepare(paths, db, profile_id, world)?;
     let backup = backups::before_launch(paths, db, profile_id);
-    let spec = launcher::prepare(paths, db, profile_id, fullscreen, run.as_ref(), language)?;
+    let spec = launcher::prepare(
+        paths,
+        db,
+        profile_id,
+        fullscreen,
+        run.as_ref(),
+        only_new_levels,
+        language,
+    )?;
     if let Err(e) = game_settings::apply(paths, db, profile_id) {
         tracing::warn!("could not apply global settings to {profile_id}: {e}");
     }
@@ -260,6 +269,7 @@ mod tests {
                 "keen4-1",
                 None,
                 None,
+                false,
                 false,
                 &[],
                 "en",

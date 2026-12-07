@@ -24,7 +24,7 @@ export const commands = {
 	 *  Starts a profile in DOSBox. Returns once the process is running; emits
 	 *  `GameLaunch` as it gets going and `PlaySessionEnded` when it exits.
 	 */
-	launchProfile: (profileId: string, world: WorldStart | null, variant: string | null, language: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("launch_profile", { profileId, world, variant, language }, options)),
+	launchProfile: (profileId: string, world: WorldStart | null, variant: string | null, onlyNewLevels: boolean, language: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("launch_profile", { profileId, world, variant, onlyNewLevels, language }, options)),
 	/**  The worlds of a profile whose mod keeps them (§9.6), else `None`. */
 	profileWorlds: (profileId: string, options?: InvokeOptions) => typedError<ProfileWorlds | null, CommandError>(__TAURI_INVOKE("profile_worlds", { profileId }, options)),
 	/**  Names a world; without a name it gets its default back. */
@@ -553,7 +553,7 @@ export type EarlierBackup = {
 export type Engine = "vorticons" | "galaxy" | "dreams";
 
 /**  Error category the frontend can branch on (e.g. to pick a translated message). */
-export type ErrorKind = "database" | "io" | "internal" | "archive" | "unsupportedSource" | "noGamesFound" | "alreadyInLibrary" | "network" | "checksumMismatch" | "unsupportedPlatform" | "runtimeMissing" | "busy" | "alreadyRunning" | "changingFiles" | "notFound" | "invalidLocation" | "invalidSetting" | "noModFound" | "incompatibleInstall" | "missingGame" | "badSignature" | "olderIndex" | "notKeenWikiLink" | "notAModPage" | "deadLink" | "tooLarge" | "webPage" | "unsupportedDownload" | "noSavesFound" | "otherGame" | "worldIncomplete" | "notEnoughSpace";
+export type ErrorKind = "database" | "io" | "internal" | "archive" | "unsupportedSource" | "noGamesFound" | "alreadyInLibrary" | "network" | "checksumMismatch" | "unsupportedPlatform" | "runtimeMissing" | "busy" | "alreadyRunning" | "changingFiles" | "notFound" | "invalidLocation" | "invalidSetting" | "noModFound" | "incompatibleInstall" | "missingGame" | "badSignature" | "olderIndex" | "notKeenWikiLink" | "notAModPage" | "deadLink" | "tooLarge" | "webPage" | "unsupportedDownload" | "noSavesFound" | "otherGame" | "worldIncomplete" | "notEnoughSpace" | "noNewLevels";
 
 /**  What is exported. */
 export type ExportKind = "game" | "mod";
@@ -1271,6 +1271,22 @@ export type ModUpdate = {
 	refreshed: PageDetail[],
 };
 
+/**  What such a run keeps open, as the app tells the player. */
+export type NewLevels = {
+	/**  The pack's levels, by number. */
+	levels: number[],
+	/**
+	 *  Keen 1: levels the pack doesn't change, left open for their secret
+	 *  exit, which leads to one of the pack's.
+	 */
+	secretExits: number[],
+	/**
+	 *  Keen starts with the pogo: a level written done holds it, no open
+	 *  one does.
+	 */
+	pogo: boolean,
+};
+
 export type OptionKind = 
 /**  Passed as `arg` when on (1). */
 "flag" | 
@@ -1388,6 +1404,11 @@ export type Profile = {
 	 *  one with worlds. Only [`list`] knows about source mods.
 	 */
 	levelPack: boolean,
+	/**
+	 *  For a Keen 1-3 level pack, what "Only the new levels" keeps open in
+	 *  the variant played, where it's offered.
+	 */
+	newLevels: NewLevels | null,
 };
 
 export type ProfileConfig = {

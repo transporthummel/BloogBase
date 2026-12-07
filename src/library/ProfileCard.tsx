@@ -62,12 +62,16 @@ export const ProfileCard = memo(function ProfileCard({
   large?: boolean;
   /** The part of a series to go on with: Play is green and says so. */
   lead?: "continue" | "start";
-  /** With the world to play, for a mod that keeps worlds, or a variant. */
-  onPlay: (profile: Profile, world: WorldStart | null, variant?: string) => void;
+  /**
+   * With the world to play, for a mod that keeps worlds, or a variant;
+   * `onlyNew` for a level pack's new levels alone.
+   */
+  onPlay: (profile: Profile, world: WorldStart | null, variant?: string, onlyNew?: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
   const play = useCallback(
-    (world: WorldStart | null, variant?: string) => onPlay(profile, world, variant),
+    (world: WorldStart | null, variant?: string, onlyNew?: boolean) =>
+      onPlay(profile, world, variant, onlyNew),
     [onPlay, profile],
   );
   // A game's versions add up: the card is the game's.
@@ -272,7 +276,7 @@ export const ProfileCard = memo(function ProfileCard({
               short
               aria-label={t("library.addGameFor", { game: name })}
             />
-          ) : profile.variantCount > 0 || profile.worlds || versions ? (
+          ) : profile.variantCount > 0 || profile.worlds || profile.newLevels || versions ? (
             <CardChoices
               profile={profile}
               game={game}
@@ -337,7 +341,7 @@ function CardChoices({
   /** The game, in any of its versions. */
   running: boolean;
   updating: boolean;
-  play: (world: WorldStart | null, variant?: string) => void;
+  play: (world: WorldStart | null, variant?: string, onlyNew?: boolean) => void;
   /** Starts another version. */
   onPlay: (profile: Profile, world: WorldStart | null) => void;
 }) {

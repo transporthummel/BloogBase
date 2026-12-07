@@ -3,6 +3,8 @@
 //! or were classified by older rules. Listing profiles reads only what's
 //! stored.
 
+use std::collections::BTreeMap;
+
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -11,6 +13,7 @@ use super::files::{self, Contents, Layer, VERSION};
 use crate::catalog;
 use crate::db::Db;
 use crate::error::{Error, Result};
+use crate::new_levels::{self, NewLevels};
 use crate::profiles::{self, Layers};
 use crate::source::Source;
 
@@ -20,7 +23,7 @@ use crate::source::Source;
 pub struct ContentsUpdated(pub u32);
 
 /// What `contents_json` holds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Stored {
     /// Of a mod with variants, the most any of them changes.
@@ -31,11 +34,21 @@ pub(crate) struct Stored {
     /// One of [`DECLARED_LEVEL_PACKS`], whatever its files say.
     #[serde(default)]
     pub declared: bool,
+    /// What "Only the new levels" keeps open, by variant id (`""` for a
+    /// mod without variants), where it's offered; whether the mod is a
+    /// level pack isn't asked here.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub new_levels: BTreeMap<String, NewLevels>,
 }
 
 impl Stored {
     pub(crate) fn parse(json: Option<&str>) -> Option<Stored> {
         serde_json::from_str(json?).ok()
+    }
+
+    /// What "Only the new levels" keeps open in `variant`, the one played.
+    pub(crate) fn new_levels(&self, variant: Option<&str>) -> Option<&NewLevels> {
+        self.new_levels.get(variant.unwrap_or_default())
     }
 }
 
@@ -75,29 +88,37 @@ pub fn refresh(db: &Db, mod_id: &str) -> Result<()> {
     let (profile, layers) = profiles::get(db, &profile_id)?;
     let game = catalog::game(&profile.game_id)
         .ok_or_else(|| Error::NotFound(format!("game {}", profile.game_id)))?;
-    let played: Vec<Layers> = if profile.variant_count == 0 {
-        vec![layers]
+    let played: Vec<(String, Layers)> = if profile.variant_count == 0 {
+        vec![(String::new(), layers)]
     } else {
         crate::variants::definition(db, &profile_id)?
             .iter()
-            .map(|v| profiles::get_as_variant(db, &profile_id, &v.id).map(|(_, l)| l))
+            .map(|v| {
+                profiles::get_as_variant(db, &profile_id, &v.id).map(|(_, l)| (v.id.clone(), l))
+            })
             .collect::<Result<_>>()?
     };
+    let own_files = crate::mods::own_files(db, mod_id)?;
     let mut stored: Option<Stored> = None;
-    for layers in &played {
+    for (variant, layers) in &played {
         let contents = classify(game, layers)?;
-        stored = Some(match stored {
+        let mut s = match stored {
             None => Stored {
                 contents,
                 level_pack: contents.level_pack(),
                 declared: false,
+                new_levels: BTreeMap::new(),
             },
             Some(s) => Stored {
                 contents: s.contents.max(contents),
                 level_pack: s.level_pack && contents.level_pack(),
-                declared: false,
+                ..s
             },
-        });
+        };
+        if let Some(run) = plan(game, layers, own_files) {
+            s.new_levels.insert(variant.clone(), run.shown);
+        }
+        stored = Some(s);
     }
     let keenwiki_url: Option<String> = db.conn().query_row(
         "SELECT keenwiki_url FROM mods WHERE id = ?1",
@@ -110,7 +131,9 @@ pub fn refresh(db: &Db, mod_id: &str) -> Result<()> {
         s.level_pack = true;
         s.declared = true;
     }
-    let json = stored.map(|s| serde_json::to_string(&s).expect("contents serialize"));
+    let json = stored
+        .as_ref()
+        .map(|s| serde_json::to_string(s).expect("contents serialize"));
     db.conn().execute(
         "UPDATE mods SET contents_json = ?2, contents_version = ?3 WHERE id = ?1",
         params![mod_id, json, VERSION],
@@ -119,6 +142,23 @@ pub fn refresh(db: &Db, mod_id: &str) -> Result<()> {
         tracing::info!("mod {mod_id} changes {:?}", s.contents);
     }
     Ok(())
+}
+
+/// What "Only the new levels" does for the mod run from `layers`; `None`
+/// where it isn't offered. `own_files`: the mod plays without the copy's
+/// files.
+pub fn plan(game: &catalog::Game, layers: &Layers, own_files: bool) -> Option<new_levels::Run> {
+    let m = layers.mod_layer.as_ref()?;
+    new_levels::plan(
+        game,
+        &m.recipe,
+        &new_levels::Stack {
+            own: &m.files,
+            base: m.base.as_deref(),
+            install: layers.lower.as_deref(),
+            own_files,
+        },
+    )
 }
 
 /// [`refresh`], and the mods played over it, whose layers below changed
@@ -213,15 +253,10 @@ mod tests {
         assert!(!declared_level_pack(None));
     }
 
-    /// Classifies every mod installed in the data folder of debug builds,
-    /// `.local/dev-data` (or `BLOOGBASE_DATA_DIR`), from a copy of its
-    /// database, so nothing changes there. No mod may fail; prints what
-    /// each changes, level packs first.
-    ///
-    /// `cargo test --lib insight::stored::tests::installed_mods -- --ignored --nocapture`
-    #[test]
-    #[ignore = "needs installed mods"]
-    fn installed_mods() {
+    /// A copy of the database of the data folder of debug builds,
+    /// `.local/dev-data` (or `BLOOGBASE_DATA_DIR`), so nothing changes
+    /// there.
+    fn dev_data() -> (tempfile::TempDir, Db) {
         let root = std::env::var_os("BLOOGBASE_DATA_DIR")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../.local/dev-data"));
@@ -232,6 +267,72 @@ mod tests {
             }
         }
         let db = Db::open_copy(&tmp.path().join("bloogbase.db"), &root).unwrap();
+        (tmp, db)
+    }
+
+    /// Lists what "Only the new levels" keeps open in each Keen 1-3 level
+    /// pack installed in the data folder of debug builds (see
+    /// [`dev_data`]), as `.local/LEVEL_PACKS.md` counts them.
+    ///
+    /// `cargo test --lib insight::stored::tests::new_levels_of_installed_packs -- --ignored --nocapture`
+    #[test]
+    #[ignore = "needs installed mods"]
+    fn new_levels_of_installed_packs() {
+        let (_tmp, db) = dev_data();
+        let mods: Vec<(String, String, String)> = db
+            .conn()
+            .prepare(
+                "SELECT id, name, game_id FROM mods
+                 WHERE game_id IN ('keen1', 'keen2', 'keen3') ORDER BY game_id, name",
+            )
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        let (mut packs, mut offered, mut pogo) = (0, 0, 0);
+        for (id, name, game) in &mods {
+            refresh(&db, id).unwrap();
+            let json: Option<String> = db
+                .conn()
+                .query_row("SELECT contents_json FROM mods WHERE id = ?1", [id], |r| {
+                    r.get(0)
+                })
+                .unwrap();
+            let Some(s) = Stored::parse(json.as_deref()) else {
+                continue;
+            };
+            if !s.level_pack {
+                continue;
+            }
+            packs += 1;
+            if s.new_levels.is_empty() {
+                eprintln!("{game} {name}: -");
+                continue;
+            }
+            offered += 1;
+            pogo += usize::from(s.new_levels.values().any(|n| n.pogo));
+            for (variant, n) in &s.new_levels {
+                eprintln!(
+                    "{game} {name} {variant}: levels {:?} secret exits {:?}{}",
+                    n.levels,
+                    n.secret_exits,
+                    if n.pogo { " pogo" } else { "" }
+                );
+            }
+        }
+        eprintln!("{packs} level packs, {offered} offered, {pogo} with the pogo");
+    }
+
+    /// Classifies every mod installed in the data folder of debug builds
+    /// (see [`dev_data`]). No mod may fail; prints what each changes, level
+    /// packs first.
+    ///
+    /// `cargo test --lib insight::stored::tests::installed_mods -- --ignored --nocapture`
+    #[test]
+    #[ignore = "needs installed mods"]
+    fn installed_mods() {
+        let (_tmp, db) = dev_data();
         let mods: Vec<(String, String)> = db
             .conn()
             .prepare("SELECT id, name FROM mods ORDER BY id")

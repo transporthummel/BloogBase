@@ -59,6 +59,7 @@ export const profile: Profile = {
   activeVariant: null,
   variantChosen: false,
   levelPack: false,
+  newLevels: null,
 };
 
 export const save = (file: string, slot: number, name: string | null): SaveFile => ({

@@ -55,6 +55,7 @@
     "gameVersionsMore": "Andere Versionen von {{game}}",
     "variantsMore": "Andere Varianten von {{game}}",
     "worldsMore": "Weitere Startmöglichkeiten für {{game}}",
+    "newLevelsMore": "Weitere Startmöglichkeiten für {{game}}",
     "running": "Läuft…",
     "updating": "Wird aktualisiert…",
     "playTime": "Spielzeit",
@@ -265,6 +266,7 @@
     "noSavesFound": "Dort wurden keine Spielstände für dieses Spiel gefunden.",
     "notEnoughSpace": "Dort ist nicht genug Platz frei. Wähle einen anderen Ort oder schaffe Platz.",
     "worldIncomplete": "Die Dateien dieser Welt fehlen. Beginne stattdessen eine neue Welt.",
+    "noNewLevels": "BloogBase kann die neuen Levels dieses Level-Pakets nicht mehr allein starten. Spiele stattdessen alle Levels.",
     "otherGame": "Diese Sicherung gehört zu einem anderen Spiel ({{message}})."
   },
   "jobs": {
@@ -1383,5 +1385,20 @@
     "unknown": "Die Mod-Liste kennt diese Serie nicht (mehr).",
     "toDiscover": "Zu Entdecken",
     "gameMissing": "Noch nicht in deiner Bibliothek."
+  },
+  "newLevels": {
+    "play": "Neue Levels spielen",
+    "playShort": "Neue Levels",
+    "more": "Weitere Startmöglichkeiten",
+    "allLevels": "Alle Levels",
+    "hint": "Nur die neuen Levels sind offen, die anderen zählen als geschafft. Ein Ende gibt es nur, wenn die neuen Levels es haben; ist kein Eingang mehr offen, ist der Durchgang vorbei.",
+    "dialogTitle": "Nur die neuen Levels",
+    "replaces_one": "Dieses Level-Paket ersetzt Level {{levels}}.",
+    "replaces_other": "Dieses Level-Paket ersetzt {{count}} Levels: Level {{levels}}.",
+    "done": "Alle anderen Levels sind auf der Weltkarte als geschafft markiert, du beginnst also gleich mit den neuen.",
+    "secretExits_one": "Auch Level {{levels}} bleibt offen: Sein Geheimausgang führt zu einem der neuen Levels.",
+    "secretExits_other": "Auch die Levels {{levels}} bleiben offen: Ihre Geheimausgänge führen zu den neuen Levels.",
+    "pogo": "Keen startet mit dem Pogo-Stab, der in einem als geschafft markierten Level liegt.",
+    "and": "{{list}} und {{last}}"
   }
 }

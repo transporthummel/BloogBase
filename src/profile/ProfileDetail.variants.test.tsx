@@ -74,12 +74,12 @@ test("a mod with variants plays the one chosen, or another from the arrow", asyn
   expect(screen.getAllByText("Fewer enemies.")).toHaveLength(1);
   await userEvent.click(await screen.findByRole("button", { name: "Play" }));
   await vi.waitFor(() =>
-    expect(commands.launchProfile).toHaveBeenCalledWith("keen4-1", null, null, "en"),
+    expect(commands.launchProfile).toHaveBeenCalledWith("keen4-1", null, null, false, "en"),
   );
   await userEvent.click(screen.getByRole("button", { name: "Other variants" }));
   await userEvent.click(screen.getByRole("menuitem", { name: "Hard" }));
   await vi.waitFor(() =>
-    expect(commands.launchProfile).toHaveBeenLastCalledWith("keen4-1", null, "hard", "en"),
+    expect(commands.launchProfile).toHaveBeenLastCalledWith("keen4-1", null, "hard", false, "en"),
   );
 });
 

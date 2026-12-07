@@ -60,6 +60,7 @@ const old: Profile = {
   activeVariant: null,
   variantChosen: false,
   levelPack: false,
+  newLevels: null,
 };
 
 const added: Profile = {

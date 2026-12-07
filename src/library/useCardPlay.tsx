@@ -4,14 +4,15 @@ import { useTranslation } from "react-i18next";
 import { commands, events, type Game, type Profile, type WorldStart } from "../bindings";
 import { unwrap } from "../ipc";
 import { useControlsGate } from "../profile/controlsGate";
+import { useNewLevelsGate } from "../profile/newLevelsGate";
 import { useVariantGate } from "../profile/variantGate";
 import { refreshProfileFiles } from "../profile/refresh";
 import { profilesKey } from "./queries";
 
 /**
  * Play for cards of play profiles, as in the library: the keys first on a
- * series' first start, the variant asked for until one is chosen. `dialogs`
- * go on the page.
+ * series' first start, the variant asked for until one is chosen, what
+ * playing only a level pack's new levels does. `dialogs` go on the page.
  */
 export function useCardPlay(games: Game[] | undefined) {
   const { i18n } = useTranslation();
@@ -31,46 +32,63 @@ export function useCardPlay(games: Game[] | undefined) {
       profileId,
       world,
       variant,
+      onlyNew,
     }: {
       profileId: string;
       world: WorldStart | null;
       variant: string | null;
-    }) => unwrap(commands.launchProfile(profileId, world, variant, i18n.language)),
+      onlyNew: boolean;
+    }) => unwrap(commands.launchProfile(profileId, world, variant, onlyNew, i18n.language)),
     onSettled: (_, __, { profileId }) => {
       // The arrow beside Play lists the other worlds and variants.
       refreshProfileFiles(queryClient, profileId);
     },
   });
-  // The world and variant picked, for once the controls have been shown.
+  // The world and variant picked, for once the controls have been shown,
+  // and whether a level pack plays only its new levels.
   const world = useRef<WorldStart | null>(null);
   const variant = useRef<string | null>(null);
+  const onlyNew = useRef(false);
   // The first start of a series shows its keys first.
   const gate = useControlsGate((profileId) =>
-    launch.mutate({ profileId, world: world.current, variant: variant.current }),
+    launch.mutate({
+      profileId,
+      world: world.current,
+      variant: variant.current,
+      onlyNew: onlyNew.current,
+    }),
+  );
+  // Only a level pack's new levels: what that does, before the controls.
+  const newLevels = useNewLevelsGate((profile) =>
+    gate.play(
+      profile,
+      games?.find((g) => g.id === profile.gameId),
+    ),
   );
   // A mod with variants asks which one until the player has chosen (§9.7).
   const variants = useVariantGate((profile, picked) => {
     variant.current = picked;
-    gate.play(
-      profile,
-      games?.find((g) => g.id === profile.gameId),
-    );
+    newLevels.play(profile, onlyNew.current);
   });
   // The same function on every render, so typing in the library's search
   // doesn't redraw every card: the cards' memo only holds with it.
-  const playLatest = useRef((profile: Profile, start: WorldStart | null, pick?: string) => {
-    world.current = start;
-    variants.play(profile, pick);
-  });
-  useLayoutEffect(() => {
-    playLatest.current = (profile, start, pick) => {
+  const playLatest = useRef(
+    (profile: Profile, start: WorldStart | null, pick?: string, only = false) => {
       world.current = start;
+      onlyNew.current = only;
+      variants.play(profile, pick);
+    },
+  );
+  useLayoutEffect(() => {
+    playLatest.current = (profile, start, pick, only = false) => {
+      world.current = start;
+      onlyNew.current = only;
       variants.play(profile, pick);
     };
   });
   const play = useCallback(
-    (profile: Profile, start: WorldStart | null, pick?: string) =>
-      playLatest.current(profile, start, pick),
+    (profile: Profile, start: WorldStart | null, pick?: string, only?: boolean) =>
+      playLatest.current(profile, start, pick, only),
     [],
   );
 
@@ -80,6 +98,7 @@ export function useCardPlay(games: Game[] | undefined) {
     dialogs: (
       <>
         {gate.dialog}
+        {newLevels.dialog}
         {variants.dialog}
       </>
     ),

@@ -7,12 +7,22 @@ mod stored;
 
 #[cfg(test)]
 pub(crate) use stored::declared_level_pack;
-pub use stored::{ContentsUpdated, refresh, refresh_pending, refresh_with_dependents};
+pub use stored::{ContentsUpdated, plan, refresh, refresh_pending, refresh_with_dependents};
 
 /// Whether a mod's stored `contents_json` says it's a level pack; a source
 /// mod is one only when declared one.
 pub fn level_pack(json: Option<&str>, source_mod: bool) -> bool {
     stored::Stored::parse(json).is_some_and(|s| s.level_pack && (s.declared || !source_mod))
+}
+
+/// What "Only the new levels" keeps open in `variant` of the mod whose
+/// stored `contents_json` is `json`, where it's offered for it; whether
+/// it's a level pack isn't asked.
+pub fn new_levels(
+    json: Option<&str>,
+    variant: Option<&str>,
+) -> Option<crate::new_levels::NewLevels> {
+    stored::Stored::parse(json)?.new_levels(variant).cloned()
 }
 
 #[cfg(test)]

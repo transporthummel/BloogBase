@@ -22,6 +22,7 @@ use crate::db::Db;
 use crate::detect::hex;
 use crate::error::Result;
 use crate::firing;
+use crate::new_levels;
 use crate::paths::AppPaths;
 use crate::profiles::ModLayer;
 use crate::recipe::{self, Recipe, has_ext};
@@ -61,7 +62,8 @@ pub struct Composed {
 /// building it if it's missing or out of date. `base` is `None` for a
 /// standalone mod, which has only its own files. With `firing`, one-button
 /// firing with that key's scancode is patched in where it fits; `custom`
-/// patches go in after it.
+/// patches go in after it, then what `new_levels` writes for a run of only
+/// a level pack's new levels.
 #[allow(clippy::too_many_arguments)]
 pub fn ensure(
     paths: &AppPaths,
@@ -72,6 +74,7 @@ pub fn ensure(
     game: &Game,
     firing: Option<u8>,
     custom: Option<&Custom>,
+    new_levels: Option<&new_levels::Run>,
 ) -> Result<Composed> {
     let recipe = mod_layer.map_or(&Recipe::Episode, |m| &m.recipe);
     // Upper-cased path → file. DOS names are case-insensitive, so a mod's
@@ -97,7 +100,7 @@ pub fn ensure(
         }
     }
 
-    let hash = composition_hash(&inputs, recipe, firing, custom);
+    let hash = composition_hash(&inputs, recipe, firing, custom, new_levels);
     let dir = paths.composed(profile_id);
     let stored: Option<String> = db.conn().query_row(
         "SELECT composed_hash FROM profiles WHERE id = ?1",
@@ -147,6 +150,10 @@ pub fn ensure(
     if let Some(custom) = custom {
         let status = custom_patches::apply(game, recipe, &tmp, custom)?;
         tracing::info!("custom patches for {profile_id}: {status:?}");
+    }
+    if let Some(run) = new_levels {
+        new_levels::apply(game, recipe, &tmp, run)?;
+        tracing::info!("only the new levels for {profile_id}: {:?}", run.shown);
     }
     match fs::remove_dir_all(&dir) {
         Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e.into()),
@@ -364,6 +371,7 @@ fn composition_hash(
     recipe: &Recipe,
     firing: Option<u8>,
     custom: Option<&Custom>,
+    new_levels: Option<&new_levels::Run>,
 ) -> String {
     let mut h = Sha256::new();
     // v2: the episode unpacked for old patchers; v3: CWSDPMI; v4: CKPatch;
@@ -384,6 +392,9 @@ fn composition_hash(
             "\ncustom patches v1\n{}\n{}",
             custom.version, custom.text
         ));
+    }
+    if let Some(run) = new_levels {
+        h.update(format!("\nonly the new levels v1\n{}", run.fingerprint()));
     }
     for input in inputs.values() {
         h.update(format!(
@@ -468,6 +479,7 @@ mod tests {
                 keen1(),
                 None,
                 None,
+                None,
             )
             .unwrap()
             .dir;
@@ -512,6 +524,7 @@ mod tests {
             keen1(),
             None,
             None,
+            None,
         )
         .unwrap()
         .dir;
@@ -544,6 +557,7 @@ mod tests {
                 Some(base.as_path()),
                 Some(&layer),
                 keen1(),
+                None,
                 None,
                 None,
             )
@@ -588,6 +602,7 @@ mod tests {
                 Some(base.as_path()),
                 Some(&layer),
                 keen1(),
+                None,
                 None,
                 None,
             )
@@ -658,6 +673,7 @@ mod tests {
             keen1(),
             None,
             None,
+            None,
         )
         .unwrap()
         .dir;
@@ -680,6 +696,7 @@ mod tests {
             Some(base.as_path()),
             Some(&episode),
             keen1(),
+            None,
             None,
             None,
         )
@@ -705,6 +722,7 @@ mod tests {
             keen1(),
             None,
             None,
+            None,
         )
         .unwrap();
         assert!(!dir.join("MARK").exists());
@@ -717,6 +735,7 @@ mod tests {
             Some(base.as_path()),
             Some(&batch),
             keen1(),
+            None,
             None,
             None,
         )
@@ -772,6 +791,7 @@ mod tests {
             keen1(),
             None,
             None,
+            None,
         )
         .unwrap()
         .dir;
@@ -819,6 +839,7 @@ mod tests {
             keen1(),
             None,
             None,
+            None,
         )
         .unwrap()
         .dir;
@@ -846,6 +867,7 @@ mod tests {
             keen1(),
             None,
             None,
+            None,
         )
         .unwrap();
         assert!(!dir.join("MARK").exists());
@@ -862,7 +884,7 @@ mod tests {
         before.update(serde_json::to_string(&recipe).unwrap());
         before.update(b"\none-button firing v2");
         assert_eq!(
-            composition_hash(&inputs, &recipe, Some(firing::SPACE), None),
+            composition_hash(&inputs, &recipe, Some(firing::SPACE), None, None),
             hex(&before.finalize())
         );
     }
@@ -870,7 +892,7 @@ mod tests {
     #[test]
     fn other_key_changes_the_hash() {
         let inputs = BTreeMap::new();
-        let hash = |firing| composition_hash(&inputs, &Recipe::Episode, firing, None);
+        let hash = |firing| composition_hash(&inputs, &Recipe::Episode, firing, None, None);
         assert_ne!(hash(Some(0x1E)), hash(Some(firing::SPACE)));
         assert_ne!(hash(Some(0x1E)), hash(Some(0x1F)));
         assert_ne!(hash(None), hash(Some(firing::SPACE)));

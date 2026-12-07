@@ -79,8 +79,11 @@ export function ProfileActions({
   game?: Game;
   mod?: Mod;
   canPlay: boolean;
-  /** With the world to play, for a mod that keeps worlds, or a variant. */
-  onPlay: (world: WorldStart | null, variant?: string) => void;
+  /**
+   * With the world to play, for a mod that keeps worlds, or a variant;
+   * `onlyNew` for a level pack's new levels alone.
+   */
+  onPlay: (world: WorldStart | null, variant?: string, onlyNew?: boolean) => void;
   /** For a game: the mods played on it. */
   modCount: number;
   /** A game's versions, where it has more than one: the arrow starts the others. */
@@ -239,6 +242,9 @@ export function ProfileActions({
           items={actions}
         />
       </div>
+      {choices.split?.kind === "newLevels" && !blocked && (
+        <p className="text-sm text-muted">{t("newLevels.hint")}</p>
+      )}
       {profile.missingGame !== null && (
         <MissingGame profile={profile} missingGame={profile.missingGame} game={game} />
       )}

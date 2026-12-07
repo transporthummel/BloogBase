@@ -1,0 +1,648 @@
+//! "Only the new levels" for Keen 1-3 level packs
+//! (`.local/plans/level-packs-play.md`): a new game on a world map where the
+//! levels the pack doesn't change are already done, with the pogo if one
+//! of those holds it. The launch's disposable copy gets the world map
+//! rewritten as the game itself marks done levels, and, for the pogo, the
+//! episode's start value patched.
+
+mod map;
+mod reach;
+mod release;
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::Path;
+
+use keen_graphics::lzexe;
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+use self::map::{DoneTiles, Map};
+use self::reach::Walk;
+use self::release::{DoneCode, Release};
+use crate::catalog::Game;
+use crate::custom_patches::{self, CustomStatus};
+use crate::detect;
+use crate::error::Result;
+use crate::patchfile::{Files, Target, apply_writes, targets, tokens, with_lines};
+use crate::recipe::Recipe;
+
+/// What such a run keeps open, as the app tells the player.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct NewLevels {
+    /// The pack's levels, by number.
+    pub levels: Vec<u8>,
+    /// Keen 1: levels the pack doesn't change, left open for their secret
+    /// exit, which leads to one of the pack's.
+    pub secret_exits: Vec<u8>,
+    /// Keen starts with the pogo: a level written done holds it, no open
+    /// one does.
+    pub pogo: bool,
+}
+
+/// What a launch writes for such a run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Run {
+    pub shown: NewLevels,
+    /// The world map, as the files call it (`LEVEL80.CK1`).
+    map: String,
+    /// The levels written done.
+    done: Vec<u16>,
+    tiles: DoneTiles,
+    pogo: Option<Pogo>,
+}
+
+/// The patch that starts a new game with the pogo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Pogo {
+    offset: usize,
+    /// What patch files call the release, for their `%version` section.
+    version: Option<&'static str>,
+}
+
+impl Run {
+    /// What tells this run's composed files from others'.
+    pub fn fingerprint(&self) -> String {
+        format!("{self:?}")
+    }
+}
+
+/// The folders of a mod's run, as `profiles::Layers` has them.
+pub struct Stack<'a> {
+    /// The mod's own files (a variant's, for one).
+    pub own: &'a Path,
+    /// The mod it's played over: its levels are the old ones.
+    pub base: Option<&'a Path>,
+    /// The game copy's files.
+    pub install: Option<&'a Path>,
+    /// The mod brings all its files and plays without the copy's.
+    pub own_files: bool,
+}
+
+/// Levels not counted as levels: the world maps and Keen 1's level 90,
+/// the title.
+const NOT_LEVELS: [u16; 3] = [80, 81, 90];
+
+/// Tile behaviours (the tile info's second array) in Keen 1: the pogo, a
+/// secret exit.
+const POGO: u16 = 16;
+const SECRET_EXIT: u16 = 24;
+
+/// What "Only the new levels" does for the mod run with `recipe` from
+/// `stack`; `None` where it isn't offered (`level-packs-play.md`,
+/// "Offered when"). That the mod is a level pack is checked by the caller.
+pub fn plan(game: &Game, recipe: &Recipe, stack: &Stack) -> Option<Run> {
+    plan_with(game, recipe, stack, &|game, image| {
+        release::identify(game, image).copied()
+    })
+}
+
+/// [`plan`], with `identify` telling the release of an executable's load
+/// image.
+fn plan_with(
+    game: &Game,
+    recipe: &Recipe,
+    stack: &Stack,
+    identify: &dyn Fn(&str, &[u8]) -> Option<Release>,
+) -> Option<Run> {
+    if !matches!(game.id.as_str(), "keen1" | "keen2" | "keen3") {
+        return None;
+    }
+    let mut dirs = vec![stack.own];
+    dirs.extend(stack.base);
+    if !stack.own_files {
+        dirs.extend(stack.install);
+    }
+    let files = Files(&dirs);
+    // One program, whose executable is a known release.
+    let [target] = &targets(game, recipe, &files)[..] else {
+        return None;
+    };
+    let (exe, patch) = match target {
+        Target::Exe(exe) => (exe.clone(), None),
+        Target::Patch(path) => (
+            files.episode_exe(game)?,
+            Some(String::from_utf8_lossy(&fs::read(path).ok()?).into_owned()),
+        ),
+    };
+    let original = release::load_image(&fs::read(&exe).ok()?)?;
+    let release = identify(&game.id, &original)?;
+    let mut image = original.clone();
+    if let Some(text) = &patch {
+        apply_writes(&mut image, text, &files, release.patch_version?);
+    }
+    let code = DoneCode::find(&original)?;
+    if !code.unchanged(&original, &image) {
+        return None;
+    }
+    let tiles = code.tiles(&image)?;
+    let count = release::tiles(&game.id);
+    let arrays: Vec<Vec<u16>> = (0..6)
+        .map(|a| {
+            let at = release.tile_info + a * count * 2;
+            image.get(at..at + count * 2).map(|b| {
+                b.as_chunks::<2>()
+                    .0
+                    .iter()
+                    .map(|w| u16::from_le_bytes([w[0], w[1]]))
+                    .collect()
+            })
+        })
+        .collect::<Option<_>>()?;
+    let behaviour = &arrays[1];
+
+    let ext = patch
+        .as_deref()
+        .and_then(extension)
+        .unwrap_or_else(|| format!("CK{}", &game.id[4..]));
+    let map_name = format!("LEVEL80.{ext}");
+    let map_path = files.find(&map_name)?;
+    let world = Map::read(&fs::read(&map_path).ok()?)?;
+    let levels: BTreeSet<u16> = files
+        .names()
+        .iter()
+        .filter_map(|n| level_number(n, &ext))
+        .filter(|n| !NOT_LEVELS.contains(n))
+        .collect();
+    let level_name = |n: u16| format!("LEVEL{n:02}.{ext}");
+    // What each level holds, by its tiles' behaviour.
+    let holds = |n: u16| -> BTreeSet<u16> {
+        files
+            .find(&level_name(n))
+            .and_then(|p| fs::read(p).ok())
+            .and_then(|d| Map::read(&d))
+            .map(|m| {
+                m.tiles()
+                    .filter_map(|t| behaviour.get(usize::from(t)).copied())
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let walk = Walk {
+        game: &game.id,
+        levels: &levels,
+        walls: [&arrays[2], &arrays[3], &arrays[4], &arrays[5]],
+        done: tiles,
+    };
+    let reached = walk.reachable(&world, |n| holds(n).contains(&SECRET_EXIT))?;
+
+    // The pack's: its own file, unlike the one below and any release's.
+    let own = Files(std::slice::from_ref(&stack.own));
+    let below_dirs: Vec<&Path> = stack.base.into_iter().chain(stack.install).collect();
+    let below = Files(&below_dirs);
+    let changed = |n: u16| {
+        let name = level_name(n);
+        let Some(data) = own.find(&name).and_then(|p| fs::read(p).ok()) else {
+            return false;
+        };
+        let old = below.find(&name).and_then(|p| fs::read(p).ok());
+        old.is_none_or(|old| old != data) && !detect::is_original(&game.id, &name, &data)
+    };
+    let new: BTreeSet<u16> = reached.iter().copied().filter(|&n| changed(n)).collect();
+
+    // Keen 1: a level of the pack behind the secret exit, and none of the
+    // pack's leads there: the levels that do stay open.
+    let secret_exits: BTreeSet<u16> = if game.id == "keen1"
+        && !walk.behind_secret_exit(&world).is_disjoint(&new)
+        && !new.iter().any(|&n| holds(n).contains(&SECRET_EXIT))
+    {
+        reached
+            .difference(&new)
+            .copied()
+            .filter(|&n| holds(n).contains(&SECRET_EXIT))
+            .collect()
+    } else {
+        BTreeSet::new()
+    };
+    let open: BTreeSet<u16> = new.union(&secret_exits).copied().collect();
+    if new.is_empty() || open.len() >= reached.len() {
+        return None;
+    }
+
+    // Keen 1's pogo, where a skipped level holds it and no open one does;
+    // level 1 is made to be played without it.
+    let has_pogo = |n: &u16| holds(*n).contains(&POGO);
+    let pogo = game.id == "keen1"
+        && reached.difference(&open).any(has_pogo)
+        && !open.iter().any(has_pogo)
+        && new != BTreeSet::from([1]);
+    let pogo = if pogo {
+        Some(pogo_patch(
+            game, recipe, &dirs, &release, &original, &image,
+        )?)
+    } else {
+        None
+    };
+
+    let as_u8 = |set: &BTreeSet<u16>| set.iter().map(|&n| n as u8).collect();
+    Some(Run {
+        shown: NewLevels {
+            levels: as_u8(&new),
+            secret_exits: as_u8(&secret_exits),
+            pogo: pogo.is_some(),
+        },
+        map: map_name,
+        done: levels.difference(&open).copied().collect(),
+        tiles,
+        pogo,
+    })
+}
+
+/// The patch giving the pogo, where the run takes it: its patch file gets
+/// a line in a section for its release, an episode executable run directly
+/// is written unpacked (LZEXE only). Not where the mod's patches write to
+/// the start value themselves.
+fn pogo_patch(
+    game: &Game,
+    recipe: &Recipe,
+    dirs: &[&Path],
+    release: &Release,
+    original: &[u8],
+    image: &[u8],
+) -> Option<Pogo> {
+    let offset = release.pogo?;
+    let around = offset - 4..offset + 2;
+    if original.get(around.clone()) != image.get(around) {
+        return None;
+    }
+    let status = custom_patches::status(game, recipe, dirs, &pogo_line(offset));
+    (status == CustomStatus::Applied).then_some(Pogo {
+        offset,
+        version: release.patch_version,
+    })
+}
+
+fn pogo_line(offset: usize) -> String {
+    format!("%patch ${offset:04X} $01")
+}
+
+/// Writes `run` into `dir`, the launch's disposable copy of the files.
+pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, run: &Run) -> Result<()> {
+    let dirs = [dir];
+    let files = Files(&dirs);
+    let path = files
+        .find(&run.map)
+        .ok_or_else(|| crate::error::Error::NotFound(run.map.clone()))?;
+    let mut world = Map::read(&fs::read(&path)?)
+        .ok_or_else(|| crate::error::Error::NotFound(format!("world map {}", run.map)))?;
+    for &n in &run.done {
+        world.mark_done(n, &run.tiles);
+    }
+    fs::write(&path, world.write())?;
+
+    let Some(pogo) = &run.pogo else {
+        return Ok(());
+    };
+    for target in targets(game, recipe, &files) {
+        match target {
+            Target::Patch(path) => {
+                let Some(version) = pogo.version else {
+                    continue;
+                };
+                let lines = format!(
+                    "\n# Only the new levels: Keen starts with the pogo, added by BloogBase\n{}",
+                    pogo_line(pogo.offset)
+                );
+                let text = fs::read(&path)?;
+                fs::write(&path, with_lines(&text, &lines, version, true))?;
+            }
+            Target::Exe(path) => {
+                let Ok(mut exe) = lzexe::unpack_exe(&fs::read(&path)?) else {
+                    continue;
+                };
+                let header = usize::from(u16::from_le_bytes([exe[8], exe[9]])) * 16;
+                if let Some(byte) = exe.get_mut(header + pogo.offset) {
+                    *byte = 1;
+                }
+                fs::write(&path, exe)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The extension a patch file's `%ext` gives the data files.
+fn extension(patch: &str) -> Option<String> {
+    patch.lines().find_map(|line| {
+        let words = tokens(line.split('#').next().unwrap_or(""));
+        (words.first()?.eq_ignore_ascii_case("%ext"))
+            .then(|| words.get(1).map(|e| e.to_ascii_uppercase()))
+            .flatten()
+    })
+}
+
+/// The number of `LEVELnn.ext`.
+fn level_number(name: &str, ext: &str) -> Option<u16> {
+    let upper = name.to_ascii_uppercase();
+    let (stem, e) = upper.split_once('.')?;
+    let digits = stem.strip_prefix("LEVEL")?;
+    (e == ext && digits.len() == 2 && digits.bytes().all(|b| b.is_ascii_digit()))
+        .then(|| digits.parse().ok())
+        .flatten()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    use super::map::tests::map_file;
+    use super::*;
+    use crate::catalog;
+    use crate::source::testutil::write_folder;
+
+    /// Where the made-up release keeps its tile info and the pogo's start
+    /// value.
+    const TILE_INFO: usize = 0x100;
+    const POGO_AT: usize = 0x84;
+    /// Where the "done" tile of a single entrance is.
+    const SINGLE_DONE_AT: usize = 0x1C + 7 + 3;
+
+    fn keen1() -> &'static Game {
+        catalog::game("keen1").unwrap()
+    }
+
+    /// An unpacked Keen 1 executable: the code marking done levels, a new
+    /// game's pogo, and the tile info. Tile 1 is a wall, 5 the pogo, 6 a
+    /// secret exit.
+    fn exe() -> Vec<u8> {
+        let n = release::tiles("keen1");
+        let mut image = vec![0u8; TILE_INFO + 12 * n];
+        image[0x10..0x1A]
+            .copy_from_slice(&[0x0B, 0xC0, 0x74, 0x08, 0x3D, 0x01, 0x00, 0x74, 0x30, 0xE9]);
+        for (i, v) in [0u16, 77, 0, 0, 0, 0, 78, 79, 80, 81]
+            .into_iter()
+            .enumerate()
+        {
+            let at = 0x1C + i * 7;
+            image[at..at + 3].copy_from_slice(&[0x26, 0xC7, 0x07]);
+            image[at + 3..at + 5].copy_from_slice(&v.to_le_bytes());
+        }
+        image[POGO_AT - 4..POGO_AT + 2].copy_from_slice(&[0xC7, 0x06, 0x34, 0x12, 0, 0]);
+        let mut set = |array: usize, tile: usize, v: u16| {
+            let at = TILE_INFO + (array * n + tile) * 2;
+            image[at..at + 2].copy_from_slice(&v.to_le_bytes());
+        };
+        set(1, 5, POGO);
+        set(1, 6, SECRET_EXIT);
+        for side in 2..6 {
+            set(side, 1, 1);
+        }
+        let mut exe = vec![0u8; 0x20];
+        exe[..2].copy_from_slice(b"MZ");
+        exe[8] = 2;
+        exe.extend(image);
+        exe
+    }
+
+    /// A level whose tiles are `tiles`.
+    fn level(tiles: &[u16]) -> Vec<u8> {
+        map_file(tiles.len(), 1, tiles, &vec![0; tiles.len()])
+    }
+
+    /// A corridor from the start through levels 1, 2 and 3, the first two
+    /// in the way until done.
+    fn world() -> Vec<u8> {
+        #[rustfmt::skip]
+        let tiles = [
+            1, 1, 1, 1, 1,
+            0, 0, 0, 0, 0,
+            1, 1, 1, 1, 1,
+        ];
+        #[rustfmt::skip]
+        let info = [
+            0, 0, 0, 0, 0,
+            0xFF, 0x8001, 0x8002, 3, 0,
+            0, 0, 0, 0, 0,
+        ];
+        map_file(5, 3, &tiles, &info)
+    }
+
+    struct Setup {
+        _tmp: tempfile::TempDir,
+        install: PathBuf,
+        own: PathBuf,
+    }
+
+    /// The game with `world` and levels 1-3, level 3 holding the pogo; the
+    /// mod with `files`.
+    fn setup(world: &[u8], files: &[(&str, &[u8])]) -> Setup {
+        let tmp = tempfile::tempdir().unwrap();
+        let install = tmp.path().join("base");
+        let own = tmp.path().join("mod");
+        write_folder(
+            &install,
+            &[
+                ("KEEN1.EXE", &exe()),
+                ("LEVEL80.CK1", world),
+                ("LEVEL01.CK1", &level(&[0, 0])),
+                ("LEVEL02.CK1", &level(&[0, 0, 0])),
+                ("LEVEL03.CK1", &level(&[0, 5])),
+                ("LEVEL90.CK1", &level(&[0])),
+            ],
+        );
+        write_folder(&own, files);
+        Setup {
+            _tmp: tmp,
+            install,
+            own,
+        }
+    }
+
+    impl Setup {
+        fn plan(&self, recipe: &Recipe) -> Option<Run> {
+            let stack = Stack {
+                own: &self.own,
+                base: None,
+                install: Some(&self.install),
+                own_files: false,
+            };
+            plan_with(keen1(), recipe, &stack, &|_, _| {
+                Some(release::test_keen1(TILE_INFO, POGO_AT))
+            })
+        }
+
+        /// The files as a launch composes them.
+        fn composed(&self) -> PathBuf {
+            let dir = self._tmp.path().join("composed");
+            fs::create_dir_all(&dir).unwrap();
+            for from in [&self.install, &self.own] {
+                for entry in fs::read_dir(from).unwrap() {
+                    let entry = entry.unwrap();
+                    fs::copy(entry.path(), dir.join(entry.file_name())).unwrap();
+                }
+            }
+            dir
+        }
+    }
+
+    fn patch(name: &str) -> Recipe {
+        Recipe::Patch {
+            patcher: "CK1PATCH.EXE".into(),
+            patch: name.into(),
+            args: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn the_other_levels_are_done_and_keen_has_the_pogo() {
+        let s = setup(&world(), &[("level02.ck1", &level(&[0, 1, 0]))]);
+        let run = s.plan(&Recipe::Episode).unwrap();
+        assert_eq!(
+            run.shown,
+            NewLevels {
+                levels: vec![2],
+                secret_exits: vec![],
+                pogo: true
+            }
+        );
+        let dir = s.composed();
+        apply(keen1(), &Recipe::Episode, &dir, &run).unwrap();
+        let map = Map::read(&fs::read(dir.join("LEVEL80.CK1")).unwrap()).unwrap();
+        let spot = |x| (map.info(x, 1), map.tile(x, 1));
+        assert_eq!([spot(1), spot(2), spot(3)], [(0, 77), (0x8002, 0), (0, 77)]);
+        let exe = fs::read(dir.join("KEEN1.EXE")).unwrap();
+        assert_eq!(exe[0x20 + POGO_AT], 1);
+    }
+
+    #[test]
+    fn a_pack_of_level_1_alone_gets_no_pogo() {
+        let s = setup(&world(), &[("LEVEL01.CK1", &level(&[1, 1]))]);
+        let run = s.plan(&Recipe::Episode).unwrap();
+        assert_eq!(run.shown.levels, [1]);
+        assert!(!run.shown.pogo);
+        let dir = s.composed();
+        apply(keen1(), &Recipe::Episode, &dir, &run).unwrap();
+        assert_eq!(fs::read(dir.join("KEEN1.EXE")).unwrap(), exe());
+    }
+
+    #[test]
+    fn not_for_a_pack_that_changes_every_level_or_none() {
+        let all = setup(
+            &world(),
+            &[
+                ("LEVEL01.CK1", &level(&[1])),
+                ("LEVEL02.CK1", &level(&[1])),
+                ("LEVEL03.CK1", &level(&[1])),
+            ],
+        );
+        assert_eq!(all.plan(&Recipe::Episode), None);
+        // A copy of the game's level isn't the pack's.
+        let same = setup(&world(), &[("LEVEL01.CK1", &level(&[0, 0]))]);
+        assert_eq!(same.plan(&Recipe::Episode), None);
+        // Nor is a level no entrance leads to.
+        let unreachable = setup(&world(), &[("LEVEL07.CK1", &level(&[1]))]);
+        assert_eq!(unreachable.plan(&Recipe::Episode), None);
+    }
+
+    #[test]
+    fn a_patch_file_gets_the_pogo_in_its_own_section() {
+        let pat = b"%ext ck1\n%patch $90 $01\n%end\n";
+        let s = setup(&world(), &[("MOD.PAT", pat), ("LEVEL02.CK1", &level(&[1]))]);
+        let run = s.plan(&patch("MOD.PAT")).unwrap();
+        assert!(run.shown.pogo);
+        let dir = s.composed();
+        apply(keen1(), &patch("MOD.PAT"), &dir, &run).unwrap();
+        assert_eq!(
+            fs::read_to_string(dir.join("MOD.PAT")).unwrap(),
+            "%ext ck1\n%patch $90 $01\n\n%version 1.31\n\
+             # Only the new levels: Keen starts with the pogo, added by BloogBase\n\
+             %patch $0084 $01\n%end\n"
+        );
+        assert_eq!(fs::read(dir.join("KEEN1.EXE")).unwrap(), exe());
+    }
+
+    #[test]
+    fn the_done_tiles_are_the_ones_the_patches_put() {
+        let pat = format!("%ext ck1\n%patch ${SINGLE_DONE_AT:X} $63\n");
+        let s = setup(
+            &world(),
+            &[("MOD.PAT", pat.as_bytes()), ("LEVEL02.CK1", &level(&[1]))],
+        );
+        let run = s.plan(&patch("MOD.PAT")).unwrap();
+        let dir = s.composed();
+        apply(keen1(), &patch("MOD.PAT"), &dir, &run).unwrap();
+        let map = Map::read(&fs::read(dir.join("LEVEL80.CK1")).unwrap()).unwrap();
+        assert_eq!(map.tile(1, 1), 0x63);
+    }
+
+    #[test]
+    fn not_where_patches_change_how_done_levels_are_kept_or_give_the_pogo() {
+        let level2 = level(&[1]);
+        for pat in ["%patch $12 $90 $90\n", "%patch $84 $01\n"] {
+            let s = setup(
+                &world(),
+                &[("MOD.PAT", pat.as_bytes()), ("LEVEL02.CK1", &level2)],
+            );
+            assert_eq!(s.plan(&patch("MOD.PAT")), None, "{pat}");
+        }
+        // Without the pogo, the start value is the pack's business.
+        let s = setup(
+            &world(),
+            &[
+                ("MOD.PAT", b"%patch $84 $01\n"),
+                ("LEVEL03.CK1", &level(&[1])),
+            ],
+        );
+        assert!(s.plan(&patch("MOD.PAT")).is_some());
+    }
+
+    #[test]
+    fn keen1_keeps_a_secret_exit_open_for_the_packs_secret_level() {
+        let (w, h) = (64, 40);
+        let mut tiles = vec![1u16; w * h];
+        let mut info = vec![0u16; w * h];
+        for (x, y, v) in [
+            (0, 1, 0xFF),
+            (1, 1, 1),
+            (2, 1, 13),
+            (62, 37, 0),
+            (63, 37, 14),
+        ] {
+            tiles[y * w + x] = 0;
+            info[y * w + x] = v;
+        }
+        let s = setup(
+            &map_file(w, h, &tiles, &info),
+            &[
+                ("LEVEL13.CK1", &level(&[0, 6])),
+                ("LEVEL14.CK1", &level(&[1])),
+            ],
+        );
+        // Level 13 is the game's, given here.
+        fs::rename(s.own.join("LEVEL13.CK1"), s.install.join("LEVEL13.CK1")).unwrap();
+        let run = s.plan(&Recipe::Episode).unwrap();
+        assert_eq!(run.shown.levels, [14]);
+        assert_eq!(run.shown.secret_exits, [13]);
+        assert_eq!(run.done, [1, 2, 3]);
+        // With a secret exit of its own, the pack needs none of the game's.
+        fs::write(s.own.join("LEVEL02.CK1"), level(&[6])).unwrap();
+        let mut tiles2 = tiles.clone();
+        let mut info2 = info.clone();
+        tiles2[w + 3] = 0;
+        info2[w + 3] = 2;
+        fs::write(
+            s.install.join("LEVEL80.CK1"),
+            map_file(w, h, &tiles2, &info2),
+        )
+        .unwrap();
+        let run = s.plan(&Recipe::Episode).unwrap();
+        assert_eq!(run.shown.levels, [2, 14]);
+        assert!(run.shown.secret_exits.is_empty());
+    }
+
+    #[test]
+    fn data_files_go_by_the_patch_files_extension() {
+        let s = setup(
+            &world(),
+            &[("MOD.PAT", b"%ext ckq\n"), ("LEVEL02.CK1", &level(&[1]))],
+        );
+        assert_eq!(s.plan(&patch("MOD.PAT")), None);
+        assert_eq!(
+            extension("# x\n%EXT ckq # renamed\n").as_deref(),
+            Some("CKQ")
+        );
+        assert_eq!(level_number("level07.ckq", "CKQ"), Some(7));
+        assert_eq!(level_number("LEVEL7.CKQ", "CKQ"), None);
+    }
+}

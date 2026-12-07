@@ -25,6 +25,8 @@ pub async fn launch_profile(
     profile_id: String,
     world: Option<crate::worlds::WorldStart>,
     variant: Option<String>,
+    // A Keen 1-3 level pack with the levels it doesn't change done.
+    only_new_levels: bool,
     // The app's, which names the variant in DOSBox's window.
     language: String,
 ) -> CommandResult<()> {
@@ -42,6 +44,7 @@ pub async fn launch_profile(
             &id,
             world,
             asked.as_deref(),
+            only_new_levels,
             fullscreen,
             &letters,
             &language,

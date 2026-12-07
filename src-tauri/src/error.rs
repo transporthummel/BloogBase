@@ -77,6 +77,8 @@ pub enum Error {
     OtherGame(String),
     #[error("the world's files are missing")]
     WorldIncomplete,
+    #[error("this level pack's new levels can't be played on their own")]
+    NoNewLevels,
     #[error("not enough free space: {needed} bytes needed, {free} free")]
     NotEnoughSpace { needed: u64, free: u64 },
 }
@@ -136,6 +138,7 @@ impl Error {
             Error::NoSavesFound => ErrorKind::NoSavesFound,
             Error::OtherGame(_) => ErrorKind::OtherGame,
             Error::WorldIncomplete => ErrorKind::WorldIncomplete,
+            Error::NoNewLevels => ErrorKind::NoNewLevels,
             Error::NotEnoughSpace { .. } => ErrorKind::NotEnoughSpace,
         }
     }
@@ -177,6 +180,7 @@ pub enum ErrorKind {
     OtherGame,
     WorldIncomplete,
     NotEnoughSpace,
+    NoNewLevels,
 }
 
 /// The error shape every command returns to the frontend.

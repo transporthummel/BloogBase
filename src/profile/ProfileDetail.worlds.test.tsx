@@ -42,6 +42,7 @@ test("a mod with worlds continues the one played last, or starts a new one with 
       "keen4-1",
       { type: "continue", id: 2 },
       null,
+      false,
       "en",
     ),
   );
@@ -71,6 +72,7 @@ test("a mod with worlds continues the one played last, or starts a new one with 
         options: { startpogo: 1, startammo: 20 },
       },
       null,
+      false,
       "en",
     ),
   );
@@ -108,6 +110,7 @@ test("the arrow beside Continue offers five worlds, favourites first, each by la
       "keen4-1",
       { type: "continue", id: 10 },
       null,
+      false,
       "en",
     ),
   );
@@ -132,6 +135,7 @@ test("without a world going on, the arrow beside New world offers the others", a
       "keen4-1",
       { type: "continue", id: 1 },
       null,
+      false,
       "en",
     ),
   );
@@ -161,6 +165,7 @@ test("a new world with a seed and options already played continues that one", as
       "keen4-1",
       { type: "continue", id: 1 },
       null,
+      false,
       "en",
     ),
   );
@@ -181,6 +186,7 @@ test("without a world played, Play begins one", async () => {
         options: { startpogo: 1, startammo: 15 },
       },
       null,
+      false,
       "en",
     ),
   );
@@ -203,6 +209,7 @@ test("without worlds, the Worlds tab begins the first one", async () => {
       "keen4-1",
       expect.objectContaining({ type: "new" }),
       null,
+      false,
       "en",
     ),
   );
@@ -253,6 +260,7 @@ test("the Worlds tab lists the worlds and plays, renames and deletes them", asyn
       "keen4-1",
       { type: "continue", id: 1 },
       null,
+      false,
       "en",
     ),
   );

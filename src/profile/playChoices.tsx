@@ -23,16 +23,21 @@ export type OtherVersions = {
 };
 
 /**
- * What Play does for a mod with variants or worlds, and the other ways to
- * start it for the arrow beside it (§9.6, §9.7); for a game, its other
- * versions. The page's and the library card's. `split` is null where there
- * is nothing to offer beside Play. `short` names Continue without "world",
- * for the narrow library card. Render `dialog` somewhere on the page.
+ * What Play does for a mod with variants or worlds, or a Keen 1-3 level
+ * pack that can start only its new levels, and the other ways to start it
+ * for the arrow beside it (§9.6, §9.7); for a game, its other versions.
+ * The page's and the library card's. `split` is null where there is
+ * nothing to offer beside Play. `short` names Continue without "world"
+ * and the new levels without "Play", for the narrow library card. Render
+ * `dialog` somewhere on the page.
  */
 export function usePlayChoices(
   profile: Profile,
-  /** With the world to play, for a mod that keeps worlds, or a variant. */
-  onPlay: (world: WorldStart | null, variant?: string) => void,
+  /**
+   * With the world to play, for a mod that keeps worlds, or a variant;
+   * `onlyNew` for a level pack's new levels alone.
+   */
+  onPlay: (world: WorldStart | null, variant?: string, onlyNew?: boolean) => void,
   { short = false, versions }: { short?: boolean; versions?: OtherVersions } = {},
 ) {
   const { t, i18n } = useTranslation();
@@ -94,8 +99,26 @@ export function usePlayChoices(
     };
   });
 
-  const split =
-    otherVariants.length > 0
+  // A level pack's new levels alone, once it's clear which variant plays:
+  // the arrow starts all of them, or another variant.
+  const newLevels =
+    profile.newLevels !== null && (profile.variantCount === 0 || profile.variantChosen);
+
+  const split = newLevels
+    ? {
+        kind: "newLevels" as const,
+        label: t(short ? "newLevels.playShort" : "newLevels.play"),
+        play: () => onPlay(null, undefined, true),
+        items: [
+          {
+            label: t("newLevels.allLevels"),
+            icon: <Play className="size-4" />,
+            onSelect: () => onPlay(null),
+          },
+          ...otherVariants.map((v, i) => ({ ...v, separated: i === 0 })),
+        ],
+      }
+    : otherVariants.length > 0
       ? {
           kind: "variants" as const,
           label: t("library.play"),

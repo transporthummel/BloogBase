@@ -1,0 +1,73 @@
+import type { TFunction } from "i18next";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { NewLevels } from "../bindings";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
+import { PlayButton } from "../ui/PlayButton";
+
+/** Level numbers as a sentence lists them: "2, 3 and 7". */
+function levelList(t: TFunction, levels: number[]) {
+  const last = levels[levels.length - 1];
+  return levels.length > 1
+    ? t("newLevels.and", { list: levels.slice(0, -1).join(", "), last })
+    : String(last);
+}
+
+/**
+ * What a run of only a Keen 1-3 level pack's new levels does, before it
+ * starts: the levels it replaces, the others marked done, and the pogo
+ * where Keen gets it.
+ */
+export function NewLevelsDialog({
+  newLevels,
+  onStart,
+  onClose,
+}: {
+  newLevels: NewLevels;
+  /** `remember`: don't show it again for this level pack. */
+  onStart: (remember: boolean) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [remember, setRemember] = useState(true);
+  const list = (levels: number[]) => levelList(t, levels);
+  return (
+    <Dialog title={t("newLevels.dialogTitle")} onClose={onClose}>
+      <div className="grid gap-2 text-sm">
+        <p>
+          {t("newLevels.replaces", {
+            count: newLevels.levels.length,
+            levels: list(newLevels.levels),
+          })}
+        </p>
+        <p>{t("newLevels.done")}</p>
+        {newLevels.secretExits.length > 0 && (
+          <p>
+            {t("newLevels.secretExits", {
+              count: newLevels.secretExits.length,
+              levels: list(newLevels.secretExits),
+            })}
+          </p>
+        )}
+        {newLevels.pogo && <p>{t("newLevels.pogo")}</p>}
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-3">
+        <label className="mr-auto flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+          />
+          {t("controls.dontShow")}
+        </label>
+        <Button variant="secondary" onClick={onClose}>
+          {t("common.cancel")}
+        </Button>
+        <PlayButton data-autofocus onClick={() => onStart(remember)}>
+          {t("library.play")}
+        </PlayButton>
+      </div>
+    </Dialog>
+  );
+}

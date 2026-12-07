@@ -164,6 +164,10 @@ BLOOGBASE_E2E_DOSBOX=<path to dosbox.exe> \
 `BLOOGBASE_E2E_ONLY=<part of the archive name>` launches only those mods. A
 mod that needs no game is launched once, on none.
 
+Screenshots land in `src-tauri/target/e2e-mods/shots/`. Look at them: "running"
+only means DOSBox was still open after seven seconds. A mod patched onto the
+wrong game version can still be running, just showing garbage.
+
 ### Level packs among the installed mods
 
 ```sh
@@ -184,9 +188,22 @@ mod they're played with instead of being played over it, and source mods that
 play like one, are declared by their KeenWiki page in `DECLARED_LEVEL_PACKS`
 (`insight/stored.rs`).
 
-Screenshots land in `src-tauri/target/e2e-mods/shots/`. Look at them: "running"
-only means DOSBox was still open after seven seconds. A mod patched onto the
-wrong game version can still be running, just showing garbage.
+### Only the new levels of the installed level packs
+
+```sh
+cd src-tauri
+cargo test --lib insight::stored::tests::new_levels_of_installed_packs -- --ignored --nocapture
+cargo test --lib new_levels::release -- --ignored
+```
+
+The first lists, for every Keen 1-3 level pack in `.local/dev-data`, what
+"Only the new levels" keeps open (`src-tauri/src/new_levels/`): the pack's
+levels Keen reaches on the world map, Keen 1 levels left open for their
+secret exit, and whether Keen gets the pogo. `.local/LEVEL_PACKS.md` has the
+counts to compare with (44 of 73 packs, 4 with the pogo, as of 2026-12-07).
+The second checks the table of releases (`new_levels/release.rs`: tile info,
+the pogo's start value, the "done" tiles) against the executables in
+`.local/games/versions`; run it after adding a release.
 
 ## Mod index
 

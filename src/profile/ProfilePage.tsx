@@ -17,6 +17,7 @@ import { ConfigPanel } from "./ConfigPanel";
 import { ControlsSheet } from "./Controls";
 import { GameVersionsPanel } from "./GameVersionsPanel";
 import { useControlsGate } from "./controlsGate";
+import { useNewLevelsGate } from "./newLevelsGate";
 import { Hero } from "./Hero";
 import { ReadmePanel } from "./ReadmePanel";
 import { useReadmes } from "./readme";
@@ -103,11 +104,13 @@ export function ProfileDetail({
       id,
       world,
       variant,
+      onlyNew,
     }: {
       id: string;
       world: WorldStart | null;
       variant: string | null;
-    }) => unwrap(commands.launchProfile(id, world, variant, i18n.language)),
+      onlyNew: boolean;
+    }) => unwrap(commands.launchProfile(id, world, variant, onlyNew, i18n.language)),
     onSettled: (_, __, { id }) => {
       // Starting a world or another variant swaps the saves the game sees.
       refreshProfileFiles(queryClient, id);
@@ -117,9 +120,11 @@ export function ProfileDetail({
       if (id !== profileId) navigate({ to: "/profiles/$profileId", params: { profileId: id } });
     },
   });
-  // The world and variant to start once the controls have been shown, if they are.
+  // The world and variant to start once the controls have been shown, if
+  // they are, and whether a level pack plays only its new levels.
   const world = useRef<WorldStart | null>(null);
   const variant = useRef<string | null>(null);
+  const onlyNew = useRef(false);
 
   const profile = profiles.data?.find((p) => p.id === profileId);
   const game = games.data?.find((g) => g.id === profile?.gameId);
@@ -130,12 +135,14 @@ export function ProfileDetail({
   const versionLabels = versions && gameVersionLabels(versions.versions, game, t, i18n.language);
   // The first start of a series shows its keys first.
   const gate = useControlsGate((id) =>
-    launch.mutate({ id, world: world.current, variant: variant.current }),
+    launch.mutate({ id, world: world.current, variant: variant.current, onlyNew: onlyNew.current }),
   );
+  // Only a level pack's new levels: what that does, before the controls.
+  const newLevelsGate = useNewLevelsGate((p) => gate.play(p, game));
   // A mod with variants asks which one until the player has chosen (§9.7).
   const variantGate = useVariantGate((p, picked) => {
     variant.current = picked;
-    gate.play(p, game);
+    newLevelsGate.play(p, onlyNew.current);
   });
   const readmes = useReadmes(profile);
   const saves = useSaves(profileId);
@@ -146,10 +153,14 @@ export function ProfileDetail({
   const worlds = useWorlds({ id: profileId, worlds: !!profile?.worlds });
   const variants = useVariants({ id: profileId, variantCount: profile?.variantCount ?? 0 });
 
-  /** With `pick`, that variant; without, the one chosen, or the picker. */
-  function play(start: WorldStart | null, pick?: string) {
+  /**
+   * With `pick`, that variant; without, the one chosen, or the picker.
+   * `only`: a level pack's new levels alone.
+   */
+  function play(start: WorldStart | null, pick?: string, only = false) {
     if (!profile) return;
     world.current = start;
+    onlyNew.current = only;
     variantGate.play(profile, pick);
   }
 
@@ -157,6 +168,7 @@ export function ProfileDetail({
   function playVersion(other: Profile) {
     world.current = null;
     variant.current = null;
+    onlyNew.current = false;
     gate.play(other, game);
   }
 
@@ -251,6 +263,7 @@ export function ProfileDetail({
         />
       )}
       {gate.dialog}
+      {newLevelsGate.dialog}
       {variantGate.dialog}
       {launch.error && (
         <div className="mb-4">

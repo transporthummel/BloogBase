@@ -167,6 +167,23 @@ export function setControlsShown(engine: string, view: "keyboard" | "controller"
   if (!shown.includes(engine)) write(shownKey(view), JSON.stringify([...shown, engine]));
 }
 
+const NEW_LEVELS_SHOWN_KEY = "bloogbase.newLevelsShown";
+
+/** The level packs (mod ids) whose "Only the new levels" dialog needn't show again. */
+export function getNewLevelsShown(): string[] {
+  try {
+    const value: unknown = JSON.parse(read(NEW_LEVELS_SHOWN_KEY) ?? "[]");
+    return Array.isArray(value) ? value.filter((v) => typeof v === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function setNewLevelsShown(modId: string) {
+  const shown = getNewLevelsShown();
+  if (!shown.includes(modId)) write(NEW_LEVELS_SHOWN_KEY, JSON.stringify([...shown, modId]));
+}
+
 const EXPORT_FOLDER_KEY = "bloogbase.exportFolder";
 
 /** The folder the last export went into, which the next one offers. */

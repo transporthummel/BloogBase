@@ -687,6 +687,7 @@ test("offers shareware episodes and demos on their own tabs", async () => {
         activeVariant: null,
         variantChosen: false,
         levelPack: false,
+        newLevels: null,
       },
     ],
   });

@@ -74,6 +74,9 @@ pub struct Profile {
     /// files tell (`insight`), every variant of it; not a source mod nor
     /// one with worlds. Only [`list`] knows about source mods.
     pub level_pack: bool,
+    /// For a Keen 1-3 level pack, what "Only the new levels" keeps open in
+    /// the variant played, where it's offered.
+    pub new_levels: Option<crate::new_levels::NewLevels>,
 }
 
 /// The mod another one is played over.
@@ -267,6 +270,7 @@ fn from_row(db: &Db, r: &Row<'_>, as_variant: Option<&str>) -> rusqlite::Result<
                     r.get::<_, Option<String>>("contents_json")?.as_deref(),
                     false,
                 ),
+            new_levels: None,
         },
         layers: Layers {
             lower: install_path.map(|p| p.join("base")),
@@ -302,6 +306,13 @@ pub fn list(
                 p.source_mod = row.index_id.as_deref().is_some_and(&is_source_mod);
                 p.level_pack = !p.worlds
                     && crate::insight::level_pack(row.contents_json.as_deref(), p.source_mod);
+                p.new_levels = p
+                    .level_pack
+                    .then(|| {
+                        let variant = p.active_variant.as_ref().map(|v| v.id.as_str());
+                        crate::insight::new_levels(row.contents_json.as_deref(), variant)
+                    })
+                    .flatten();
                 if let Ok(game) = crate::saves::profile_game(&p.game_id, &row.layers) {
                     p.save_count = count_saves(game, &row.layers)
                         .and_then(|n| {
