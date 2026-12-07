@@ -835,6 +835,43 @@ fn mods_move_to_another_fitting_copy() {
 }
 
 #[test]
+fn a_mod_moved_to_another_copy_is_classified_again() {
+    let (tmp, paths, db) = setup();
+    let other = tmp.path().join("k4b");
+    write_folder(&other, KEEN4);
+    fs::write(other.join("KEEN4E.EXE"), b"other").unwrap();
+    library::import(&paths, &db, &other).unwrap();
+    let zip = tmp.path().join("aurora.zip");
+    write_zip(&zip, AURORA);
+    let info = inspect(&zip, None).unwrap();
+    let m = install(&paths, &db, &request(&zip, info.recipes[0].recipe.clone())).unwrap();
+    // What it changes, and plays like, depends on the copy below it.
+    let stale = || {
+        db.conn()
+            .execute(
+                "UPDATE mods SET contents_json = 'stale' WHERE id = ?1",
+                [&m.id],
+            )
+            .unwrap();
+    };
+    let contents = || -> Option<String> {
+        db.conn()
+            .query_row(
+                "SELECT contents_json FROM mods WHERE id = ?1",
+                [&m.id],
+                |r| r.get(0),
+            )
+            .unwrap()
+    };
+    stale();
+    set_install(&db, &m.id, "keen4-2").unwrap();
+    assert_ne!(contents().as_deref(), Some("stale"));
+    stale();
+    library::remove(&paths, &db, "keen4-2", false, false).unwrap();
+    assert_ne!(contents().as_deref(), Some("stale"), "moved back by rehome");
+}
+
+#[test]
 fn a_known_version_the_mod_doesnt_name_isnt_used() {
     let k6 = catalog::game("keen6").unwrap();
     let install = Install {

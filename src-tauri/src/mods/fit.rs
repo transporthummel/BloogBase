@@ -149,6 +149,14 @@ pub fn rehome(db: &Db, except: Option<&str>) -> Result<Vec<String>> {
         )?;
         if changed > 0 {
             tracing::info!("mod profile {profile_id} now plays on {to:?}");
+            let mod_id: Option<String> = db.conn().query_row(
+                "SELECT mod_id FROM profiles WHERE id = ?1",
+                [&profile_id],
+                |r| r.get(0),
+            )?;
+            if let Some(mod_id) = mod_id {
+                crate::insight::refresh_with_dependents(db, &mod_id);
+            }
             moved.push(profile_id);
         }
     }
@@ -241,5 +249,7 @@ pub fn set_install(db: &Db, mod_id: &str, install_id: &str) -> Result<()> {
         params![mod_id, install_id],
     )?;
     tracing::info!("mod {mod_id} now plays on {install_id}");
+    // What it changes against the copy, and how its new levels play.
+    crate::insight::refresh_with_dependents(db, mod_id);
     Ok(())
 }
