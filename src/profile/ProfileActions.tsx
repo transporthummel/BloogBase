@@ -48,6 +48,7 @@ import { SplitButton } from "../ui/SplitButton";
 import { oneButtonFiringKey, profileFiringKey } from "./firing";
 import { ExportDialog } from "./ExportDialog";
 import { GetGame } from "./GetGame";
+import { NewLevelsDialog } from "./NewLevelsDialog";
 import { RemoveGameDialog } from "./RemoveGameDialog";
 import { type OtherVersions, usePlayChoices } from "./playChoices";
 import { byVersion, currentGameVersion, versionsInTurn } from "../library/gameVersions";
@@ -61,6 +62,8 @@ type Open =
   | "reporting"
   | "picking"
   | "exporting"
+  /** What "Play new levels" does, to read again. */
+  | "newLevels"
   /** From the remove dialog, which comes back after it. */
   | "exportingFirst"
   | null;
@@ -242,8 +245,20 @@ export function ProfileActions({
           items={actions}
         />
       </div>
-      {choices.split?.kind === "newLevels" && !blocked && (
-        <p className="text-sm text-muted">{t("newLevels.hint")}</p>
+      {choices.split?.kind === "newLevels" && profile.newLevels && !blocked && (
+        <p className="text-sm text-muted">
+          {t("newLevels.hint", {
+            button: choices.split.label,
+            count: profile.newLevels.levels.length,
+          })}{" "}
+          <button
+            type="button"
+            className="cursor-pointer text-ink underline underline-offset-2"
+            onClick={() => setOpen("newLevels")}
+          >
+            {t("newLevels.details")}
+          </button>
+        </p>
       )}
       {profile.missingGame !== null && (
         <MissingGame profile={profile} missingGame={profile.missingGame} game={game} />
@@ -328,6 +343,9 @@ export function ProfileActions({
         />
       )}
       {choices.dialog}
+      {open === "newLevels" && profile.newLevels && (
+        <NewLevelsDialog newLevels={profile.newLevels} onClose={close} />
+      )}
       {open === "exporting" && (
         <ExportDialog
           profile={profile}

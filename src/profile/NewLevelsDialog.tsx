@@ -15,9 +15,10 @@ function levelList(t: TFunction, levels: number[]) {
 }
 
 /**
- * What a run of only a Keen 1-3 level pack's new levels does, before it
- * starts: the levels it replaces, the others marked done, where Keen
- * starts if not where the map says, and the pogo where he gets it.
+ * What a run of only a Keen 1-3 level pack's new levels does: the levels
+ * it replaces, the others marked done, where Keen starts if not where the
+ * map says, the pogo where he gets it, and the ending. Before it starts,
+ * with `onStart`; else only to read again.
  */
 export function NewLevelsDialog({
   newLevels,
@@ -26,7 +27,7 @@ export function NewLevelsDialog({
 }: {
   newLevels: NewLevels;
   /** `remember`: don't show it again for this level pack. */
-  onStart: (remember: boolean) => void;
+  onStart?: (remember: boolean) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -52,23 +53,32 @@ export function NewLevelsDialog({
           </p>
         )}
         {newLevels.pogo && <p>{t("newLevels.pogo")}</p>}
+        <p>{t("newLevels.ending")}</p>
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-3">
-        <label className="mr-auto flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
-          />
-          {t("controls.dontShow")}
-        </label>
-        <Button variant="secondary" onClick={onClose}>
-          {t("common.cancel")}
-        </Button>
-        <PlayButton data-autofocus onClick={() => onStart(remember)}>
-          {t("library.play")}
-        </PlayButton>
-      </div>
+      {onStart ? (
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-3">
+          <label className="mr-auto flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+            />
+            {t("controls.dontShow")}
+          </label>
+          <Button variant="secondary" onClick={onClose}>
+            {t("common.cancel")}
+          </Button>
+          <PlayButton data-autofocus onClick={() => onStart(remember)}>
+            {t("library.play")}
+          </PlayButton>
+        </div>
+      ) : (
+        <div className="flex justify-end">
+          <Button variant="secondary" data-autofocus onClick={onClose}>
+            {t("common.close")}
+          </Button>
+        </div>
+      )}
     </Dialog>
   );
 }

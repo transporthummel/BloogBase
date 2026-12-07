@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { commands, type NewLevels } from "../bindings";
-import { getNewLevelsShown, setControlsShown } from "../preferences";
+import { getNewLevelsShown, setControlsShown, setNewLevelsShown } from "../preferences";
 import { ok, profile, renderDetail, stubDetail } from "./ProfileDetail.fixtures";
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn(), save: vi.fn() }));
@@ -30,7 +30,9 @@ test("Play starts the new levels, after saying what that does", async () => {
   withPack({ levels: [2, 3, 7], secretExits: [13], pogo: true, start: 2 });
   renderDetail();
   expect(
-    await screen.findByText(/Only the new levels are open, the others count as done/),
+    await screen.findByText(
+      /“Play new levels” plays only the pack's 3 new levels, the others count as done/,
+    ),
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Play new levels" }));
   const dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
@@ -38,6 +40,7 @@ test("Play starts the new levels, after saying what that does", async () => {
   expect(dialog).toHaveTextContent("Level 13 stays open too");
   expect(dialog).toHaveTextContent("Keen already has the pogo stick");
   expect(dialog).toHaveTextContent("Keen starts on the world map right by level 2.");
+  expect(dialog).toHaveTextContent("There's an ending only if the new levels have it");
   expect(commands.launchProfile).not.toHaveBeenCalled();
   await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
   await vi.waitFor(() =>
@@ -68,6 +71,24 @@ test("the dialog comes again unless ticked, and Cancel starts nothing", async ()
   await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
   await vi.waitFor(() => expect(commands.launchProfile).toHaveBeenCalledTimes(1));
   expect(getNewLevelsShown()).toEqual([]);
+});
+
+test("Details shows what the new levels do again, without starting", async () => {
+  withPack({ levels: [2], secretExits: [], pogo: false, start: 2 });
+  setNewLevelsShown("pack");
+  renderDetail();
+  expect(
+    await screen.findByText(/“Play new levels” plays only the pack's new level, the others/),
+  ).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Details" }));
+  const dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
+  expect(dialog).toHaveTextContent("This level pack replaces level 2.");
+  expect(dialog).toHaveTextContent("right by level 2");
+  expect(within(dialog).queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(within(dialog).queryByRole("button", { name: "Play" })).not.toBeInTheDocument();
+  await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(commands.launchProfile).not.toHaveBeenCalled();
 });
 
 test("the arrow starts all levels, without the dialog", async () => {

@@ -1391,7 +1391,9 @@
     "playShort": "Neue Levels",
     "more": "Weitere Startmöglichkeiten",
     "allLevels": "Alle Levels",
-    "hint": "Nur die neuen Levels sind offen, die anderen zählen als geschafft. Ein Ende gibt es nur, wenn die neuen Levels es haben; ist kein Eingang mehr offen, ist der Durchgang vorbei.",
+    "hint_one": "„{{button}}“ spielt nur das neue Level des Pakets, die anderen zählen als geschafft.",
+    "hint_other": "„{{button}}“ spielt nur die {{count}} neuen Levels des Pakets, die anderen zählen als geschafft.",
+    "details": "Details",
     "dialogTitle": "Nur die neuen Levels",
     "replaces_one": "Dieses Level-Paket ersetzt Level {{levels}}.",
     "replaces_other": "Dieses Level-Paket ersetzt {{count}} Levels: Level {{levels}}.",
@@ -1400,6 +1402,7 @@
     "secretExits_other": "Auch die Levels {{levels}} bleiben offen: Ihre Geheimausgänge führen zu den neuen Levels.",
     "start": "Keen startet auf der Weltkarte gleich bei Level {{level}}.",
     "pogo": "Keen hat den Pogo-Stab schon dabei, denn er liegt in einem als geschafft markierten Level.",
+    "ending": "Ein Ende gibt es nur, wenn die neuen Levels es haben; ist kein Eingang mehr offen, ist der Durchgang vorbei.",
     "and": "{{list}} und {{last}}"
   }
 }
