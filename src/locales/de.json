@@ -399,6 +399,8 @@
     "replaceIntro": "Wähle eine andere Version dieser Mod: eine ZIP-Datei oder einen entpackten Ordner. Die Spielstände bleiben erhalten.",
     "replaceOtherGame": "{{name}} ist eine Mod für {{game}}, diese hier aber für {{files}}. Sie kann sie deshalb nicht ersetzen.",
     "addHint": "Oder wähle ein Spiel oder eine Mod, die du selbst hast: als ZIP-Datei oder entpackten Ordner. BloogBase findet heraus, was es ist und wie es startet.",
+    "addGameTitle": "{{game}} hinzufügen",
+    "addGameHint": "Wähle deine Kopie von {{game}}: eine ZIP-Datei oder einen entpackten Ordner. BloogBase findet heraus, welche Version es ist und wie es startet.",
     "fromList": "Aus der Mod-Liste wählen",
     "fromListHint": "Mods, die BloogBase und die Community empfehlen, getestet und mit einem Klick installiert.",
     "fromListAll": "Du hast alle Mods aus der Liste. Neue kommen von selbst dazu.",

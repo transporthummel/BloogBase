@@ -71,6 +71,7 @@ export function GetGame({
       {adding &&
         createPortal(
           <AddModDialog
+            forGame={profile.missingGame ?? undefined}
             onClose={() => setAdding(false)}
             onInstalled={(mod, games) => {
               setAdding(false);

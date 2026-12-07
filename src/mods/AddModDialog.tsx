@@ -32,12 +32,14 @@ import { SetUp, type SetUpProps } from "./SetUp";
  * Get a mod (KeenWiki link, folder or ZIP), confirm what was detected, install it.
  * A folder or ZIP holding games instead is imported as such.
  * With `replacing` and nothing fetched yet, it asks for a local copy to replace that mod with.
+ * With `forGame`, it asks only for the player's copy of that game.
  */
 export function AddModDialog({
   dropped,
   queue,
   downloaded,
   replacing,
+  forGame,
   onClose,
   onInstalled,
   onGamesImported,
@@ -51,6 +53,8 @@ export function AddModDialog({
   downloaded?: Downloaded;
   /** The installed mod it updates or replaces. */
   replacing?: string;
+  /** The game a mod waits for, e.g. `Commander Keen 4 (v1.4 EGA)`. */
+  forGame?: string;
   onClose: () => void;
   /** With the games added along with it ("Mod and game"). */
   onInstalled: (mod: Mod, games: Install[]) => void;
@@ -116,9 +120,9 @@ export function AddModDialog({
   }
 
   const TitleIcon = downloaded ? RefreshCw : replacing ? Replace : PackagePlus;
-  const title = t(
-    downloaded ? "mods.updateTitle" : replacing ? "mods.replaceTitle" : "mods.addTitle",
-  );
+  const title = forGame
+    ? t("mods.addGameTitle", { game: forGame })
+    : t(downloaded ? "mods.updateTitle" : replacing ? "mods.replaceTitle" : "mods.addTitle");
   return (
     <Dialog
       title={queue ? t("drop.progress", { title, at: queue.at, of: queue.of }) : title}
@@ -171,7 +175,8 @@ export function AddModDialog({
         />
       ) : (
         <AddFrom
-          wiki={!replacing}
+          // Neither the mod list nor KeenWiki has the game.
+          wiki={!replacing && !forGame}
           disabled={inspect.isPending}
           onDownloaded={setFromWiki}
           onCancel={onClose}
@@ -205,7 +210,11 @@ export function AddModDialog({
           }
         >
           <p className="text-sm text-muted">
-            {t(replacing ? "mods.replaceIntro" : "mods.addHint")}
+            {replacing
+              ? t("mods.replaceIntro")
+              : forGame
+                ? t("mods.addGameHint", { game: forGame })
+                : t("mods.addHint")}
           </p>
           <div className="flex flex-wrap gap-3">
             <Button variant="secondary" onClick={() => pick("zip")} disabled={inspect.isPending}>
@@ -220,7 +229,7 @@ export function AddModDialog({
           {inspect.isPending && <Notice>{t("mods.inspecting")}</Notice>}
           {inspect.data?.kind === "nothing" && <Notice tone="error">{t("drop.nothing")}</Notice>}
           {inspect.error && <Notice tone="error">{errorMessage(t, inspect.error)}</Notice>}
-          {!replacing && <p className="text-sm text-muted">{t("mods.addMore")}</p>}
+          {!replacing && !forGame && <p className="text-sm text-muted">{t("mods.addMore")}</p>}
           {/* Bought later: the store search instead of finding the folder by hand. */}
           {!replacing && onFindOwned && (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border pt-3 text-sm text-muted">

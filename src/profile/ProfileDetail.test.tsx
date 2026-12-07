@@ -591,7 +591,9 @@ test("a mod waiting for any other game opens the add dialog", async () => {
   vi.mocked(commands.listMods).mockResolvedValue(ok([aurora]));
   renderDetail();
   await userEvent.click(await screen.findByRole("button", { name: "Add game" }));
-  expect(screen.getByRole("dialog", { name: "Add a game or mod" })).toBeInTheDocument();
+  expect(
+    screen.getByRole("dialog", { name: "Add Commander Keen 4 (v1.4 EGA)" }),
+  ).toBeInTheDocument();
   expect(screen.queryByText("Download for free")).toBeNull();
 });
 

@@ -154,6 +154,21 @@ test("imports games picked instead of a mod", async () => {
   expect(commands.inspectMod).not.toHaveBeenCalled();
 });
 
+test("asks only for the copy of the game a mod waits for", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AddModDialog forGame="Commander Keen 5" onClose={() => {}} onInstalled={vi.fn()} />
+    </QueryClientProvider>,
+  );
+
+  expect(screen.getByRole("dialog", { name: "Add Commander Keen 5" })).toBeInTheDocument();
+  expect(screen.getByText(/Choose your copy of Commander Keen 5/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Choose ZIP file…" })).toBeInTheDocument();
+  expect(screen.queryByText("Pick from the mod list")).not.toBeInTheDocument();
+  expect(screen.queryByText("Add a mod from KeenWiki")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Check link" })).not.toBeInTheDocument();
+});
+
 test("says so when a pick holds neither a game nor a mod", async () => {
   vi.mocked(commands.inspectDropped).mockReturnValue(ok({ kind: "nothing" }));
   renderDialog();
