@@ -314,10 +314,13 @@ mod tests {
             pogo += usize::from(s.new_levels.values().any(|n| n.pogo));
             for (variant, n) in &s.new_levels {
                 eprintln!(
-                    "{game} {name} {variant}: levels {:?} secret exits {:?}{}",
+                    "{game} {name} {variant}: levels {:?} secret exits {:?}{}{}",
                     n.levels,
                     n.secret_exits,
-                    if n.pogo { " pogo" } else { "" }
+                    if n.pogo { " pogo" } else { "" },
+                    n.start
+                        .map(|l| format!(" starts at {l}"))
+                        .unwrap_or_default()
                 );
             }
         }

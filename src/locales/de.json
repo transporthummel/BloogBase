@@ -1398,6 +1398,7 @@
     "done": "Alle anderen Levels sind auf der Weltkarte als geschafft markiert, du beginnst also gleich mit den neuen.",
     "secretExits_one": "Auch Level {{levels}} bleibt offen: Sein Geheimausgang führt zu einem der neuen Levels.",
     "secretExits_other": "Auch die Levels {{levels}} bleiben offen: Ihre Geheimausgänge führen zu den neuen Levels.",
+    "start": "Keen startet auf der Weltkarte gleich bei Level {{level}}.",
     "pogo": "Keen startet mit dem Pogo-Stab, der in einem als geschafft markierten Level liegt.",
     "and": "{{list}} und {{last}}"
   }

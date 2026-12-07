@@ -3,7 +3,8 @@
 //! levels the pack doesn't change are already done, with the pogo if one
 //! of those holds it. The launch's disposable copy gets the world map
 //! rewritten as the game itself marks done levels, and, for the pogo, the
-//! episode's start value patched.
+//! episode's start value patched. Where the pack keeps the game's world
+//! map, Keen starts by its nearest new level.
 
 mod map;
 mod reach;
@@ -39,6 +40,10 @@ pub struct NewLevels {
     /// Keen starts with the pogo: a level written done holds it, no open
     /// one does.
     pub pogo: bool,
+    /// Keen starts by this level of the pack's rather than where the world
+    /// map starts him.
+    #[serde(default)]
+    pub start: Option<u8>,
 }
 
 /// What a launch writes for such a run.
@@ -51,6 +56,8 @@ pub struct Run {
     done: Vec<u16>,
     tiles: DoneTiles,
     pogo: Option<Pogo>,
+    /// Where Keen starts instead, on the world map.
+    start: Option<(usize, usize)>,
 }
 
 /// The patch that starts a new game with the pogo.
@@ -235,18 +242,60 @@ fn plan_with(
         None
     };
 
+    let done: Vec<u16> = levels.difference(&open).copied().collect();
+    // By the nearest of its levels, on the game's world map (or the
+    // one of the mod it's played over); a map of its own starts Keen where
+    // its author put him.
+    let below_map = below.find(&map_name).and_then(|p| fs::read(p).ok());
+    let own_map = own.find(&map_name).and_then(|p| fs::read(p).ok());
+    let start = if own_map.is_some_and(|m| Some(m) != below_map) {
+        None
+    } else {
+        let secret_exit = |n| holds(n).contains(&SECRET_EXIT);
+        new_start(&walk, &world, &done, &new, &open, &secret_exit)
+    };
+
     let as_u8 = |set: &BTreeSet<u16>| set.iter().map(|&n| n as u8).collect();
     Some(Run {
         shown: NewLevels {
             levels: as_u8(&new),
             secret_exits: as_u8(&secret_exits),
             pogo: pogo.is_some(),
+            start: start.map(|(_, n)| n as u8),
         },
         map: map_name,
-        done: levels.difference(&open).copied().collect(),
+        done,
         tiles,
         pogo,
+        start: start.map(|(spot, _)| spot),
     })
+}
+
+/// Where Keen starts on `world` with `done` written done: by the nearest
+/// of the pack's levels `new` from where the map starts him, if
+/// he still reaches every level kept `open` from there (teleporters,
+/// Messie and secret exits lead one way); with that level.
+fn new_start(
+    walk: &Walk,
+    world: &Map,
+    done: &[u16],
+    new: &BTreeSet<u16>,
+    open: &BTreeSet<u16>,
+    secret_exit: &dyn Fn(u16) -> bool,
+) -> Option<((usize, usize), u16)> {
+    let mut map = world.clone();
+    for &n in done {
+        map.mark_done(n, &walk.done);
+    }
+    walk.near(&map, new)
+        .into_iter()
+        .take(64)
+        .find(|&(spot, _)| {
+            let mut moved = map.clone();
+            moved.move_start(spot);
+            walk.reachable(&moved, secret_exit)
+                .is_some_and(|reached| reached.is_superset(open))
+        })
 }
 
 /// The patch giving the pogo, where the run takes it: its patch file gets
@@ -288,6 +337,9 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, run: &Run) -> Result<()> 
         .ok_or_else(|| crate::error::Error::NotFound(format!("world map {}", run.map)))?;
     for &n in &run.done {
         world.mark_done(n, &run.tiles);
+    }
+    if let Some(spot) = run.start {
+        world.move_start(spot);
     }
     fs::write(&path, world.write())?;
 
@@ -493,7 +545,9 @@ mod tests {
             NewLevels {
                 levels: vec![2],
                 secret_exits: vec![],
-                pogo: true
+                pogo: true,
+                // The map is too small for the view to start elsewhere.
+                start: None,
             }
         );
         let dir = s.composed();
@@ -629,6 +683,127 @@ mod tests {
         let run = s.plan(&Recipe::Episode).unwrap();
         assert_eq!(run.shown.levels, [2, 14]);
         assert!(run.shown.secret_exits.is_empty());
+    }
+
+    /// A world map of `width` x `height`, walls but for `spots`.
+    fn open_map(width: usize, height: usize, spots: &[(usize, usize, u16)]) -> Vec<u8> {
+        let mut tiles = vec![1u16; width * height];
+        let mut info = vec![0u16; width * height];
+        for &(x, y, v) in spots {
+            tiles[y * width + x] = 0;
+            info[y * width + x] = v;
+        }
+        map_file(width, height, &tiles, &info)
+    }
+
+    /// A corridor from the start past the game's level 1, in the way until
+    /// done, to levels 2 and 3.
+    fn corridor() -> Vec<u8> {
+        let mut spots: Vec<(usize, usize, u16)> = (11..=20).map(|x| (x, 8, 0)).collect();
+        for (x, v) in [(11, 0xFF), (13, 0x8001), (16, 2), (19, 3)] {
+            spots[x - 11].2 = v;
+        }
+        open_map(30, 20, &spots)
+    }
+
+    #[test]
+    fn keen_starts_beside_the_nearest_new_level() {
+        let s = setup(
+            &corridor(),
+            &[
+                ("LEVEL02.CK1", &level(&[1, 1])),
+                ("LEVEL03.CK1", &level(&[1, 1, 1])),
+            ],
+        );
+        let run = s.plan(&Recipe::Episode).unwrap();
+        assert_eq!(run.shown.levels, [2, 3]);
+        assert_eq!(run.shown.start, Some(2));
+        let dir = s.composed();
+        apply(keen1(), &Recipe::Episode, &dir, &run).unwrap();
+        let map = Map::read(&fs::read(dir.join("LEVEL80.CK1")).unwrap()).unwrap();
+        let info = |x| map.info(x, 8);
+        assert_eq!([info(11), info(13), info(15), info(16)], [0, 0, 0xFF, 2]);
+        assert_eq!(map.tile(13, 8), 77);
+    }
+
+    #[test]
+    fn a_pack_with_its_own_world_map_starts_where_it_says() {
+        let mut own_map = Map::read(&corridor()).unwrap();
+        own_map.set_tile(0, 0, 9);
+        let s = setup(
+            &corridor(),
+            &[
+                ("LEVEL80.CK1", &own_map.write()),
+                ("LEVEL02.CK1", &level(&[1, 1])),
+            ],
+        );
+        let run = s.plan(&Recipe::Episode).unwrap();
+        assert_eq!(run.shown.start, None);
+        let dir = s.composed();
+        apply(keen1(), &Recipe::Episode, &dir, &run).unwrap();
+        let map = Map::read(&fs::read(dir.join("LEVEL80.CK1")).unwrap()).unwrap();
+        assert_eq!(map.info(11, 8), 0xFF);
+        // A copy of the map below isn't its own.
+        let same = setup(
+            &corridor(),
+            &[
+                ("LEVEL80.CK1", &corridor()),
+                ("LEVEL02.CK1", &level(&[1, 1])),
+            ],
+        );
+        assert_eq!(same.plan(&Recipe::Episode).unwrap().shown.start, Some(2));
+    }
+
+    #[test]
+    fn keen_isnt_put_where_he_cant_get_back_from() {
+        // A teleporter next to the start leads to an island with level 2,
+        // nearer than level 3 down the corridor but with no way back.
+        let mut spots: Vec<(usize, usize, u16)> = (11..=22).map(|x| (x, 8, 0)).collect();
+        for (x, v) in [(11, 0xFF), (12, 0x21), (15, 0x8001), (22, 3)] {
+            spots[x - 11].2 = v;
+        }
+        spots.extend([(28, 6, 0), (29, 6, 2)]);
+        let s = setup(
+            &open_map(42, 20, &spots),
+            &[
+                ("LEVEL02.CK1", &level(&[1, 1])),
+                ("LEVEL03.CK1", &level(&[1, 1, 1])),
+            ],
+        );
+        let run = s.plan(&Recipe::Episode).unwrap();
+        assert_eq!(run.shown.levels, [2, 3]);
+        assert_eq!(run.shown.start, Some(3));
+        assert_eq!(run.start, Some((21, 8)));
+    }
+
+    #[test]
+    fn keen_starts_only_where_the_game_shows_him() {
+        // The game puts the view 9 tiles left of Keen and 3 above, and
+        // keeps it 2 tiles off the left and top edges and a screen (21 x 14
+        // tiles) and one off the right and bottom.
+        let map = Map::read(&open_map(30, 20, &[])).unwrap();
+        assert!(reach::in_view(&map, (11, 5)));
+        assert!(reach::in_view(&map, (17, 8)));
+        assert!(!reach::in_view(&map, (10, 8)));
+        assert!(!reach::in_view(&map, (18, 8)));
+        assert!(!reach::in_view(&map, (12, 4)));
+        assert!(!reach::in_view(&map, (12, 9)));
+    }
+
+    #[test]
+    fn by_the_maps_edge_keen_starts_a_few_steps_off() {
+        // Level 2 at the bottom of a corridor down from the start, below
+        // where the view can start (y 8 at most on this map).
+        let mut spots: Vec<(usize, usize, u16)> = (5..=12).map(|y| (12, y, 0)).collect();
+        spots[7].2 = 2;
+        spots.extend([(13, 5, 0xFF), (14, 5, 1)]);
+        let s = setup(
+            &open_map(30, 20, &spots),
+            &[("LEVEL02.CK1", &level(&[1, 1]))],
+        );
+        let run = s.plan(&Recipe::Episode).unwrap();
+        assert_eq!(run.shown.start, Some(2));
+        assert_eq!(run.start, Some((12, 8)));
     }
 
     #[test]

@@ -5,7 +5,7 @@
 //! redrew only the map's tiles and left the original's level numbers in the
 //! info plane; those aren't reached.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use super::map::{DoneTiles, Map};
 
@@ -13,8 +13,7 @@ use super::map::{DoneTiles, Map};
 /// secret exits (the third), `KEENDEMO.C`.
 pub const KEEN1_WARPS: [(usize, usize); 3] = [(28, 6), (36, 5), (62, 37)];
 
-/// The info value of the start, where Keen stands at a new game.
-const START: u16 = 0xFF;
+use super::map::START;
 
 /// Messie's path in Keen 3, and where she lets Keen off.
 const MESSIE: [u16; 2] = [0x2000, 0x2100];
@@ -43,15 +42,9 @@ impl Walk<'_> {
                 .is_some_and(|&w| w != 0)
     }
 
-    /// The entrances reached from `starts` in one go, and the spots Keen
-    /// gets to from there without walking: teleporters and Messie.
-    fn fill(
-        &self,
-        map: &Map,
-        starts: &BTreeSet<(usize, usize)>,
-    ) -> (BTreeSet<u16>, BTreeSet<(usize, usize)>) {
-        // Keen 3's teleporters, by their index (`ScanWorldMap`).
-        let mut teleporters: BTreeMap<u16, (usize, usize)> = BTreeMap::new();
+    /// Keen 3's teleporters, by their index (`ScanWorldMap`).
+    fn teleporters(&self, map: &Map) -> BTreeMap<u16, (usize, usize)> {
+        let mut teleporters = BTreeMap::new();
         if self.game == "keen3" {
             for (x, y) in map.spots() {
                 let v = map.info(x, y) & 0x7FFF;
@@ -60,22 +53,45 @@ impl Walk<'_> {
                 }
             }
         }
+        teleporters
+    }
+
+    /// Where Keen gets to without walking from `spot`, whose info is `v`:
+    /// a teleporter's or Messie's destinations.
+    fn jumps(
+        &self,
+        map: &Map,
+        teleporters: &BTreeMap<u16, (usize, usize)>,
+        spot: (usize, usize),
+        v: u16,
+    ) -> Vec<(usize, usize)> {
+        if self.game == "keen1" && v & 0x20 != 0 && v < 0x100 && v != START {
+            KEEN1_WARPS
+                .get(usize::from(v & 3).wrapping_sub(1))
+                .copied()
+                .into_iter()
+                .collect()
+        } else if self.game == "keen3" && v & 0x7FFF & 0xF00 == 0xF00 {
+            teleporters.get(&(v & 0xF)).copied().into_iter().collect()
+        } else if self.game == "keen3" && MESSIE.contains(&v) {
+            messie_stops(map, spot)
+        } else {
+            Vec::new()
+        }
+    }
+
+    /// The entrances reached from `starts` in one go, and the spots Keen
+    /// gets to from there without walking: teleporters and Messie.
+    fn fill(
+        &self,
+        map: &Map,
+        starts: &BTreeSet<(usize, usize)>,
+    ) -> (BTreeSet<u16>, BTreeSet<(usize, usize)>) {
+        let teleporters = self.teleporters(map);
         let mut seen = starts.clone();
         let mut todo: Vec<(usize, usize)> = starts.iter().copied().collect();
         let mut hits = BTreeSet::new();
         let mut jumps = BTreeSet::new();
-        // A step, and the wall of the tile stepped on that stops it.
-        const STEPS: [(isize, isize, Option<usize>); 9] = [
-            (0, 0, None),
-            (0, 1, Some(0)),
-            (0, -1, Some(2)),
-            (1, 0, Some(3)),
-            (-1, 0, Some(1)),
-            (1, 1, None),
-            (1, -1, None),
-            (-1, 1, None),
-            (-1, -1, None),
-        ];
         while let Some((x, y)) = todo.pop() {
             for (dx, dy, side) in STEPS {
                 let Some(spot) = neighbour(map, (x, y), dx, dy) else {
@@ -87,14 +103,8 @@ impl Walk<'_> {
                 }
                 if let Some(n) = self.level(v) {
                     hits.insert(n);
-                } else if self.game == "keen1" && v & 0x20 != 0 && v < 0x100 && v != START {
-                    if let Some(&to) = KEEN1_WARPS.get(usize::from(v & 3).wrapping_sub(1)) {
-                        jumps.insert(to);
-                    }
-                } else if self.game == "keen3" && v & 0x7FFF & 0xF00 == 0xF00 {
-                    jumps.extend(teleporters.get(&(v & 0xF)).copied());
-                } else if self.game == "keen3" && MESSIE.contains(&v) {
-                    jumps.extend(messie_stops(map, spot));
+                } else {
+                    jumps.extend(self.jumps(map, &teleporters, spot, v));
                 }
                 let Some(side) = side else { continue };
                 if seen.contains(&spot) || self.blocks(side, map.tile(spot.0, spot.1), v) {
@@ -111,7 +121,7 @@ impl Walk<'_> {
     /// `secret_exit` tells Keen 1 levels that lead to the third warp spot.
     /// `None` without a start.
     pub fn reachable(&self, map: &Map, secret_exit: impl Fn(u16) -> bool) -> Option<BTreeSet<u16>> {
-        let start = map.spots().find(|&(x, y)| map.info(x, y) == START)?;
+        let start = map.start()?;
         let mut map = map.clone();
         let mut starts = BTreeSet::from([start]);
         let mut done: BTreeSet<u16> = BTreeSet::new();
@@ -133,6 +143,83 @@ impl Walk<'_> {
         }
     }
 
+    /// The spots Keen could start on near an entrance of `levels`: the
+    /// levels nearest to the start first (teleporters and Messie
+    /// followed), and for each the spots up to [`NEAR`] steps from it,
+    /// nearest first. Only plain spots (info 0) Keen walks to, where the
+    /// game shows him ([`in_view`]). Empty where he starts beside one
+    /// already.
+    pub fn near(&self, map: &Map, levels: &BTreeSet<u16>) -> Vec<((usize, usize), u16)> {
+        let Some(start) = map.start() else {
+            return Vec::new();
+        };
+        let teleporters = self.teleporters(map);
+        let mut seen = BTreeSet::from([start]);
+        let mut todo = VecDeque::from([start]);
+        // The levels as Keen comes by them, with their entrances.
+        let mut order: Vec<(u16, BTreeSet<(usize, usize)>)> = Vec::new();
+        while let Some(spot) = todo.pop_front() {
+            for (dx, dy, side) in STEPS {
+                let Some(to) = neighbour(map, spot, dx, dy) else {
+                    continue;
+                };
+                let v = map.info(to.0, to.1);
+                if dx != 0 && dy != 0 && !MESSIE.contains(&v) {
+                    continue;
+                }
+                let mut next = Vec::new();
+                match self.level(v).filter(|n| levels.contains(n)) {
+                    Some(n) if side.is_some() => {
+                        if spot == start {
+                            return Vec::new();
+                        }
+                        match order.iter_mut().find(|(m, _)| *m == n) {
+                            Some((_, entrances)) => {
+                                entrances.insert(to);
+                            }
+                            None => order.push((n, BTreeSet::from([to]))),
+                        }
+                    }
+                    _ => next = self.jumps(map, &teleporters, to, v),
+                }
+                if let Some(side) = side
+                    && !self.blocks(side, map.tile(to.0, to.1), v)
+                {
+                    next.push(to);
+                }
+                for to in next {
+                    if seen.insert(to) {
+                        todo.push_back(to);
+                    }
+                }
+            }
+        }
+        let mut found = Vec::new();
+        for (n, entrances) in order {
+            // Rings around the entrances, over the spots Keen walks to.
+            let mut reached = entrances.clone();
+            let mut ring = entrances;
+            for _ in 0..NEAR {
+                ring = ring
+                    .iter()
+                    .flat_map(|&spot| {
+                        STEPS[1..5]
+                            .iter()
+                            .filter_map(move |&(dx, dy, _)| neighbour(map, spot, dx, dy))
+                    })
+                    .filter(|to| seen.contains(to) && !reached.contains(to))
+                    .collect();
+                reached.extend(&ring);
+                found.extend(
+                    ring.iter()
+                        .filter(|&&(x, y)| map.info(x, y) == 0 && in_view(map, (x, y)))
+                        .map(|&spot| (spot, n)),
+                );
+            }
+        }
+        found
+    }
+
     /// The entrances around Keen 1's third warp spot, where secret exits
     /// lead.
     pub fn behind_secret_exit(&self, map: &Map) -> BTreeSet<u16> {
@@ -142,6 +229,34 @@ impl Walk<'_> {
         }
         self.fill(map, &BTreeSet::from([(x, y)])).0
     }
+}
+
+/// How many steps from a level's entrance Keen may start: a level by the
+/// map's edge has no spot beside it the game shows him on.
+const NEAR: usize = 4;
+
+/// A step, and the wall of the tile stepped on that stops it; diagonal
+/// ones only on Messie's path.
+const STEPS: [(isize, isize, Option<usize>); 9] = [
+    (0, 0, None),
+    (0, 1, Some(0)),
+    (0, -1, Some(2)),
+    (1, 0, Some(3)),
+    (-1, 0, Some(1)),
+    (1, 1, None),
+    (1, -1, None),
+    (-1, 1, None),
+    (-1, -1, None),
+];
+
+/// Whether the game shows Keen when a new game starts him at `(x, y)`: it
+/// puts the view 9 tiles left of him and 3 above (`KEENDEMO.C` 446), and
+/// doesn't keep it on the map until he moves; on it, the view is 2 tiles
+/// off the left and top edges, and a screen of 21 x 14 tiles and one off
+/// the right and bottom (`KEENMAIN.C` 440).
+pub fn in_view(map: &Map, (x, y): (usize, usize)) -> bool {
+    (11..=map.width.saturating_sub(13)).contains(&x)
+        && (5..=map.height.saturating_sub(12)).contains(&y)
 }
 
 fn neighbour(map: &Map, (x, y): (usize, usize), dx: isize, dy: isize) -> Option<(usize, usize)> {

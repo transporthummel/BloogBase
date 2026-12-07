@@ -15,6 +15,9 @@ pub struct Map {
 }
 
 const MARKER: u16 = 0xFEFE;
+
+/// The info value of the start, where Keen stands at a new game.
+pub const START: u16 = 0xFF;
 const HEADER: usize = 16;
 
 impl Map {
@@ -126,6 +129,20 @@ impl Map {
     pub fn spots(&self) -> impl Iterator<Item = (usize, usize)> + use<> {
         let (w, h) = (self.width, self.height);
         (0..h).flat_map(move |y| (0..w).map(move |x| (x, y)))
+    }
+
+    /// Where a new game starts Keen: the first spot, row by row, with
+    /// [`START`] (`GetPlayerPosition`, `KEENDEMO.C`).
+    pub fn start(&self) -> Option<(usize, usize)> {
+        self.spots().find(|&(x, y)| self.info(x, y) == START)
+    }
+
+    /// Starts Keen at `(x, y)` instead.
+    pub fn move_start(&mut self, (x, y): (usize, usize)) {
+        if let Some((sx, sy)) = self.start() {
+            self.set_info(sx, sy, 0);
+        }
+        self.set_info(x, y, START);
     }
 
     /// Where the game finds the entrance of `level` (`ScanWorldMap`,

@@ -198,8 +198,8 @@ Midnight Galaxy; above it is in Vintage Beige. In English and German.
 - Level packs made for another mod are played over it, each with its own
   saves.
 - Keen 1-3 level packs start with only their new levels open: the levels
-  they don't change are marked done on the world map, with the pogo given
-  where a skipped level holds it.
+  they don't change are marked done on the world map, Keen starts by the
+  nearest new one, and gets the pogo where a skipped level holds it.
 - Mods of a series, like Shadow Keen or The Universe is Toast, show which
   part they are and lead to the next one; the series' page lists every part
   and marks the one to go on with.

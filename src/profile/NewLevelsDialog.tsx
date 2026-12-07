@@ -16,8 +16,8 @@ function levelList(t: TFunction, levels: number[]) {
 
 /**
  * What a run of only a Keen 1-3 level pack's new levels does, before it
- * starts: the levels it replaces, the others marked done, and the pogo
- * where Keen gets it.
+ * starts: the levels it replaces, the others marked done, where Keen
+ * starts if not where the map says, and the pogo where he gets it.
  */
 export function NewLevelsDialog({
   newLevels,
@@ -42,6 +42,7 @@ export function NewLevelsDialog({
           })}
         </p>
         <p>{t("newLevels.done")}</p>
+        {newLevels.start != null && <p>{t("newLevels.start", { level: newLevels.start })}</p>}
         {newLevels.secretExits.length > 0 && (
           <p>
             {t("newLevels.secretExits", {

@@ -27,7 +27,7 @@ function withPack(newLevels: NewLevels) {
 }
 
 test("Play starts the new levels, after saying what that does", async () => {
-  withPack({ levels: [2, 3, 7], secretExits: [13], pogo: true });
+  withPack({ levels: [2, 3, 7], secretExits: [13], pogo: true, start: 2 });
   renderDetail();
   expect(
     await screen.findByText(/Only the new levels are open, the others count as done/),
@@ -37,6 +37,7 @@ test("Play starts the new levels, after saying what that does", async () => {
   expect(dialog).toHaveTextContent("This level pack replaces 3 levels: 2, 3 and 7.");
   expect(dialog).toHaveTextContent("Level 13 stays open too");
   expect(dialog).toHaveTextContent("Keen starts with the pogo stick");
+  expect(dialog).toHaveTextContent("Keen starts on the world map right by level 2.");
   expect(commands.launchProfile).not.toHaveBeenCalled();
   await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
   await vi.waitFor(() =>
@@ -57,6 +58,7 @@ test("the dialog comes again unless ticked, and Cancel starts nothing", async ()
   let dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
   expect(dialog).toHaveTextContent("This level pack replaces level 2.");
   expect(dialog).not.toHaveTextContent("pogo");
+  expect(dialog).not.toHaveTextContent("right by");
   await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
   expect(commands.launchProfile).not.toHaveBeenCalled();
 

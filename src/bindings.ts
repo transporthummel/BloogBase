@@ -1285,6 +1285,11 @@ export type NewLevels = {
 	 *  one does.
 	 */
 	pogo: boolean,
+	/**
+	 *  Keen starts by this level of the pack's rather than where the world
+	 *  map starts him.
+	 */
+	start?: number | null,
 };
 
 export type OptionKind = 
