@@ -297,8 +297,15 @@ pub fn prepare(
         (_, true) => return Err(Error::NoNewLevels),
         (_, false) => None,
     };
+    // Keen 1 starts seconds earlier with its graphics unpacked beforehand.
+    let packed = match (&layers.mod_layer, base) {
+        (None, Some(base)) => compose::compressed_graphics(game, &Recipe::Episode, &[base])?,
+        _ => None,
+    };
     let (lower, command) = match (&layers.mod_layer, base) {
-        (None, Some(base)) if firing.is_none() && custom.is_none() => (base.clone(), None),
+        (None, Some(base)) if firing.is_none() && custom.is_none() && packed.is_none() => {
+            (base.clone(), None)
+        }
         (m, base) => {
             let composed = compose::ensure(
                 paths,
@@ -944,6 +951,13 @@ mod tests {
 
         firing::set_enabled(&db, false).unwrap();
         assert!(mount("keen1-1").contains(&relative(&paths.root, &paths.library)));
+
+        // Keen 1's compressed graphics are unpacked in a copy, too.
+        let mut head = vec![0u8; 48];
+        head[8] = 48;
+        head[46] = 3;
+        fs::write(paths.library.join("keen1-1/base/EGAHEAD.CK1"), head).unwrap();
+        assert!(mount("keen1-1").contains(&relative(&paths.root, &paths.composed("keen1-1"))));
     }
 
     #[test]

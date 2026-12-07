@@ -169,8 +169,18 @@ fn pack(codes: &[(u16, u32)]) -> Vec<u8> {
 
 #[test]
 fn lzw_builds_its_dictionary_from_the_codes() {
-    // A, B, AB, then the entry being defined (ABA), then the end.
-    let mut data = 7u32.to_le_bytes().to_vec();
+    assert_eq!(vorticons::lzw(&lzw_abababa(7)).unwrap(), b"ABABABA");
+    // A code that isn't defined yet.
+    let mut bad = 7u32.to_le_bytes().to_vec();
+    bad.extend_from_slice(&12u16.to_le_bytes());
+    bad.extend(pack(&[(65, 9), (0x1F0, 9)]));
+    assert!(vorticons::lzw(&bad).is_err());
+}
+
+/// "ABABABA" compressed, claiming `size` bytes: A, B, AB, then the entry
+/// being defined (ABA), then the end.
+fn lzw_abababa(size: u32) -> Vec<u8> {
+    let mut data = size.to_le_bytes().to_vec();
     data.extend_from_slice(&12u16.to_le_bytes());
     data.extend(pack(&[
         (65, 9),
@@ -179,12 +189,43 @@ fn lzw_builds_its_dictionary_from_the_codes() {
         (0x104, 9),
         (0x101, 9),
     ]));
-    assert_eq!(vorticons::lzw(&data).unwrap(), b"ABABABA");
-    // A code that isn't defined yet.
-    let mut bad = 7u32.to_le_bytes().to_vec();
-    bad.extend_from_slice(&12u16.to_le_bytes());
-    bad.extend(pack(&[(65, 9), (0x1F0, 9)]));
-    assert!(vorticons::lzw(&bad).is_err());
+    data
+}
+
+#[test]
+fn unpacks_compressed_vorticons_graphics() {
+    // Keen 1 before 1.32 has a 48-byte header, from 1.32 on 64 bytes; the
+    // flags move by 6 bytes.
+    for (len, table, flags_at) in [(48, 48, 46), (64, 64, 52)] {
+        let mut head = vec![0u8; len];
+        head[8..12].copy_from_slice(&(table as u32).to_le_bytes());
+        head[flags_at..flags_at + 2].copy_from_slice(&3u16.to_le_bytes());
+        assert!(vorticons::is_compressed(&head));
+        let unpacked = vorticons::unpack(&head, &lzw_abababa(7), &lzw_abababa(7))
+            .unwrap()
+            .unwrap();
+        assert_eq!(unpacked.egalatch.as_deref(), Some(&b"ABABABA"[..]));
+        assert_eq!(unpacked.egasprit.as_deref(), Some(&b"ABABABA"[..]));
+        let mut expected = head.clone();
+        expected[flags_at..flags_at + 2].fill(0);
+        assert_eq!(unpacked.egahead, expected);
+        assert!(!vorticons::is_compressed(&unpacked.egahead));
+        assert_eq!(vorticons::unpack(&expected, b"", b""), Ok(None));
+    }
+
+    // Only the sprites compressed: the latch stays as it is.
+    let mut head = vec![0u8; 48];
+    head[8..12].copy_from_slice(&48u32.to_le_bytes());
+    head[46] = 1;
+    let unpacked = vorticons::unpack(&head, b"raw", &lzw_abababa(7))
+        .unwrap()
+        .unwrap();
+    assert_eq!(unpacked.egalatch, None);
+    assert_eq!(unpacked.egasprit.as_deref(), Some(&b"ABABABA"[..]));
+
+    // Data ending before the size it claims is left to the game.
+    head[46] = 3;
+    assert!(vorticons::unpack(&head, &lzw_abababa(8), &lzw_abababa(7)).is_err());
 }
 
 #[test]

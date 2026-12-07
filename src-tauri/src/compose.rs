@@ -1,8 +1,9 @@
 //! Composed lower layers: the install's base files with a mod's files copied
 //! on top (PLAN.md §4.2), the episode unpacked for patchers that need it, a
 //! DPMI host for DJGPP programs, CKPatch for mods without one, and
-//! one-button firing patched in where it's on, and the player's custom
-//! patches. Disposable; rebuilt whenever the inputs change.
+//! one-button firing patched in where it's on, the player's custom
+//! patches, and Keen 1's graphics unpacked. Disposable; rebuilt whenever the
+//! inputs change.
 
 use std::collections::BTreeMap;
 use std::fs::{self, File};
@@ -10,13 +11,14 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-use keen_graphics::lzexe;
+use keen_graphics::{lzexe, vorticons};
 use rusqlite::params;
 use sha2::{Digest, Sha256};
 use walkdir::WalkDir;
 
-use crate::catalog::{Game, glob_match};
+use crate::catalog::{Engine, Game, glob_match};
 use crate::ckpatch;
+use crate::covers;
 use crate::custom_patches::{self, Custom};
 use crate::db::Db;
 use crate::detect::hex;
@@ -88,6 +90,8 @@ pub fn ensure(
         (below, Layer::Below),
         (mod_layer.map(|m| m.files.as_path()), Layer::Mod),
     ];
+    let roots: Vec<&Path> = layers.iter().rev().filter_map(|(r, _)| *r).collect();
+    let graphics = compressed_graphics(game, recipe, &roots)?;
     for (root, layer) in layers.into_iter().filter_map(|(r, l)| Some((r?, l))) {
         for input in scan(root)? {
             if layer != Layer::Game && SKIPPED.iter().any(|e| has_ext(&input.rel, e)) {
@@ -100,7 +104,14 @@ pub fn ensure(
         }
     }
 
-    let hash = composition_hash(&inputs, recipe, firing, custom, new_levels);
+    let hash = composition_hash(
+        &inputs,
+        recipe,
+        firing,
+        custom,
+        new_levels,
+        graphics.is_some(),
+    );
     let dir = paths.composed(profile_id);
     let stored: Option<String> = db.conn().query_row(
         "SELECT composed_hash FROM profiles WHERE id = ?1",
@@ -133,6 +144,9 @@ pub fn ensure(
         }
     }
     fs::create_dir_all(&tmp)?;
+    if let Some(names) = &graphics {
+        unpack_graphics(&inputs, names, &tmp)?;
+    }
     if patcher_needs_unpacked(recipe, &inputs) {
         unpack_episode(game, &inputs, &tmp)?;
     }
@@ -166,6 +180,56 @@ pub fn ensure(
     )?;
     let changed = stored.as_deref() != Some(hash.as_str());
     Ok(Composed { dir, changed })
+}
+
+/// The names of `EGAHEAD`, `EGALATCH` and `EGASPRIT` in the drive `roots`
+/// make up (the first one's files over the others'), if the game opens
+/// them compressed and unpacks them at every start, as Keen 1 does.
+pub fn compressed_graphics(
+    game: &Game,
+    recipe: &Recipe,
+    roots: &[&Path],
+) -> Result<Option<[String; 3]>> {
+    if game.engine != Engine::Vorticons {
+        return Ok(None);
+    }
+    let files = covers::Files::new(roots)?;
+    let names = covers::vorticons_graphics(game, recipe, &files);
+    let compressed = files
+        .read(&names[0])
+        .is_some_and(|head| vorticons::is_compressed(&head));
+    Ok(compressed.then_some(names))
+}
+
+/// Writes the graphics files `names` in `dir` uncompressed, so the game
+/// starts without unpacking them: Keen 1's "Decompressing graphics" takes
+/// seconds at the speed it runs. Ones that don't unpack stay as they are,
+/// for the game to deal with.
+fn unpack_graphics(
+    inputs: &BTreeMap<String, Input>,
+    names: &[String; 3],
+    dir: &Path,
+) -> Result<()> {
+    let [Some(head), Some(latch), Some(sprites)] = names.each_ref().map(|n| {
+        inputs
+            .get(&n.to_ascii_uppercase())
+            .map(|i| dir.join(&i.rel))
+    }) else {
+        return Ok(());
+    };
+    match vorticons::unpack(&fs::read(&head)?, &fs::read(&latch)?, &fs::read(&sprites)?) {
+        Ok(Some(unpacked)) => {
+            for (path, data) in [(&latch, unpacked.egalatch), (&sprites, unpacked.egasprit)] {
+                if let Some(data) = data {
+                    fs::write(path, data)?;
+                }
+            }
+            fs::write(&head, unpacked.egahead)?;
+        }
+        Ok(None) => {}
+        Err(e) => tracing::warn!("could not unpack the graphics {names:?}: {e}"),
+    }
+    Ok(())
 }
 
 /// Cuts a Keen 1-3 level of 64 KB or more at `dest` to its data. Level
@@ -372,6 +436,7 @@ fn composition_hash(
     firing: Option<u8>,
     custom: Option<&Custom>,
     new_levels: Option<&new_levels::Run>,
+    unpacked_graphics: bool,
 ) -> String {
     let mut h = Sha256::new();
     // v2: the episode unpacked for old patchers; v3: CWSDPMI; v4: CKPatch;
@@ -395,6 +460,9 @@ fn composition_hash(
     }
     if let Some(run) = new_levels {
         h.update(format!("\nonly the new levels v1\n{}", run.fingerprint()));
+    }
+    if unpacked_graphics {
+        h.update(b"\ngraphics unpacked v1");
     }
     for input in inputs.values() {
         h.update(format!(
@@ -884,7 +952,7 @@ mod tests {
         before.update(serde_json::to_string(&recipe).unwrap());
         before.update(b"\none-button firing v2");
         assert_eq!(
-            composition_hash(&inputs, &recipe, Some(firing::SPACE), None, None),
+            composition_hash(&inputs, &recipe, Some(firing::SPACE), None, None, false),
             hex(&before.finalize())
         );
     }
@@ -892,9 +960,85 @@ mod tests {
     #[test]
     fn other_key_changes_the_hash() {
         let inputs = BTreeMap::new();
-        let hash = |firing| composition_hash(&inputs, &Recipe::Episode, firing, None, None);
+        let hash = |firing| composition_hash(&inputs, &Recipe::Episode, firing, None, None, false);
         assert_ne!(hash(Some(0x1E)), hash(Some(firing::SPACE)));
         assert_ne!(hash(Some(0x1E)), hash(Some(0x1F)));
         assert_ne!(hash(None), hash(Some(firing::SPACE)));
+    }
+
+    /// Keen 1's graphics files, both compressed as in every release: "ABABABA".
+    fn compressed_graphics_files() -> [(&'static str, Vec<u8>); 3] {
+        let mut head = vec![0u8; 48];
+        head[8..12].copy_from_slice(&48u32.to_le_bytes());
+        head[46] = 3;
+        let lzw = [
+            &7u32.to_le_bytes()[..],
+            &[12, 0, 0x20, 0x90, 0xA0, 0x50, 0x48, 0x08],
+        ]
+        .concat();
+        [
+            ("EGAHEAD.CK1", head),
+            ("EGALATCH.CK1", lzw.clone()),
+            ("EGASPRIT.CK1", lzw),
+        ]
+    }
+
+    #[test]
+    fn keen1_gets_its_graphics_unpacked() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (paths, db) = setup(tmp.path());
+        let base = tmp.path().join("base");
+        let graphics = compressed_graphics_files();
+        let files: Vec<(&str, &[u8])> = graphics.iter().map(|(n, d)| (*n, d.as_slice())).collect();
+        write_folder(&base, &[files.as_slice(), &[("KEEN1.EXE", b"MZ")]].concat());
+        assert!(
+            compressed_graphics(keen1(), &Recipe::Episode, &[&base])
+                .unwrap()
+                .is_some()
+        );
+        let compose = |mod_layer: Option<&ModLayer>| {
+            ensure(
+                &paths,
+                &db,
+                "p",
+                Some(base.as_path()),
+                mod_layer,
+                keen1(),
+                None,
+                None,
+                None,
+            )
+            .unwrap()
+            .dir
+        };
+        let dir = compose(None);
+        assert_eq!(fs::read(dir.join("EGALATCH.CK1")).unwrap(), b"ABABABA");
+        assert_eq!(fs::read(dir.join("EGASPRIT.CK1")).unwrap(), b"ABABABA");
+        assert!(!vorticons::is_compressed(
+            &fs::read(dir.join("EGAHEAD.CK1")).unwrap()
+        ));
+        // The game's own files stay as they are.
+        assert_eq!(fs::read(base.join("EGALATCH.CK1")).unwrap(), graphics[1].1);
+
+        // A mod's own uncompressed graphics are left alone, and so is what
+        // doesn't unpack.
+        let modf = tmp.path().join("mod");
+        let layer = ModLayer {
+            save_dirs: Vec::new(),
+            files: modf.clone(),
+            base: None,
+            recipe: Recipe::Episode,
+        };
+        let mut head = graphics[0].1.clone();
+        head[46] = 0;
+        write_folder(&modf, &[("EGAHEAD.CK1", &head), ("EGALATCH.CK1", b"raw")]);
+        let dir = compose(Some(&layer));
+        assert_eq!(fs::read(dir.join("EGALATCH.CK1")).unwrap(), b"raw");
+        assert_eq!(fs::read(dir.join("EGASPRIT.CK1")).unwrap(), graphics[2].1);
+        fs::remove_dir_all(&modf).unwrap();
+        write_folder(&modf, &[("EGALATCH.CK1", b"not LZW")]);
+        let dir = compose(Some(&layer));
+        assert_eq!(fs::read(dir.join("EGALATCH.CK1")).unwrap(), b"not LZW");
+        assert_eq!(fs::read(dir.join("EGAHEAD.CK1")).unwrap(), graphics[0].1);
     }
 }

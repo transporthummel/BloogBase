@@ -250,7 +250,7 @@ impl Files {
             .map(|e| e.1.as_path())
     }
 
-    fn read(&self, name: &str) -> Option<Vec<u8>> {
+    pub(crate) fn read(&self, name: &str) -> Option<Vec<u8>> {
         fs::read(self.path(name)?).ok()
     }
 
@@ -493,6 +493,15 @@ pub(crate) fn renamer<'a>(
         });
         renamed.unwrap_or_else(|| original.to_string())
     }
+}
+
+/// The names a Vorticons game opens its `EGAHEAD`, `EGALATCH` and
+/// `EGASPRIT` under among `files`, with what the patch file `recipe`
+/// applies writes over them (see [`vorticons_names`]).
+pub(crate) fn vorticons_graphics(game: &Game, recipe: &Recipe, files: &Files) -> [String; 3] {
+    let texts = patch_texts(game, recipe, files);
+    let name = vorticons_names(game, files, &texts, &extension(game));
+    ["EGAHEAD", "EGALATCH", "EGASPRIT"].map(name)
 }
 
 /// The load image of the executable `name` among `files`, unpacked. Many

@@ -6,8 +6,10 @@
 
 use crate::{Error, Image};
 
-/// The bit in the header's compression flags for a compressed EGALATCH.
+/// The bits in the header's compression flags for a compressed EGALATCH
+/// and EGASPRIT.
 const LATCH_COMPRESSED: u16 = 2;
+const SPRITES_COMPRESSED: u16 = 1;
 
 struct Header<'a> {
     head: &'a [u8],
@@ -46,9 +48,11 @@ impl<'a> Header<'a> {
     }
 
     fn compressed(&self) -> bool {
+        self.flags() & LATCH_COMPRESSED != 0
+    }
+
+    fn flags(&self) -> u16 {
         u16::from_le_bytes([self.head[46 + self.shift], self.head[47 + self.shift]])
-            & LATCH_COMPRESSED
-            != 0
     }
 
     /// Width in bytes, height and location of the first bitmap, the title.
@@ -104,6 +108,59 @@ pub fn tileset_name(tilehead: &[u8], level: usize) -> Option<String> {
 /// parts of its graphics empty and scrambles the rest.
 pub fn latch_is_short(egahead: &[u8], egalatch: &[u8]) -> bool {
     Header::parse(egahead).is_ok_and(|h| !h.compressed() && egalatch.len() < h.plane_size * 4)
+}
+
+/// Whether `EGAHEAD` says `EGALATCH` or `EGASPRIT` is compressed, as in
+/// every release of Keen 1.
+pub fn is_compressed(egahead: &[u8]) -> bool {
+    Header::parse(egahead).is_ok_and(|h| h.flags() & (LATCH_COMPRESSED | SPRITES_COMPRESSED) != 0)
+}
+
+/// Graphics files written uncompressed, see [`unpack`]. A file that wasn't
+/// compressed is `None`.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Unpacked {
+    pub egahead: Vec<u8>,
+    pub egalatch: Option<Vec<u8>>,
+    pub egasprit: Option<Vec<u8>>,
+}
+
+/// `EGALATCH` and `EGASPRIT` uncompressed, with an `EGAHEAD` that says so,
+/// as Keen 2 and 3 keep theirs. Keen 1 then starts without unpacking them
+/// first ("Decompressing graphics, this may take some time..."), which
+/// takes seconds at the speed it runs. `None` if neither is compressed.
+pub fn unpack(egahead: &[u8], egalatch: &[u8], egasprit: &[u8]) -> Result<Option<Unpacked>, Error> {
+    let header = Header::parse(egahead)?;
+    let flags = header.flags();
+    if flags & (LATCH_COMPRESSED | SPRITES_COMPRESSED) == 0 {
+        return Ok(None);
+    }
+    let whole = |data: &[u8]| {
+        let out = lzw(data)?;
+        // `lzw` stops at the end code, short of the size if it comes early;
+        // the game would read on. It has checked there is a size.
+        let size = u32::from_le_bytes([data[0], data[1], data[2], data[3]]) as usize;
+        if out.len() == size {
+            Ok(out)
+        } else {
+            Err(Error::Format("LZW data ends early"))
+        }
+    };
+    let egalatch = (flags & LATCH_COMPRESSED != 0)
+        .then(|| whole(egalatch))
+        .transpose()?;
+    let egasprit = (flags & SPRITES_COMPRESSED != 0)
+        .then(|| whole(egasprit))
+        .transpose()?;
+    let mut egahead = egahead.to_vec();
+    let at = 46 + header.shift;
+    let rest = flags & !(LATCH_COMPRESSED | SPRITES_COMPRESSED);
+    egahead[at..at + 2].copy_from_slice(&rest.to_le_bytes());
+    Ok(Some(Unpacked {
+        egahead,
+        egalatch,
+        egasprit,
+    }))
 }
 
 /// The title screen from `EGAHEAD`, `EGALATCH` and `LEVEL90` of Keen 1-3,

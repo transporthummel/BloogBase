@@ -141,11 +141,12 @@ Buttons, layouts, detection and DOSBox's limits with controllers are in
 
 The game's files are never written to. Drive C is two layers:
 
-- **Lower:** the game install in the library, read only. For a mod, or
-  with one-button firing on, a composed folder in the cache: the install,
-  the mod below if any, and the mod's files on top, plus whatever the start
-  needs (an unpacked executable for old patchers, CKPatch for mods without
-  one, CWSDPMI for DJGPP programs, the firing patch). It's rebuilt when its
+- **Lower:** the game install in the library, read only. For a mod, with
+  one-button firing on, or for Keen 1, a composed folder in the cache: the
+  install, the mod below if any, and the mod's files on top, plus whatever
+  the start needs (an unpacked executable for old patchers, CKPatch for mods
+  without one, CWSDPMI for DJGPP programs, the firing patch, Keen 1's
+  graphics unpacked). It's rebuilt when its
   inputs or the recipe change (`compose.rs`).
 - **Upper:** `profiles/<id>/state/`, mounted over it with Staging's overlay
   mount. Everything the game writes (saves, settings, high scores) lands

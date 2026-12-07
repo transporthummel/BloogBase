@@ -9,8 +9,9 @@ changed; everything here happens in a disposable copy. The code is in
 
 ## The composed folder
 
-A profile gets one when it plays a mod, or for Keen 1–3 when one-button
-firing is on. It lives in `cache/composed/<profile>/`.
+A profile gets one when it plays a mod, for Keen 1–3 when one-button
+firing is on, and for Keen 1, whose graphics are unpacked in it. It lives
+in `cache/composed/<profile>/`.
 
 1. **Layers.** The install's game files, then the files of the mod it's
    played over (`extends`), then the mod's own (of a mod with variants,
@@ -61,6 +62,24 @@ its copies, which is the old behaviour, not a loss.
 
 Bump the version string when a change to these steps should rebuild every
 composed folder.
+
+## Keen 1's graphics unpacked
+
+Every Keen 1 release keeps `EGALATCH` and `EGASPRIT` LZW-compressed and
+unpacks them at each start ("Decompressing graphics, this may take some
+time..."), which takes about four seconds at the 4000 cycles Keen 1–3 run
+with. Keen 2 and 3 keep theirs uncompressed, and Keen 1's executable reads
+them that way too when `EGAHEAD`'s flags say so: every release from the
+November beta to 1.34 shows the same picture.
+
+So where the flags in `EGAHEAD` (at byte 46, or 52 in the 64-byte header
+of 1.32 and later) say compressed, both files are written to the composed
+folder unpacked and the flags cleared (`vorticons::unpack` in
+`keen-graphics`). That covers a level pack played over the game's own
+graphics and a mod that ships them compressed. The names are the ones the
+game opens, after what the patch file writes over them (as for covers,
+[covers.md](covers.md)). Files that don't unpack to the size they claim stay
+as they are, for the game to deal with. Unpacking is part of the hash.
 
 ## Unpacking for old patchers
 
