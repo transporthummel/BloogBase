@@ -276,8 +276,14 @@ fn written_in(dir: &Path, m: &Manifest, folder: &str, game: &Game) -> Result<Vec
         }
         let written = match listed.get(&rel.to_ascii_uppercase()) {
             Some(o) => matches!(o, Origin::State | Origin::World),
-            // The export's note isn't the game's.
-            None => !rel.eq_ignore_ascii_case(INFO) && game.is_state_file(&rel),
+            // The export's note and DOSBox config aren't the game's.
+            None => {
+                !rel.eq_ignore_ascii_case(INFO)
+                    && m.dosbox_conf
+                        .as_ref()
+                        .is_none_or(|c| !(folder.is_empty() && rel.eq_ignore_ascii_case(c)))
+                    && game.is_state_file(&rel)
+            }
         };
         if written {
             out.push(Found { rel, src });

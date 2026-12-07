@@ -574,6 +574,8 @@ export type ExportOptions = {
 	archive: boolean,
 	/**  One ZIP file with the same layout instead of a folder. */
 	zip: boolean,
+	/**  A DOSBox config that starts it with its settings, without BloogBase. */
+	dosboxConf: boolean,
 };
 
 /**  What the export dialog shows before anything is written. */

@@ -462,13 +462,13 @@ fn runnable(command: String, args: &[String], lower: &Path, exit_screen: &Path) 
 /// The batch file [`runnable`] writes.
 const START: &str = "START.BAT";
 
-fn is_batch(file: &str) -> bool {
+pub(crate) fn is_batch(file: &str) -> bool {
     file.to_ascii_uppercase().ends_with(".BAT")
 }
 
 /// `command` without its echo. A batch file started without CALL never
 /// returns, so `exit` would not run.
-fn run_line(command: &str) -> String {
+pub(crate) fn run_line(command: &str) -> String {
     if command.split_whitespace().next().is_some_and(is_batch) {
         format!("@call {command}")
     } else {

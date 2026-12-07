@@ -376,6 +376,20 @@ are stored:
   patcher BloogBase brings itself), the DOSBox override and what the
   folders hold. It isn't in the manifest's files, so it never counts as a
   file of the game or mod; a mod with a file of that name keeps its own.
+- Optionally (on by default) `dosbox.conf` (`dosconf::export_conf`), which
+  DOSBox Staging and the original DOSBox 0.74-3 read by themselves when
+  started in the folder: the defaults, the settings page's options and the
+  player's own DOSBox settings merged, without what belongs to BloogBase's
+  launch (mapper file, capture folder, window title), `joysticktype` (hidden
+  only suits BloogBase's controller) and `language` (0.74 takes it for a
+  file). What both read alike comes first, with `cycles = fixed N` beside
+  `cpu_cycles` (0.74 has only `cycles`; Staging still takes it and then
+  ignores `cpu_cycles`); Staging's own settings follow in a block 0.74 skips,
+  with `autoexec_section = overwrite`. Its `[autoexec]` mounts `.` as C:,
+  mutes OPL music where BloogBase does and runs the start command (the lines
+  of a batch file DOS can't start for a space in its name), then `exit`.
+  Beside a mod's own `dosbox.conf` it is `dosbox-bloogbase.conf`. The
+  manifest names it (`dosboxConf`); like the note it isn't in its files.
 
 A ZIP added (`export::unpack`) counts as an export when its manifest is at
 its top or in its one folder there, as Explorer zips a folder; it is

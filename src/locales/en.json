@@ -740,6 +740,7 @@
     "autoBackups_one": "1 automatic backup ({{size}})",
     "autoBackups_other": "{{count}} automatic backups ({{size}})",
     "archive": "The mod’s original download ({{size}}), so it can be imported again just as from the mod list, even offline",
+    "dosboxConf": "A DOSBox config file that starts it right away with your settings, also in the original DOSBox",
     "choose": "Choose folder…",
     "chooseOther": "Choose another folder…",
     "always": "Always included:",

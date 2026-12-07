@@ -13,6 +13,12 @@ use crate::recipe::Recipe;
 /// The note's file name in the main folder.
 pub const INFO: &str = "BLOOGBASE.txt";
 
+/// The DOSBox config's name, which DOSBox reads by itself from the folder it
+/// starts in.
+pub const DOSBOX_CONF: &str = "dosbox.conf";
+/// Its name where the game or mod has a file of that name.
+pub const DOSBOX_CONF_BESIDE: &str = "dosbox-bloogbase.conf";
+
 /// Where to get CKPatch, which BloogBase brings along for mods that don't.
 const CKPATCH: &str = "https://keenwiki.shikadi.net/wiki/CKPatch";
 
@@ -49,14 +55,42 @@ fn names(list: &[String]) -> String {
     }
 }
 
+/// A file at the main folder's root, as spelled there.
+pub(super) fn at_root<'a>(items: &'a [Item], name: &str) -> Option<&'a Item> {
+    items
+        .iter()
+        .filter(|i| !i.rel.contains('/'))
+        .find(|i| i.rel.eq_ignore_ascii_case(name))
+}
+
+/// What the main folder starts with: the recipe's command, else the
+/// episode's program, the version's own start program or its executable,
+/// as spelled in the folder, else as the catalog has it.
+pub(super) fn start_command(
+    game: &Game,
+    version_id: Option<&str>,
+    recipe: Option<&Recipe>,
+    items: &[Item],
+) -> String {
+    if let Some(command) = recipe.and_then(Recipe::command) {
+        return command;
+    }
+    let start = version_id
+        .and_then(|id| game.versions.iter().find(|v| v.id == id))
+        .and_then(|v| v.start.as_ref());
+    let names: Vec<&String> = start.into_iter().chain(&game.executables).collect();
+    names
+        .iter()
+        .find_map(|n| at_root(items, n))
+        .map(|i| i.rel.clone())
+        .or_else(|| names.first().map(|n| n.to_string()))
+        .unwrap_or_default()
+}
+
 impl Info<'_> {
     /// A file at the main folder's root, as spelled there.
     fn at_root(&self, name: &str) -> Option<&str> {
-        self.items
-            .iter()
-            .filter(|i| !i.rel.contains('/'))
-            .find(|i| i.rel.eq_ignore_ascii_case(name))
-            .map(|i| i.rel.as_str())
+        at_root(self.items, name).map(|i| i.rel.as_str())
     }
 
     fn has(&self, origin: Origin) -> bool {
@@ -68,28 +102,13 @@ impl Info<'_> {
         self.items.iter().any(|i| i.rel.starts_with(&prefix))
     }
 
-    /// The episode's program: the version's own start program or its
-    /// executable, as spelled in the folder, else as the catalog has it.
-    fn episode(&self) -> String {
-        let start = self
-            .manifest
-            .version_id
-            .as_deref()
-            .and_then(|id| self.game.versions.iter().find(|v| v.id == id))
-            .and_then(|v| v.start.as_ref());
-        let names: Vec<&String> = start.into_iter().chain(&self.game.executables).collect();
-        names
-            .iter()
-            .find_map(|n| self.at_root(n))
-            .map(str::to_string)
-            .or_else(|| names.first().map(|n| n.to_string()))
-            .unwrap_or_default()
-    }
-
     fn command(&self) -> String {
-        self.recipe
-            .and_then(Recipe::command)
-            .unwrap_or_else(|| self.episode())
+        start_command(
+            self.game,
+            self.manifest.version_id.as_deref(),
+            self.recipe,
+            self.items,
+        )
     }
 
     /// The game's title, with the version's label.
@@ -182,7 +201,27 @@ impl Info<'_> {
 
         line("HOW TO PLAY");
         line("");
-        line("In DOSBox, make this folder drive C: and start it:");
+        if let Some(conf) = &m.dosbox_conf {
+            line(&format!(
+                "{conf} starts it with the settings it had in BloogBase, in DOSBox Staging and in the original DOSBox."
+            ));
+            match conf.eq_ignore_ascii_case(DOSBOX_CONF) {
+                true => line(
+                    "DOSBox reads it by itself when it starts in this folder: run DOSBox from a command prompt here, or from a shortcut that starts in this folder (\"Start in\").",
+                ),
+                false => line(&format!(
+                    "Run DOSBox from a command prompt in this folder with: -conf {conf} (--conf in DOSBox Staging). The {DOSBOX_CONF} here is the {what}'s own.",
+                    what = match m.kind {
+                        ExportKind::Mod => "mod",
+                        ExportKind::Game => "game",
+                    }
+                )),
+            }
+            line("");
+            line("Without it, make this folder drive C: in DOSBox and start it:");
+        } else {
+            line("In DOSBox, make this folder drive C: and start it:");
+        }
         line("");
         line("    mount c \"<this folder>\"");
         line("    c:");

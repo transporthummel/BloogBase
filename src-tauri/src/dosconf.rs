@@ -342,6 +342,178 @@ pub fn launch_conf(game: &str, fullscreen: bool) -> String {
     )
 }
 
+/// Settings the original DOSBox (0.74-3) has as well and reads as DOSBox
+/// Staging does, by section. An exported config has them first; the others
+/// follow as Staging's alone, which the original skips.
+const SHARED_SETTINGS: &[(&str, &[&str])] = &[
+    ("sdl", &["fullscreen", "autolock"]),
+    ("dosbox", &["machine", "memsize"]),
+    ("render", &["aspect", "frameskip"]),
+    (
+        "cpu",
+        &["core", "cputype", "cycles", "cycleup", "cycledown"],
+    ),
+    ("mixer", &["nosound", "rate", "blocksize", "prebuffer"]),
+    (
+        "speaker",
+        &["pcspeaker", "pcrate", "tandy", "tandyrate", "disney"],
+    ),
+    (
+        "sblaster",
+        &[
+            "sbtype", "sbbase", "irq", "dma", "hdma", "sbmixer", "oplmode", "oplemu", "oplrate",
+        ],
+    ),
+    ("gus", &["gus", "gusrate", "gusbase", "gusirq", "gusdma"]),
+    ("midi", &["mpu401", "mididevice"]),
+    ("joystick", &["timed", "autofire", "swap34", "buttonwrap"]),
+    ("dos", &["xms", "ems", "umb", "keyboardlayout"]),
+];
+
+/// Settings an exported config leaves out: BloogBase's launch, its folders
+/// and its mapper file, and `language`, which the original DOSBox takes for
+/// a file it quits without. Hiding the joystick only suits BloogBase's
+/// controller, which presses keys; without it Keen's own joystick support
+/// needs one.
+const NOT_EXPORTED: &[(&str, &str)] = &[
+    ("dosbox", "language"),
+    ("dosbox", "automount"),
+    ("dosbox", "startup_verbosity"),
+    ("dosbox", "autoexec_section"),
+    ("dosbox", "captures"),
+    ("capture", "capture_dir"),
+    ("sdl", "window_titlebar"),
+    ("sdl", "mapperfile"),
+    ("joystick", "joysticktype"),
+];
+
+/// A config file for playing an export without BloogBase, in DOSBox Staging
+/// and in the original DOSBox (0.74-3): the settings of its defaults, the
+/// settings page and the player's own DOSBox settings, as far as they
+/// make sense outside BloogBase, and an `[autoexec]` that mounts the folder
+/// it's started in as C: and runs `start` (DOS commands). `title` names it
+/// at the top. CRLF line ends, as DOS files have.
+pub fn export_conf(
+    paths: &AppPaths,
+    db: &Db,
+    profile_id: &str,
+    engine: Engine,
+    layers: &Layers,
+    title: &str,
+    start: &[String],
+) -> Result<String> {
+    let defaults = profile_defaults(engine, mod_defaults(layers));
+    let options = options_conf(&options(db)?, "en");
+    let global = read_or(&paths.global_override_conf(), GLOBAL_TEMPLATE)?;
+    let profile = read_or(&paths.profile(profile_id).override_conf, PROFILE_TEMPLATE)?;
+    let settings = merge(&[
+        (&defaults, ConfigLayer::Defaults),
+        (&options, ConfigLayer::Options),
+        (&global, ConfigLayer::Global),
+        (&profile, ConfigLayer::Profile),
+    ]);
+    // What BloogBase mutes with `mixer opl 0`, see `launcher::prepare`.
+    let mute_opl =
+        engine == Engine::Vorticons && crate::game_settings::get(db)?.music == Some(false);
+    Ok(portable_conf(&settings, title, start, mute_opl))
+}
+
+/// [`export_conf`] from the settings it takes.
+fn portable_conf(settings: &[Setting], title: &str, start: &[String], mute_opl: bool) -> String {
+    let shared_key = |s: &Setting| {
+        SHARED_SETTINGS
+            .iter()
+            .any(|(section, keys)| *section == s.section && keys.contains(&s.key.as_str()))
+    };
+    let kept: Vec<&Setting> = settings
+        .iter()
+        .filter(|s| {
+            !NOT_EXPORTED
+                .iter()
+                .any(|(section, key)| *section == s.section && *key == s.key)
+        })
+        .collect();
+    let mut shared: Vec<(String, String, String)> = kept
+        .iter()
+        .filter(|s| shared_key(s))
+        .map(|s| (s.section.clone(), s.key.clone(), s.value.clone()))
+        .collect();
+    // The original DOSBox has no `cpu_cycles`; Staging still takes its
+    // `cycles` and then skips `cpu_cycles`, so both run at the same speed.
+    let has_cycles = kept.iter().any(|s| s.section == "cpu" && s.key == "cycles");
+    if let Some(cycles) = kept
+        .iter()
+        .find(|s| s.section == "cpu" && s.key == "cpu_cycles")
+        .and_then(|s| legacy_cycles(&s.value))
+        .filter(|_| !has_cycles)
+    {
+        shared.push(("cpu".into(), "cycles".into(), cycles));
+    }
+    let mut staging: Vec<(String, String, String)> = kept
+        .iter()
+        .filter(|s| !shared_key(s))
+        .map(|s| (s.section.clone(), s.key.clone(), s.value.clone()))
+        .collect();
+    // Only this file's [autoexec] runs, not also one of the player's own.
+    staging.push((
+        "dosbox".into(),
+        "autoexec_section".into(),
+        "overwrite".into(),
+    ));
+    shared.sort();
+    staging.sort();
+
+    // DOSBox reads its config as text: no control characters.
+    let title: String = title.chars().filter(|c| !c.is_control()).collect();
+    let mut lines = vec![
+        format!("# {title}: exported from BloogBase."),
+        "# DOSBox Staging and the original DOSBox read this file when they start".into(),
+        "# in its folder. It makes the folder drive C: and starts the game.".into(),
+    ];
+    sections(&mut lines, &shared);
+    lines.push(String::new());
+    lines.push("# For DOSBox Staging only; the original DOSBox skips these.".into());
+    sections(&mut lines, &staging);
+    lines.push(String::new());
+    lines.push("[autoexec]".into());
+    lines.push("@mount c . > NUL".into());
+    if mute_opl {
+        // Staging calls the channel OPL, the original DOSBox FM.
+        lines.push("@mixer opl 0 > NUL".into());
+        lines.push("@mixer fm 0 > NUL".into());
+    }
+    lines.push("@c:".into());
+    lines.extend(start.iter().cloned());
+    lines.push("@exit".into());
+    lines.iter().map(|l| format!("{l}\r\n")).collect()
+}
+
+/// Settings sorted by section, each section under its header.
+fn sections(lines: &mut Vec<String>, settings: &[(String, String, String)]) {
+    let mut current = None;
+    for (section, key, value) in settings {
+        if current != Some(section) {
+            lines.push(String::new());
+            lines.push(format!("[{section}]"));
+            current = Some(section);
+        }
+        lines.push(format!("{key} = {value}"));
+    }
+}
+
+/// A `cpu_cycles` value as the `cycles` setting of the original DOSBox has
+/// it: a number as `fixed`, `max` as it is; others (none so far) not.
+fn legacy_cycles(value: &str) -> Option<String> {
+    let value = value.trim();
+    if value.parse::<u32>().is_ok() {
+        Some(format!("fixed {value}"))
+    } else if value.starts_with("max") {
+        Some(value.to_string())
+    } else {
+        None
+    }
+}
+
 /// The config files of a launch, in the order DOSBox loads them.
 pub struct LayerFiles {
     pub defaults: PathBuf,
@@ -897,6 +1069,108 @@ pause_when_inactive = off
         );
         assert_eq!(crate::library::copies(&db, "keen4").unwrap(), 1);
         assert_eq!(crate::library::copies(&db, "keen5").unwrap(), 0);
+    }
+
+    #[test]
+    fn an_exported_config_plays_in_staging_and_the_original_dosbox() {
+        let (_tmp, paths, db) = crate::saves::tests::setup();
+        let (_, layers) = profiles::get(&db, "keen4-1").unwrap();
+        let conf = |engine| {
+            export_conf(
+                &paths,
+                &db,
+                "keen4-1",
+                engine,
+                &layers,
+                "Keen\n4",
+                &["@KEEN4E.EXE".into()],
+            )
+            .unwrap()
+        };
+        let text = conf(Engine::Galaxy);
+        assert!(
+            text.starts_with("# Keen4: exported from BloogBase.\r\n"),
+            "{text}"
+        );
+        let (shared, staging) = text
+            .split_once("# For DOSBox Staging only")
+            .expect("both parts");
+        let (staging, autoexec) = staging.split_once("[autoexec]").unwrap();
+        let keys = |part: &str| -> Vec<(String, String)> {
+            parse(part, ConfigLayer::Defaults)
+                .0
+                .into_iter()
+                .map(|s| (format!("{}.{}", s.section, s.key), s.value))
+                .collect()
+        };
+        let value = |part: &str, key: &str| {
+            keys(part)
+                .into_iter()
+                .find(|(k, _)| k == key)
+                .map(|(_, v)| v)
+        };
+        // What both read alike first, the original's `cycles` among them.
+        assert_eq!(value(shared, "cpu.cycles").as_deref(), Some("fixed 20000"));
+        assert_eq!(value(shared, "cpu.core").as_deref(), Some("normal"));
+        assert_eq!(value(shared, "render.aspect").as_deref(), Some("on"));
+        assert_eq!(value(shared, "sdl.fullscreen").as_deref(), Some("on"));
+        assert_eq!(value(shared, "cpu.cpu_cycles"), None);
+        assert_eq!(value(staging, "cpu.cpu_cycles").as_deref(), Some("20000"));
+        assert_eq!(value(staging, "render.shader").as_deref(), Some("crt-auto"));
+        assert_eq!(
+            value(staging, "dosbox.autoexec_section").as_deref(),
+            Some("overwrite")
+        );
+        // Nothing of BloogBase's own launch, no language the original
+        // would quit over, no hidden joystick.
+        for key in [
+            "dosbox.language",
+            "joystick.joysticktype",
+            "sdl.mapperfile",
+            "capture.capture_dir",
+            "sdl.window_titlebar",
+            "dosbox.automount",
+        ] {
+            assert_eq!(value(&text, key), None, "{key}");
+        }
+        assert_eq!(
+            autoexec,
+            "\r\n@mount c . > NUL\r\n@c:\r\n@KEEN4E.EXE\r\n@exit\r\n"
+        );
+        assert_eq!(
+            value(&conf(Engine::Vorticons), "cpu.cycles").as_deref(),
+            Some("fixed 4000")
+        );
+
+        // The player's own settings go along; their `cycles` stays theirs.
+        save(&paths, &db, None, "[sdl]\nfullscreen = off\n").unwrap();
+        save(
+            &paths,
+            &db,
+            Some("keen4-1"),
+            "[cpu]\ncycles = max\n[mixer]\nreverb = large\n[dosbox]\nlanguage = de\n",
+        )
+        .unwrap();
+        let text = conf(Engine::Galaxy);
+        let (shared, staging) = text.split_once("# For DOSBox Staging only").unwrap();
+        assert_eq!(value(shared, "sdl.fullscreen").as_deref(), Some("off"));
+        assert_eq!(value(shared, "cpu.cycles").as_deref(), Some("max"));
+        assert_eq!(value(staging, "mixer.reverb").as_deref(), Some("large"));
+        assert_eq!(value(&text, "dosbox.language"), None);
+
+        // Keen 1-3 without music, as BloogBase starts them.
+        crate::game_settings::set(
+            &db,
+            &crate::game_settings::GameSettings {
+                music: Some(false),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(
+            conf(Engine::Vorticons).contains("\r\n@mixer opl 0 > NUL\r\n@mixer fm 0 > NUL\r\n")
+        );
+        assert!(!conf(Engine::Galaxy).contains("@mixer"));
     }
 
     #[test]

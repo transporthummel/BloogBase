@@ -139,6 +139,7 @@ test("exports into a chosen folder with what the player ticked", async () => {
   expect(screen.getByRole("checkbox", { name: "3 backups (500 KB)" })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: /10 automatic backups/ })).not.toBeChecked();
   expect(screen.getByRole("checkbox", { name: /original download \(2 MB/ })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: /DOSBox config file/ })).toBeChecked();
   // Main, game, base mod, captures, backups and the original download.
   expect(screen.getByText(/12\.5 MB/)).toBeInTheDocument();
 
@@ -158,6 +159,7 @@ test("exports into a chosen folder with what the player ticked", async () => {
     autoBackups: false,
     archive: true,
     zip: false,
+    dosboxConf: true,
   });
   expect(await screen.findByText(/Exported to/)).toBeInTheDocument();
   expect(localStorage.getItem("bloogbase.exportFolder")).toBe("D:\\Keen");
@@ -222,8 +224,8 @@ test("a game offers only what it has", async () => {
   );
   show({ ...profile, modId: null, playedOver: null, label: "Commander Keen 4" });
   expect(await screen.findByText(/Copies the game/)).toBeInTheDocument();
-  // Backups, and a ZIP file instead of a folder.
-  expect(await screen.findAllByRole("checkbox")).toHaveLength(2);
+  // Backups, the DOSBox config, and a ZIP file instead of a folder.
+  expect(await screen.findAllByRole("checkbox")).toHaveLength(3);
   expect(screen.getByRole("checkbox", { name: /^3 backups/ })).toBeChecked();
   // No "0 saved games".
   expect(screen.queryByRole("list")).not.toBeInTheDocument();
@@ -277,11 +279,14 @@ test("a game's version is in the title, as when removing it, and goes alone", as
   ).toBeInTheDocument();
 });
 
-test("with nothing to choose, there's no line for the choices", async () => {
+test("with nothing else to choose, the DOSBox config is the one choice", async () => {
+  const user = userEvent.setup();
+  vi.mocked(open).mockResolvedValue("D:\\Keen");
   vi.mocked(commands.exportPreview).mockReturnValue(
     ok({
       ...preview,
       kind: "game",
+      folder: "D:\\Keen\\Commander Keen 4",
       canIncludeGame: false,
       baseMod: null,
       screenshots: 0,
@@ -292,10 +297,18 @@ test("with nothing to choose, there's no line for the choices", async () => {
     }),
   );
   show({ ...profile, modId: null, playedOver: null, label: "Commander Keen 4" });
-  // Only the ZIP option.
-  expect(await screen.findAllByRole("checkbox")).toHaveLength(1);
-  expect(screen.queryByRole("group")).not.toBeInTheDocument();
-  expect(screen.queryByText("Included if you like:")).not.toBeInTheDocument();
+  // The ZIP option and the config.
+  expect(await screen.findAllByRole("checkbox")).toHaveLength(2);
+  expect(screen.getByRole("group", { name: "Included if you like:" })).toBeInTheDocument();
+  await user.click(screen.getByRole("checkbox", { name: /DOSBox config file/ }));
+  await user.click(screen.getByRole("button", { name: "Choose folder…" }));
+  await screen.findByText("D:\\Keen\\Commander Keen 4");
+  await user.click(screen.getByRole("button", { name: "Export" }));
+  expect(commands.exportProfile).toHaveBeenCalledWith(
+    "lego-levels",
+    "D:\\Keen",
+    expect.objectContaining({ dosboxConf: false }),
+  );
 });
 
 test("a game's version without saves says it has none", async () => {

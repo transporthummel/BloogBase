@@ -5,6 +5,7 @@
 ### Features
 
 - Mods that bring only new levels are labelled level packs in the library and on their page, and grouping by type shows them apart.
+- An export can bring a DOSBox config file that starts the game or mod with your settings, in DOSBox Staging and in the original DOSBox.
 
 ### Improvements
 

@@ -92,6 +92,8 @@ pub struct ExportOptions {
     pub archive: bool,
     /// One ZIP file with the same layout instead of a folder.
     pub zip: bool,
+    /// A DOSBox config that starts it with its settings, without BloogBase.
+    pub dosbox_conf: bool,
 }
 
 impl ExportOptions {
@@ -103,6 +105,7 @@ impl ExportOptions {
         auto_backups: true,
         archive: true,
         zip: false,
+        dosbox_conf: true,
     };
 }
 
@@ -183,6 +186,10 @@ pub struct Manifest {
     pub custom_patches: Option<String>,
     /// Keen 1-3 fired with Space (a setting of all games).
     pub one_button_firing: bool,
+    /// The DOSBox config in the main folder that starts it, if one was
+    /// asked for; not in `files`.
+    #[serde(default)]
+    pub dosbox_conf: Option<String>,
     /// The variant in the main folder (§9.7).
     #[serde(default)]
     pub variant: Option<String>,
@@ -336,6 +343,8 @@ struct Plan {
     folder: String,
     /// `BLOOGBASE.txt`; none where the game or mod has a file of that name.
     info: Option<String>,
+    /// The DOSBox config's text, named as the manifest has it.
+    dosbox_conf: Option<String>,
     saves: u32,
     can_include_game: bool,
     counts: Counts,
@@ -713,6 +722,27 @@ fn plan(
         Some(id) => crate::custom_patches::text(db, id)?,
         None => None,
     };
+    let recipe = layers.mod_layer.as_ref().map(|m| &m.recipe);
+    let dosbox_conf = match options.dosbox_conf {
+        true => {
+            let command = info::start_command(game, profile.version_id.as_deref(), recipe, &items);
+            let text = crate::dosconf::export_conf(
+                paths,
+                db,
+                profile_id,
+                game.engine,
+                &layers,
+                &profile.label,
+                &start_lines(&command, &items)?,
+            )?;
+            let name = match info::at_root(&items, info::DOSBOX_CONF) {
+                Some(_) => info::DOSBOX_CONF_BESIDE,
+                None => info::DOSBOX_CONF,
+            };
+            Some((name, text))
+        }
+        false => None,
+    };
     let manifest = Manifest {
         format: FORMAT,
         app_version: app_version.to_string(),
@@ -726,6 +756,7 @@ fn plan(
         dosbox_override: dosbox_override(paths, profile_id)?,
         custom_patches,
         one_button_firing: crate::firing::enabled(db)?,
+        dosbox_conf: dosbox_conf.as_ref().map(|(name, _)| name.to_string()),
         variant: profile.active_variant.as_ref().map(|v| v.id.clone()),
         variants: variant_folders,
         world,
@@ -738,7 +769,7 @@ fn plan(
         info::Info {
             manifest: &manifest,
             game,
-            recipe: layers.mod_layer.as_ref().map(|m| &m.recipe),
+            recipe,
             items: &items,
             saves,
             variants: manifest
@@ -759,9 +790,28 @@ fn plan(
         manifest,
         folder,
         info,
+        dosbox_conf: dosbox_conf.map(|(_, text)| text),
         saves,
         can_include_game,
         counts,
+    })
+}
+
+/// What the exported DOSBox config runs once it's on drive C:: `command`
+/// as [`launcher::run_line`](crate::launcher::run_line) has it, so a batch
+/// file returns and DOSBox quits after it. DOS can't start a batch file
+/// with a space in its name, so its lines go in instead.
+fn start_lines(command: &str, items: &[Item]) -> Result<Vec<String>> {
+    let batch = (command.contains(' ') && crate::launcher::is_batch(command))
+        .then(|| info::at_root(items, command))
+        .flatten();
+    Ok(match batch {
+        Some(item) => String::from_utf8_lossy(&fs::read(&item.src)?)
+            .lines()
+            .map(|l| l.trim_end().to_string())
+            .filter(|l| !l.is_empty())
+            .collect(),
+        None => vec![crate::launcher::run_line(command)],
     })
 }
 
@@ -1164,6 +1214,9 @@ fn write(plan: &Plan, dir: &Path, total: u64, progress: &mut impl FnMut(u64, u64
     if let Some(info) = &plan.info {
         fs::write(dir.join(info::INFO), info)?;
     }
+    if let (Some(name), Some(text)) = (&manifest.dosbox_conf, &plan.dosbox_conf) {
+        fs::write(dir.join(name), text)?;
+    }
     Ok(())
 }
 
@@ -1237,6 +1290,10 @@ fn zip_into(
     if let Some(info) = &plan.info {
         zip.start_file(info::INFO, zip_options(info::INFO, now)?)?;
         zip.write_all(info.as_bytes())?;
+    }
+    if let (Some(name), Some(text)) = (&manifest.dosbox_conf, &plan.dosbox_conf) {
+        zip.start_file(name.as_str(), zip_options(name, now)?)?;
+        zip.write_all(text.as_bytes())?;
     }
     zip.finish()?.flush()?;
     Ok(())

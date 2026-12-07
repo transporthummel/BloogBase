@@ -571,6 +571,7 @@ fn takes_the_game_the_base_mod_captures_and_backups_where_asked() {
         auto_backups: true,
         archive: true,
         zip: false,
+        dosbox_conf: false,
     };
     let out = t.export_with(&profile, &all);
     let m = read_manifest(&out);
@@ -736,8 +737,11 @@ fn a_mod_comes_back_with_its_game_saves_captures_and_backups() {
         auto_backups: true,
         archive: true,
         zip: false,
+        // Not a save when it comes back.
+        dosbox_conf: true,
     };
     let out = t.export_with(&profile, &all);
+    assert!(out.join(info::DOSBOX_CONF).is_file());
     // Played on outside BloogBase: a new save.
     fs::write(out.join("SAVEGAM1.CK4"), keen4_save("outside")).unwrap();
 
@@ -764,6 +768,7 @@ fn a_mod_comes_back_with_its_game_saves_captures_and_backups() {
     assert_eq!(fs::read(state.join("CONFIG.CK4")).unwrap(), b"keys");
     // The mod's files went to the mod, not the saves.
     assert!(!state.join("MOD.PAT").exists());
+    assert!(!state.join(info::DOSBOX_CONF).exists());
     let theirs = other.paths.profile(&imported);
     assert!(theirs.capture.join("image0001.png").is_file());
     assert_eq!(
@@ -1555,4 +1560,125 @@ fn a_folder_export_zipped_by_hand_unpacks_and_other_zips_dont() {
     write_zip(&plain, MOD);
     assert_eq!(unpack(&t.paths, &plain).unwrap(), None);
     assert_eq!(unpack(&t.paths, &out).unwrap(), None);
+}
+
+/// An export with its DOSBox config.
+fn with_conf() -> ExportOptions {
+    ExportOptions {
+        dosbox_conf: true,
+        ..ExportOptions::default()
+    }
+}
+
+#[test]
+fn a_dosbox_config_starts_it_without_bloogbase() {
+    let t = setup();
+    let profile = t.install("Clouds Unseen", MOD);
+    let dirs = t.paths.profile(&profile);
+    fs::create_dir_all(&dirs.config).unwrap();
+    fs::write(dirs.override_conf, "[cpu]\ncpu_cycles = 7000\n").unwrap();
+
+    // Not unless asked for.
+    let out = t.export(&profile);
+    assert!(!out.join(info::DOSBOX_CONF).exists());
+    assert_eq!(read_manifest(&out).dosbox_conf, None);
+
+    let out = t.export_with(&profile, &with_conf());
+    let conf = fs::read_to_string(out.join(info::DOSBOX_CONF)).unwrap();
+    assert!(conf.contains("\r\ncycles = fixed 7000\r\n"), "{conf}");
+    assert!(conf.contains("\r\ncpu_cycles = 7000\r\n"), "{conf}");
+    assert!(
+        conf.ends_with(
+            "[autoexec]\r\n@mount c . > NUL\r\n@c:\r\n@CK4PATCH.EXE MOD.PAT\r\n@exit\r\n"
+        ),
+        "{conf}"
+    );
+    let (_, warnings) = crate::dosconf::parse(&conf, crate::dosconf::ConfigLayer::Profile);
+    assert_eq!(warnings.len(), 1, "only [autoexec]: {warnings:?}");
+    // Not a file of the mod; the manifest and the note name it.
+    let m = read_manifest(&out);
+    assert_eq!(m.dosbox_conf.as_deref(), Some(info::DOSBOX_CONF));
+    assert!(!m.files.iter().any(|f| f.path == info::DOSBOX_CONF));
+    let info = fs::read_to_string(out.join(info::INFO)).unwrap();
+    assert!(info.contains("dosbox.conf starts it"), "{info}");
+    assert!(info.contains("    CK4PATCH.EXE MOD.PAT"), "{info}");
+
+    // In a ZIP as in a folder.
+    let zipped = t.export_with(
+        &profile,
+        &ExportOptions {
+            zip: true,
+            ..with_conf()
+        },
+    );
+    let mut zip = zip::ZipArchive::new(File::open(zipped).unwrap()).unwrap();
+    let mut text = String::new();
+    zip.by_name(info::DOSBOX_CONF)
+        .unwrap()
+        .read_to_string(&mut text)
+        .unwrap();
+    assert_eq!(text, conf);
+
+    // A game starts its episode.
+    let out = t.export_with("keen4-1", &with_conf());
+    let conf = fs::read_to_string(out.join(info::DOSBOX_CONF)).unwrap();
+    let exe = KEEN4
+        .iter()
+        .map(|(n, _)| *n)
+        .find(|n| n.to_ascii_uppercase().ends_with(".EXE"))
+        .unwrap();
+    assert!(conf.contains(&format!("\r\n@{exe}\r\n@exit\r\n")), "{conf}");
+}
+
+#[test]
+fn a_dosbox_config_goes_beside_the_mods_own() {
+    let t = setup();
+    let mut files = MOD.to_vec();
+    files.push(("DOSBOX.CONF", b"[cpu]\ncycles = max\n"));
+    let profile = t.install("Own Config", &files);
+
+    let out = t.export_with(&profile, &with_conf());
+    assert_eq!(
+        fs::read(out.join("DOSBOX.CONF")).unwrap(),
+        b"[cpu]\ncycles = max\n"
+    );
+    let conf = fs::read_to_string(out.join(info::DOSBOX_CONF_BESIDE)).unwrap();
+    assert!(conf.contains("@CK4PATCH.EXE MOD.PAT\r\n"), "{conf}");
+    let m = read_manifest(&out);
+    assert_eq!(m.dosbox_conf.as_deref(), Some(info::DOSBOX_CONF_BESIDE));
+    let info = fs::read_to_string(out.join(info::INFO)).unwrap();
+    assert!(info.contains("-conf dosbox-bloogbase.conf"), "{info}");
+}
+
+#[test]
+fn a_batch_file_dos_cant_start_goes_into_the_config() {
+    let t = setup();
+    let item = |rel: &str, text: &[u8]| {
+        let src = t.tmp.path().join(rel);
+        fs::write(&src, text).unwrap();
+        Item {
+            src,
+            rel: rel.into(),
+            origin: Origin::Mod,
+            size: text.len() as u64,
+            part: Part::Main,
+        }
+    };
+    let items = [
+        item(
+            "Start The Mod.bat",
+            b"@echo off\r\nCK4PATCH.EXE Can't.pat\r\n\r\n",
+        ),
+        item("GO.BAT", b"KEEN4E.EXE\r\n"),
+    ];
+    assert_eq!(
+        start_lines("start the mod.bat", &items).unwrap(),
+        ["@echo off", "CK4PATCH.EXE Can't.pat"]
+    );
+    // One DOS starts is called, so DOSBox quits after it.
+    assert_eq!(start_lines("GO.BAT", &items).unwrap(), ["@call GO.BAT"]);
+    assert_eq!(
+        start_lines("CK4PATCH.EXE Can't.pat", &items).unwrap(),
+        ["@CK4PATCH.EXE Can't.pat"]
+    );
 }

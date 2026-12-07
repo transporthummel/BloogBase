@@ -740,6 +740,7 @@
     "autoBackups_one": "1 automatische Sicherung ({{size}})",
     "autoBackups_other": "{{count}} automatische Sicherungen ({{size}})",
     "archive": "Der Original-Download der Mod ({{size}}), damit sie sich wie aus der Mod-Liste wieder importieren lässt, auch ohne Internet",
+    "dosboxConf": "Eine DOSBox-Konfigurationsdatei, die mit deinen Einstellungen direkt startet, auch im originalen DOSBox",
     "choose": "Ordner wählen…",
     "chooseOther": "Anderen Ordner wählen…",
     "always": "Kommt immer mit:",
