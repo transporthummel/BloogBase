@@ -679,12 +679,13 @@ mod tests {
         assert!(run.shown.secret_exits.is_empty());
     }
 
-    /// A world map of `width` x `height`, walls but for `spots`.
+    /// A world map of `width` x `height`, walls but for `spots`: ground,
+    /// tile 2 where their info isn't 0 or the start.
     fn open_map(width: usize, height: usize, spots: &[(usize, usize, u16)]) -> Vec<u8> {
         let mut tiles = vec![1u16; width * height];
         let mut info = vec![0u16; width * height];
         for &(x, y, v) in spots {
-            tiles[y * width + x] = 0;
+            tiles[y * width + x] = if v == 0 || v == 0xFF { 0 } else { 2 };
             info[y * width + x] = v;
         }
         map_file(width, height, &tiles, &info)
@@ -726,7 +727,9 @@ mod tests {
         // moves Keen 2's level 16 and puts its own where it was).
         let mut own_map = Map::read(&corridor()).unwrap();
         own_map.set_info(16, 8, 0);
+        own_map.set_tile(16, 8, 0);
         own_map.set_info(18, 8, 2);
+        own_map.set_tile(18, 8, 2);
         let s = setup(
             &corridor(),
             &[
@@ -741,6 +744,24 @@ mod tests {
         let map = Map::read(&fs::read(dir.join("LEVEL80.CK1")).unwrap()).unwrap();
         let info = |x| map.info(x, 8);
         assert_eq!([info(11), info(17), info(18)], [0, 0xFF, 2]);
+    }
+
+    #[test]
+    fn an_entrance_that_shows_nothing_isnt_the_nearest() {
+        // Level 3 also on the ground just past level 1, as A.R.'s Keen 1
+        // Levelpack has levels 83 and 84 by the start.
+        let mut map = Map::read(&corridor()).unwrap();
+        map.set_info(14, 8, 3);
+        let s = setup(
+            &map.write(),
+            &[
+                ("LEVEL02.CK1", &level(&[1, 1])),
+                ("LEVEL03.CK1", &level(&[1, 1, 1])),
+            ],
+        );
+        let run = s.plan(&Recipe::Episode).unwrap();
+        assert_eq!(run.shown.levels, [2, 3]);
+        assert_eq!(run.shown.start, Some(2));
     }
 
     #[test]

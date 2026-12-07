@@ -148,12 +148,13 @@ impl Walk<'_> {
     /// followed), and for each the spots up to [`NEAR`] steps from it,
     /// nearest first. Only plain spots (info 0) Keen walks to, where the
     /// game shows him ([`in_view`]). Empty where he starts beside one
-    /// already.
+    /// already. Entrances that show nothing ([`hidden`]) don't count.
     pub fn near(&self, map: &Map, levels: &BTreeSet<u16>) -> Vec<((usize, usize), u16)> {
         let Some(start) = map.start() else {
             return Vec::new();
         };
         let teleporters = self.teleporters(map);
+        let hidden = hidden(map, |v| self.level(v).filter(|n| levels.contains(n)));
         let mut seen = BTreeSet::from([start]);
         let mut todo = VecDeque::from([start]);
         // The levels as Keen comes by them, with their entrances.
@@ -169,7 +170,7 @@ impl Walk<'_> {
                 }
                 let mut next = Vec::new();
                 match self.level(v).filter(|n| levels.contains(n)) {
-                    Some(n) if side.is_some() => {
+                    Some(n) if side.is_some() && !hidden.contains(&to) => {
                         if spot == start {
                             return Vec::new();
                         }
@@ -257,6 +258,47 @@ const STEPS: [(isize, isize, Option<usize>); 9] = [
 pub fn in_view(map: &Map, (x, y): (usize, usize)) -> bool {
     (11..=map.width.saturating_sub(13)).contains(&x)
         && (5..=map.height.saturating_sub(12)).contains(&y)
+}
+
+/// The entrances that show nothing: spots of a level, side by side, none
+/// of whose tiles stands out from the plain ground (info 0) next to it.
+/// A.R.'s Keen 1 Levelpack has such spots for levels 83 and 84 by the
+/// start, their entrances far off; Keen 1 BwB Level's spots under the
+/// start count, the ship among them.
+fn hidden(map: &Map, level: impl Fn(u16) -> Option<u16>) -> BTreeSet<(usize, usize)> {
+    let blends_in = |spot: (usize, usize)| {
+        STEPS[1..5]
+            .iter()
+            .filter_map(|&(dx, dy, _)| neighbour(map, spot, dx, dy))
+            .any(|o| map.info(o.0, o.1) == 0 && map.tile(o.0, o.1) == map.tile(spot.0, spot.1))
+    };
+    let mut seen = BTreeSet::new();
+    let mut hidden = BTreeSet::new();
+    for spot in map.spots() {
+        let Some(n) = level(map.info(spot.0, spot.1)) else {
+            continue;
+        };
+        if !seen.insert(spot) {
+            continue;
+        }
+        let mut group = vec![spot];
+        let mut todo = vec![spot];
+        while let Some(at) = todo.pop() {
+            for &(dx, dy, _) in &STEPS[1..5] {
+                if let Some(to) = neighbour(map, at, dx, dy)
+                    && level(map.info(to.0, to.1)) == Some(n)
+                    && seen.insert(to)
+                {
+                    group.push(to);
+                    todo.push(to);
+                }
+            }
+        }
+        if group.iter().all(|&s| blends_in(s)) {
+            hidden.extend(group);
+        }
+    }
+    hidden
 }
 
 fn neighbour(map: &Map, (x, y): (usize, usize), dx: isize, dy: isize) -> Option<(usize, usize)> {
