@@ -243,17 +243,11 @@ fn plan_with(
     };
 
     let done: Vec<u16> = levels.difference(&open).copied().collect();
-    // By the nearest of its levels, on the game's world map (or the
-    // one of the mod it's played over); a map of its own starts Keen where
-    // its author put him.
-    let below_map = below.find(&map_name).and_then(|p| fs::read(p).ok());
-    let own_map = own.find(&map_name).and_then(|p| fs::read(p).ok());
-    let start = if own_map.is_some_and(|m| Some(m) != below_map) {
-        None
-    } else {
-        let secret_exit = |n| holds(n).contains(&SECRET_EXIT);
-        new_start(&walk, &world, &done, &new, &open, &secret_exit)
-    };
+    // By the nearest of its levels, on the pack's world map too: a pack
+    // that keeps old levels to skip keeps its author's start only where
+    // no spot by a new level will do.
+    let secret_exit = |n| holds(n).contains(&SECRET_EXIT);
+    let start = new_start(&walk, &world, &done, &new, &open, &secret_exit);
 
     let as_u8 = |set: &BTreeSet<u16>| set.iter().map(|&n| n as u8).collect();
     Some(Run {
@@ -727,9 +721,12 @@ mod tests {
     }
 
     #[test]
-    fn a_pack_with_its_own_world_map_starts_where_it_says() {
+    fn a_pack_with_its_own_world_map_starts_by_its_nearest_new_level() {
+        // The pack moves level 2 further along (Adurdin's 1st Levelpack
+        // moves Keen 2's level 16 and puts its own where it was).
         let mut own_map = Map::read(&corridor()).unwrap();
-        own_map.set_tile(0, 0, 9);
+        own_map.set_info(16, 8, 0);
+        own_map.set_info(18, 8, 2);
         let s = setup(
             &corridor(),
             &[
@@ -738,20 +735,12 @@ mod tests {
             ],
         );
         let run = s.plan(&Recipe::Episode).unwrap();
-        assert_eq!(run.shown.start, None);
+        assert_eq!(run.shown.start, Some(2));
         let dir = s.composed();
         apply(keen1(), &Recipe::Episode, &dir, &run).unwrap();
         let map = Map::read(&fs::read(dir.join("LEVEL80.CK1")).unwrap()).unwrap();
-        assert_eq!(map.info(11, 8), 0xFF);
-        // A copy of the map below isn't its own.
-        let same = setup(
-            &corridor(),
-            &[
-                ("LEVEL80.CK1", &corridor()),
-                ("LEVEL02.CK1", &level(&[1, 1])),
-            ],
-        );
-        assert_eq!(same.plan(&Recipe::Episode).unwrap().shown.start, Some(2));
+        let info = |x| map.info(x, 8);
+        assert_eq!([info(11), info(17), info(18)], [0, 0xFF, 2]);
     }
 
     #[test]

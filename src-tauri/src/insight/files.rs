@@ -19,7 +19,7 @@ use crate::recipe::{self, Recipe, has_ext};
 use crate::source::{Source, split_dir};
 
 /// Bump when the rules change: every installed mod is classified again.
-pub const VERSION: i64 = 9;
+pub const VERSION: i64 = 10;
 
 /// How many changed files and patch directives there are of each kind.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

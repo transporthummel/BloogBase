@@ -199,8 +199,7 @@ cargo test --lib new_levels::release -- --ignored
 The first lists, for every Keen 1-3 level pack in `.local/dev-data`, what
 "Only the new levels" keeps open (`src-tauri/src/new_levels/`): the pack's
 levels Keen reaches on the world map, Keen 1 levels left open for their
-secret exit, whether Keen gets the pogo, and the level he starts by
-where the pack keeps the world map below it. `.local/LEVEL_PACKS.md` has the
+secret exit, whether Keen gets the pogo, and the level he starts by. `.local/LEVEL_PACKS.md` has the
 counts to compare with (44 of 73 packs, 4 with the pogo, as of 2026-12-07).
 The second checks the table of releases (`new_levels/release.rs`: tile info,
 the pogo's start value, the "done" tiles) against the executables in
