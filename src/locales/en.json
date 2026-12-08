@@ -1393,6 +1393,8 @@
     "allLevels": "All levels",
     "hint_one": "“{{button}}” plays only the pack's new level, the others count as done.",
     "hint_other": "“{{button}}” plays only the pack's {{count}} new levels, the others count as done.",
+    "hintLevel_one": "“{{button}}” starts the pack's new level on its own.",
+    "hintLevel_other": "“{{button}}” starts one of the pack's {{count}} new levels on its own.",
     "details": "Details",
     "dialogTitle": "Only the new levels",
     "replaces_one": "This level pack replaces level {{levels}}.",

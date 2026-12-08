@@ -247,7 +247,8 @@ export function ProfileActions({
       </div>
       {choices.split?.kind === "newLevels" && profile.newLevels && !blocked && (
         <p className="text-sm text-muted">
-          {t("newLevels.hint", {
+          {/* Keen 4-6 mark nothing done: one level plays on its own. */}
+          {t(profile.newLevels.oneLevel ? "newLevels.hintLevel" : "newLevels.hint", {
             button: choices.split.label,
             count: profile.newLevels.levels.length,
           })}

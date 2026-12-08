@@ -1393,6 +1393,8 @@
     "allLevels": "Alle Levels",
     "hint_one": "„{{button}}“ spielt nur das neue Level des Pakets, die anderen zählen als geschafft.",
     "hint_other": "„{{button}}“ spielt nur die {{count}} neuen Levels des Pakets, die anderen zählen als geschafft.",
+    "hintLevel_one": "„{{button}}“ startet das neue Level des Pakets für sich.",
+    "hintLevel_other": "„{{button}}“ startet eins der {{count}} neuen Levels des Pakets für sich.",
     "details": "Details",
     "dialogTitle": "Nur die neuen Levels",
     "replaces_one": "Dieses Level-Paket ersetzt Level {{levels}}.",

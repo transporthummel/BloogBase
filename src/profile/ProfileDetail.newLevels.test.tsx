@@ -113,8 +113,9 @@ test("a Keen 4-6 pack asks which level and how hard on every start", async () =>
   setNewLevelsShown("pack");
   renderDetail();
   expect(
-    await screen.findByText(/“Play new levels” plays only the pack's 2 new levels/),
+    await screen.findByText("“Play new levels” starts one of the pack's 2 new levels on its own."),
   ).toBeInTheDocument();
+  expect(screen.queryByText(/count as done/)).not.toBeInTheDocument();
   // The dialog says it all on every start.
   expect(screen.queryByRole("button", { name: "Details" })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Play new levels" }));
