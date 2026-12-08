@@ -3,7 +3,8 @@
 //! the game patched to exit to DOS when it ends rather than run TED5.
 //! Offered are the levels the pack changes, also those without an entrance
 //! on the world map, but none that is a copy of a level of the game or of
-//! another of the pack's; never the high score level. Where the pack
+//! another of the pack's, nor one off the world map named like a new level
+//! on it; never the high score level. Where the pack
 //! changes every level on its world map, only if it has one besides.
 
 use std::collections::BTreeSet;
@@ -446,7 +447,37 @@ pub(super) fn plan_with(
         }
     }
     new.sort_by_key(|(n, _)| *n);
-    let new: Vec<u16> = new.into_iter().map(|(n, _)| n).collect();
+
+    // The names the game shows: the patch's, else the program's, else the
+    // map's own.
+    let named: Vec<(u16, String)> = new
+        .into_iter()
+        .map(|(n, _)| {
+            let name = level_name(&directives, n)
+                .or_else(|| program_name(&image, release.names, n))
+                .or_else(|| maps.name(n))
+                .unwrap_or_default();
+            (n, name)
+        })
+        .collect();
+    // A level off the world map named like a new one on it is taken for a
+    // version of that one (an author's draft), not a level of its own.
+    let on_map: Vec<&str> = named
+        .iter()
+        .filter(|(n, _)| entrances.contains(n))
+        .map(|(_, name)| name.as_str())
+        .collect();
+    let draft = |n: u16, name: &str| {
+        !entrances.contains(&n)
+            && !name.trim().is_empty()
+            && on_map.iter().any(|m| m.eq_ignore_ascii_case(name.trim()))
+    };
+    let named: Vec<(u16, String)> = named
+        .iter()
+        .filter(|(n, name)| !draft(*n, name))
+        .cloned()
+        .collect();
+    let (new, names): (Vec<u16>, Vec<String>) = named.into_iter().unzip();
     let hidden: Vec<u16> = new
         .iter()
         .copied()
@@ -457,18 +488,6 @@ pub(super) fn plan_with(
     if new.is_empty() || !(kept || !hidden.is_empty()) {
         return None;
     }
-
-    // The names the game shows: the patch's, else the program's, else the
-    // map's own.
-    let names = new
-        .iter()
-        .map(|&n| {
-            level_name(&directives, n)
-                .or_else(|| program_name(&image, release.names, n))
-                .or_else(|| maps.name(n))
-                .unwrap_or_default()
-        })
-        .collect();
     let as_u8 = |levels: &[u16]| levels.iter().map(|&n| n as u8).collect();
     Some(Offer {
         levels: as_u8(&new),
@@ -984,6 +1003,21 @@ pub(crate) mod tests {
         assert!(run.shown.hidden.is_empty());
         let copies = pack(&with(&[level(3, 1, ""), level(4, 2, "")]), PAT);
         assert_eq!(copies.plan(&patch()), None);
+    }
+
+    #[test]
+    fn not_a_level_off_the_world_map_named_like_a_new_one_on_it() {
+        // As KeenMark 5's level 16, a draft of its level 2.
+        let draft = pack(
+            &with(&[level(2, 9, "Map Two"), level(4, 8, "new two")]),
+            PAT,
+        );
+        let run = draft.plan(&patch()).unwrap();
+        assert_eq!(run.shown.levels, [2]);
+        assert!(run.shown.hidden.is_empty());
+        // Named like a level that stays as it was: a level of its own.
+        let own = pack(&with(&[level(4, 8, "Third")]), PAT);
+        assert_eq!(own.plan(&patch()).unwrap().shown.levels, [4]);
     }
 
     #[test]
