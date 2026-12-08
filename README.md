@@ -160,7 +160,8 @@ Midnight Galaxy; above it is in Vintage Beige. In English and German.
   keyboard and the controller, shown before its first start, with the known
   cheat codes folded away.
 - BloogBase itself in fullscreen (F11), with games following it; Ctrl+F
-  jumps to the search, Backspace goes a page back.
+  jumps to the search, Ctrl+1, Ctrl+2 and Ctrl+, open the library, Discover
+  and Settings, Backspace goes a page back.
 - Sound, music, the score box and keys set once for all games; while you're
   in another window, a game keeps running, goes quiet or pauses.
 - A Legacy PC mode makes the hard disk slow and audible, as on a PC of the

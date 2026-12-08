@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Compass, Info, LibraryBig, Settings, type LucideIcon } from "lucide-react";
 import icon from "../assets/icon.svg";
 import { useTranslation } from "react-i18next";
@@ -29,7 +29,7 @@ import { WhatsNew } from "../updates/WhatsNew";
 import { PageFooterContext } from "./pageFooterContext";
 import { ArchiveWarning } from "./ArchiveWarning";
 import { QuitGuard } from "./QuitGuard";
-import { useShortcuts } from "./shortcuts";
+import { type ShortcutPage, useShortcuts } from "./shortcuts";
 import { scroller } from "../library/scroll";
 import { Snow } from "./Snow";
 import { buttonClass } from "../ui/buttonClass";
@@ -58,7 +58,17 @@ export function Shell() {
     if (path !== "/" && path !== "/setup" && router.history.canGoBack()) router.history.back();
   }, [router]);
   usePad(goBack);
-  useShortcuts(goBack);
+  const shortcuts = useMemo(
+    () => ({
+      goBack,
+      // Not out of the setup, which has steps of its own.
+      open: (to: ShortcutPage) => {
+        if (router.state.location.pathname !== "/setup") void router.navigate({ to });
+      },
+    }),
+    [goBack, router],
+  );
+  useShortcuts(shortcuts);
   // Release builds look for a new version once per start, unless a package
   // manager brings the updates.
   const info = useQuery({ queryKey: ["appInfo"], queryFn: () => unwrap(commands.appInfo()) });
