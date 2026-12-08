@@ -24,7 +24,7 @@ export const commands = {
 	 *  Starts a profile in DOSBox. Returns once the process is running; emits
 	 *  `GameLaunch` as it gets going and `PlaySessionEnded` when it exits.
 	 */
-	launchProfile: (profileId: string, world: WorldStart | null, variant: string | null, onlyNewLevels: boolean, language: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("launch_profile", { profileId, world, variant, onlyNewLevels, language }, options)),
+	launchProfile: (profileId: string, world: WorldStart | null, variant: string | null, onlyNewLevels: boolean, level: LevelStart | null, language: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("launch_profile", { profileId, world, variant, onlyNewLevels, level, language }, options)),
 	/**  The worlds of a profile whose mod keeps them (§9.6), else `None`. */
 	profileWorlds: (profileId: string, options?: InvokeOptions) => typedError<ProfileWorlds | null, CommandError>(__TAURI_INVOKE("profile_worlds", { profileId }, options)),
 	/**  Names a world; without a name it gets its default back. */
@@ -1137,6 +1137,15 @@ export type LaunchPhase = "starting" |
 /**  It didn't start; the command returns the error. */
 "failed";
 
+/**  How hard a Keen 4-6 level is played, as `/TEDLEVEL` takes it. */
+export type LevelDifficulty = "easy" | "normal" | "hard";
+
+/**  The Keen 4-6 level a run starts, picked by the player. */
+export type LevelStart = {
+	level: number,
+	difficulty: LevelDifficulty,
+};
+
 export type Links = {
 	keenwiki?: string | null,
 	pckf?: string | null,
@@ -1290,6 +1299,13 @@ export type NewLevels = {
 	 *  map starts him.
 	 */
 	start?: number | null,
+	/**
+	 *  Keen 4-6: one of `levels` is picked at each start and plays on its
+	 *  own; the game ends after it.
+	 */
+	oneLevel?: boolean,
+	/**  Keen 4-6: the names the game shows for `levels`. */
+	names?: string[],
 };
 
 export type OptionKind = 

@@ -194,16 +194,23 @@ play like one, are declared by their KeenWiki page in `DECLARED_LEVEL_PACKS`
 cd src-tauri
 cargo test --lib insight::stored::tests::new_levels_of_installed_packs -- --ignored --nocapture
 cargo test --lib new_levels::release -- --ignored
+cargo test --lib new_levels::galaxy -- --ignored
 ```
 
-The first lists, for every Keen 1-3 level pack in `.local/dev-data`, what
-"Only the new levels" keeps open (`src-tauri/src/new_levels/`): the pack's
+The first lists, for every Keen 1-6 level pack in `.local/dev-data`, what
+"Play new levels" offers (`src-tauri/src/new_levels/`). Keen 1-3: the pack's
 levels Keen reaches on the world map, Keen 1 levels left open for their
-secret exit, whether Keen gets the pogo, and the level he starts by. `.local/LEVEL_PACKS.md` has the
-counts to compare with (44 of 73 packs, 4 with the pogo, as of 2026-12-07).
-The second checks the table of releases (`new_levels/release.rs`: tile info,
-the pogo's start value, the "done" tiles) against the executables in
-`.local/games/versions`; run it after adding a release.
+secret exit, whether Keen gets the pogo, and the level he starts by. Keen
+4-6: the changed levels with an entrance on the world map, by the names the
+game shows. `.local/LEVEL_PACKS.md` has the counts to compare with (Keen
+1-3: 44 of 73 packs, 4 with the pogo, as of 2026-12-07; Keen 4-6: 11 of 16,
+as of 2026-12-08).
+The second checks the table of Keen 1-3 releases (`new_levels/release.rs`:
+tile info, the pogo's start value, the "done" tiles), the third that of
+Keen 4-6 (`new_levels/galaxy.rs`: the exit patch's spot, the map header
+linked in, the level names) against the executables in
+`.local/games/versions`; run them after adding a release. The third prints
+the entry for a release it doesn't know.
 
 ## Mod index
 

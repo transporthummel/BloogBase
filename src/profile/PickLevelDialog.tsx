@@ -1,0 +1,103 @@
+import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { LevelDifficulty, LevelStart, NewLevels } from "../bindings";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
+import { PlayButton } from "../ui/PlayButton";
+
+const DIFFICULTIES: LevelDifficulty[] = ["easy", "normal", "hard"];
+
+/**
+ * A choice in the dialog: green when picked, as the variant picker's; its
+ * radio is hidden, so the choice shows the keyboard's focus.
+ */
+function choiceClass(checked: boolean) {
+  return `flex cursor-pointer items-center rounded-lg border transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--bb-focus) ${
+    checked
+      ? "border-accent bg-accent/10"
+      : "border-border bg-surface-raised hover:border-accent/50"
+  }`;
+}
+
+/**
+ * Which of a Keen 4-6 level pack's new levels to play, and how hard: the
+ * level starts on its own and the game ends after it. Comes on every start,
+ * with the first level and Normal picked.
+ */
+export function PickLevelDialog({
+  newLevels,
+  onPlay,
+  onClose,
+}: {
+  newLevels: NewLevels;
+  onPlay: (start: LevelStart) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [level, setLevel] = useState(newLevels.levels[0]);
+  const [difficulty, setDifficulty] = useState<LevelDifficulty>("normal");
+  const names = newLevels.names ?? [];
+  const difficultyId = useId();
+  return (
+    <Dialog
+      title={t("newLevels.pickTitle")}
+      onClose={onClose}
+      footer={
+        <div className="flex justify-end gap-3">
+          <Button variant="ghost" onClick={onClose}>
+            {t("common.cancel")}
+          </Button>
+          <PlayButton onClick={() => onPlay({ level, difficulty })}>{t("library.play")}</PlayButton>
+        </div>
+      }
+    >
+      <div className="grid gap-4">
+        <p className="text-sm text-muted">
+          {t("newLevels.pickIntro", { count: newLevels.levels.length })}
+        </p>
+        <div role="radiogroup" aria-label={t("newLevels.pickLevel")} className="grid gap-2">
+          {newLevels.levels.map((n, i) => (
+            <label key={n} className={`${choiceClass(n === level)} gap-3 px-3 py-2`}>
+              <input
+                type="radio"
+                name="level"
+                className="sr-only"
+                checked={n === level}
+                onChange={() => setLevel(n)}
+                data-autofocus={n === level || undefined}
+              />
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                {names[i] || t("newLevels.level", { level: n })}
+              </span>
+              {names[i] && (
+                <span className="text-xs text-muted">{t("newLevels.level", { level: n })}</span>
+              )}
+            </label>
+          ))}
+        </div>
+        <div className="grid gap-2">
+          <span id={difficultyId} className="text-sm font-semibold">
+            {t("newLevels.difficulty")}
+          </span>
+          <div role="radiogroup" aria-labelledby={difficultyId} className="grid grid-cols-3 gap-2">
+            {DIFFICULTIES.map((d) => (
+              <label
+                key={d}
+                className={`${choiceClass(d === difficulty)} justify-center px-3 py-2`}
+              >
+                <input
+                  type="radio"
+                  name="difficulty"
+                  className="sr-only"
+                  checked={d === difficulty}
+                  onChange={() => setDifficulty(d)}
+                />
+                <span className="text-sm font-semibold">{t(`newLevels.difficulties.${d}`)}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      </div>
+    </Dialog>
+  );
+}

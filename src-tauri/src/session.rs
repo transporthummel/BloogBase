@@ -37,7 +37,7 @@ pub fn start(
     profile_id: &str,
     world: Option<WorldStart>,
     variant: Option<&str>,
-    only_new_levels: bool,
+    new_levels: Option<crate::new_levels::Start>,
     fullscreen: bool,
     letters: &[(char, u16)],
     language: &str,
@@ -62,7 +62,7 @@ pub fn start(
         profile_id,
         fullscreen,
         run.as_ref(),
-        only_new_levels,
+        new_levels,
         language,
     )?;
     if let Err(e) = game_settings::apply(paths, db, profile_id) {
@@ -269,7 +269,7 @@ mod tests {
                 "keen4-1",
                 None,
                 None,
-                false,
+                None,
                 false,
                 &[],
                 "en",

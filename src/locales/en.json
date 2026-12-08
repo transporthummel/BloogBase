@@ -1403,6 +1403,17 @@
     "start": "Keen starts on the world map right by level {{level}}.",
     "pogo": "Keen already has the pogo stick: it lies in a level marked done.",
     "ending": "There's an ending only if the new levels have it; with no entrance left open, the run is over.",
-    "and": "{{list}} and {{last}}"
+    "and": "{{list}} and {{last}}",
+    "pickTitle": "Play a new level",
+    "pickIntro_one": "This level pack changes one level. It starts on its own, and the game ends after it.",
+    "pickIntro_other": "This level pack changes {{count}} levels. The one you pick starts on its own, and the game ends after it.",
+    "pickLevel": "Level",
+    "level": "Level {{level}}",
+    "difficulty": "Difficulty",
+    "difficulties": {
+      "easy": "Easy",
+      "normal": "Normal",
+      "hard": "Hard"
+    }
   }
 }

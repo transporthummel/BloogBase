@@ -201,7 +201,9 @@ Midnight Galaxy; above it is in Vintage Beige. In English and German.
   saves.
 - Keen 1-3 level packs start with only their new levels open: the levels
   they don't change are marked done on the world map, Keen starts by the
-  nearest new one, and gets the pogo where a skipped level holds it.
+  nearest new one, and gets the pogo where a skipped level holds it. Keen
+  4-6 level packs start one of their new levels right away, picked by name
+  with its difficulty.
 - Mods of a series, like Shadow Keen or The Universe is Toast, show which
   part they are and lead to the next one; the series' page lists every part
   and marks the one to go on with.

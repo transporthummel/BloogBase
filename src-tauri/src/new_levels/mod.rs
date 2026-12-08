@@ -1,11 +1,12 @@
-//! "Only the new levels" for Keen 1-3 level packs
-//! (`.local/plans/level-packs-play.md`): a new game on a world map where the
-//! levels the pack doesn't change are already done, with the pogo if one
-//! of those holds it. The launch's disposable copy gets the world map
-//! rewritten as the game itself marks done levels, and, for the pogo, the
-//! episode's start value patched. Where the pack keeps the game's world
-//! map, Keen starts by its nearest new level.
+//! "Play new levels" for level packs (`.local/plans/level-packs-play.md`).
+//! Keen 1-3: a new game on a world map where the levels the pack doesn't
+//! change are already done, with the pogo if one of those holds it. The
+//! launch's disposable copy gets the world map rewritten as the game itself
+//! marks done levels, and, for the pogo, the episode's start value patched.
+//! Where the pack keeps the game's world map, Keen starts by its nearest
+//! new level. Keen 4-6: one new level, picked at the start (`galaxy`).
 
+mod galaxy;
 mod map;
 mod reach;
 mod release;
@@ -44,34 +45,114 @@ pub struct NewLevels {
     /// map starts him.
     #[serde(default)]
     pub start: Option<u8>,
+    /// Keen 4-6: one of `levels` is picked at each start and plays on its
+    /// own; the game ends after it.
+    #[serde(default)]
+    pub one_level: bool,
+    /// Keen 4-6: the names the game shows for `levels`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub names: Vec<String>,
+}
+
+/// How hard a Keen 4-6 level is played, as `/TEDLEVEL` takes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum LevelDifficulty {
+    Easy,
+    Normal,
+    Hard,
+}
+
+/// The Keen 4-6 level a run starts, picked by the player.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LevelStart {
+    pub level: u8,
+    pub difficulty: LevelDifficulty,
+}
+
+/// How a launch plays only a level pack's new levels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Start {
+    /// Keen 1-3: the world map with the others done.
+    World,
+    /// Keen 4-6: this level on its own.
+    Level(LevelStart),
 }
 
 /// What a launch writes for such a run.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Run {
     pub shown: NewLevels,
+    how: How,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum How {
+    /// Keen 1-3: the world map written, the pogo given.
+    World(World),
+    /// Keen 4-6: the game exits after the level `/TEDLEVEL` starts.
+    Level { exit: Patch },
+}
+
+/// What a Keen 1-3 run writes into the world map.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct World {
     /// The world map, as the files call it (`LEVEL80.CK1`).
     map: String,
     /// The levels written done.
     done: Vec<u16>,
     tiles: DoneTiles,
-    pogo: Option<Pogo>,
+    /// Starts a new game with the pogo.
+    pogo: Option<Patch>,
     /// Where Keen starts instead, on the world map.
     start: Option<(usize, usize)>,
 }
 
-/// The patch that starts a new game with the pogo.
+/// Bytes written into the episode, into the load image at `offset`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Pogo {
+struct Patch {
     offset: usize,
+    bytes: &'static [u8],
     /// What patch files call the release, for their `%version` section.
     version: Option<&'static str>,
+    /// What it does, for the comment in a patch file.
+    note: &'static str,
+}
+
+impl Patch {
+    /// As a patch file has it.
+    fn line(&self) -> String {
+        let bytes: Vec<String> = self.bytes.iter().map(|b| format!("${b:02X}")).collect();
+        format!("%patch ${:04X} {}", self.offset, bytes.join(" "))
+    }
 }
 
 impl Run {
     /// What tells this run's composed files from others'.
     pub fn fingerprint(&self) -> String {
         format!("{self:?}")
+    }
+
+    /// What follows the command to start the run as `start` asks; `None`
+    /// where the two don't fit, or the level isn't one of the pack's.
+    pub fn args(&self, start: Start) -> Option<Vec<String>> {
+        match (&self.how, start) {
+            (How::World(_), Start::World) => Some(Vec::new()),
+            (How::Level { .. }, Start::Level(l)) if self.shown.levels.contains(&l.level) => {
+                let difficulty = match l.difficulty {
+                    LevelDifficulty::Easy => "easy",
+                    LevelDifficulty::Normal => "normal",
+                    LevelDifficulty::Hard => "hard",
+                };
+                Some(vec![
+                    "/TEDLEVEL".into(),
+                    l.level.to_string(),
+                    difficulty.into(),
+                ])
+            }
+            _ => None,
+        }
     }
 }
 
@@ -96,12 +177,38 @@ const NOT_LEVELS: [u16; 3] = [80, 81, 90];
 const POGO: u16 = 16;
 const SECRET_EXIT: u16 = 24;
 
-/// What "Only the new levels" does for the mod run with `recipe` from
+/// What "Play new levels" does for the mod run with `recipe` from
 /// `stack`; `None` where it isn't offered (`level-packs-play.md`,
 /// "Offered when"). That the mod is a level pack is checked by the caller.
 pub fn plan(game: &Game, recipe: &Recipe, stack: &Stack) -> Option<Run> {
+    if matches!(game.id.as_str(), "keen4" | "keen5" | "keen6") {
+        return galaxy_plan(game, recipe, stack, &|game, image| {
+            galaxy::identify(game, image).copied()
+        });
+    }
     plan_with(game, recipe, stack, &|game, image| {
         release::identify(game, image).copied()
+    })
+}
+
+/// [`plan`] for Keen 4-6, with `identify` telling the release.
+fn galaxy_plan(
+    game: &Game,
+    recipe: &Recipe,
+    stack: &Stack,
+    identify: &dyn Fn(&str, &[u8]) -> Option<galaxy::Release>,
+) -> Option<Run> {
+    let (levels, names, exit) = galaxy::plan_with(game, recipe, stack, identify)?;
+    Some(Run {
+        shown: NewLevels {
+            levels,
+            secret_exits: Vec::new(),
+            pogo: false,
+            start: None,
+            one_level: true,
+            names,
+        },
+        how: How::Level { exit },
     })
 }
 
@@ -256,12 +363,16 @@ fn plan_with(
             secret_exits: as_u8(&secret_exits),
             pogo: pogo.is_some(),
             start: start.map(|(_, n)| n as u8),
+            one_level: false,
+            names: Vec::new(),
         },
-        map: map_name,
-        done,
-        tiles,
-        pogo,
-        start: start.map(|(spot, _)| spot),
+        how: How::World(World {
+            map: map_name,
+            done,
+            tiles,
+            pogo,
+            start: start.map(|(spot, _)| spot),
+        }),
     })
 }
 
@@ -303,27 +414,41 @@ fn pogo_patch(
     release: &Release,
     original: &[u8],
     image: &[u8],
-) -> Option<Pogo> {
+) -> Option<Patch> {
     let offset = release.pogo?;
     let around = offset - 4..offset + 2;
     if original.get(around.clone()) != image.get(around) {
         return None;
     }
-    let status = custom_patches::status(game, recipe, dirs, &pogo_line(offset));
-    (status == CustomStatus::Applied).then_some(Pogo {
+    let pogo = Patch {
         offset,
+        bytes: &[0x01],
         version: release.patch_version,
-    })
-}
-
-fn pogo_line(offset: usize) -> String {
-    format!("%patch ${offset:04X} $01")
+        note: "Only the new levels: Keen starts with the pogo",
+    };
+    let status = custom_patches::status(game, recipe, dirs, &pogo.line());
+    (status == CustomStatus::Applied).then_some(pogo)
 }
 
 /// Writes `run` into `dir`, the launch's disposable copy of the files.
 pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, run: &Run) -> Result<()> {
     let dirs = [dir];
     let files = Files(&dirs);
+    let run = match &run.how {
+        How::World(world) => world,
+        How::Level { exit } => {
+            // A batch file passes the level on to what it runs.
+            if let Recipe::Batch { file } = recipe {
+                let path = files
+                    .find(file)
+                    .ok_or_else(|| crate::error::Error::NotFound(file.clone()))?;
+                if let Some(text) = galaxy::batch_with_args(game, &fs::read(&path)?, &files) {
+                    fs::write(&path, text)?;
+                }
+            }
+            return write_patch(game, recipe, &files, exit);
+        }
+    };
     let path = files
         .find(&run.map)
         .ok_or_else(|| crate::error::Error::NotFound(run.map.clone()))?;
@@ -336,20 +461,23 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, run: &Run) -> Result<()> 
         world.move_start(spot);
     }
     fs::write(&path, world.write())?;
+    match &run.pogo {
+        Some(pogo) => write_patch(game, recipe, &files, pogo),
+        None => Ok(()),
+    }
+}
 
-    let Some(pogo) = &run.pogo else {
-        return Ok(());
-    };
-    for target in targets(game, recipe, &files) {
+/// Writes `patch` into what `recipe` runs from `files`: its patch files
+/// get it in a section for its release, an episode executable run directly
+/// is written unpacked (LZEXE only).
+fn write_patch(game: &Game, recipe: &Recipe, files: &Files, patch: &Patch) -> Result<()> {
+    for target in targets(game, recipe, files) {
         match target {
             Target::Patch(path) => {
-                let Some(version) = pogo.version else {
+                let Some(version) = patch.version else {
                     continue;
                 };
-                let lines = format!(
-                    "\n# Only the new levels: Keen starts with the pogo, added by BloogBase\n{}",
-                    pogo_line(pogo.offset)
-                );
+                let lines = format!("\n# {}, added by BloogBase\n{}", patch.note, patch.line());
                 let text = fs::read(&path)?;
                 fs::write(&path, with_lines(&text, &lines, version, true))?;
             }
@@ -358,8 +486,9 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, run: &Run) -> Result<()> 
                     continue;
                 };
                 let header = usize::from(u16::from_le_bytes([exe[8], exe[9]])) * 16;
-                if let Some(byte) = exe.get_mut(header + pogo.offset) {
-                    *byte = 1;
+                let at = header + patch.offset;
+                if let Some(bytes) = exe.get_mut(at..at + patch.bytes.len()) {
+                    bytes.copy_from_slice(patch.bytes);
                 }
                 fs::write(&path, exe)?;
             }
@@ -522,6 +651,15 @@ mod tests {
         }
     }
 
+    impl Run {
+        fn world(&self) -> &World {
+            match &self.how {
+                How::World(world) => world,
+                How::Level { .. } => panic!("a Keen 4-6 run"),
+            }
+        }
+    }
+
     fn patch(name: &str) -> Recipe {
         Recipe::Patch {
             patcher: "CK1PATCH.EXE".into(),
@@ -542,6 +680,8 @@ mod tests {
                 pogo: true,
                 // The map is too small for the view to start elsewhere.
                 start: None,
+                one_level: false,
+                names: vec![],
             }
         );
         let dir = s.composed();
@@ -662,7 +802,7 @@ mod tests {
         let run = s.plan(&Recipe::Episode).unwrap();
         assert_eq!(run.shown.levels, [14]);
         assert_eq!(run.shown.secret_exits, [13]);
-        assert_eq!(run.done, [1, 2, 3]);
+        assert_eq!(run.world().done, [1, 2, 3]);
         // With a secret exit of its own, the pack needs none of the game's.
         fs::write(s.own.join("LEVEL02.CK1"), level(&[6])).unwrap();
         let mut tiles2 = tiles.clone();
@@ -783,7 +923,7 @@ mod tests {
         let run = s.plan(&Recipe::Episode).unwrap();
         assert_eq!(run.shown.levels, [2, 3]);
         assert_eq!(run.shown.start, Some(3));
-        assert_eq!(run.start, Some((21, 8)));
+        assert_eq!(run.world().start, Some((21, 8)));
     }
 
     #[test]
@@ -813,7 +953,7 @@ mod tests {
         );
         let run = s.plan(&Recipe::Episode).unwrap();
         assert_eq!(run.shown.start, Some(2));
-        assert_eq!(run.start, Some((12, 8)));
+        assert_eq!(run.world().start, Some((12, 8)));
     }
 
     #[test]

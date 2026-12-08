@@ -1,7 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, events, type Game, type Profile, type WorldStart } from "../bindings";
+import {
+  commands,
+  events,
+  type Game,
+  type LevelStart,
+  type Profile,
+  type WorldStart,
+} from "../bindings";
 import { unwrap } from "../ipc";
 import { useControlsGate } from "../profile/controlsGate";
 import { useNewLevelsGate } from "../profile/newLevelsGate";
@@ -33,22 +40,26 @@ export function useCardPlay(games: Game[] | undefined) {
       world,
       variant,
       onlyNew,
+      level,
     }: {
       profileId: string;
       world: WorldStart | null;
       variant: string | null;
       onlyNew: boolean;
-    }) => unwrap(commands.launchProfile(profileId, world, variant, onlyNew, i18n.language)),
+      level: LevelStart | null;
+    }) => unwrap(commands.launchProfile(profileId, world, variant, onlyNew, level, i18n.language)),
     onSettled: (_, __, { profileId }) => {
       // The arrow beside Play lists the other worlds and variants.
       refreshProfileFiles(queryClient, profileId);
     },
   });
   // The world and variant picked, for once the controls have been shown,
-  // and whether a level pack plays only its new levels.
+  // and whether a level pack plays only its new levels (Keen 4-6: the
+  // level picked).
   const world = useRef<WorldStart | null>(null);
   const variant = useRef<string | null>(null);
   const onlyNew = useRef(false);
+  const level = useRef<LevelStart | null>(null);
   // The first start of a series shows its keys first.
   const gate = useControlsGate((profileId) =>
     launch.mutate({
@@ -56,15 +67,18 @@ export function useCardPlay(games: Game[] | undefined) {
       world: world.current,
       variant: variant.current,
       onlyNew: onlyNew.current,
+      level: level.current,
     }),
   );
-  // Only a level pack's new levels: what that does, before the controls.
-  const newLevels = useNewLevelsGate((profile) =>
+  // Only a level pack's new levels: what that does or which level, before
+  // the controls.
+  const newLevels = useNewLevelsGate((profile, picked) => {
+    level.current = picked;
     gate.play(
       profile,
       games?.find((g) => g.id === profile.gameId),
-    ),
-  );
+    );
+  });
   // A mod with variants asks which one until the player has chosen (§9.7).
   const variants = useVariantGate((profile, picked) => {
     variant.current = picked;

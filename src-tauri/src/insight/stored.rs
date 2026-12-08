@@ -270,9 +270,9 @@ mod tests {
         (tmp, db)
     }
 
-    /// Lists what "Only the new levels" keeps open in each Keen 1-3 level
-    /// pack installed in the data folder of debug builds (see
-    /// [`dev_data`]), as `.local/LEVEL_PACKS.md` counts them.
+    /// Lists what "Play new levels" offers in each Keen 1-6 level pack
+    /// installed in the data folder of debug builds (see [`dev_data`]), as
+    /// `.local/LEVEL_PACKS.md` counts them.
     ///
     /// `cargo test --lib insight::stored::tests::new_levels_of_installed_packs -- --ignored --nocapture`
     #[test]
@@ -283,7 +283,8 @@ mod tests {
             .conn()
             .prepare(
                 "SELECT id, name, game_id FROM mods
-                 WHERE game_id IN ('keen1', 'keen2', 'keen3') ORDER BY game_id, name",
+                 WHERE game_id IN ('keen1', 'keen2', 'keen3', 'keen4', 'keen5', 'keen6')
+                 ORDER BY game_id, name",
             )
             .unwrap()
             .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
@@ -314,13 +315,18 @@ mod tests {
             pogo += usize::from(s.new_levels.values().any(|n| n.pogo));
             for (variant, n) in &s.new_levels {
                 eprintln!(
-                    "{game} {name} {variant}: levels {:?} secret exits {:?}{}{}",
+                    "{game} {name} {variant}: levels {:?} secret exits {:?}{}{}{}",
                     n.levels,
                     n.secret_exits,
                     if n.pogo { " pogo" } else { "" },
                     n.start
                         .map(|l| format!(" starts at {l}"))
-                        .unwrap_or_default()
+                        .unwrap_or_default(),
+                    if n.names.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" {:?}", n.names)
+                    }
                 );
             }
         }

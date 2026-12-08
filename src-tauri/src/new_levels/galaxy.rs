@@ -1,0 +1,1218 @@
+//! Keen 4-6's "Play new levels" (`.local/plans/level-packs-play.md`): one
+//! of the level pack's levels started on its own with `/TEDLEVEL n`, and
+//! the game patched to exit to DOS when it ends rather than run TED5.
+//! Offered are the levels the pack changes that have an entrance on the
+//! world map, where it leaves at least one such level as it was; never the
+//! high score level.
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::Path;
+
+use super::{Patch, Stack, extension};
+use crate::catalog::Game;
+use crate::custom_patches::{self, CustomStatus};
+use crate::detect::sha256_hex;
+use crate::patchfile::{Files, Target, apply_writes, targets, tokens};
+use crate::recipe::Recipe;
+
+/// One release of Keen 4, 5 or 6.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Release {
+    pub game: &'static str,
+    /// The SHA-256 of its load image, unpacked.
+    image: &'static str,
+    /// What patch files call it in `%version`; demos and builds by others
+    /// have none.
+    pub patch_version: Option<&'static str>,
+    /// Right after `TEDDeath`'s call of `ShutdownId()`: where `mov ax,
+    /// 4C00h; int 21h` makes the game exit to DOS.
+    pub exit: usize,
+    /// The map header linked in (`MAPHEAD`): the RLEW tag, then where each
+    /// map's header is in `GAMEMAPS`.
+    pub maphead: usize,
+    /// `levelnames`: a far pointer to each level's name.
+    pub names: usize,
+}
+
+/// `mov ax, 4C00h; int 21h`.
+const EXIT: [u8; 5] = [0xB8, 0x00, 0x4C, 0xCD, 0x21];
+
+const fn release(
+    game: &'static str,
+    image: &'static str,
+    patch_version: Option<&'static str>,
+    exit: usize,
+    maphead: usize,
+    names: usize,
+) -> Release {
+    Release {
+        game,
+        image,
+        patch_version,
+        exit,
+        maphead,
+        names,
+    }
+}
+
+/// Found in `.local/games/versions` (`tests::releases_as_shipped`).
+const RELEASES: &[Release] = &[
+    // Commander Keen 4 Special Demo Version
+    release(
+        "keen4",
+        "a49d01fc9dd2da97813dae27bd8fba88038a030b5d4487d25e5734c22594a75e",
+        None,
+        0x345E,
+        0x1E690,
+        0x3057E,
+    ),
+    // Commander Keen 4 v1.0
+    release(
+        "keen4",
+        "1ac61a35fdba14fc38c6ffcb9ef227ad1f9e403783f1a1bf35fdb0ae8f343f85",
+        Some("1.0"),
+        0x39CC,
+        0x235B0,
+        0x2F3D4,
+    ),
+    // Commander Keen 4 v1.0 CGA
+    release(
+        "keen4",
+        "5027ce9b47e484cb2c3ade05c5148e677e6ff586bd6cfc49e766c49b096e103c",
+        None,
+        0x3950,
+        0x211C0,
+        0x2CFB0,
+    ),
+    // Commander Keen 4 v1.1
+    release(
+        "keen4",
+        "a375f57b5c26e2f8c988a62e4f1221a379618773cc1b18a446c993b580369f7a",
+        Some("1.1"),
+        0x39EB,
+        0x23780,
+        0x2F660,
+    ),
+    // Commander Keen 4 v1.1 CGA
+    release(
+        "keen4",
+        "ed660237dec4d3f811c5344cc7a2d4d81c1f1f751ba77ac64227f46a42fd6d69",
+        None,
+        0x3950,
+        0x211D0,
+        0x2CFC0,
+    ),
+    // Commander Keen 4 v1.2
+    release(
+        "keen4",
+        "d1897dfed6887cf4c3636fcede551ffdac049a29ab17e1d7ac9e4c37e6acc8b3",
+        Some("1.2"),
+        0x3A7D,
+        0x239E0,
+        0x2F8F8,
+    ),
+    // Commander Keen 4 v1.4
+    release(
+        "keen4",
+        "7b07ca9bc0784ef094fc4f1295613a9734ff0fe8480a66613079bb3bbf98929a",
+        Some("1.4"),
+        0x3B00,
+        0x24830,
+        0x30764,
+    ),
+    // Commander Keen 4 v1.4 CGA
+    release(
+        "keen4",
+        "0ce7412f8092f11b4570d0b7f1023d0ff0e2fe38848b2f522d348ccb5790809a",
+        Some("cga-1.4"),
+        0x3A65,
+        0x221E0,
+        0x2E024,
+    ),
+    // Commander Keen 4 v1.4 FormGen Corporation CGA
+    release(
+        "keen4",
+        "d6af51410ba8bdb9b67e7e0176a64ce9250afb56ce0daaa4370be59f1d29a805",
+        None,
+        0x3A65,
+        0x221E0,
+        0x2E024,
+    ),
+    // Commander Keen 4 v1.4 FormGen Corporation EGA
+    release(
+        "keen4",
+        "aaa4e776428af989dedcb7cefd771fec97896bcd4ff5e3636c13188eac5b6615",
+        None,
+        0x3B00,
+        0x24830,
+        0x30764,
+    ),
+    // Commander Keen 4 v1.4 GT Interactive Software
+    release(
+        "keen4",
+        "1b25241b71210516d35339257898d5767a48bcc561bae74848210b84dc8097cb",
+        None,
+        0x4084,
+        0x24D10,
+        0x30C44,
+    ),
+    // Commander Keen 5 v1.0
+    release(
+        "keen5",
+        "4ae9a4f6fb421366664a0ab7c56db180814eb231919d880b33bde22c57b3454c",
+        Some("1.0"),
+        0x3A7A,
+        0x24980,
+        0x30A90,
+    ),
+    // Commander Keen 5 v1.4
+    release(
+        "keen5",
+        "3ba9564ef9827ec2e1b8e022b7f5b643fe5fd53e6c27faf16854576c41f13253",
+        Some("1.4"),
+        0x3AFD,
+        0x25990,
+        0x31AB4,
+    ),
+    // Commander Keen 5 v1.4 CGA
+    release(
+        "keen5",
+        "718341e625a4097342eb03d2d1556521d21bbff5fb5d97fbb587d589be1e5c46",
+        Some("cga-1.4"),
+        0x3A42,
+        0x231D0,
+        0x2F228,
+    ),
+    // Commander Keen 5 v1.4 GT Interactive Software
+    release(
+        "keen5",
+        "a37ae19a855734ee9f4dce62030025cde417c654a95903fff65d33d5c3b7fe97",
+        None,
+        0x4081,
+        0x25EF0,
+        0x32014,
+    ),
+    // Commander Keen 6 Apogee Demo Version
+    release(
+        "keen6",
+        "55f434c533d8567d431de6f74963eb6422d9c0a63d7009276c486bf3663a3da8",
+        None,
+        0x399B,
+        0x1FF40,
+        0x24B06,
+    ),
+    // Commander Keen 6 Promotional Release Version
+    release(
+        "keen6",
+        "112a2e396fcc72245a2811be93732e3e424b656e1e711d14fb83fb32df13e20c",
+        None,
+        0x399B,
+        0x1FE90,
+        0x2C532,
+    ),
+    // Commander Keen 6 Special Demo Version
+    release(
+        "keen6",
+        "6d493d5532a3256ae74f880237f184943835116ef8767e018df8892ea360207b",
+        None,
+        0x398B,
+        0x1F560,
+        0x2BC5C,
+    ),
+    // Commander Keen 6 id Anthology Version, Commander Keen 6 v1.0 CGA
+    release(
+        "keen6",
+        "add5523a54992f8d307af6573ba77e32f9eaab677a0f9a5af797ad2e3188477a",
+        None,
+        0x391B,
+        0x21940,
+        0x2ECFA,
+    ),
+    // Commander Keen 6 v1.0
+    release(
+        "keen6",
+        "8a6f25acb154c7162ca0ef4ec72e746bc5b1615d834e409b309386ba05702a36",
+        Some("1.0"),
+        0x39B7,
+        0x23C50,
+        0x3103E,
+    ),
+    // Commander Keen 6 v1.0 (hacked)
+    release(
+        "keen6",
+        "746c9e8ba6afe1f1dc165c3c08ce3953184cbeda2f591ce7c9277e5b4bcd2559",
+        None,
+        0x39B7,
+        0x23C50,
+        0x3103E,
+    ),
+    // Commander Keen 6 v1.4
+    release(
+        "keen6",
+        "75216fa922c2d2fe4293e64a988e435ada3fdc2874f05aec6bda830bf5c6ad14",
+        Some("1.4"),
+        0x3AE1,
+        0x25080,
+        0x324B2,
+    ),
+    // Commander Keen 6 v1.4 CGA
+    release(
+        "keen6",
+        "6e9c0ccfd4a75dc5415be0481cdd41de21ad5d58e0eb630775183868b977e2e7",
+        None,
+        0x3A45,
+        0x22C50,
+        0x3004E,
+    ),
+    // Commander Keen 6 v1.5
+    release(
+        "keen6",
+        "39a17b0a95bf805f7388a79c0b51c22aaa28585ae8be95495e4e75000815d627",
+        Some("1.5"),
+        0x3FA5,
+        0x29AE0,
+        0x32112,
+    ),
+    // Commander Keen 6 v1.5 (hacked)
+    release(
+        "keen6",
+        "25f81aa2713062f27b4d68d0fbe11fa4850e43c75b6b5eab23491816b5a96c9a",
+        None,
+        0x3FA5,
+        0x29AE0,
+        0x32112,
+    ),
+    // Commander Keen 6 v1.5 CGA
+    release(
+        "keen6",
+        "12b9f24a466ae200b3460506a34e5a1aa7c8978ecb3195600eaaebdf4454fe1a",
+        None,
+        0x3F09,
+        0x229C0,
+        0x2FDBE,
+    ),
+];
+
+/// The release of `game` whose load image `image` is.
+pub fn identify(game: &str, image: &[u8]) -> Option<&'static Release> {
+    let hash = sha256_hex(image);
+    RELEASES.iter().find(|r| r.game == game && r.image == hash)
+}
+
+/// The level whose map is the high score screen's, never offered.
+fn high_scores(game: &str) -> u16 {
+    match game {
+        "keen4" => 19,
+        "keen5" => 15,
+        _ => 18,
+    }
+}
+
+/// An entrance on the world map: info `$C001`-`$C012` (`CheckEnterLevel`,
+/// `CK_KEEN2.C`).
+fn entrance(info: u16) -> Option<u16> {
+    (0xC001..=0xC012).contains(&info).then(|| info - 0xC000)
+}
+
+/// What "Play new levels" offers for the mod run with `recipe` from
+/// `stack`, with each level's name; the patch that makes the game exit
+/// after the level. `None` where it isn't offered.
+pub fn plan_with(
+    game: &Game,
+    recipe: &Recipe,
+    stack: &Stack,
+    identify: &dyn Fn(&str, &[u8]) -> Option<Release>,
+) -> Option<(Vec<u8>, Vec<String>, Patch)> {
+    let mut dirs = vec![stack.own];
+    dirs.extend(stack.base);
+    if !stack.own_files {
+        dirs.extend(stack.install);
+    }
+    let files = Files(&dirs);
+    // The arguments reach the game from the patcher or the episode itself,
+    // and through a batch file that runs one of them; not through a menu.
+    match recipe {
+        Recipe::Episode | Recipe::Patch { .. } => {}
+        Recipe::Batch { file } => {
+            batch_with_args(game, &fs::read(files.find(file)?).ok()?, &files)?;
+        }
+        Recipe::Program { .. } => return None,
+    }
+    let [target] = &targets(game, recipe, &files)[..] else {
+        return None;
+    };
+    let (exe, patch) = match target {
+        Target::Exe(exe) => (exe.clone(), None),
+        Target::Patch(path) => (
+            files.episode_exe(game)?,
+            Some(String::from_utf8_lossy(&fs::read(path).ok()?).into_owned()),
+        ),
+    };
+    let original = super::release::load_image(&fs::read(&exe).ok()?)?;
+    let release = identify(&game.id, &original)?;
+    let mut image = original.clone();
+    let directives = match &patch {
+        Some(text) => {
+            let version = release.patch_version?;
+            apply_writes(&mut image, text, &files, version);
+            directives(text, version)
+        }
+        None => Vec::new(),
+    };
+    // The patch's spot as the episode has it, the mod's patches leaving
+    // it alone.
+    let around = release.exit.checked_sub(4)?..release.exit + EXIT.len();
+    if original.get(around.clone()) != image.get(around) {
+        return None;
+    }
+    let exit = Patch {
+        offset: release.exit,
+        bytes: &EXIT,
+        version: release.patch_version,
+        note: "Play new levels: the game exits after the level",
+    };
+    if custom_patches::status(game, recipe, &dirs, &exit.line()) != CustomStatus::Applied {
+        return None;
+    }
+
+    // The maps the run plays, and those below it.
+    let named = |directive: &str| {
+        directives
+            .iter()
+            .find(|(n, _)| n == directive)
+            .and_then(|(_, rest)| tokens(rest).into_iter().next())
+            .map(|f| f.trim_matches('"').to_string())
+    };
+    let ext = patch
+        .as_deref()
+        .and_then(extension)
+        .unwrap_or_else(|| format!("CK{}", &game.id[4..]));
+    let gamemaps = named("gamemaps").unwrap_or_else(|| format!("GAMEMAPS.{ext}"));
+    let maphead = named("maphead");
+    let linked = original.get(release.maphead..)?;
+    let read = |files: &Files, gamemaps: &str| -> Option<Maps> {
+        let data = fs::read(files.find(gamemaps)?).ok()?;
+        let head = maphead
+            .as_deref()
+            .and_then(|m| files.find(m))
+            .and_then(|p| fs::read(p).ok());
+        Maps::new(head.as_deref().unwrap_or(linked), data)
+    };
+    let maps = read(&files, &gamemaps)?;
+    let below_dirs: Vec<&Path> = stack.base.into_iter().chain(stack.install).collect();
+    let below = Files(&below_dirs);
+    let old = read(&below, &gamemaps)
+        .or_else(|| read(&below, &format!("GAMEMAPS.CK{}", &game.id[4..])))?;
+
+    let world = maps.level(0)?;
+    let entrances: BTreeSet<u16> = world.planes[2]
+        .iter()
+        .filter_map(|&i| entrance(i))
+        .filter(|&n| n != high_scores(&game.id) && maps.level(n).is_some())
+        .collect();
+    let (new, kept): (Vec<u16>, Vec<u16>) = entrances
+        .into_iter()
+        .partition(|&n| maps.level(n) != old.level(n));
+    if new.is_empty() || kept.is_empty() {
+        return None;
+    }
+
+    // The names the game shows: the patch's, else the program's, else the
+    // map's own.
+    let names = new
+        .iter()
+        .map(|&n| {
+            level_name(&directives, n)
+                .or_else(|| program_name(&image, release.names, n))
+                .or_else(|| maps.name(n))
+                .unwrap_or_default()
+        })
+        .collect();
+    Some((new.iter().map(|&n| n as u8).collect(), names, exit))
+}
+
+/// The arguments a batch file is started with, the level and difficulty,
+/// added as `%1 %2 %3` to its lines that run the patcher or the episode:
+/// right after the patch file or the program, as the game stops looking
+/// for `/TEDLEVEL` at `-nowait` (`US_TextScreen`). `None` where the batch
+/// file takes arguments of its own or runs neither.
+pub fn batch_with_args(game: &Game, text: &[u8], files: &Files) -> Option<Vec<u8>> {
+    let end = text.iter().position(|&b| b == 0x1A).unwrap_or(text.len());
+    let (text, rest) = text.split_at(end);
+    let own_args = text
+        .windows(2)
+        .any(|w| w[0] == b'%' && (w[1].is_ascii_digit() || w[1] == b'*'));
+    if own_args {
+        return None;
+    }
+    // How many words of the line come before the arguments: the patcher
+    // and its patch file, or the episode.
+    let runs_game = |line: &str| -> Option<usize> {
+        let command = crate::recipe::batch_commands(line).into_iter().next()?;
+        let program = files.find_with(&command[0], &["EXE", "COM"])?;
+        if crate::recipe::is_patcher_at(&program) {
+            return Some(2);
+        }
+        let name = program.file_name()?.to_string_lossy().into_owned();
+        game.executables
+            .iter()
+            .any(|e| name.eq_ignore_ascii_case(e))
+            .then_some(1)
+    };
+    let mut out = Vec::with_capacity(text.len() + 32);
+    let mut added = false;
+    for line in text.split_inclusive(|&b| b == b'\n') {
+        let body_end = line
+            .iter()
+            .rposition(|&b| !matches!(b, b'\r' | b'\n' | b'\0' | b' ' | b'\t'))
+            .map_or(0, |i| i + 1);
+        let (body, ending) = line.split_at(body_end);
+        let ending: Vec<u8> = ending.iter().copied().filter(|&b| b != 0).collect();
+        match runs_game(&String::from_utf8_lossy(body)) {
+            Some(words) => {
+                let at = after_words(body, words);
+                out.extend(&body[..at]);
+                out.extend(b" %1 %2 %3");
+                out.extend(&body[at..]);
+                added = true;
+            }
+            None => out.extend(body),
+        }
+        out.extend(ending);
+    }
+    out.extend(rest);
+    added.then_some(out)
+}
+
+/// Where the first `count` words of `line` end, or the line does.
+fn after_words(line: &[u8], count: usize) -> usize {
+    let blank = |b: u8| b.is_ascii_whitespace() || b == 0;
+    let mut at = 0;
+    for _ in 0..count {
+        while line.get(at).is_some_and(|&b| blank(b)) {
+            at += 1;
+        }
+        while line.get(at).is_some_and(|&b| !blank(b)) {
+            at += 1;
+        }
+    }
+    at
+}
+
+/// The directives of a patch file for `version`, by lower-case name, with
+/// the text up to the next one: values go on over several lines.
+fn directives(text: &str, version: &str) -> Vec<(String, String)> {
+    let text = text.split('\u{1A}').next().unwrap_or("");
+    let wanted = version.to_ascii_uppercase();
+    let mut section: Option<String> = None;
+    let mut out = Vec::new();
+    for directive in text.split('%').skip(1) {
+        let (name, rest) = directive
+            .split_once(char::is_whitespace)
+            .unwrap_or((directive, ""));
+        let name = name.to_ascii_lowercase();
+        // Comments, to the end of their line.
+        let rest: String = rest
+            .split_inclusive('\n')
+            .filter(|l| !l.trim_start().starts_with('#'))
+            .collect();
+        match name.as_str() {
+            "end" => break,
+            "version" => section = tokens(&rest).first().map(|v| v.to_ascii_uppercase()),
+            _ if section
+                .as_deref()
+                .is_some_and(|v| *v != wanted && v != "ALL") => {}
+            _ => out.push((name, rest)),
+        }
+    }
+    out
+}
+
+/// The name `%level.name` gives level `n`, the last one that does.
+fn level_name(directives: &[(String, String)], n: u16) -> Option<String> {
+    directives
+        .iter()
+        .filter(|(name, _)| name == "level.name")
+        .filter_map(|(_, rest)| {
+            let rest = rest.trim_start();
+            let (number, text) = rest.split_once(char::is_whitespace)?;
+            (crate::patchfile::number(number)? == u32::from(n)).then(|| one_line(text))
+        })
+        .rfind(|name| !name.is_empty())
+}
+
+/// A name as one line, without its quotes.
+fn one_line(text: &str) -> String {
+    let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let words = words.strip_prefix('"').unwrap_or(&words);
+    words.strip_suffix('"').unwrap_or(words).to_string()
+}
+
+/// Level `n`'s name in the program, `image` as the patches leave it.
+fn program_name(image: &[u8], names: usize, n: u16) -> Option<String> {
+    let at = names + usize::from(n) * 4;
+    let word = |at: usize| {
+        Some(usize::from(u16::from_le_bytes(
+            image.get(at..at + 2)?.try_into().ok()?,
+        )))
+    };
+    let linear = word(at + 2)? * 16 + word(at)?;
+    let bytes = image.get(linear..)?;
+    let end = bytes.iter().take(64).position(|&b| b == 0)?;
+    let name = one_line(&String::from_utf8_lossy(&bytes[..end]));
+    (!name.is_empty()).then_some(name)
+}
+
+/// A level's three planes (tiles, foreground, info), unpacked.
+#[derive(Debug, PartialEq, Eq)]
+struct Level {
+    width: u16,
+    height: u16,
+    planes: [Vec<u16>; 3],
+}
+
+/// `GAMEMAPS` with its map header (`MAPHEAD`): the RLEW tag, then where
+/// each map's header is ("Galaxy file formats", ModdingWiki).
+struct Maps {
+    tag: u16,
+    offsets: Vec<u32>,
+    data: Vec<u8>,
+}
+
+impl Maps {
+    fn new(head: &[u8], data: Vec<u8>) -> Option<Maps> {
+        let tag = u16::from_le_bytes(head.get(..2)?.try_into().ok()?);
+        let offsets = head
+            .get(2..2 + 100 * 4)?
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|b| u32::from_le_bytes(*b))
+            .collect();
+        Some(Maps { tag, offsets, data })
+    }
+
+    /// Map `n`'s header: where its planes are and how long, its size and
+    /// name.
+    fn header(&self, n: u16) -> Option<&[u8]> {
+        let at = *self.offsets.get(usize::from(n))? as usize;
+        if at == 0 || at == 0xFFFF_FFFF {
+            return None;
+        }
+        self.data.get(at..at + 38)
+    }
+
+    fn name(&self, n: u16) -> Option<String> {
+        let name = &self.header(n)?[22..38];
+        let end = name.iter().position(|&b| b == 0).unwrap_or(name.len());
+        let name = one_line(&String::from_utf8_lossy(&name[..end]));
+        (!name.is_empty()).then_some(name)
+    }
+
+    /// Map `n`, unpacked: Carmack, then RLEW.
+    fn level(&self, n: u16) -> Option<Level> {
+        let h = self.header(n)?;
+        let word = |at: usize| u16::from_le_bytes([h[at], h[at + 1]]);
+        let (width, height) = (word(18), word(20));
+        let size = usize::from(width) * usize::from(height);
+        let plane = |p: usize| -> Option<Vec<u16>> {
+            let start = u32::from_le_bytes(h[p * 4..p * 4 + 4].try_into().ok()?) as usize;
+            let length = usize::from(word(12 + p * 2));
+            if length == 0 {
+                return Some(Vec::new());
+            }
+            let packed = self.data.get(start..start + length)?;
+            let expanded = usize::from(u16::from_le_bytes(packed.get(..2)?.try_into().ok()?));
+            let words = carmack(&packed[2..], expanded / 2)?;
+            Some(rlew(words.get(1..)?, self.tag, size))
+        };
+        Some(Level {
+            width,
+            height,
+            planes: [plane(0)?, plane(1)?, plane(2)?],
+        })
+    }
+}
+
+/// `count` words unpacked from Carmack compression: `$A7` and a count
+/// copy words from a byte's distance back, `$A8` from a word's offset from
+/// the start; a count of 0 is the tag's own word, its low byte following.
+fn carmack(data: &[u8], count: usize) -> Option<Vec<u16>> {
+    let mut out: Vec<u16> = Vec::with_capacity(count);
+    let mut bytes = data.iter().copied();
+    while out.len() < count {
+        let (low, high) = (bytes.next()?, bytes.next()?);
+        let n = usize::from(low);
+        match high {
+            0xA7 | 0xA8 if n == 0 => out.push(u16::from_le_bytes([bytes.next()?, high])),
+            0xA7 | 0xA8 => {
+                let from = if high == 0xA7 {
+                    out.len().checked_sub(usize::from(bytes.next()?))?
+                } else {
+                    usize::from(u16::from_le_bytes([bytes.next()?, bytes.next()?]))
+                };
+                for i in from..from + n {
+                    out.push(*out.get(i)?);
+                }
+            }
+            _ => out.push(u16::from_le_bytes([low, high])),
+        }
+    }
+    out.truncate(count);
+    Some(out)
+}
+
+/// `size` words unpacked from RLEW: `tag`, a count, a word; 0 where the
+/// data ends early.
+fn rlew(words: &[u16], tag: u16, size: usize) -> Vec<u16> {
+    let mut out = Vec::with_capacity(size);
+    let mut input = words.iter().copied();
+    while out.len() < size {
+        match input.next() {
+            Some(w) if w == tag => {
+                let (Some(n), Some(v)) = (input.next(), input.next()) else {
+                    break;
+                };
+                out.extend(std::iter::repeat_n(v, usize::from(n)));
+            }
+            Some(w) => out.push(w),
+            None => break,
+        }
+    }
+    out.resize(size, 0);
+    out
+}
+
+/// A Keen 4 v1.4 release with its parts where a test put them.
+#[cfg(test)]
+pub fn test_release(exit: usize, maphead: usize, names: usize) -> Release {
+    release("keen4", "", Some("1.4"), exit, maphead, names)
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// A map for [`map_files`]: its number, size, planes and name.
+    pub struct TestMap {
+        pub n: u16,
+        pub width: u16,
+        pub height: u16,
+        pub planes: [Vec<u16>; 3],
+        pub name: &'static str,
+    }
+
+    /// `MAPHEAD` and `GAMEMAPS` holding `maps`, packed without runs (no
+    /// word may start with `$A7` or `$A8`, nor be `$ABCD`).
+    pub fn map_files(maps: &[TestMap]) -> (Vec<u8>, Vec<u8>) {
+        let mut data = b"TED5v1.0".to_vec();
+        let mut offsets = [0u32; 100];
+        for map in maps {
+            let mut starts = [0u32; 3];
+            let mut lengths = [0u16; 3];
+            for (p, plane) in map.planes.iter().enumerate() {
+                starts[p] = data.len() as u32;
+                let words = 1 + plane.len();
+                data.extend(((words * 2) as u16).to_le_bytes());
+                data.extend(((plane.len() * 2) as u16).to_le_bytes());
+                for w in plane {
+                    data.extend(w.to_le_bytes());
+                }
+                lengths[p] = (2 + words * 2) as u16;
+            }
+            offsets[usize::from(map.n)] = data.len() as u32;
+            for s in starts {
+                data.extend(s.to_le_bytes());
+            }
+            for l in lengths {
+                data.extend(l.to_le_bytes());
+            }
+            data.extend(map.width.to_le_bytes());
+            data.extend(map.height.to_le_bytes());
+            let mut name = [0u8; 16];
+            name[..map.name.len()].copy_from_slice(map.name.as_bytes());
+            data.extend(name);
+        }
+        let mut head = 0xABCDu16.to_le_bytes().to_vec();
+        for o in offsets {
+            head.extend(o.to_le_bytes());
+        }
+        (head, data)
+    }
+
+    #[test]
+    fn maps_read_as_written() {
+        let (head, data) = map_files(&[TestMap {
+            n: 3,
+            width: 2,
+            height: 1,
+            planes: [vec![1, 2], vec![0, 0], vec![0xC001, 5]],
+            name: "Three",
+        }]);
+        let maps = Maps::new(&head, data).unwrap();
+        assert_eq!(maps.level(0), None);
+        let level = maps.level(3).unwrap();
+        assert_eq!((level.width, level.height), (2, 1));
+        assert_eq!(level.planes[2], [0xC001, 5]);
+        assert_eq!(maps.name(3).as_deref(), Some("Three"));
+    }
+
+    const EXIT_AT: usize = 0x40;
+    const MAPHEAD_AT: usize = 0x100;
+    const NAMES_AT: usize = 0x300;
+
+    fn keen4() -> &'static Game {
+        crate::catalog::game("keen4").unwrap()
+    }
+
+    /// Level `n` of 2 x 1 tiles, each `tile`.
+    fn level(n: u16, tile: u16, name: &'static str) -> TestMap {
+        TestMap {
+            n,
+            width: 2,
+            height: 1,
+            planes: [vec![tile, tile], vec![0, 0], vec![0, 0]],
+            name,
+        }
+    }
+
+    /// The game's maps: a world map with entrances to levels 1-3, those,
+    /// level 4 and the high score level 19.
+    fn game_maps() -> Vec<TestMap> {
+        let world = TestMap {
+            n: 0,
+            width: 4,
+            height: 1,
+            planes: [vec![0; 4], vec![0; 4], vec![0xC001, 0xC002, 0xC003, 0]],
+            name: "World",
+        };
+        let mut maps = vec![world];
+        maps.extend([1, 2, 3, 4, 19].map(|n| level(n, n, "")));
+        maps
+    }
+
+    /// The game's maps with these levels instead.
+    fn with(levels: &[TestMap]) -> Vec<TestMap> {
+        let mut maps = game_maps();
+        for l in levels {
+            let at = maps.iter().position(|m| m.n == l.n).unwrap();
+            maps[at] = TestMap {
+                planes: l.planes.clone(),
+                ..*l
+            };
+        }
+        maps
+    }
+
+    /// An unpacked Keen 4 executable with `head` linked in, and a name
+    /// for level 3 only.
+    fn exe(head: &[u8]) -> Vec<u8> {
+        let mut image = vec![0u8; 0x400];
+        image[MAPHEAD_AT..MAPHEAD_AT + head.len()].copy_from_slice(head);
+        image[0x380..0x386].copy_from_slice(b"Third\0");
+        let at = NAMES_AT + 3 * 4;
+        image[at..at + 4].copy_from_slice(&[0x00, 0x00, 0x38, 0x00]);
+        let mut exe = vec![0u8; 0x20];
+        exe[..2].copy_from_slice(b"MZ");
+        exe[8] = 2;
+        exe.extend(image);
+        exe
+    }
+
+    struct Setup {
+        tmp: tempfile::TempDir,
+        install: std::path::PathBuf,
+        own: std::path::PathBuf,
+    }
+
+    /// The game, and the mod with `files`.
+    fn setup(files: &[(&str, &[u8])]) -> Setup {
+        let tmp = tempfile::tempdir().unwrap();
+        let install = tmp.path().join("base");
+        let own = tmp.path().join("mod");
+        let (head, data) = map_files(&game_maps());
+        crate::source::testutil::write_folder(
+            &install,
+            &[("KEEN4E.EXE", &exe(&head)), ("GAMEMAPS.CK4", &data)],
+        );
+        crate::source::testutil::write_folder(&own, files);
+        Setup { tmp, install, own }
+    }
+
+    impl Setup {
+        fn plan(&self, recipe: &Recipe) -> Option<super::super::Run> {
+            let stack = Stack {
+                own: &self.own,
+                base: None,
+                install: Some(&self.install),
+                own_files: false,
+            };
+            super::super::galaxy_plan(keen4(), recipe, &stack, &|_, _| {
+                Some(test_release(EXIT_AT, MAPHEAD_AT, NAMES_AT))
+            })
+        }
+
+        /// The files as a launch composes them.
+        fn composed(&self) -> std::path::PathBuf {
+            let dir = self.tmp.path().join("composed");
+            fs::create_dir_all(&dir).unwrap();
+            for from in [&self.install, &self.own] {
+                for entry in fs::read_dir(from).unwrap() {
+                    let entry = entry.unwrap();
+                    fs::copy(entry.path(), dir.join(entry.file_name())).unwrap();
+                }
+            }
+            dir
+        }
+    }
+
+    fn patch() -> Recipe {
+        Recipe::Patch {
+            patcher: "CK4PATCH.EXE".into(),
+            patch: "MOD.PAT".into(),
+            args: Vec::new(),
+        }
+    }
+
+    const PAT: &str = "%ext ck4\n%gamemaps custmaps.ck4\n%maphead maphead.ck4\n\
+                       %level.name 2\nNew Two\n%end\n";
+
+    /// The mod's own maps and patch file.
+    fn pack(maps: &[TestMap], pat: &str) -> Setup {
+        let (head, data) = map_files(maps);
+        setup(&[
+            ("MOD.PAT", pat.as_bytes()),
+            ("MAPHEAD.CK4", &head),
+            ("CUSTMAPS.CK4", &data),
+        ])
+    }
+
+    #[test]
+    fn offers_the_changed_levels_with_an_entrance_by_name() {
+        // Level 4 has no entrance, 19 is the high scores'.
+        let s = pack(
+            &with(&[
+                level(2, 9, "Map Two"),
+                level(3, 9, ""),
+                level(4, 9, ""),
+                level(19, 9, ""),
+            ]),
+            PAT,
+        );
+        let run = s.plan(&patch()).unwrap();
+        assert_eq!(run.shown.levels, [2, 3]);
+        assert_eq!(run.shown.names, ["New Two", "Third"]);
+        assert!(run.shown.one_level);
+
+        let dir = s.composed();
+        super::super::apply(keen4(), &patch(), &dir, &run).unwrap();
+        let text = fs::read_to_string(dir.join("MOD.PAT")).unwrap();
+        assert!(
+            text.ends_with(
+                "\n%version 1.4\n\
+                 # Play new levels: the game exits after the level, added by BloogBase\n\
+                 %patch $0040 $B8 $00 $4C $CD $21\n%end\n"
+            ),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn not_where_every_level_with_an_entrance_changes_or_none() {
+        let all = pack(
+            &with(&[level(1, 9, ""), level(2, 9, ""), level(3, 9, "")]),
+            PAT,
+        );
+        assert_eq!(all.plan(&patch()), None);
+        let unreachable = pack(&with(&[level(4, 9, "")]), PAT);
+        assert_eq!(unreachable.plan(&patch()), None);
+    }
+
+    #[test]
+    fn an_episode_run_directly_gets_the_exit_written() {
+        // The same layout as the game's, so the map header linked in fits.
+        let (_, data) = map_files(&with(&[level(2, 9, "Map Two")]));
+        let s = setup(&[("GAMEMAPS.CK4", &data)]);
+        let run = s.plan(&Recipe::Episode).unwrap();
+        assert_eq!(run.shown.levels, [2]);
+        // Neither the patch nor the program names it.
+        assert_eq!(run.shown.names, ["Map Two"]);
+        let dir = s.composed();
+        super::super::apply(keen4(), &Recipe::Episode, &dir, &run).unwrap();
+        let exe = fs::read(dir.join("KEEN4E.EXE")).unwrap();
+        assert_eq!(exe[0x20 + EXIT_AT..0x20 + EXIT_AT + 5], EXIT);
+    }
+
+    #[test]
+    fn not_where_the_mod_patches_the_exit() {
+        let maps = with(&[level(2, 9, "")]);
+        let s = pack(&maps, &format!("%patch $42 $90\n{PAT}"));
+        assert_eq!(s.plan(&patch()), None);
+        let s = pack(&maps, PAT);
+        assert!(s.plan(&patch()).is_some());
+    }
+
+    #[test]
+    fn a_batch_file_passes_the_level_on_to_the_patcher() {
+        // As TED5's GO4.BAT, which most level packs start with.
+        const GO: &[u8] = b"@echo off\r\nif not exist fixmhead.exe goto just_run_it\r\n\
+                            fixmhead ck4mhead.obj maphead.ck4\r\n:just_run_it\r\n\
+                            ck4patch mod.pat -nowait\r\n:error\r\n\x1A";
+        let batch = Recipe::Batch {
+            file: "GO4.BAT".into(),
+        };
+        let s = pack(&with(&[level(2, 9, "")]), PAT);
+        fs::write(s.own.join("GO4.BAT"), GO).unwrap();
+        fs::write(s.own.join("CK4PATCH.EXE"), b"MZ").unwrap();
+        let run = s.plan(&batch).unwrap();
+        let dir = s.composed();
+        super::super::apply(keen4(), &batch, &dir, &run).unwrap();
+        assert_eq!(
+            fs::read(dir.join("GO4.BAT")).unwrap(),
+            b"@echo off\r\nif not exist fixmhead.exe goto just_run_it\r\n\
+              fixmhead ck4mhead.obj maphead.ck4\r\n:just_run_it\r\n\
+              ck4patch mod.pat %1 %2 %3 -nowait\r\n:error\r\n\x1A"
+        );
+        assert!(
+            fs::read_to_string(dir.join("MOD.PAT"))
+                .unwrap()
+                .contains("$B8 $00 $4C")
+        );
+
+        // One that takes arguments of its own keeps them.
+        fs::write(s.own.join("GO4.BAT"), b"ck4patch mod.pat %1\r\n").unwrap();
+        assert_eq!(s.plan(&batch), None);
+        // Through a menu they don't reach the game.
+        let menu = Recipe::Program {
+            program: "MENU.EXE".into(),
+            args: Vec::new(),
+        };
+        assert_eq!(s.plan(&menu), None);
+    }
+
+    #[test]
+    fn the_level_picked_follows_the_command() {
+        use super::super::{LevelDifficulty, LevelStart, Start};
+        let s = pack(&with(&[level(2, 9, "")]), PAT);
+        let run = s.plan(&patch()).unwrap();
+        let start = |level| {
+            Start::Level(LevelStart {
+                level,
+                difficulty: LevelDifficulty::Hard,
+            })
+        };
+        assert_eq!(run.args(start(2)).unwrap(), ["/TEDLEVEL", "2", "hard"]);
+        assert_eq!(run.args(start(1)), None);
+        assert_eq!(run.args(Start::World), None);
+    }
+
+    #[test]
+    fn carmack_copies_near_and_far() {
+        // 1, 2, the two again from 2 back, $A7 as a word, the first three
+        // again from the start.
+        let data = [
+            0x01, 0x00, 0x02, 0x00, 0x02, 0xA7, 0x02, 0x00, 0xA7, 0x33, 0x03, 0xA8, 0x00, 0x00,
+        ];
+        assert_eq!(carmack(&data, 8).unwrap(), [1, 2, 1, 2, 0xA733, 1, 2, 1]);
+        assert_eq!(carmack(&[0x05, 0xA7, 0x09], 5), None);
+    }
+
+    #[test]
+    fn rlew_repeats_and_pads() {
+        assert_eq!(rlew(&[7, 0xABCD, 3, 9, 8], 0xABCD, 6), [7, 9, 9, 9, 8, 0]);
+    }
+
+    #[test]
+    fn level_names_from_the_patch_file() {
+        let text = "%ext ck4\n%level.name 18\nUnknown\n  Pyramid\n\n%level.entry 18\nKeen enters\n\
+                    %version 1.0\n%level.name 2 Other\n%version 1.4\n%level.name 3 \"Quoted\"\n%end\n\
+                    %level.name 4 After the end\n";
+        let found = directives(text, "1.4");
+        assert_eq!(level_name(&found, 18).as_deref(), Some("Unknown Pyramid"));
+        assert_eq!(level_name(&found, 2), None);
+        assert_eq!(level_name(&found, 3).as_deref(), Some("Quoted"));
+        assert_eq!(level_name(&found, 4), None);
+    }
+
+    /// Each Galaxy release in `.local/games/versions`, with what patch
+    /// files call it.
+    const SHIPPED: &[(&str, &str, Option<&str>)] = &[
+        ("keen4", "Commander Keen 4 Special Demo Version", None),
+        ("keen4", "Commander Keen 4 v1.0", Some("1.0")),
+        ("keen4", "Commander Keen 4 v1.0 CGA", None),
+        ("keen4", "Commander Keen 4 v1.1", Some("1.1")),
+        ("keen4", "Commander Keen 4 v1.1 CGA", None),
+        ("keen4", "Commander Keen 4 v1.2", Some("1.2")),
+        ("keen4", "Commander Keen 4 v1.4", Some("1.4")),
+        ("keen4", "Commander Keen 4 v1.4 CGA", Some("cga-1.4")),
+        (
+            "keen4",
+            "Commander Keen 4 v1.4 FormGen Corporation CGA",
+            None,
+        ),
+        (
+            "keen4",
+            "Commander Keen 4 v1.4 FormGen Corporation EGA",
+            None,
+        ),
+        (
+            "keen4",
+            "Commander Keen 4 v1.4 GT Interactive Software",
+            None,
+        ),
+        ("keen5", "Commander Keen 5 v1.0", Some("1.0")),
+        ("keen5", "Commander Keen 5 v1.4", Some("1.4")),
+        ("keen5", "Commander Keen 5 v1.4 CGA", Some("cga-1.4")),
+        (
+            "keen5",
+            "Commander Keen 5 v1.4 GT Interactive Software",
+            None,
+        ),
+        ("keen6", "Commander Keen 6 Apogee Demo Version", None),
+        (
+            "keen6",
+            "Commander Keen 6 Promotional Release Version",
+            None,
+        ),
+        ("keen6", "Commander Keen 6 Special Demo Version", None),
+        ("keen6", "Commander Keen 6 id Anthology Version", None),
+        ("keen6", "Commander Keen 6 v1.0", Some("1.0")),
+        ("keen6", "Commander Keen 6 v1.0 (hacked)", None),
+        ("keen6", "Commander Keen 6 v1.0 CGA", None),
+        ("keen6", "Commander Keen 6 v1.4", Some("1.4")),
+        ("keen6", "Commander Keen 6 v1.4 CGA", None),
+        ("keen6", "Commander Keen 6 v1.5", Some("1.5")),
+        ("keen6", "Commander Keen 6 v1.5 (hacked)", None),
+        ("keen6", "Commander Keen 6 v1.5 CGA", None),
+    ];
+
+    /// The episode's load image and its `GAMEMAPS` in `folder` of
+    /// `.local/games/versions`.
+    fn shipped(game: &str, folder: &str) -> Option<(Vec<u8>, Vec<u8>)> {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../.local/games/versions")
+            .join(folder);
+        let game = crate::catalog::game(game).unwrap();
+        let dirs = [dir.as_path()];
+        let files = Files(&dirs);
+        let image = super::super::release::load_image(&fs::read(files.episode_exe(game)?).ok()?)?;
+        let maps = fs::read(files.find(&format!("GAMEMAPS.CK{}", &game.id[4..]))?).ok()?;
+        Some((image, maps))
+    }
+
+    /// Where the exit patch goes: after `push cs; call ShutdownId` in
+    /// `TEDDeath`, `0E E8 ?? ?? 33 C0 50 B8 ?? ?? 50 B8 ?? ?? 50
+    /// (50 | B8 ?? ?? 50) 9A ?? ?? ?? ?? 83 C4 08`.
+    fn find_exit(image: &[u8]) -> Vec<usize> {
+        let fits = |at: usize| {
+            let b = |i: usize| image.get(at + i).copied();
+            let tail = |i: usize| {
+                b(i) == Some(0x9A)
+                    && b(i + 5) == Some(0x83)
+                    && b(i + 6) == Some(0xC4)
+                    && b(i + 7) == Some(0x08)
+            };
+            b(0) == Some(0x0E)
+                && b(1) == Some(0xE8)
+                && b(4) == Some(0x33)
+                && b(5) == Some(0xC0)
+                && b(6) == Some(0x50)
+                && b(7) == Some(0xB8)
+                && b(10) == Some(0x50)
+                && b(11) == Some(0xB8)
+                && b(14) == Some(0x50)
+                && ((b(15) == Some(0x50) && tail(16))
+                    || (b(15) == Some(0xB8) && b(18) == Some(0x50) && tail(19)))
+        };
+        (0..image.len())
+            .filter(|&at| fits(at))
+            .map(|at| at + 4)
+            .collect()
+    }
+
+    /// The linked map header: the first RLEW tag `$ABCD` whose offsets
+    /// lead to a world map in `gamemaps`.
+    fn find_maphead(image: &[u8], gamemaps: &[u8]) -> Option<usize> {
+        (0..image.len().saturating_sub(402)).find(|&at| {
+            image[at..at + 2] == [0xCD, 0xAB]
+                && Maps::new(&image[at..], gamemaps.to_vec())
+                    .and_then(|m| m.level(0))
+                    .is_some_and(|l| l.planes[2].iter().any(|&i| entrance(i).is_some()))
+        })
+    }
+
+    /// The far pointer table whose first entry points to `first`, the
+    /// world map's name.
+    fn find_names(image: &[u8], first: &str) -> Option<usize> {
+        let mut text = first.as_bytes().to_vec();
+        text.push(0);
+        let at = image.windows(text.len()).position(|w| w == text)?;
+        (0..image.len() - 8).step_by(2).find(|&p| {
+            let off = usize::from(u16::from_le_bytes([image[p], image[p + 1]]));
+            let seg = usize::from(u16::from_le_bytes([image[p + 2], image[p + 3]]));
+            seg * 16 + off == at && program_name(image, p, 1).is_some()
+        })
+    }
+
+    /// Every release in the table is one in `.local/games/versions`, with
+    /// the exit patch where the pattern is, the map header leading to the
+    /// world map and the level names; prints an entry for one missing.
+    ///
+    /// `cargo test --lib new_levels::galaxy -- --ignored --nocapture`
+    #[test]
+    #[ignore = "needs .local/games/versions"]
+    fn releases_as_shipped() {
+        let mut missing = Vec::new();
+        let mut known = BTreeSet::new();
+        for &(game, folder, version) in SHIPPED {
+            let (image, gamemaps) = shipped(game, folder).unwrap_or_else(|| panic!("{folder}"));
+            let exit = find_exit(&image);
+            let first = match game {
+                "keen4" => "Shadowlands",
+                "keen5" => "Omegamatic",
+                _ => "Fribbulus Xax",
+            };
+            let Some(release) = identify(game, &image) else {
+                let hex = |at: Option<usize>| at.map_or("?".into(), |a| format!("{a:#X}"));
+                missing.push(format!(
+                    "    // {folder}\n    release(\"{game}\", \"{}\", {version:?}, {}, {}, {}),",
+                    sha256_hex(&image),
+                    hex(<[usize; 1]>::try_from(exit).ok().map(|[e]| e)),
+                    hex(find_maphead(&image, &gamemaps)),
+                    hex(find_names(&image, first)),
+                ));
+                continue;
+            };
+            known.insert(release.image);
+            assert_eq!(exit, [release.exit], "{folder}: exit");
+            assert_eq!(release.patch_version, version, "{folder}: version");
+            let maps = Maps::new(&image[release.maphead..], gamemaps).unwrap();
+            let world = maps.level(0).unwrap();
+            assert!(
+                world.planes[2].iter().any(|&i| entrance(i) == Some(1)),
+                "{folder}: world map"
+            );
+            assert_eq!(
+                program_name(&image, release.names, 0).as_deref(),
+                Some(first),
+                "{folder}: names"
+            );
+        }
+        assert!(missing.is_empty(), "\n{}", missing.join("\n"));
+        assert_eq!(known.len(), RELEASES.len());
+    }
+
+    #[test]
+    fn program_names_through_far_pointers() {
+        let mut image = vec![0u8; 0x80];
+        image[0x40..0x4E].copy_from_slice(b"Border\nVillag\0");
+        // 0003:0010 is $40.
+        image[0x14..0x18].copy_from_slice(&[0x10, 0x00, 0x03, 0x00]);
+        assert_eq!(
+            program_name(&image, 0x10, 1).as_deref(),
+            Some("Border Villag")
+        );
+        assert_eq!(program_name(&image, 0x10, 0), None);
+    }
+}

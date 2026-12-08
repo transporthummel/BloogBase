@@ -423,6 +423,7 @@ test("the arrow beside Continue world starts another world or a new one", async 
       { type: "continue", id: 1 },
       null,
       false,
+      null,
       "en",
     ),
   );
@@ -500,7 +501,7 @@ test("play launches the profile", async () => {
   expect(within(dialog).getByRole("checkbox", { name: "Don't show this again" })).toBeChecked();
   expect(commands.launchProfile).not.toHaveBeenCalled();
   await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
-  expect(commands.launchProfile).toHaveBeenCalledWith("keen5-1", null, null, false, "en");
+  expect(commands.launchProfile).toHaveBeenCalledWith("keen5-1", null, null, false, null, "en");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   // Remembered: the next start goes straight ahead.
   await userEvent.click(play);
@@ -619,7 +620,7 @@ test("a game's copies are one card, its versions", async () => {
   const play = within(card).getByRole("button", { name: `Play ${keen5.title}` });
   await vi.waitFor(() => expect(play).toBeEnabled());
   await userEvent.click(play);
-  expect(commands.launchProfile).toHaveBeenCalledWith("keen5-2", null, null, false, "en");
+  expect(commands.launchProfile).toHaveBeenCalledWith("keen5-2", null, null, false, null, "en");
   // The arrow starts the others, in the catalog's order, saying what each
   // is to the player; demos last.
   await userEvent.click(
@@ -628,7 +629,7 @@ test("a game's copies are one card, its versions", async () => {
   const items = await screen.findAllByRole("menuitem");
   expect(items.map((i) => i.textContent)).toEqual(["v1.4 EGA Recommended · 1 saved game", "Demo"]);
   await userEvent.click(items[1]);
-  expect(commands.launchProfile).toHaveBeenLastCalledWith("keen5-3", null, null, false, "en");
+  expect(commands.launchProfile).toHaveBeenLastCalledWith("keen5-3", null, null, false, null, "en");
 });
 
 test("a game's card is running while any of its versions is", async () => {
@@ -1062,7 +1063,7 @@ test("a mod with variants asks which one until the player chose", async () => {
   expect(within(dialog).queryByText("0 saves")).not.toBeInTheDocument();
   await userEvent.click(within(dialog).getByRole("radio", { name: /Hard/ }));
   await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
-  expect(commands.launchProfile).toHaveBeenCalledWith("clouds", null, "hard", false, "en");
+  expect(commands.launchProfile).toHaveBeenCalledWith("clouds", null, "hard", false, null, "en");
   localStorage.removeItem("bloogbase.controlsShown");
 });
 
@@ -1113,7 +1114,7 @@ test("once chosen, the arrow beside Play starts the other variants", async () =>
   );
   await userEvent.click(await screen.findByRole("menuitem", { name: "Hard" }));
   await vi.waitFor(() =>
-    expect(commands.launchProfile).toHaveBeenCalledWith("clouds", null, "hard", false, "en"),
+    expect(commands.launchProfile).toHaveBeenCalledWith("clouds", null, "hard", false, null, "en"),
   );
   // Play itself starts the variant played, without asking.
   await vi.waitFor(() =>
@@ -1121,7 +1122,14 @@ test("once chosen, the arrow beside Play starts the other variants", async () =>
   );
   await userEvent.click(screen.getByRole("button", { name: "Play Clouds Unseen" }));
   await vi.waitFor(() =>
-    expect(commands.launchProfile).toHaveBeenLastCalledWith("clouds", null, null, false, "en"),
+    expect(commands.launchProfile).toHaveBeenLastCalledWith(
+      "clouds",
+      null,
+      null,
+      false,
+      null,
+      "en",
+    ),
   );
   expect(screen.queryByRole("dialog")).toBeNull();
   localStorage.removeItem("bloogbase.controlsShown");
@@ -1145,12 +1153,12 @@ test("a level pack's card starts its new levels, the arrow all of them", async (
   expect(play).toHaveTextContent("New levels");
   await userEvent.click(play);
   await vi.waitFor(() =>
-    expect(commands.launchProfile).toHaveBeenCalledWith("pack", null, null, true, "en"),
+    expect(commands.launchProfile).toHaveBeenCalledWith("pack", null, null, true, null, "en"),
   );
   await userEvent.click(screen.getByRole("button", { name: "More ways to start The Pack" }));
   await userEvent.click(await screen.findByRole("menuitem", { name: "All levels" }));
   await vi.waitFor(() =>
-    expect(commands.launchProfile).toHaveBeenLastCalledWith("pack", null, null, false, "en"),
+    expect(commands.launchProfile).toHaveBeenLastCalledWith("pack", null, null, false, null, "en"),
   );
   localStorage.removeItem("bloogbase.controlsShown");
   localStorage.removeItem("bloogbase.newLevelsShown");

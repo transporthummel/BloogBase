@@ -44,7 +44,7 @@ test("Play starts the new levels, after saying what that does", async () => {
   expect(commands.launchProfile).not.toHaveBeenCalled();
   await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
   await vi.waitFor(() =>
-    expect(commands.launchProfile).toHaveBeenCalledWith("keen4-1", null, null, true, "en"),
+    expect(commands.launchProfile).toHaveBeenCalledWith("keen4-1", null, null, true, null, "en"),
   );
   expect(getNewLevelsShown()).toEqual(["pack"]);
 
@@ -97,7 +97,51 @@ test("the arrow starts all levels, without the dialog", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "More ways to start" }));
   await userEvent.click(screen.getByRole("menuitem", { name: "All levels" }));
   await vi.waitFor(() =>
-    expect(commands.launchProfile).toHaveBeenCalledWith("keen4-1", null, null, false, "en"),
+    expect(commands.launchProfile).toHaveBeenCalledWith("keen4-1", null, null, false, null, "en"),
   );
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("a Keen 4-6 pack asks which level and how hard on every start", async () => {
+  withPack({
+    levels: [3, 9],
+    secretExits: [],
+    pogo: false,
+    oneLevel: true,
+    names: ["The Perilous Pit", ""],
+  });
+  setNewLevelsShown("pack");
+  renderDetail();
+  expect(
+    await screen.findByText(/“Play new levels” plays only the pack's 2 new levels/),
+  ).toBeInTheDocument();
+  // The dialog says it all on every start.
+  expect(screen.queryByRole("button", { name: "Details" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Play new levels" }));
+  let dialog = await screen.findByRole("dialog", { name: "Play a new level" });
+  expect(dialog).toHaveTextContent("This level pack changes 2 levels.");
+  expect(within(dialog).getByRole("radio", { name: /The Perilous Pit/ })).toBeChecked();
+  expect(within(dialog).getByRole("radio", { name: "Normal" })).toBeChecked();
+  expect(within(dialog).queryByRole("checkbox")).not.toBeInTheDocument();
+  await userEvent.click(within(dialog).getByRole("radio", { name: "Level 9" }));
+  await userEvent.click(within(dialog).getByRole("radio", { name: "Hard" }));
+  await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
+  await vi.waitFor(() =>
+    expect(commands.launchProfile).toHaveBeenCalledWith(
+      "keen4-1",
+      null,
+      null,
+      true,
+      { level: 9, difficulty: "hard" },
+      "en",
+    ),
+  );
+
+  // Asked again, with the first level and Normal; Cancel starts nothing.
+  await userEvent.click(screen.getByRole("button", { name: "Play new levels" }));
+  dialog = await screen.findByRole("dialog", { name: "Play a new level" });
+  expect(within(dialog).getByRole("radio", { name: /The Perilous Pit/ })).toBeChecked();
+  expect(within(dialog).getByRole("radio", { name: "Normal" })).toBeChecked();
+  await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  expect(commands.launchProfile).toHaveBeenCalledTimes(1);
 });

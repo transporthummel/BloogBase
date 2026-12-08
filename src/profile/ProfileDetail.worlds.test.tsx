@@ -43,6 +43,7 @@ test("a mod with worlds continues the one played last, or starts a new one with 
       { type: "continue", id: 2 },
       null,
       false,
+      null,
       "en",
     ),
   );
@@ -73,6 +74,7 @@ test("a mod with worlds continues the one played last, or starts a new one with 
       },
       null,
       false,
+      null,
       "en",
     ),
   );
@@ -111,6 +113,7 @@ test("the arrow beside Continue offers five worlds, favourites first, each by la
       { type: "continue", id: 10 },
       null,
       false,
+      null,
       "en",
     ),
   );
@@ -136,6 +139,7 @@ test("without a world going on, the arrow beside New world offers the others", a
       { type: "continue", id: 1 },
       null,
       false,
+      null,
       "en",
     ),
   );
@@ -166,6 +170,7 @@ test("a new world with a seed and options already played continues that one", as
       { type: "continue", id: 1 },
       null,
       false,
+      null,
       "en",
     ),
   );
@@ -187,6 +192,7 @@ test("without a world played, Play begins one", async () => {
       },
       null,
       false,
+      null,
       "en",
     ),
   );
@@ -210,6 +216,7 @@ test("without worlds, the Worlds tab begins the first one", async () => {
       expect.objectContaining({ type: "new" }),
       null,
       false,
+      null,
       "en",
     ),
   );
@@ -261,6 +268,7 @@ test("the Worlds tab lists the worlds and plays, renames and deletes them", asyn
       { type: "continue", id: 1 },
       null,
       false,
+      null,
       "en",
     ),
   );

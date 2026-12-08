@@ -225,7 +225,7 @@ test("Play starts this page's version, the arrow another, whose page then opens"
   renderDetail();
   await userEvent.click(await screen.findByRole("button", { name: "Play" }));
   await vi.waitFor(() =>
-    expect(commands.launchProfile).toHaveBeenCalledWith("keen4-1", null, null, false, "en"),
+    expect(commands.launchProfile).toHaveBeenCalledWith("keen4-1", null, null, false, null, "en"),
   );
   expect(navigate).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "Other versions" }));
@@ -233,7 +233,14 @@ test("Play starts this page's version, the arrow another, whose page then opens"
   expect(items.map((i) => i.textContent)).toEqual(["v1.0 EGA Recommended", "Special demo"]);
   await userEvent.click(items[1]);
   await vi.waitFor(() =>
-    expect(commands.launchProfile).toHaveBeenLastCalledWith("keen4-3", null, null, false, "en"),
+    expect(commands.launchProfile).toHaveBeenLastCalledWith(
+      "keen4-3",
+      null,
+      null,
+      false,
+      null,
+      "en",
+    ),
   );
   await vi.waitFor(() =>
     expect(navigate).toHaveBeenCalledWith({

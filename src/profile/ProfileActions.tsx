@@ -250,14 +250,20 @@ export function ProfileActions({
           {t("newLevels.hint", {
             button: choices.split.label,
             count: profile.newLevels.levels.length,
-          })}{" "}
-          <button
-            type="button"
-            className="cursor-pointer text-ink underline underline-offset-2"
-            onClick={() => setOpen("newLevels")}
-          >
-            {t("newLevels.details")}
-          </button>
+          })}
+          {/* Keen 4-6's dialog says it all on every start. */}
+          {!profile.newLevels.oneLevel && (
+            <>
+              {" "}
+              <button
+                type="button"
+                className="cursor-pointer text-ink underline underline-offset-2"
+                onClick={() => setOpen("newLevels")}
+              >
+                {t("newLevels.details")}
+              </button>
+            </>
+          )}
         </p>
       )}
       {profile.missingGame !== null && (

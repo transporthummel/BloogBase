@@ -1,31 +1,47 @@
 import { useState } from "react";
-import type { Profile } from "../bindings";
+import type { LevelStart, Profile } from "../bindings";
 import { getNewLevelsShown, setNewLevelsShown } from "../preferences";
 import { NewLevelsDialog } from "./NewLevelsDialog";
+import { PickLevelDialog } from "./PickLevelDialog";
 
 /**
- * Starts a level pack's new levels only, first saying what that does,
- * unless the player said not to for this pack on this device. `onlyNew`
- * false starts as usual. Comes before the controls sheet. Render `dialog`
+ * Starts a level pack's new levels only. Keen 1-3 first say what that
+ * does, unless the player said not to for this pack on this device; Keen
+ * 4-6 ask each time which level to play, and how hard. `onlyNew` false
+ * starts as usual. Comes before the controls sheet. Render `dialog`
  * somewhere on the page.
  */
-export function useNewLevelsGate(go: (profile: Profile) => void) {
+export function useNewLevelsGate(go: (profile: Profile, level: LevelStart | null) => void) {
   const [asking, setAsking] = useState<Profile | null>(null);
   function play(profile: Profile, onlyNew: boolean) {
+    const newLevels = onlyNew ? profile.newLevels : null;
     const shown = profile.modId !== null && getNewLevelsShown().includes(profile.modId);
-    if (onlyNew && profile.newLevels && !shown) setAsking(profile);
-    else go(profile);
+    if (newLevels && (newLevels.oneLevel || !shown)) setAsking(profile);
+    else go(profile, null);
   }
-  const dialog = asking?.newLevels && (
-    <NewLevelsDialog
-      newLevels={asking.newLevels}
-      onClose={() => setAsking(null)}
-      onStart={(remember) => {
-        if (remember && asking.modId !== null) setNewLevelsShown(asking.modId);
-        setAsking(null);
-        go(asking);
-      }}
-    />
-  );
+  const newLevels = asking?.newLevels;
+  const dialog =
+    asking &&
+    newLevels &&
+    (newLevels.oneLevel ? (
+      <PickLevelDialog
+        newLevels={newLevels}
+        onClose={() => setAsking(null)}
+        onPlay={(level) => {
+          setAsking(null);
+          go(asking, level);
+        }}
+      />
+    ) : (
+      <NewLevelsDialog
+        newLevels={newLevels}
+        onClose={() => setAsking(null)}
+        onStart={(remember) => {
+          if (remember && asking.modId !== null) setNewLevelsShown(asking.modId);
+          setAsking(null);
+          go(asking, null);
+        }}
+      />
+    ));
   return { play, dialog };
 }

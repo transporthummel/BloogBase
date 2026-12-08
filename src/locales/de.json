@@ -1403,6 +1403,17 @@
     "start": "Keen startet auf der Weltkarte gleich bei Level {{level}}.",
     "pogo": "Keen hat den Pogo-Stab schon dabei, denn er liegt in einem als geschafft markierten Level.",
     "ending": "Ein Ende gibt es nur, wenn die neuen Levels es haben; ist kein Eingang mehr offen, ist der Durchgang vorbei.",
-    "and": "{{list}} und {{last}}"
+    "and": "{{list}} und {{last}}",
+    "pickTitle": "Ein neues Level spielen",
+    "pickIntro_one": "Dieses Level-Paket ändert ein Level. Es startet für sich, danach endet das Spiel.",
+    "pickIntro_other": "Dieses Level-Paket ändert {{count}} Levels. Das gewählte startet für sich, danach endet das Spiel.",
+    "pickLevel": "Level",
+    "level": "Level {{level}}",
+    "difficulty": "Schwierigkeit",
+    "difficulties": {
+      "easy": "Leicht",
+      "normal": "Normal",
+      "hard": "Schwer"
+    }
   }
 }
