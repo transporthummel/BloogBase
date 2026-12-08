@@ -290,7 +290,7 @@ const RELEASES: &[Release] = &[
         None,
         0x399B,
         0x1FF40,
-        0x24B06,
+        0x2C63C,
         None,
     ),
     // Commander Keen 6 Promotional Release Version
@@ -546,7 +546,7 @@ pub(super) fn plan_with(
         .filter_map(|&i| entrance(i))
         .collect();
     let levels: Vec<(u16, Level)> = (1..GAMELEVELS)
-        .filter(|&n| n != high_scores(&game.id))
+        .filter(|&n| n != high_scores(&game.id) && has_texts(&image, release.names, n))
         .filter_map(|n| maps.level(n).map(|l| (n, l)))
         .collect();
     type Numbered = Vec<(u16, Level)>;
@@ -734,22 +734,32 @@ fn one_line(text: &str) -> String {
 
 /// Level `n`'s name in the program, `image` as the patches leave it.
 fn program_name(image: &[u8], names: usize, n: u16) -> Option<String> {
-    let at = names + usize::from(n) * 4;
+    let bytes = image.get(far_pointer(image, names, n)?..)?;
+    let end = bytes.iter().take(64).position(|&b| b == 0)?;
+    let name = one_line(&String::from_utf8_lossy(&bytes[..end]));
+    (!name.is_empty()).then_some(name)
+}
+
+/// Where entry `n` of a table of far pointers points, `None` where it's
+/// null.
+fn far_pointer(image: &[u8], table: usize, n: u16) -> Option<usize> {
+    let at = table + usize::from(n) * 4;
     let word = |at: usize| {
         Some(usize::from(u16::from_le_bytes(
             image.get(at..at + 2)?.try_into().ok()?,
         )))
     };
     let (offset, segment) = (word(at)?, word(at + 2)?);
-    // No name.
-    if (offset, segment) == (0, 0) {
-        return None;
-    }
-    let linear = segment * 16 + offset;
-    let bytes = image.get(linear..)?;
-    let end = bytes.iter().take(64).position(|&b| b == 0)?;
-    let name = one_line(&String::from_utf8_lossy(&bytes[..end]));
-    (!name.is_empty()).then_some(name)
+    ((offset, segment) != (0, 0)).then_some(segment * 16 + offset)
+}
+
+/// Whether the program has a name and an entry text for level `n`: the
+/// game copies both from null for a level without (`levelnames`,
+/// `levelenter` right after it), and crashes. Keen 4 and 6 have neither
+/// for levels 19 and on, Keen 5 for 16 and on.
+fn has_texts(image: &[u8], names: usize, n: u16) -> bool {
+    let enter = names + usize::from(GAMELEVELS) * 4;
+    far_pointer(image, names, n).is_some() && far_pointer(image, enter, n).is_some()
 }
 
 /// A level's three planes (tiles, foreground, info), unpacked.
@@ -1001,18 +1011,25 @@ pub(crate) mod tests {
         maps
     }
 
-    /// An unpacked Keen 4 executable with `head` linked in, and a name
-    /// for level 3 only.
+    /// An unpacked Keen 4 executable with `head` linked in, a name for
+    /// level 3, and empty names and entry texts for the other levels but
+    /// 20, which has none.
     fn exe(head: &[u8]) -> Vec<u8> {
         let mut image = vec![0u8; 0x400];
         image[MAPHEAD_AT..MAPHEAD_AT + head.len()].copy_from_slice(head);
-        image[0x380..0x386].copy_from_slice(b"Third\0");
+        image[0x3E0..0x3E6].copy_from_slice(b"Third\0");
+        // 003F:0000 is $3F0, empty.
+        let levels = usize::from(GAMELEVELS);
+        for n in (0..2 * levels).filter(|n| n % levels != 20) {
+            let at = NAMES_AT + n * 4;
+            image[at..at + 4].copy_from_slice(&[0x00, 0x00, 0x3F, 0x00]);
+        }
         // GameLoop's far call, DemoLoop's call and what follows.
         image[0x60] = 0x9A;
         image[0x90..0x9C]
             .copy_from_slice(&[0x0E, 0xE8, 0, 0, 0x33, 0xFF, 0xC7, 0x06, 0x70, 0x7A, 0, 0]);
         let at = NAMES_AT + 3 * 4;
-        image[at..at + 4].copy_from_slice(&[0x00, 0x00, 0x38, 0x00]);
+        image[at..at + 4].copy_from_slice(&[0x00, 0x00, 0x3E, 0x00]);
         let mut exe = vec![0u8; 0x20];
         exe[..2].copy_from_slice(b"MZ");
         exe[8] = 2;
@@ -1169,6 +1186,16 @@ pub(crate) mod tests {
         more.push(level(4, 6, ""));
         let run = pack(&with(&more), PAT).plan(&patch()).unwrap();
         assert_eq!(run.shown.levels, [1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn not_a_level_the_program_has_no_texts_for() {
+        // As PCKF Keen 6 Patchwork LevelPair's level 19, which Keen 6
+        // crashes on.
+        let mut maps = with(&[level(4, 9, "")]);
+        maps.push(level(20, 8, "Twenty"));
+        let run = pack(&maps, PAT).plan(&patch()).unwrap();
+        assert_eq!(run.shown.levels, [4]);
     }
 
     #[test]
@@ -1488,7 +1515,7 @@ pub(crate) mod tests {
     }
 
     /// The far pointer table whose first entry points to `first`, the
-    /// world map's name.
+    /// world map's name, with the entry texts after it.
     fn find_names(image: &[u8], first: &str) -> Option<usize> {
         let mut text = first.as_bytes().to_vec();
         text.push(0);
@@ -1496,7 +1523,10 @@ pub(crate) mod tests {
         (0..image.len() - 8).step_by(2).find(|&p| {
             let off = usize::from(u16::from_le_bytes([image[p], image[p + 1]]));
             let seg = usize::from(u16::from_le_bytes([image[p + 2], image[p + 3]]));
-            seg * 16 + off == at && program_name(image, p, 1).is_some()
+            let enter = p + usize::from(GAMELEVELS) * 4;
+            seg * 16 + off == at
+                && far_pointer(image, enter, 1)
+                    .is_some_and(|e| image.get(e..e + 5) == Some(b"Keen "))
         })
     }
 
@@ -1554,6 +1584,20 @@ pub(crate) mod tests {
                 program_name(&image, release.names, 0).as_deref(),
                 Some(first),
                 "{folder}: names"
+            );
+            // Entry texts after the names, as far as the game has levels.
+            let last = match game {
+                "keen5" => 15,
+                _ => 18,
+            };
+            let enter = release.names + usize::from(GAMELEVELS) * 4;
+            let text = far_pointer(&image, enter, 1).map(|at| &image[at..at + 5]);
+            assert_eq!(text, Some(&b"Keen "[..]), "{folder}: entry texts");
+            assert!(has_texts(&image, release.names, last), "{folder}: {last}");
+            assert!(
+                !has_texts(&image, release.names, last + 1),
+                "{folder}: {}",
+                last + 1
             );
         }
         assert!(missing.is_empty(), "\n{}", missing.join("\n"));
