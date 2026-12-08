@@ -115,8 +115,8 @@ struct World {
 /// Bytes written into the episode, into the load image at `offset`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Patch {
-    offset: usize,
-    bytes: &'static [u8],
+    /// Where in the load image, and what.
+    writes: Vec<(usize, Vec<u8>)>,
     /// What patch files call the release, for their `%version` section.
     version: Option<&'static str>,
     /// What it does, for the comment in a patch file.
@@ -125,9 +125,12 @@ struct Patch {
 
 impl Patch {
     /// As a patch file has it.
-    fn line(&self) -> String {
-        let bytes: Vec<String> = self.bytes.iter().map(|b| format!("${b:02X}")).collect();
-        format!("%patch ${:04X} {}", self.offset, bytes.join(" "))
+    fn lines(&self) -> String {
+        let line = |(offset, bytes): &(usize, Vec<u8>)| {
+            let bytes: Vec<String> = bytes.iter().map(|b| format!("${b:02X}")).collect();
+            format!("%patch ${offset:04X} {}", bytes.join(" "))
+        };
+        self.writes.iter().map(line).collect::<Vec<_>>().join("\n")
     }
 }
 
@@ -426,12 +429,11 @@ fn pogo_patch(
         return None;
     }
     let pogo = Patch {
-        offset,
-        bytes: &[0x01],
+        writes: vec![(offset, vec![0x01])],
         version: release.patch_version,
         note: "Only the new levels: Keen starts with the pogo",
     };
-    let status = custom_patches::status(game, recipe, dirs, &pogo.line());
+    let status = custom_patches::status(game, recipe, dirs, &pogo.lines());
     (status == CustomStatus::Applied).then_some(pogo)
 }
 
@@ -482,7 +484,7 @@ fn write_patch(game: &Game, recipe: &Recipe, files: &Files, patch: &Patch) -> Re
                 let Some(version) = patch.version else {
                     continue;
                 };
-                let lines = format!("\n# {}, added by BloogBase\n{}", patch.note, patch.line());
+                let lines = format!("\n# {}, added by BloogBase\n{}", patch.note, patch.lines());
                 let text = fs::read(&path)?;
                 fs::write(&path, with_lines(&text, &lines, version, true))?;
             }
@@ -491,9 +493,11 @@ fn write_patch(game: &Game, recipe: &Recipe, files: &Files, patch: &Patch) -> Re
                     continue;
                 };
                 let header = usize::from(u16::from_le_bytes([exe[8], exe[9]])) * 16;
-                let at = header + patch.offset;
-                if let Some(bytes) = exe.get_mut(at..at + patch.bytes.len()) {
-                    bytes.copy_from_slice(patch.bytes);
+                for (offset, bytes) in &patch.writes {
+                    let at = header + offset;
+                    if let Some(to) = exe.get_mut(at..at + bytes.len()) {
+                        to.copy_from_slice(bytes);
+                    }
                 }
                 fs::write(&path, exe)?;
             }

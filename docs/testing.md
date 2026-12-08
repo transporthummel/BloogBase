@@ -208,7 +208,8 @@ as of 2026-12-08).
 The second checks the table of Keen 1-3 releases (`new_levels/release.rs`:
 tile info, the pogo's start value, the "done" tiles), the third that of
 Keen 4-6 (`new_levels/galaxy.rs`: the exit patch's spot, the map header
-linked in, the level names) against the executables in
+linked in, the level names, the places that end a level like a game)
+against the executables in
 `.local/games/versions`; run them after adding a release. The third prints
 the entry for a release it doesn't know.
 

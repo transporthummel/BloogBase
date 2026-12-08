@@ -1,6 +1,8 @@
 //! Keen 4-6's "Play new levels" (`.local/plans/level-packs-play.md`): one
 //! of the level pack's levels started on its own with `/TEDLEVEL n`, and
-//! the game patched to exit to DOS when it ends rather than run TED5.
+//! the game patched so it doesn't run TED5 after it: where the release
+//! allows, the level ends like a game, with the high scores, and the game
+//! goes on as after one; else, and on Quit from the menu, it exits to DOS.
 //! Offered are the levels the pack changes, also those without an entrance
 //! on the world map, but none that is a copy of a level of the game or of
 //! another of the pack's, nor one off the world map named like a new level
@@ -35,6 +37,59 @@ pub struct Release {
     pub maphead: usize,
     /// `levelnames`: a far pointer to each level's name.
     pub names: usize,
+    /// Where the level is made to end like a game; releases built
+    /// otherwise have none and exit.
+    pub ending: Option<Ending>,
+}
+
+/// The places that make a level started with `/TEDLEVEL` end like a game
+/// (`CK_GAME.C` `GameLoop`, `CK_MAIN.C` `DemoLoop`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Ending {
+    /// In `GameLoop`, `TEDDeath()`'s far call for a level that ended other
+    /// than by dying or loading a game; becomes `jmp check_score`.
+    game_loop: usize,
+    /// `check_score:`, with `CheckHighScore`, after which `GameLoop`
+    /// returns.
+    check_score: usize,
+    /// In `DemoLoop`, `TEDDeath(); state = 0; playstate = 0;` after the
+    /// level; becomes `state = 4; playstate = 0; tedlevel = 0;`: out of
+    /// the TED mode, the demo loop starting with the high score table.
+    demo_loop: usize,
+    /// Where `tedlevel` and `playstate` are in the data segment.
+    tedlevel: u16,
+    playstate: u16,
+}
+
+impl Ending {
+    /// What's written, and what's there in the release.
+    fn writes(&self) -> [(usize, Vec<u8>, Vec<Option<u8>>); 2] {
+        let jump = (self.check_score as isize - (self.game_loop as isize + 3)) as i16;
+        let [t0, t1] = self.tedlevel.to_le_bytes();
+        let [p0, p1] = self.playstate.to_le_bytes();
+        let any = None;
+        [
+            (
+                self.game_loop,
+                [vec![0xE9], jump.to_le_bytes().to_vec()].concat(),
+                // call far TEDDeath (its segment relocated, not written)
+                vec![Some(0x9A), any, any],
+            ),
+            (
+                self.demo_loop,
+                vec![
+                    0xBF, 0x04, 0x00, 0x31, 0xC0, 0xA3, p0, p1, 0xA3, t0, t1, 0x90,
+                ],
+                // push cs; call TEDDeath; xor di, di; mov playstate, 0
+                [0x0E, 0xE8]
+                    .map(Some)
+                    .into_iter()
+                    .chain([any, any])
+                    .chain([0x33, 0xFF, 0xC7, 0x06, p0, p1, 0x00, 0x00].map(Some))
+                    .collect(),
+            ),
+        ]
+    }
 }
 
 /// `mov ax, 4C00h; int 21h`.
@@ -47,6 +102,7 @@ const fn release(
     exit: usize,
     maphead: usize,
     names: usize,
+    ending: Option<Ending>,
 ) -> Release {
     Release {
         game,
@@ -55,7 +111,24 @@ const fn release(
         exit,
         maphead,
         names,
+        ending,
     }
+}
+
+const fn ending(
+    game_loop: usize,
+    check_score: usize,
+    demo_loop: usize,
+    tedlevel: u16,
+    playstate: u16,
+) -> Option<Ending> {
+    Some(Ending {
+        game_loop,
+        check_score,
+        demo_loop,
+        tedlevel,
+        playstate,
+    })
 }
 
 /// Found in `.local/games/versions` (`tests::releases_as_shipped`).
@@ -68,6 +141,7 @@ const RELEASES: &[Release] = &[
         0x345E,
         0x1E690,
         0x3057E,
+        None,
     ),
     // Commander Keen 4 v1.0
     release(
@@ -77,6 +151,7 @@ const RELEASES: &[Release] = &[
         0x39CC,
         0x235B0,
         0x2F3D4,
+        None,
     ),
     // Commander Keen 4 v1.0 CGA
     release(
@@ -86,6 +161,7 @@ const RELEASES: &[Release] = &[
         0x3950,
         0x211C0,
         0x2CFB0,
+        None,
     ),
     // Commander Keen 4 v1.1
     release(
@@ -95,6 +171,7 @@ const RELEASES: &[Release] = &[
         0x39EB,
         0x23780,
         0x2F660,
+        None,
     ),
     // Commander Keen 4 v1.1 CGA
     release(
@@ -104,6 +181,7 @@ const RELEASES: &[Release] = &[
         0x3950,
         0x211D0,
         0x2CFC0,
+        None,
     ),
     // Commander Keen 4 v1.2
     release(
@@ -113,6 +191,7 @@ const RELEASES: &[Release] = &[
         0x3A7D,
         0x239E0,
         0x2F8F8,
+        ending(0x6941, 0x6A3A, 0x3B73, 0x9E21, 0x9E23),
     ),
     // Commander Keen 4 v1.4
     release(
@@ -122,6 +201,7 @@ const RELEASES: &[Release] = &[
         0x3B00,
         0x24830,
         0x30764,
+        ending(0x6A8D, 0x6BAA, 0x3BFA, 0x7ADC, 0x7A70),
     ),
     // Commander Keen 4 v1.4 CGA
     release(
@@ -131,6 +211,7 @@ const RELEASES: &[Release] = &[
         0x3A65,
         0x221E0,
         0x2E024,
+        ending(0x4EE6, 0x4FF7, 0x3B5F, 0x7F7A, 0x7F0E),
     ),
     // Commander Keen 4 v1.4 FormGen Corporation CGA
     release(
@@ -140,6 +221,7 @@ const RELEASES: &[Release] = &[
         0x3A65,
         0x221E0,
         0x2E024,
+        ending(0x4EE6, 0x4FF7, 0x3B5F, 0x7F7A, 0x7F0E),
     ),
     // Commander Keen 4 v1.4 FormGen Corporation EGA
     release(
@@ -149,6 +231,7 @@ const RELEASES: &[Release] = &[
         0x3B00,
         0x24830,
         0x30764,
+        ending(0x6A8D, 0x6BAA, 0x3BFA, 0x7ADC, 0x7A70),
     ),
     // Commander Keen 4 v1.4 GT Interactive Software
     release(
@@ -158,6 +241,7 @@ const RELEASES: &[Release] = &[
         0x4084,
         0x24D10,
         0x30C44,
+        ending(0x700B, 0x7128, 0x417E, 0x7B5E, 0x7AF2),
     ),
     // Commander Keen 5 v1.0
     release(
@@ -167,6 +251,7 @@ const RELEASES: &[Release] = &[
         0x3A7A,
         0x24980,
         0x30A90,
+        ending(0x6902, 0x69F1, 0x3B6D, 0x94D1, 0x94D3),
     ),
     // Commander Keen 5 v1.4
     release(
@@ -176,6 +261,7 @@ const RELEASES: &[Release] = &[
         0x3AFD,
         0x25990,
         0x31AB4,
+        ending(0x6A4E, 0x6B5B, 0x3BF4, 0x6FDC, 0x6F70),
     ),
     // Commander Keen 5 v1.4 CGA
     release(
@@ -185,6 +271,7 @@ const RELEASES: &[Release] = &[
         0x3A42,
         0x231D0,
         0x2F228,
+        ending(0x4E8A, 0x4F91, 0x3B39, 0x7448, 0x73DC),
     ),
     // Commander Keen 5 v1.4 GT Interactive Software
     release(
@@ -194,6 +281,7 @@ const RELEASES: &[Release] = &[
         0x4081,
         0x25EF0,
         0x32014,
+        ending(0x6FCC, 0x70D9, 0x4178, 0x705E, 0x6FF2),
     ),
     // Commander Keen 6 Apogee Demo Version
     release(
@@ -203,6 +291,7 @@ const RELEASES: &[Release] = &[
         0x399B,
         0x1FF40,
         0x24B06,
+        None,
     ),
     // Commander Keen 6 Promotional Release Version
     release(
@@ -212,6 +301,7 @@ const RELEASES: &[Release] = &[
         0x399B,
         0x1FE90,
         0x2C532,
+        None,
     ),
     // Commander Keen 6 Special Demo Version
     release(
@@ -221,6 +311,7 @@ const RELEASES: &[Release] = &[
         0x398B,
         0x1F560,
         0x2BC5C,
+        None,
     ),
     // Commander Keen 6 id Anthology Version, Commander Keen 6 v1.0 CGA
     release(
@@ -230,6 +321,7 @@ const RELEASES: &[Release] = &[
         0x391B,
         0x21940,
         0x2ECFA,
+        None,
     ),
     // Commander Keen 6 v1.0
     release(
@@ -239,6 +331,7 @@ const RELEASES: &[Release] = &[
         0x39B7,
         0x23C50,
         0x3103E,
+        None,
     ),
     // Commander Keen 6 v1.0 (hacked)
     release(
@@ -248,6 +341,7 @@ const RELEASES: &[Release] = &[
         0x39B7,
         0x23C50,
         0x3103E,
+        None,
     ),
     // Commander Keen 6 v1.4
     release(
@@ -257,6 +351,7 @@ const RELEASES: &[Release] = &[
         0x3AE1,
         0x25080,
         0x324B2,
+        ending(0x687E, 0x6962, 0x3BDB, 0x7618, 0x75AC),
     ),
     // Commander Keen 6 v1.4 CGA
     release(
@@ -266,6 +361,7 @@ const RELEASES: &[Release] = &[
         0x3A45,
         0x22C50,
         0x3004E,
+        ending(0x4EA1, 0x4F7C, 0x3B3F, 0x7B72, 0x7B06),
     ),
     // Commander Keen 6 v1.5
     release(
@@ -275,6 +371,7 @@ const RELEASES: &[Release] = &[
         0x3FA5,
         0x29AE0,
         0x32112,
+        None,
     ),
     // Commander Keen 6 v1.5 (hacked)
     release(
@@ -284,6 +381,7 @@ const RELEASES: &[Release] = &[
         0x3FA5,
         0x29AE0,
         0x32112,
+        None,
     ),
     // Commander Keen 6 v1.5 CGA
     release(
@@ -293,6 +391,7 @@ const RELEASES: &[Release] = &[
         0x3F09,
         0x229C0,
         0x2FDBE,
+        None,
     ),
 ];
 
@@ -383,13 +482,32 @@ pub(super) fn plan_with(
     if original.get(around.clone()) != image.get(around) {
         return None;
     }
-    let exit = Patch {
-        offset: release.exit,
-        bytes: &EXIT,
-        version: release.patch_version,
-        note: "Play new levels: the game exits after the level",
+    let mut writes = vec![(release.exit, EXIT.to_vec())];
+    // The level ends like a game where the places are as the release has
+    // them, the mod leaving them alone; else it exits.
+    let ending = release.ending.map(|e| e.writes()).filter(|writes| {
+        writes.iter().all(|(at, _, was)| {
+            let around = *at..at + was.len();
+            original.get(around.clone()) == image.get(around)
+                && original[*at..]
+                    .iter()
+                    .zip(was)
+                    .all(|(b, w)| w.is_none_or(|w| *b == w))
+        })
+    });
+    let note = match ending {
+        Some(ending) => {
+            writes.extend(ending.into_iter().map(|(at, bytes, _)| (at, bytes)));
+            "Play new levels: the level ends like a game, and Quit exits to DOS"
+        }
+        None => "Play new levels: the game exits after the level",
     };
-    if custom_patches::status(game, recipe, &dirs, &exit.line()) != CustomStatus::Applied {
+    let exit = Patch {
+        writes,
+        version: release.patch_version,
+        note,
+    };
+    if custom_patches::status(game, recipe, &dirs, &exit.lines()) != CustomStatus::Applied {
         return None;
     }
 
@@ -757,7 +875,7 @@ fn rlew(words: &[u16], tag: u16, size: usize) -> Vec<u16> {
 /// A Keen 4 v1.4 release with its parts where a test put them.
 #[cfg(test)]
 pub fn test_release(exit: usize, maphead: usize, names: usize) -> Release {
-    release("keen4", "", Some("1.4"), exit, maphead, names)
+    release("keen4", "", Some("1.4"), exit, maphead, names, None)
 }
 
 #[cfg(test)]
@@ -832,6 +950,13 @@ pub(crate) mod tests {
     const EXIT_AT: usize = 0x40;
     const MAPHEAD_AT: usize = 0x100;
     const NAMES_AT: usize = 0x300;
+    const ENDING: Ending = Ending {
+        game_loop: 0x60,
+        check_score: 0x80,
+        demo_loop: 0x90,
+        tedlevel: 0x7ADC,
+        playstate: 0x7A70,
+    };
 
     fn keen4() -> &'static Game {
         crate::catalog::game("keen4").unwrap()
@@ -882,6 +1007,10 @@ pub(crate) mod tests {
         let mut image = vec![0u8; 0x400];
         image[MAPHEAD_AT..MAPHEAD_AT + head.len()].copy_from_slice(head);
         image[0x380..0x386].copy_from_slice(b"Third\0");
+        // GameLoop's far call, DemoLoop's call and what follows.
+        image[0x60] = 0x9A;
+        image[0x90..0x9C]
+            .copy_from_slice(&[0x0E, 0xE8, 0, 0, 0x33, 0xFF, 0xC7, 0x06, 0x70, 0x7A, 0, 0]);
         let at = NAMES_AT + 3 * 4;
         image[at..at + 4].copy_from_slice(&[0x00, 0x00, 0x38, 0x00]);
         let mut exe = vec![0u8; 0x20];
@@ -920,7 +1049,10 @@ pub(crate) mod tests {
                 own_files: false,
             };
             super::super::galaxy_plan(keen4(), recipe, &stack, &|_, _| {
-                Some(test_release(EXIT_AT, MAPHEAD_AT, NAMES_AT))
+                Some(Release {
+                    ending: Some(ENDING),
+                    ..test_release(EXIT_AT, MAPHEAD_AT, NAMES_AT)
+                })
             })
         }
 
@@ -983,8 +1115,11 @@ pub(crate) mod tests {
         assert!(
             text.ends_with(
                 "\n%version 1.4\n\
-                 # Play new levels: the game exits after the level, added by BloogBase\n\
-                 %patch $0040 $B8 $00 $4C $CD $21\n%end\n"
+                 # Play new levels: the level ends like a game, and Quit exits to DOS, \
+                 added by BloogBase\n\
+                 %patch $0040 $B8 $00 $4C $CD $21\n\
+                 %patch $0060 $E9 $1D $00\n\
+                 %patch $0090 $BF $04 $00 $31 $C0 $A3 $70 $7A $A3 $DC $7A $90\n%end\n"
             ),
             "{text}"
         );
@@ -1049,6 +1184,24 @@ pub(crate) mod tests {
         super::super::apply(keen4(), &Recipe::Episode, &dir, &run).unwrap();
         let exe = fs::read(dir.join("KEEN4E.EXE")).unwrap();
         assert_eq!(exe[0x20 + EXIT_AT..0x20 + EXIT_AT + 5], EXIT);
+        assert_eq!(exe[0x20 + 0x60..0x20 + 0x63], [0xE9, 0x1D, 0x00]);
+        assert_eq!(exe[0x20 + 0x90..0x20 + 0x93], [0xBF, 0x04, 0x00]);
+    }
+
+    #[test]
+    fn exits_where_the_mod_changes_where_the_level_would_end_like_a_game() {
+        let s = pack(&with(&[level(2, 9, "")]), &format!("%patch $93 $90\n{PAT}"));
+        let run = s.plan(&patch()).unwrap();
+        let dir = s.composed();
+        super::super::apply(keen4(), &patch(), &dir, &run).unwrap();
+        let text = fs::read_to_string(dir.join("MOD.PAT")).unwrap();
+        assert!(
+            text.ends_with(
+                "# Play new levels: the game exits after the level, added by BloogBase\n\
+                 %patch $0040 $B8 $00 $4C $CD $21\n%end\n"
+            ),
+            "{text}"
+        );
     }
 
     #[test]
@@ -1238,6 +1391,91 @@ pub(crate) mod tests {
             .collect()
     }
 
+    /// Where `pattern` (`None` for any byte) is in `image`.
+    fn find_all(image: &[u8], pattern: &[Option<u8>]) -> Vec<usize> {
+        (0..image.len().saturating_sub(pattern.len()))
+            .filter(|&at| {
+                pattern
+                    .iter()
+                    .enumerate()
+                    .all(|(i, p)| p.is_none_or(|p| image[at + i] == p))
+            })
+            .collect()
+    }
+
+    fn pattern(text: &str) -> Vec<Option<u8>> {
+        text.split_whitespace()
+            .map(|t| u8::from_str_radix(t, 16).ok())
+            .collect()
+    }
+
+    fn word(image: &[u8], at: usize) -> u16 {
+        u16::from_le_bytes([image[at], image[at + 1]])
+    }
+
+    /// GameLoop's TED block: `if (tedlevel) { loaded: goto; died: goto;
+    /// else TEDDeath() }`; where its far call is, `tedlevel`, `playstate`.
+    fn find_game_loop(image: &[u8]) -> Vec<(usize, u16, u16)> {
+        let p =
+            pattern("83 3E ?? ?? 00 74 ?? 83 3E ?? ?? 06 74 ?? 83 3E ?? ?? 01 75 03 E9 ?? ?? 9A");
+        find_all(image, &p)
+            .into_iter()
+            .filter(|&at| word(image, at + 9) == word(image, at + 16))
+            .map(|at| (at + 24, word(image, at + 2), word(image, at + 9)))
+            .collect()
+    }
+
+    /// `check_score:` after `while (gamestate.lives >= 0); GameOver();`,
+    /// `GameOver` called near (Keen 4, 6) or far (Keen 5).
+    fn find_check_score(image: &[u8]) -> Vec<usize> {
+        let near = find_all(image, &pattern("83 3E ?? ?? 00 7C 03 E9 ?? ?? 0E E8 ?? ??"));
+        let far = find_all(
+            image,
+            &pattern("83 3E ?? ?? 00 7C 03 E9 ?? ?? 9A ?? ?? ?? ??"),
+        );
+        let mut found: Vec<usize> = near.iter().map(|at| at + 14).collect();
+        found.extend(far.iter().map(|at| at + 15));
+        found
+    }
+
+    /// The places of [`Ending`], where each is found once and they fit
+    /// together: the demo loop's call is `TEDDeath`'s (`exit` - 7), the
+    /// jump to `check_score` stays in `GameLoop`.
+    fn find_ending(image: &[u8], exit: usize) -> Option<Ending> {
+        let [(game_loop, tedlevel, playstate)] = find_game_loop(image)[..] else {
+            return None;
+        };
+        let [check_score] = find_check_score(image)[..] else {
+            return None;
+        };
+        let demo: Vec<usize> = find_demo_loop(image)
+            .into_iter()
+            .filter(|&(at, p)| {
+                let call = at as isize + 4 + isize::from(word(image, at + 2) as i16);
+                p == playstate && call == exit as isize - 7
+            })
+            .map(|(at, _)| at)
+            .collect();
+        let [demo_loop] = demo[..] else {
+            return None;
+        };
+        (check_score > game_loop && check_score - game_loop < 0x1000).then_some(Ending {
+            game_loop,
+            check_score,
+            demo_loop,
+            tedlevel,
+            playstate,
+        })
+    }
+
+    /// DemoLoop's `TEDDeath(); state = 0; playstate = ex_stillplaying;`.
+    fn find_demo_loop(image: &[u8]) -> Vec<(usize, u16)> {
+        find_all(image, &pattern("0E E8 ?? ?? 33 FF C7 06 ?? ?? 00 00"))
+            .into_iter()
+            .map(|at| (at, word(image, at + 8)))
+            .collect()
+    }
+
     /// The linked map header: the first RLEW tag `$ABCD` whose offsets
     /// lead to a world map in `gamemaps`.
     fn find_maphead(image: &[u8], gamemaps: &[u8]) -> Option<usize> {
@@ -1291,6 +1529,18 @@ pub(crate) mod tests {
                 ));
                 continue;
             };
+            let found = <[usize; 1]>::try_from(exit.clone())
+                .ok()
+                .and_then(|[e]| find_ending(&image, e));
+            if release.ending != found {
+                missing.push(format!(
+                    "{folder}: ending {}",
+                    found.map_or("None".into(), |e| format!(
+                        "ending({:#X}, {:#X}, {:#X}, {:#X}, {:#X})",
+                        e.game_loop, e.check_score, e.demo_loop, e.tedlevel, e.playstate
+                    ))
+                ));
+            }
             known.insert(release.image);
             assert_eq!(exit, [release.exit], "{folder}: exit");
             assert_eq!(release.patch_version, version, "{folder}: version");
