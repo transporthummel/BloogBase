@@ -52,6 +52,9 @@ pub struct NewLevels {
     /// Keen 4-6: the names the game shows for `levels`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub names: Vec<String>,
+    /// Keen 4-6: those of `levels` no entrance on the world map leads to.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hidden: Vec<u8>,
 }
 
 /// How hard a Keen 4-6 level is played, as `/TEDLEVEL` takes it.
@@ -198,17 +201,18 @@ fn galaxy_plan(
     stack: &Stack,
     identify: &dyn Fn(&str, &[u8]) -> Option<galaxy::Release>,
 ) -> Option<Run> {
-    let (levels, names, exit) = galaxy::plan_with(game, recipe, stack, identify)?;
+    let offer = galaxy::plan_with(game, recipe, stack, identify)?;
     Some(Run {
         shown: NewLevels {
-            levels,
+            levels: offer.levels,
             secret_exits: Vec::new(),
             pogo: false,
             start: None,
             one_level: true,
-            names,
+            names: offer.names,
+            hidden: offer.hidden,
         },
-        how: How::Level { exit },
+        how: How::Level { exit: offer.exit },
     })
 }
 
@@ -365,6 +369,7 @@ fn plan_with(
             start: start.map(|(_, n)| n as u8),
             one_level: false,
             names: Vec::new(),
+            hidden: Vec::new(),
         },
         how: How::World(World {
             map: map_name,
@@ -682,6 +687,7 @@ mod tests {
                 start: None,
                 one_level: false,
                 names: vec![],
+                hidden: vec![],
             }
         );
         let dir = s.composed();

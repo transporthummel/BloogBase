@@ -109,6 +109,7 @@ test("a Keen 4-6 pack asks which level and how hard on every start", async () =>
     pogo: false,
     oneLevel: true,
     names: ["The Perilous Pit", ""],
+    hidden: [9],
   });
   setNewLevelsShown("pack");
   renderDetail();
@@ -124,7 +125,9 @@ test("a Keen 4-6 pack asks which level and how hard on every start", async () =>
   expect(within(dialog).getByRole("radio", { name: /The Perilous Pit/ })).toBeChecked();
   expect(within(dialog).getByRole("radio", { name: "Normal" })).toBeChecked();
   expect(within(dialog).queryByRole("checkbox")).not.toBeInTheDocument();
-  await userEvent.click(within(dialog).getByRole("radio", { name: "Level 9" }));
+  expect(within(dialog).getByText("Level 3")).toBeInTheDocument();
+  expect(within(dialog).getByText("Not on the world map")).toBeInTheDocument();
+  await userEvent.click(within(dialog).getByRole("radio", { name: /^Level 9/ }));
   await userEvent.click(within(dialog).getByRole("radio", { name: "Hard" }));
   await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
   await vi.waitFor(() =>

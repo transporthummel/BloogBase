@@ -1,9 +1,10 @@
 //! Keen 4-6's "Play new levels" (`.local/plans/level-packs-play.md`): one
 //! of the level pack's levels started on its own with `/TEDLEVEL n`, and
 //! the game patched to exit to DOS when it ends rather than run TED5.
-//! Offered are the levels the pack changes that have an entrance on the
-//! world map, where it leaves at least one such level as it was; never the
-//! high score level.
+//! Offered are the levels the pack changes, also those without an entrance
+//! on the world map, but none that is a copy of a level of the game or of
+//! another of the pack's; never the high score level. Where the pack
+//! changes every level on its world map, only if it has one besides.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -300,6 +301,21 @@ pub fn identify(game: &str, image: &[u8]) -> Option<&'static Release> {
     RELEASES.iter().find(|r| r.game == game && r.image == hash)
 }
 
+/// How many levels the game has names for (`GAMELEVELS`, `CK_DEF.H`); maps
+/// after them aren't offered.
+const GAMELEVELS: u16 = 25;
+
+/// What "Play new levels" offers for a pack.
+pub(super) struct Offer {
+    /// By number.
+    pub(super) levels: Vec<u8>,
+    /// Their names, as the game shows them.
+    pub(super) names: Vec<String>,
+    /// Those without an entrance on the world map.
+    pub(super) hidden: Vec<u8>,
+    pub(super) exit: Patch,
+}
+
 /// The level whose map is the high score screen's, never offered.
 fn high_scores(game: &str) -> u16 {
     match game {
@@ -316,14 +332,14 @@ fn entrance(info: u16) -> Option<u16> {
 }
 
 /// What "Play new levels" offers for the mod run with `recipe` from
-/// `stack`, with each level's name; the patch that makes the game exit
-/// after the level. `None` where it isn't offered.
-pub fn plan_with(
+/// `stack`, and the patch that makes the game exit after the level. `None`
+/// where it isn't offered.
+pub(super) fn plan_with(
     game: &Game,
     recipe: &Recipe,
     stack: &Stack,
     identify: &dyn Fn(&str, &[u8]) -> Option<Release>,
-) -> Option<(Vec<u8>, Vec<String>, Patch)> {
+) -> Option<Offer> {
     let mut dirs = vec![stack.own];
     dirs.extend(stack.base);
     if !stack.own_files {
@@ -409,12 +425,36 @@ pub fn plan_with(
     let entrances: BTreeSet<u16> = world.planes[2]
         .iter()
         .filter_map(|&i| entrance(i))
-        .filter(|&n| n != high_scores(&game.id) && maps.level(n).is_some())
         .collect();
-    let (new, kept): (Vec<u16>, Vec<u16>) = entrances
+    let levels: Vec<(u16, Level)> = (1..GAMELEVELS)
+        .filter(|&n| n != high_scores(&game.id))
+        .filter_map(|n| maps.level(n).map(|l| (n, l)))
+        .collect();
+    type Numbered = Vec<(u16, Level)>;
+    let (mut changed, same): (Numbered, Numbered) = levels
         .into_iter()
-        .partition(|&n| maps.level(n) != old.level(n));
-    if new.is_empty() || kept.is_empty() {
+        .partition(|(n, l)| old.level(*n).as_ref() != Some(l));
+    // New: not a copy of a level of the game's (an author's backup, or an
+    // original level under another number), nor of another of the pack's;
+    // of copies, the one on the world map is kept, else the first.
+    let below: Vec<Level> = (0..100).filter_map(|n| old.level(n)).collect();
+    changed.sort_by_key(|(n, _)| (!entrances.contains(n), *n));
+    let mut new: Numbered = Vec::new();
+    for (n, level) in changed {
+        if !below.contains(&level) && !new.iter().any(|(_, l)| *l == level) {
+            new.push((n, level));
+        }
+    }
+    new.sort_by_key(|(n, _)| *n);
+    let new: Vec<u16> = new.into_iter().map(|(n, _)| n).collect();
+    let hidden: Vec<u16> = new
+        .iter()
+        .copied()
+        .filter(|n| !entrances.contains(n))
+        .collect();
+    // Something to skip on the world map, or a level it doesn't lead to.
+    let kept = same.iter().any(|(n, _)| entrances.contains(n));
+    if new.is_empty() || !(kept || !hidden.is_empty()) {
         return None;
     }
 
@@ -429,7 +469,13 @@ pub fn plan_with(
                 .unwrap_or_default()
         })
         .collect();
-    Some((new.iter().map(|&n| n as u8).collect(), names, exit))
+    let as_u8 = |levels: &[u16]| levels.iter().map(|&n| n as u8).collect();
+    Some(Offer {
+        levels: as_u8(&new),
+        names,
+        hidden: as_u8(&hidden),
+        exit,
+    })
 }
 
 /// The arguments a batch file is started with, the level and difficulty,
@@ -557,7 +603,12 @@ fn program_name(image: &[u8], names: usize, n: u16) -> Option<String> {
             image.get(at..at + 2)?.try_into().ok()?,
         )))
     };
-    let linear = word(at + 2)? * 16 + word(at)?;
+    let (offset, segment) = (word(at)?, word(at + 2)?);
+    // No name.
+    if (offset, segment) == (0, 0) {
+        return None;
+    }
+    let linear = segment * 16 + offset;
     let bytes = image.get(linear..)?;
     let end = bytes.iter().take(64).position(|&b| b == 0)?;
     let name = one_line(&String::from_utf8_lossy(&bytes[..end]));
@@ -695,6 +746,7 @@ pub(crate) mod tests {
     use super::*;
 
     /// A map for [`map_files`]: its number, size, planes and name.
+    #[derive(Clone)]
     pub struct TestMap {
         pub n: u16,
         pub width: u16,
@@ -889,20 +941,21 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn offers_the_changed_levels_with_an_entrance_by_name() {
-        // Level 4 has no entrance, 19 is the high scores'.
+    fn offers_the_changed_levels_by_name() {
+        // Level 4 has no entrance; 19 is the high scores'.
         let s = pack(
             &with(&[
                 level(2, 9, "Map Two"),
-                level(3, 9, ""),
-                level(4, 9, ""),
-                level(19, 9, ""),
+                level(3, 8, ""),
+                level(4, 7, "Secret"),
+                level(19, 6, ""),
             ]),
             PAT,
         );
         let run = s.plan(&patch()).unwrap();
-        assert_eq!(run.shown.levels, [2, 3]);
-        assert_eq!(run.shown.names, ["New Two", "Third"]);
+        assert_eq!(run.shown.levels, [2, 3, 4]);
+        assert_eq!(run.shown.names, ["New Two", "Third", "Secret"]);
+        assert_eq!(run.shown.hidden, [4]);
         assert!(run.shown.one_level);
 
         let dir = s.composed();
@@ -919,14 +972,34 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn not_where_every_level_with_an_entrance_changes_or_none() {
-        let all = pack(
-            &with(&[level(1, 9, ""), level(2, 9, ""), level(3, 9, "")]),
+    fn not_copies_of_the_games_levels_or_the_packs() {
+        // Level 3 is the game's level 1, 4 a backup of the pack's level 2;
+        // below, 4 is the game's level 2 under another number.
+        let s = pack(
+            &with(&[level(2, 9, ""), level(3, 1, "Three"), level(4, 9, "Backup")]),
             PAT,
         );
-        assert_eq!(all.plan(&patch()), None);
-        let unreachable = pack(&with(&[level(4, 9, "")]), PAT);
-        assert_eq!(unreachable.plan(&patch()), None);
+        let run = s.plan(&patch()).unwrap();
+        assert_eq!(run.shown.levels, [2]);
+        assert!(run.shown.hidden.is_empty());
+        let copies = pack(&with(&[level(3, 1, ""), level(4, 2, "")]), PAT);
+        assert_eq!(copies.plan(&patch()), None);
+    }
+
+    #[test]
+    fn a_level_off_the_world_map_alone_or_with_all_on_it() {
+        // As Br1ck's Keen 5 Level, whose new level is 14.
+        let hidden = pack(&with(&[level(4, 9, "")]), PAT);
+        let run = hidden.plan(&patch()).unwrap();
+        assert_eq!((run.shown.levels, run.shown.hidden), (vec![4], vec![4]));
+        // Every level on the world map changed: played as usual, unless
+        // there's one it doesn't lead to.
+        let all = [level(1, 9, ""), level(2, 8, ""), level(3, 7, "")];
+        assert_eq!(pack(&with(&all), PAT).plan(&patch()), None);
+        let mut more = all.to_vec();
+        more.push(level(4, 6, ""));
+        let run = pack(&with(&more), PAT).plan(&patch()).unwrap();
+        assert_eq!(run.shown.levels, [1, 2, 3, 4]);
     }
 
     #[test]

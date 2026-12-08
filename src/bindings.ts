@@ -1306,6 +1306,8 @@ export type NewLevels = {
 	oneLevel?: boolean,
 	/**  Keen 4-6: the names the game shows for `levels`. */
 	names?: string[],
+	/**  Keen 4-6: those of `levels` no entrance on the world map leads to. */
+	hidden?: number[],
 };
 
 export type OptionKind = 

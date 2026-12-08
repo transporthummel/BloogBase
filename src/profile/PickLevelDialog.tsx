@@ -37,6 +37,7 @@ export function PickLevelDialog({
   const [level, setLevel] = useState(newLevels.levels[0]);
   const [difficulty, setDifficulty] = useState<LevelDifficulty>("normal");
   const names = newLevels.names ?? [];
+  const hidden = newLevels.hidden ?? [];
   const difficultyId = useId();
   return (
     <Dialog
@@ -69,8 +70,16 @@ export function PickLevelDialog({
               <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                 {names[i] || t("newLevels.level", { level: n })}
               </span>
-              {names[i] && (
-                <span className="text-xs text-muted">{t("newLevels.level", { level: n })}</span>
+              {(names[i] || hidden.includes(n)) && (
+                <span className="text-xs text-muted">
+                  {[
+                    names[i] && t("newLevels.level", { level: n }),
+                    // Playable only from here.
+                    hidden.includes(n) && t("newLevels.hidden"),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
               )}
             </label>
           ))}

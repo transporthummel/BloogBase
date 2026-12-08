@@ -201,8 +201,8 @@ The first lists, for every Keen 1-6 level pack in `.local/dev-data`, what
 "Play new levels" offers (`src-tauri/src/new_levels/`). Keen 1-3: the pack's
 levels Keen reaches on the world map, Keen 1 levels left open for their
 secret exit, whether Keen gets the pogo, and the level he starts by. Keen
-4-6: the changed levels with an entrance on the world map, by the names the
-game shows. `.local/LEVEL_PACKS.md` has the counts to compare with (Keen
+4-6: the changed levels that aren't copies of another level, by the names
+the game shows, and which of them the world map doesn't lead to. `.local/LEVEL_PACKS.md` has the counts to compare with (Keen
 1-3: 44 of 73 packs, 4 with the pogo, as of 2026-12-07; Keen 4-6: 11 of 16,
 as of 2026-12-08).
 The second checks the table of Keen 1-3 releases (`new_levels/release.rs`:

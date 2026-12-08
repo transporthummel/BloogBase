@@ -1411,6 +1411,7 @@
     "pickIntro_other": "Dieses Level-Paket ändert {{count}} Levels. Das gewählte startet für sich, danach endet das Spiel.",
     "pickLevel": "Level",
     "level": "Level {{level}}",
+    "hidden": "Nicht auf der Weltkarte",
     "difficulty": "Schwierigkeit",
     "difficulties": {
       "easy": "Leicht",

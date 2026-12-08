@@ -325,7 +325,7 @@ mod tests {
                     if n.names.is_empty() {
                         String::new()
                     } else {
-                        format!(" {:?}", n.names)
+                        format!(" {:?} off the map {:?}", n.names, n.hidden)
                     }
                 );
             }

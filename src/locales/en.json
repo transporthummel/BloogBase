@@ -1411,6 +1411,7 @@
     "pickIntro_other": "This level pack changes {{count}} levels. The one you pick starts on its own, and the game ends after it.",
     "pickLevel": "Level",
     "level": "Level {{level}}",
+    "hidden": "Not on the world map",
     "difficulty": "Difficulty",
     "difficulties": {
       "easy": "Easy",
