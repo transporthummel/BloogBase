@@ -8,7 +8,8 @@
       "After setup, the library points to all the mods in Discover.",
       "Exports can bring a DOSBox config file that starts them right away.",
       "Keen 1-3 level packs can start with only their new levels open, right by the first of them.",
-      "Keen 1 and its mods start without “Decompressing graphics”, a few seconds sooner."
+      "Keen 1 and its mods start without “Decompressing graphics”, a few seconds sooner.",
+      "Ctrl+F jumps to the search, Backspace goes a page back."
     ],
     "de": [
       "Mods, die nur neue Level mitbringen, heißen jetzt Level-Paket.",
@@ -18,7 +19,8 @@
       "Nach dem Einrichten zeigt die Bibliothek den Weg zu allen Mods unter „Entdecken“.",
       "Exporte können eine DOSBox-Konfigurationsdatei mitbringen, die sie direkt startet.",
       "Level-Pakete für Keen 1-3 können nur mit ihren neuen Levels starten, gleich beim ersten davon.",
-      "Keen 1 und seine Mods starten ohne „Decompressing graphics“, ein paar Sekunden schneller."
+      "Keen 1 und seine Mods starten ohne „Decompressing graphics“, ein paar Sekunden schneller.",
+      "Strg+F springt ins Suchfeld, die Rücktaste eine Seite zurück."
     ]
   },
   "releases": [

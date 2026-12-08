@@ -35,7 +35,7 @@ export function sendKey(target: Element, key: string): boolean {
 }
 
 /** Fields take the arrow keys for the caret, which a sent key can't move anyway. */
-function isEditable(el: Element) {
+export function isEditable(el: Element) {
   return (
     (el instanceof HTMLInputElement &&
       !["checkbox", "radio", "button", "submit"].includes(el.type)) ||
