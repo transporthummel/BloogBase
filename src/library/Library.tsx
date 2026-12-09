@@ -1,6 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, ChevronRight, Compass, PackagePlus, Search } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Compass,
+  PackagePlus,
+  Search,
+} from "lucide-react";
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Install, type Profile } from "../bindings";
@@ -82,11 +90,23 @@ export function Library() {
   const [collapsed, setCollapsed] = useState(getCollapsedGroups);
   // Read once: going to Discover clears it, and leaves the page anyway.
   const [discoverHint] = useState(getDiscoverHint);
+  function saveCollapsed(next: Set<string>) {
+    setCollapsed(next);
+    setCollapsedGroups(next);
+  }
   function toggleGroup(key: string) {
     const next = new Set(collapsed);
     if (!next.delete(key)) next.add(key);
-    setCollapsed(next);
-    setCollapsedGroups(next);
+    saveCollapsed(next);
+  }
+  /** Folds or opens the groups shown; another sort's keep how they were. */
+  function foldAll(keys: string[], fold: boolean) {
+    const next = new Set(collapsed);
+    for (const key of keys) {
+      if (fold) next.add(key);
+      else next.delete(key);
+    }
+    saveCollapsed(next);
   }
   const [query, setQuery] = useState(lastQuery);
   // Filtered a moment behind the typing, so the field keeps up with the keys.
@@ -188,6 +208,10 @@ export function Library() {
   // Names on more than one card, e.g. two mods called the same.
   const labels = cards.map((p) => p.label);
   const shared = new Set(labels.filter((label, i) => labels.indexOf(label) !== i));
+  // All at once, when there's more than one group and no search opens them anyway.
+  const groupKeys = groups.filter((g) => g.key !== "all").map((g) => g.key);
+  const canFoldAll = groupKeys.length > 1 && !needle;
+  const allFolded = groupKeys.every((key) => collapsed.has(key));
 
   return (
     <>
@@ -312,6 +336,16 @@ export function Library() {
               ))}
             </select>
           </label>
+          {canFoldAll && (
+            <Button variant="ghost" className="px-3" onClick={() => foldAll(groupKeys, !allFolded)}>
+              {allFolded ? (
+                <ChevronsUpDown className="size-4" aria-hidden />
+              ) : (
+                <ChevronsDownUp className="size-4" aria-hidden />
+              )}
+              {t(allFolded ? "library.expandAll" : "library.collapseAll")}
+            </Button>
+          )}
         </div>
       )}
 

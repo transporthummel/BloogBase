@@ -72,6 +72,8 @@
     "search": "Bibliothek durchsuchen",
     "noMatch": "Nichts in deiner Bibliothek passt dazu.",
     "clearSearch": "Suche zurücksetzen",
+    "collapseAll": "Alle einklappen",
+    "expandAll": "Alle ausklappen",
     "sort": {
       "recent": "Zuletzt gespielt",
       "name": "Alphabetisch",

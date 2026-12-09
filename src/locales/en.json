@@ -72,6 +72,8 @@
     "search": "Search library",
     "noMatch": "Nothing in your library matches.",
     "clearSearch": "Clear search",
+    "collapseAll": "Collapse all",
+    "expandAll": "Expand all",
     "sort": {
       "recent": "Last played",
       "name": "Alphabetical",

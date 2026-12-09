@@ -848,6 +848,38 @@ test("a group folds away and stays so, but a search shows what it finds", async 
   localStorage.removeItem("bloogbase.librarySort");
 });
 
+test("all groups fold away and open again at once", async () => {
+  const mod: Profile = { ...profile, id: "aurora", modId: "aurora", label: "Aurora Bliss" };
+  vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [mod, profile] });
+  localStorage.setItem("bloogbase.librarySort", "type");
+  renderLibrary();
+  await userEvent.click(await screen.findByRole("button", { name: "Collapse all" }));
+  expect(screen.getByRole("button", { name: /^Games/ })).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByRole("button", { name: /^Mods/ })).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByRole("heading", { name: keen5.title })).not.toBeInTheDocument();
+  // One group opened: "Expand all" only once none is open.
+  await userEvent.click(screen.getByRole("button", { name: /^Mods/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Collapse all" }));
+  await userEvent.click(screen.getByRole("button", { name: "Expand all" }));
+  expect(screen.getByRole("heading", { name: keen5.title })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Aurora Bliss" })).toBeInTheDocument();
+  expect(localStorage.getItem("bloogbase.collapsedGroups")).toBeNull();
+  // A search opens every group anyway: nothing to fold.
+  const search = screen.getByRole("searchbox", { name: "Search library" });
+  await userEvent.type(search, "keen");
+  expect(screen.queryByRole("button", { name: "Collapse all" })).not.toBeInTheDocument();
+  await userEvent.clear(search);
+  localStorage.removeItem("bloogbase.librarySort");
+});
+
+test("ungrouped, there's nothing to fold all at once", async () => {
+  const mod: Profile = { ...profile, id: "aurora", modId: "aurora", label: "Aurora Bliss" };
+  vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [mod, profile] });
+  renderLibrary();
+  await screen.findByRole("heading", { name: "Aurora Bliss" });
+  expect(screen.queryByRole("button", { name: "Collapse all" })).not.toBeInTheDocument();
+});
+
 test("the search filters by name, game and version, and can be cleared", async () => {
   const mod: Profile = { ...profile, id: "aurora", modId: "aurora", label: "Aurora Bliss" };
   vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [mod, profile] });
