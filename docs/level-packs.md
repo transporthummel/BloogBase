@@ -76,9 +76,9 @@ open. There's no save to load.
   teleporters and secret exit and Keen 3's teleporters and Messie. Some
   packs redrew only the map's tiles and left the original's level numbers
   in it; those levels aren't reached and don't count.
-- **Open** stay the pack's levels, and in Keen 1 a level whose secret exit
-  leads to one of the pack's when none of the pack's own levels leads
-  there. An old level Keen reaches only through the pack's own secret exit
+- **What stays open:** the pack's levels, and in Keen 1 a level whose
+  secret exit leads to one of the pack's when none of the pack's own levels
+  leads there. An old level Keen reaches only through the pack's own secret exit
   isn't one to skip.
 - **The pogo:** Keen 1 starts with it when a level written done holds it
   and no open one does, unless level 1 is the only open level. That's a

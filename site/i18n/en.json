@@ -140,7 +140,7 @@
   "details.dosbox.li5": "The <strong>Legacy PC mode</strong> makes the hard disk slow and audible, as on a PC of the time.",
   "details.care.title": "Made with care",
   "details.care.li1": "Updates itself, and never while a game is running.",
-  "details.care.li2": "Keyboard friendly, with shortcuts like Ctrl+F for the search and screen reader labels; it respects reduced motion.",
+  "details.care.li2": "Keyboard friendly, with shortcuts like Ctrl+F for the search, and with screen reader labels; it respects reduced motion.",
   "details.care.li3": "<strong>No telemetry.</strong> Nothing is sent anywhere unless you send it.",
   "details.safe.title": "Safe to try",
   "details.safe.li1": "App updates and the <strong>mod list are signed</strong>, and every download from the list is checked against its hash.",

@@ -140,7 +140,7 @@
   "details.dosbox.li5": "Der <strong>Retro-PC-Modus</strong> macht die Festplatte langsam und hörbar, wie bei einem PC von damals.",
   "details.care.title": "Mit Sorgfalt gemacht",
   "details.care.li1": "Aktualisiert sich selbst, und nie, während ein Spiel läuft.",
-  "details.care.li2": "Mit der Tastatur bedienbar, mit Kürzeln wie Strg+F für die Suche und Beschriftungen für Screenreader; reduzierte Bewegung wird respektiert.",
+  "details.care.li2": "Mit der Tastatur bedienbar, etwa mit Strg+F für die Suche, und mit Beschriftungen für Screenreader; reduzierte Bewegung wird respektiert.",
   "details.care.li3": "<strong>Keine Telemetrie.</strong> Nichts wird gesendet, außer du sendest es.",
   "details.safe.title": "Sicher zum Ausprobieren",
   "details.safe.li1": "App-Updates und die <strong>Mod-Liste sind signiert</strong>, und jeder Download aus der Liste wird gegen seine Prüfsumme geprüft.",
