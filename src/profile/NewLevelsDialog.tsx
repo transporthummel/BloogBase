@@ -33,6 +33,16 @@ export function NewLevelsDialog({
   const { t } = useTranslation();
   const [remember, setRemember] = useState(true);
   const list = (levels: number[]) => levelList(t, levels);
+  // Where Keen starts, what stays open, the pogo: one paragraph.
+  const extras = [
+    newLevels.start != null && t("newLevels.start", { level: newLevels.start }),
+    newLevels.secretExits.length > 0 &&
+      t("newLevels.secretExits", {
+        count: newLevels.secretExits.length,
+        levels: list(newLevels.secretExits),
+      }),
+    newLevels.pogo && t("newLevels.pogo"),
+  ].filter(Boolean);
   return (
     <Dialog title={t("newLevels.dialogTitle")} onClose={onClose}>
       <div className="grid gap-2 text-sm">
@@ -40,19 +50,10 @@ export function NewLevelsDialog({
           {t("newLevels.replaces", {
             count: newLevels.levels.length,
             levels: list(newLevels.levels),
-          })}
+          })}{" "}
+          {t("newLevels.done")}
         </p>
-        <p>{t("newLevels.done")}</p>
-        {newLevels.start != null && <p>{t("newLevels.start", { level: newLevels.start })}</p>}
-        {newLevels.secretExits.length > 0 && (
-          <p>
-            {t("newLevels.secretExits", {
-              count: newLevels.secretExits.length,
-              levels: list(newLevels.secretExits),
-            })}
-          </p>
-        )}
-        {newLevels.pogo && <p>{t("newLevels.pogo")}</p>}
+        {extras.length > 0 && <p>{extras.join(" ")}</p>}
         <p>{t("newLevels.ending")}</p>
       </div>
       {onStart ? (

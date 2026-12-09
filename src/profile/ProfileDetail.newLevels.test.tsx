@@ -36,11 +36,13 @@ test("Play starts the new levels, after saying what that does", async () => {
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Play new levels" }));
   const dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
-  expect(dialog).toHaveTextContent("This level pack replaces 3 levels: 2, 3 and 7.");
+  expect(dialog).toHaveTextContent(
+    "New in this pack: levels 2, 3 and 7. All the others are already done",
+  );
   expect(dialog).toHaveTextContent("Level 13 stays open too");
-  expect(dialog).toHaveTextContent("Keen already has the pogo stick");
-  expect(dialog).toHaveTextContent("Keen starts on the world map right by level 2.");
-  expect(dialog).toHaveTextContent("There's an ending only if the new levels have it");
+  expect(dialog).toHaveTextContent("Keen's pogo stick is already packed.");
+  expect(dialog).toHaveTextContent("Keen starts right next to level 2. Level 13 stays open too");
+  expect(dialog).toHaveTextContent("If the new levels don't lead to the ending");
   expect(commands.launchProfile).not.toHaveBeenCalled();
   await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
   await vi.waitFor(() =>
@@ -59,9 +61,9 @@ test("the dialog comes again unless ticked, and Cancel starts nothing", async ()
   renderDetail();
   await userEvent.click(await screen.findByRole("button", { name: "Play new levels" }));
   let dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
-  expect(dialog).toHaveTextContent("This level pack replaces level 2.");
+  expect(dialog).toHaveTextContent("New in this pack: level 2.");
   expect(dialog).not.toHaveTextContent("pogo");
-  expect(dialog).not.toHaveTextContent("right by");
+  expect(dialog).not.toHaveTextContent("right next to");
   await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
   expect(commands.launchProfile).not.toHaveBeenCalled();
 
@@ -82,8 +84,8 @@ test("Details shows what the new levels do again, without starting", async () =>
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Details" }));
   const dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
-  expect(dialog).toHaveTextContent("This level pack replaces level 2.");
-  expect(dialog).toHaveTextContent("right by level 2");
+  expect(dialog).toHaveTextContent("New in this pack: level 2.");
+  expect(dialog).toHaveTextContent("right next to level 2");
   expect(within(dialog).queryByRole("checkbox")).not.toBeInTheDocument();
   expect(within(dialog).queryByRole("button", { name: "Play" })).not.toBeInTheDocument();
   await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
