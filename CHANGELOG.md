@@ -4,27 +4,24 @@
 
 ### Features
 
-- Mods that bring only new levels are labelled level packs in the library and on their page, and grouping by type shows them apart.
-- An export can bring a DOSBox config file that starts the game or mod with your settings, in DOSBox Staging and in the original DOSBox.
-- Keen 1-3 level packs play only their new levels by default: the other levels are marked done on the world map, Keen starts by the nearest new one, and gets the pogo if a skipped level holds it. "All levels" stays in the menu beside Play.
-- Keen 4-6 level packs play one of their new levels by default, picked by name with its difficulty; when it's done, the game ends. "All levels" stays in the menu beside Play.
-- Keyboard shortcuts (⌘ on macOS): Ctrl+F jumps to the search field, Escape empties it, Ctrl+1, Ctrl+2 and Ctrl+, open the library, Discover and Settings, Backspace goes a page back.
+- Mods that bring only new levels are labelled level packs, and grouping the library by type shows them apart.
+- An export can bring a DOSBox config file that starts it with your settings, in DOSBox Staging and in the original DOSBox.
+- Keen 1-3 level packs play only their new levels by default: the old ones count as done, and Keen starts by the nearest new one. "All levels" stays in the menu beside Play.
+- Keen 4-6 level packs play one of their new levels by default, picked by name and difficulty, and the game ends when it's done. "All levels" stays in the menu beside Play.
+- Keyboard shortcuts (⌘ on macOS): Ctrl+F jumps to the search and Escape empties it; Ctrl+1, Ctrl+2 and Ctrl+, open the library, Discover and Settings; Backspace goes back.
 
 ### Improvements
 
 - BloogBase runs only the DOSBox Staging it installs and keeps up to date; choosing your own DOSBox is gone.
-- The button beside the KeenWiki link field is called "Check link" and shows an arrow instead of a magnifier, so it no longer reads as a search.
-- The keys shown before a game's first start and on its Controls tab point to the keys for all games in Settings, and can set them right there.
-- A mod waiting for its game offers "Add game" on its library card instead of a Play button that can't start.
-- "Add game" opens the add dialog for that game alone, without the mod list and KeenWiki.
-- Setup calls its suggested mods a few picks, and afterwards the library points to all the mods in Discover until you first go there.
-- A grouped library can collapse and expand all its groups with one button beside the sort.
-- The viewer for screenshots and videos has a close button at the top right.
-- Keen 1 and its mods start about four seconds sooner: BloogBase unpacks the graphics beforehand, so the game skips "Decompressing graphics".
+- The button beside the KeenWiki link field is now called "Check link", so it no longer reads as a search.
+- The keys shown before a game's first start and on its Controls tab lead to the keys for all games in Settings.
+- A mod waiting for its game offers "Add game" on its library card, which adds just that game.
+- After setup, the library points to all the mods in Discover until you first go there.
+- A grouped library can collapse and expand all its groups at once.
+- The screenshot and video viewer has a close button.
+- Keen 1 and its mods start about four seconds sooner, without "Decompressing graphics".
 
 ### Bug Fixes
-
-- A mod moved to another copy of its game is checked again for what it changes, so its label and a level pack's new levels fit that copy.
 
 ### Misc
 
