@@ -1,0 +1,50 @@
+id: community-smile-levelpack
+name: "Community Smile Levelpack"
+game: keen2
+requires: [keen2-1.31]
+authors: ["Levellass", "Keen Community"]
+authorLinks:
+  "Levellass": https://keenwiki.shikadi.net/wiki/User:Levellass
+released: 2009-08-30
+added: 2026-12-09
+type: levelpack
+description: "Thirteen new levels for Episode Smile by as many members of the Keen community, gathered by Levellass."
+translations:
+  de:
+    description: "Dreizehn neue Level für Episode Smile von ebenso vielen Mitgliedern der Keen-Community, zusammengestellt von Levellass."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Community_Smile_Levelpack
+  pckf: https://pckf.com/viewtopic.php?t=835
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/ModPacks/l.keen_community.episode_smile.2009-08-30.zip
+    sha256: 2a90d583497bc634efbf9575acad2f1e0a74f36eed7f44fd5afadabd1ccc1736
+    size: 16467
+    fingerprint:
+      sha256: 842ad1a5cac4ecb03e525e93b4044a9db5179818f844c73182375e8bbe42b947
+      files:
+        [
+          LEVEL01.CK2,
+          LEVEL02.CK2,
+          LEVEL03.CK2,
+          LEVEL04.CK2,
+          LEVEL05.CK2,
+          LEVEL06.CK2,
+          LEVEL07.CK2,
+          LEVEL08.CK2,
+          LEVEL09.CK2,
+          LEVEL10.CK2,
+          LEVEL11.CK2,
+          LEVEL12.CK2,
+          LEVEL16.CK2,
+          LEVEL80.CK2,
+          LEVEL81.CK2,
+          LEVEL90.CK2,
+        ]
+# Levels alone: they go over Episode Smile and play with its patch, as its
+# play.bat does.
+extends: episode-smile
+recipe:
+  type: patch
+  patcher: CK2PATCH.EXE
+  patch: stuff.pat
+minAppVersion: 0.1.0

@@ -1,0 +1,6 @@
+name: "Episode Smile"
+episodes:
+  - mod: episode-smile
+  - mod: episode-gnash
+bonus:
+  - mod: community-smile-levelpack
