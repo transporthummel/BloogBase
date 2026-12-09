@@ -23,6 +23,7 @@
 ### Bug Fixes
 
 - A mod moved to another copy of its game is checked again for what it changes, so its label and a level pack's new levels fit that copy.
+
 ### Misc
 
 ## 1.5.0 (2026-12-03)
