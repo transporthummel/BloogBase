@@ -1,0 +1,65 @@
+id: a-new-dope-levelpack
+name: "A New Dope Levelpack"
+game: keen3
+authors: ["shikadi"]
+authorLinks:
+  "shikadi": https://keenwiki.shikadi.net/wiki/User:Shikadi
+released: 2009-08-09
+added: 2026-12-09
+type: levelpack
+description: "Sixteen new levels for A New Dope, each one building on the one before and harder than it. Brings A New Dope along."
+translations:
+  de:
+    description: "Sechzehn neue Level für A New Dope, jedes baut auf dem vorigen auf und ist schwerer als es. Bringt A New Dope gleich mit."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/A_New_Dope_Levelpack
+  pckf: https://pckf.com/viewtopic.php?t=796
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/ModPacks/l.shikadi.a_new_dope.2009-08-09.zip
+    sha256: a477fb8a5b83651255ec301012150bdf10194c88f695e0f41e891c04c99ec1e9
+    size: 146178
+    fingerprint:
+      sha256: 94e1d2b5f4bec0b41f2e01246a64b1fd9bb02a25716b766c2bb0e59abbf1fe2e
+      files:
+        [
+          CK3PATCH.EXE,
+          EGAHEAD.CK3,
+          EGALATCH.CK3,
+          EGASPRIT.CK3,
+          ENDTEXT.CK3,
+          FINALE.CK3,
+          HAMARTIA.CK3,
+          HELPTEXT.CK3,
+          KEEN3.EXE,
+          level01.CK3,
+          level02.CK3,
+          level03.CK3,
+          level04.CK3,
+          level05.ck3,
+          Level06.CK3,
+          Level07.CK3,
+          Level08.CK3,
+          Level09.CK3,
+          Level10.Ck3,
+          Level11.CK3,
+          level12.CK3,
+          Level13.CK3,
+          Level14.CK3,
+          Level15.CK3,
+          Level16.CK3,
+          LEVEL80.CK3,
+          LEVEL81.CK3,
+          LEVEL90.CK3,
+          play.bat,
+          SCREEN.CK3,
+          STORYTXT.CK3,
+          stuff.pat,
+          tiles.tli,
+          UNLZEXE.EXE,
+        ]
+# Brings an executable and all of the game's files: plays on any copy of it.
+standalone: true
+recipe:
+  type: patch
+  patcher: CK3PATCH.EXE
+  patch: stuff.pat

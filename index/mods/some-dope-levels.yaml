@@ -1,0 +1,32 @@
+id: some-dope-levels
+name: "Some Dope Levels"
+game: keen3
+requires: [keen3-1.31]
+authors: ["CK Guy"]
+authorLinks:
+  "CK Guy": https://keenwiki.shikadi.net/wiki/User:CK_Guy
+released: 2007-06-14
+added: 2026-12-09
+type: levelpack
+description: "Two new levels for A New Dope by CK Guy."
+translations:
+  de:
+    description: "Zwei neue Level von CK Guy für A New Dope."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Some_Dope_Levels
+  pckf: "https://pckf.com/viewtopic.php?t=180#p3216"
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/ModPacks/l.ck_guy.a_new_dope.2007-06-14.zip
+    sha256: 0a0de2c339f15ed46299a50d04666f29c06130d58501dfae8ce0f2bf4ce80daa
+    size: 2270
+    fingerprint:
+      sha256: a740bb143c09ed7d0bcc8e89c2988066f461e0e2949e6a1d363ee487d774dfb6
+      files: [LEVEL01.CK3, LEVEL02.CK3]
+# Levels alone: they go over A New Dope and play with its patch, as its
+# play.bat does.
+extends: a-new-dope
+recipe:
+  type: patch
+  patcher: CK3PATCH.EXE
+  patch: stuff.pat
+minAppVersion: 0.1.0
