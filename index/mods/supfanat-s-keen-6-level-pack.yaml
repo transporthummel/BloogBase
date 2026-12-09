@@ -1,0 +1,28 @@
+id: supfanat-s-keen-6-level-pack
+name: "SupFanat's Keen 6 Level Pack"
+game: keen6
+requires: [keen6-1.4-ega]
+authors: ["SupFanat"]
+authorLinks:
+  "SupFanat": https://keenwiki.shikadi.net/wiki/User:SupFanat
+released: 2006-01-10
+added: 2026-12-09
+type: levelpack
+status: abandoned
+description: "Three huge levels by SupFanat in place of Bloogwaters Crossing, the Second Dome of Darkness and the Bean-with-Bacon Megarocket: the first Keen 6 levels anyone put online."
+translations:
+  de:
+    description: "Drei riesige Level von SupFanat anstelle von Bloogwaters Crossing, Second Dome of Darkness und der Bean-with-Bacon Megarocket: die ersten Keen-6-Level, die jemand ins Netz stellte."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/SupFanat%27s_Keen_6_Level_Pack
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/Keen6/l.supfanat.k6.2006-01-10.zip
+    sha256: c12abb14e6a6e15866e94226ef3e336f0345c9723b4a430316a9912f35a37909
+    size: 100055
+    fingerprint:
+      sha256: 00a37f23148f8507c0bcdc2d249e0f7ba6de956b78757d8f7f448a9e4c196dd7
+      files: [CK6PATCH.EXE, custmaps.ck6, GO6.BAT, MAPHEAD.CK6, PATCH6.PAT, Unlzexe.exe]
+# Its CKPatch 0.9 patches v1.4 only; the patch names no version.
+recipe:
+  type: batch
+  file: GO6.BAT

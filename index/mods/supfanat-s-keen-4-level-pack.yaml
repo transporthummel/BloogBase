@@ -1,0 +1,38 @@
+id: supfanat-s-keen-4-level-pack
+name: "SupFanat's Keen 4 Level Pack"
+game: keen4
+requires: [keen4-1.4-ega]
+authors: ["SupFanat"]
+authorLinks:
+  "SupFanat": https://keenwiki.shikadi.net/wiki/User:SupFanat
+released: 2006-01-10
+added: 2026-12-09
+type: levelpack
+status: abandoned
+description: "Two big levels by SupFanat in place of The Perilous Pit and the Bean-with-Bacon Megarocket. An unfinished third one sits where Miragia was."
+translations:
+  de:
+    description: "Zwei große Level von SupFanat anstelle von The Perilous Pit und der Bean-with-Bacon Megarocket. An Miragias Stelle steht ein unfertiges drittes."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/SupFanat%27s_Keen_4_Level_Pack
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/Keen4/l.supfanat.k4.2006-01-10.zip
+    sha256: bdf79c1edb27a28b7b635798fedc5278621fce82d51dcc0ea59acbfafbc0fa42
+    size: 168720
+    fingerprint:
+      sha256: 310f69b4ae7c793ea22b7010b1a9b34e2ff18ffc77469a26e5faf53394912441
+      files:
+        [
+          CK4PATCH.EXE,
+          custmaps.ck4,
+          GO4.BAT,
+          MAPHEAD.CK4,
+          MAPTEMP.CK4,
+          MAPTHEAD.CK4,
+          PATCH4.PAT,
+          Unlzexe.exe,
+        ]
+# Its CKPatch 0.9 patches v1.4 only; the patch names no version.
+recipe:
+  type: batch
+  file: GO4.BAT

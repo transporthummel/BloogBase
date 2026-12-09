@@ -1,0 +1,38 @@
+id: supfanat-s-keen-5-level-pack
+name: "SupFanat's Keen 5 Level Pack"
+game: keen5
+requires: [keen5-1.4-ega]
+authors: ["SupFanat"]
+authorLinks:
+  "SupFanat": https://keenwiki.shikadi.net/wiki/User:SupFanat
+released: 2006-01-10
+added: 2026-12-09
+type: levelpack
+status: abandoned
+description: "Big levels by SupFanat in place of three Defense Tunnels and the Neutrino Burst Injector. The secret Korath III Base, reached through one of them, is now on the way to the end."
+translations:
+  de:
+    description: "Große Level von SupFanat anstelle dreier Defense Tunnels und des Neutrino Burst Injectors. Die geheime Korath III Base, zu der einer davon führt, liegt jetzt auf dem Weg ans Ende."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/SupFanat%27s_Keen_5_Level_Pack
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/Keen5/l.supfanat.k5.2006-01-10.zip
+    sha256: d5b0c26bc0cd7ce81f261dac50679c5fb8af421bc0b2d12d55803282ddf2d35a
+    size: 162847
+    fingerprint:
+      sha256: cec3b2934732eaf267de3f3c1cd381c5eee3c94f14eaa2a01e36d104b887302d
+      files:
+        [
+          Ck5patch.exe,
+          custmaps.ck5,
+          Go5.bat,
+          MAPHEAD.CK5,
+          MAPTEMP.CK5,
+          MAPTHEAD.CK5,
+          PATCH5.PAT,
+          Unlzexe.exe,
+        ]
+# Its CKPatch 0.9 patches v1.4 only; the patch names no version.
+recipe:
+  type: batch
+  file: Go5.bat
