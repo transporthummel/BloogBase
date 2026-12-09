@@ -21,8 +21,11 @@ one you agree to that. The mods they link to belong to their authors.
 archive, with the parser and the detection the app uses: everything below but
 the descriptions, `featured` and the special fields. It adds the archive to
 the check's cache, runs the check on the new entry and then lists what's left
-to fill in and to check by hand, above all the recipe and `type`. It saves the
-mod's readmes to `.local/tmp/index-add/<id>/` for that. Options: `--id`,
+to fill in and to check by hand, above all the recipe and `type`. `type` is
+guessed from what the files change, as the app tells level packs
+([docs/level-packs.md](../docs/level-packs.md)): `levelpack` for new levels
+only, else `episode`. It saves the mod's readmes to
+`.local/tmp/index-add/<id>/` for that. Options: `--id`,
 `--game` (source mods, whose page names no game), `--download N` (not the
 newest download), `--mods DIR`.
 
