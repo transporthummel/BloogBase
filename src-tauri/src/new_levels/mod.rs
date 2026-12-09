@@ -337,7 +337,13 @@ fn plan_with(
         BTreeSet::new()
     };
     let open: BTreeSet<u16> = new.union(&secret_exits).copied().collect();
-    if new.is_empty() || open.len() >= reached.len() {
+    // Only old levels Keen reaches without the pack's secret exits count:
+    // the original's secret level left behind one of the pack's levels
+    // (Test Your Keen Skillz) is an extra, nothing to skip.
+    let old = walk.reachable(&world, |n| {
+        !new.contains(&n) && holds(n).contains(&SECRET_EXIT)
+    })?;
+    if new.is_empty() || old.is_subset(&open) {
         return None;
     }
 
@@ -827,6 +833,33 @@ mod tests {
         let run = s.plan(&Recipe::Episode).unwrap();
         assert_eq!(run.shown.levels, [2, 14]);
         assert!(run.shown.secret_exits.is_empty());
+    }
+
+    #[test]
+    fn an_old_level_behind_the_packs_secret_exit_isnt_skipped() {
+        // Level 1 by the start; level 14 at Keen 1's secret exit spot,
+        // reached only through the pack's level 1.
+        let (w, h) = (64, 40);
+        let mut tiles = vec![1u16; w * h];
+        let mut info = vec![0u16; w * h];
+        for (x, y, v) in [(0, 1, 0xFF), (1, 1, 1), (62, 37, 0), (63, 37, 14)] {
+            tiles[y * w + x] = 0;
+            info[y * w + x] = v;
+        }
+        let s = setup(
+            &map_file(w, h, &tiles, &info),
+            &[("LEVEL01.CK1", &level(&[0, 6]))],
+        );
+        fs::write(s.install.join("LEVEL14.CK1"), level(&[1])).unwrap();
+        assert_eq!(s.plan(&Recipe::Episode), None);
+        // With an old level of its own on the way, the pack's run skips
+        // that one and the secret level both.
+        tiles[w + 2] = 0;
+        info[w + 2] = 2;
+        fs::write(s.install.join("LEVEL80.CK1"), map_file(w, h, &tiles, &info)).unwrap();
+        let run = s.plan(&Recipe::Episode).unwrap();
+        assert_eq!(run.shown.levels, [1]);
+        assert_eq!(run.world().done, [2, 3, 14]);
     }
 
     /// A world map of `width` x `height`, walls but for `spots`: ground,
