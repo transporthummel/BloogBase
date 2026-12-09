@@ -1,0 +1,160 @@
+# Level packs
+
+A level pack is a mod that brings new levels and little else. BloogBase
+labels them on their library card and page, groups them under "Level packs"
+when the library is grouped by type, and for Keen 1-6 can start only their
+new levels ("Play new levels").
+
+## Telling a level pack
+
+After a mod is installed or updated, BloogBase compares its files with
+the layers below it: the game copy and, for a mod played over another
+(`extends`), that mod (`insight/files.rs`). Each changed file and each patch
+line counts in one of five kinds:
+
+- **levels:** Keen 1-3's `LEVELnn.CKx`, Keen 4-6's `GAMEMAPS` and
+  `MAPHEAD`, Keen Dreams' map file;
+- **graphics:** `EGAHEAD`, `EGALATCH`, `EGASPRIT`, `FINALE`, the `PREVIEW`
+  screens, Keen 4-6's `EGAGRAPH` and friends;
+- **sound:** `SOUNDS`, `AUDIO` files;
+- **texts:** `STORYTXT`, `HELPTEXT`, `ENDTEXT`, and patch lines that only
+  change texts;
+- **program:** an executable of its own, and `%patch` lines that change
+  code.
+
+A file a patch loads counts as what it's loaded as (`%gamemaps
+custmaps.ck4` is levels). Files identical to the game's own data files
+count as nothing, as do readme viewers, editors and other files no game
+reads.
+
+A mod is a level pack when it changes levels and nothing but texts
+besides. Two exceptions:
+
+- Patches that only change the rules, such as items and ammo taken away
+  after each level, lives kept, or cheats off, are listed in
+  `RULE_PATCHES` and count as nothing (the Keen 1 and Keen 2 Level
+  Competitions, Lego Levels).
+- A few packs bring the mod they're played with instead of going over it,
+  so their files count as a mod's. They're known by their KeenWiki page
+  (`DECLARED_LEVEL_PACKS` in `insight/stored.rs`).
+
+What a mod changes is kept with it in the database (`contents_json`). It is
+found again when the mod moves to another copy of its game, for the mods
+played over one that changed, and for every mod once `insight::files::VERSION`
+goes up. Installed mods without it are classified in the background after
+the app starts. `docs/testing.md` has the checks over all installed mods
+and over the index.
+
+## Play new levels
+
+A level pack for Keen 1-6 that passes the checks below gets Play as a split
+button, on its page and its library card. Play's main half, "Play new
+levels", starts only the new levels; the arrow offers "All levels" (the
+usual start) and the mod's other variants. A line under the play row says
+what it does. When the start can't be planned any more (the pack or the
+copy below it changed), the start fails with a message to play all levels
+instead.
+
+The run is written into the launch's composed folder
+([patching.md](patching.md)), after the custom patches; its fingerprint goes
+into the folder's hash, so switching between new and all levels rebuilds it.
+Saves stay the profile's: a save from such a run, loaded in a usual one,
+shows the skipped levels open.
+
+### Keen 1-3: the world map with the others done
+
+The game keeps no "done" on the world map: each time it reads the map, it
+erases the level number of every done level's entrance and puts the "done"
+tile there. BloogBase writes the same into the topmost world map
+(`LEVEL80.CKx`, the pack's own or the game's) for every level the pack
+doesn't change. The player picks "New Game" and finds only the new levels
+open. There's no save to load.
+
+- **The run's levels** are the entrances on the world map that Keen
+  reaches from the start, found as the game moves him (`new_levels/reach.rs`):
+  over the tiles' walls, with done levels opening the way, through Keen 1's
+  teleporters and secret exit and Keen 3's teleporters and Messie. Some
+  packs redrew only the map's tiles and left the original's level numbers
+  in it; those levels aren't reached and don't count.
+- **Open** stay the pack's levels, and in Keen 1 a level whose secret exit
+  leads to one of the pack's when none of the pack's own levels leads
+  there. An old level Keen reaches only through the pack's own secret exit
+  isn't one to skip.
+- **The pogo:** Keen 1 starts with it when a level written done holds it
+  and no open one does, unless level 1 is the only open level. That's a
+  patch of the new game's start value, from a table per release
+  (`new_levels/release.rs`); Keen 2 and 3 start with the pogo anyway.
+- **Where Keen starts:** by the nearest of the pack's levels, if he still
+  reaches every open level from there; else where the map starts him.
+- **No ending given:** the run ends only where its open levels give the
+  ending themselves (Keen 1: all four parts; Keen 2: as many cities as the
+  program asks; Keen 3: level 16). Otherwise the map ends up all done.
+  The high score is entered on "Quit to Title" anyway.
+
+The first start shows a dialog: which levels are new, that the others are
+done, which stay open for a secret exit, where Keen starts, and whether he
+has the pogo. A "Don't show this again" box, ticked by default, is kept per
+pack on this device (`bloogbase.newLevelsShown`).
+
+It's offered when:
+
+1. the mod is a level pack, and over another mod, that mod's levels are
+   the old ones;
+2. one program runs and its executable is a release in
+   `new_levels/release.rs` (by the SHA-256 of its load image, so an
+   unpacked copy is known too; not Keen 1's November beta);
+3. the world map reads (a size a few bytes short is filled with 0);
+4. the pack changes some, but not all, of the reached levels;
+5. the pogo patch, where it's needed, can be applied: through a patch file
+   it goes into a `%version` section; an episode executable run directly
+   must be LZEXE-packed, as for custom patches;
+6. no patch of the mod or the mod below writes to the pogo's start value
+   or changes how done levels are marked.
+
+The "done" tiles and the tile info that tells items and secret exits are
+read from the program as the run patches it, since some mods change them.
+
+### Keen 4-6: one level on its own
+
+Keen 4-6 keep done levels and items outside the world map, so a map
+written like Keen 1-3's wouldn't do. Instead one new level starts on its
+own: the game's `/TEDLEVEL n` and a difficulty (`easy`, `normal`, `hard`)
+follow the command. Every start opens a dialog to pick the level, by number
+and the name the game shows, and the difficulty (Normal when it opens).
+Levels without an entrance on the world map are marked so.
+
+`/TEDLEVEL` was made for TED5, the level editor: after the level the game
+runs `TED5.EXE` and hangs. The run patches the game:
+
+- where the release has them as built, the level ends like a game, with
+  the high scores, and the game goes on to its title loop
+  (`galaxy::Ending`);
+- else, and on Quit from the menu, the game exits to DOS right after
+  `ShutdownId()` (`mov ax,4C00h; int 21h`).
+
+Both come from a table per release (`galaxy::RELEASES`), found by the
+SHA-256 of the unpacked load image; through a patch file they go into its
+`%version` section.
+
+Offered are the levels the pack changes (from `MAPHEAD` and `GAMEMAPS`, per
+map, against the layers below), but not:
+
+- the world map, the high score level (Keen 4: 19, Keen 5: 15, Keen 6: 18)
+  or maps past the game's 25 levels;
+- a level the program has no name and entry text for (the game would
+  crash: Keen 4 and 6 from 19 on, Keen 5 from 16 on);
+- a copy of a level of the game or of another of the pack's (an author's
+  backup, an original level under a new number);
+- a level off the world map named like a new level on it (an author's
+  draft).
+
+The pack must leave at least one level on the world map unchanged, or have
+a level the map doesn't lead to. The arguments reach the game from the
+patcher or the episode itself, or through a batch file that runs one of
+them: in the launch's copy, `%1 %2 %3` go after the patch file or episode
+on those lines, before any `-nowait`, at which the game stops looking for
+`/TEDLEVEL` (`galaxy::batch_with_args`). A menu program can't pass them on,
+so a mod started by one gets no "Play new levels".
+
+Keen Dreams has none: v1.0 ignores `/TEDLEVEL`, and 1.13 starts through a
+menu that doesn't pass arguments on.

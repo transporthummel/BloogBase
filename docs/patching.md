@@ -22,8 +22,9 @@ in `cache/composed/<profile>/`.
    sources) are never needed by the game. The saves of the mod below are
    left out too: they're for the levels this mod replaces.
 3. **Up to date?** A hash of every input's path, size, modification time
-   and source, the recipe, whether firing is on, and a version string
-   (`composed v7`) is stored with the profile. Files are never changed in
+   and source, the recipe, whether firing is on, the custom patches, a run
+   of only a level pack's new levels ([level-packs.md](level-packs.md)),
+   and a version string (`composed v7`) is stored with the profile. Files are never changed in
    place, so that identifies them without reading them. If the hash matches
    and the folder exists, it's used as it is.
 4. **Building.** The files are copied into a temporary folder, the steps

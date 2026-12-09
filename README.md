@@ -344,6 +344,8 @@ How BloogBase works inside:
 - [docs/keenwiki.md](docs/keenwiki.md): installing mods from KeenWiki
 - [docs/mod-matching.md](docs/mod-matching.md): index entries, mods played over
   others, new versions
+- [docs/level-packs.md](docs/level-packs.md): telling level packs and
+  playing only their new levels
 - [docs/readmes.md](docs/readmes.md): finding and showing mod documents
 - [docs/covers.md](docs/covers.md): drawing covers from the title screens
 - [docs/dosbox.md](docs/dosbox.md): setting up and running DOSBox Staging
