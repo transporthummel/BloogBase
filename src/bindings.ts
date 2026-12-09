@@ -499,6 +499,11 @@ export type DisplayOptions = {
 	fullscreen: boolean,
 	/**  Staging's adaptive CRT shader; off is its sharp shader. */
 	crt: boolean,
+	/**
+	 *  320x200 with square pixels (16:10) instead of the 4:3 of the
+	 *  monitors the games were made for.
+	 */
+	squarePixels: boolean,
 	/**  Against tearing while scrolling, at the cost of a little input lag. */
 	vsync: boolean,
 	/**  What the game does while its window isn't the active one. */

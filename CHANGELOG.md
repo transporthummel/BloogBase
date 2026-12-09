@@ -9,6 +9,7 @@
 - Keen 1-3 level packs play only their new levels by default: the other levels are marked done on the world map, Keen starts by the nearest new one, and gets the pogo if a skipped level holds it. "All levels" stays in the menu beside Play.
 - Keen 4-6 level packs play one of their new levels by default, picked by name with its difficulty; when it's done, the game ends. "All levels" stays in the menu beside Play.
 - Keyboard shortcuts (⌘ on macOS): Ctrl+F jumps to the search field, Escape empties it, Ctrl+1, Ctrl+2 and Ctrl+, open the library, Discover and Settings, Backspace goes a page back.
+- A "Square pixels" switch in Settings shows the games in 16:10 instead of the 4:3 they were drawn for.
 
 ### Improvements
 

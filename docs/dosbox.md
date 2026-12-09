@@ -78,7 +78,9 @@ one wins for every setting it sets:
   composite emulation) or `machine = svga_paradise` (128K of video memory
   at A0000h). The patch file decides ([recipes.md](recipes.md)).
 - **Options** from the settings page: fullscreen, CRT shader (`crt-auto`,
-  else `sharp`), vsync, what a game does in the background
+  else `sharp`), square pixels (`aspect = off`, Staging's other name for
+  `square-pixels`, which the original DOSBox reads too in an export; else
+  `on`), vsync, what a game does in the background
   (`mute_when_inactive`, `pause_when_inactive`) and the legacy PC mode
   (`[dosbox] hard_disk_speed = slow` and `[disknoise] hard_disk_noise = on`,
   else `maximum` and `off`).

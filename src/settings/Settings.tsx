@@ -394,7 +394,7 @@ export function DisplaySection({ children }: { children?: ReactNode }) {
   const { t } = useTranslation();
   const { view, update } = useDisplayOptions();
   const v = view.data;
-  const options = ["crt", "vsync"] as const;
+  const options = ["crt", "squarePixels", "vsync"] as const;
 
   return (
     <>
