@@ -212,6 +212,7 @@ export function Library() {
   const groupKeys = groups.filter((g) => g.key !== "all").map((g) => g.key);
   const canFoldAll = groupKeys.length > 1 && !needle;
   const allFolded = groupKeys.every((key) => collapsed.has(key));
+  const foldAllLabel = t(allFolded ? "library.expandAll" : "library.collapseAll");
 
   return (
     <>
@@ -337,13 +338,19 @@ export function Library() {
             </select>
           </label>
           {canFoldAll && (
-            <Button variant="ghost" className="px-3" onClick={() => foldAll(groupKeys, !allFolded)}>
+            // In a narrow window the icon alone, its label as a tooltip.
+            <Button
+              variant="ghost"
+              className="px-3 max-lg:px-2.5"
+              title={foldAllLabel}
+              onClick={() => foldAll(groupKeys, !allFolded)}
+            >
               {allFolded ? (
                 <ChevronsUpDown className="size-4" aria-hidden />
               ) : (
                 <ChevronsDownUp className="size-4" aria-hidden />
               )}
-              {t(allFolded ? "library.expandAll" : "library.collapseAll")}
+              <span className="max-lg:sr-only">{foldAllLabel}</span>
             </Button>
           )}
         </div>
