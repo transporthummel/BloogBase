@@ -1,4 +1,13 @@
 import type { TFunction } from "i18next";
+import {
+  ChevronsUp,
+  CircleCheck,
+  DoorOpen,
+  Flag,
+  type LucideIcon,
+  MapPin,
+  Sparkles,
+} from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { NewLevels } from "../bindings";
@@ -17,8 +26,8 @@ function levelList(t: TFunction, levels: number[]) {
 /**
  * What a run of only a Keen 1-3 level pack's new levels does: the levels
  * it replaces, the others marked done, where Keen starts if not where the
- * map says, the pogo where he gets it, and the ending. Before it starts,
- * with `onStart`; else only to read again.
+ * map says, the pogo where he gets it, and the ending, a line each with
+ * its icon. Before it starts, with `onStart`; else only to read again.
  */
 export function NewLevelsDialog({
   newLevels,
@@ -33,29 +42,37 @@ export function NewLevelsDialog({
   const { t } = useTranslation();
   const [remember, setRemember] = useState(true);
   const list = (levels: number[]) => levelList(t, levels);
-  // Where Keen starts, what stays open, the pogo: one paragraph.
-  const extras = [
-    newLevels.start != null && t("newLevels.start", { level: newLevels.start }),
-    newLevels.secretExits.length > 0 &&
+  const lines: [LucideIcon, string][] = [
+    [
+      Sparkles,
+      t("newLevels.replaces", { count: newLevels.levels.length, levels: list(newLevels.levels) }),
+    ],
+    [CircleCheck, t("newLevels.done")],
+  ];
+  if (newLevels.start != null) {
+    lines.push([MapPin, t("newLevels.start", { level: newLevels.start })]);
+  }
+  if (newLevels.secretExits.length > 0) {
+    lines.push([
+      DoorOpen,
       t("newLevels.secretExits", {
         count: newLevels.secretExits.length,
         levels: list(newLevels.secretExits),
       }),
-    newLevels.pogo && t("newLevels.pogo"),
-  ].filter(Boolean);
+    ]);
+  }
+  if (newLevels.pogo) lines.push([ChevronsUp, t("newLevels.pogo")]);
+  lines.push([Flag, t("newLevels.ending")]);
   return (
     <Dialog title={t("newLevels.dialogTitle")} onClose={onClose}>
-      <div className="grid gap-2 text-sm">
-        <p>
-          {t("newLevels.replaces", {
-            count: newLevels.levels.length,
-            levels: list(newLevels.levels),
-          })}{" "}
-          {t("newLevels.done")}
-        </p>
-        {extras.length > 0 && <p>{extras.join(" ")}</p>}
-        <p>{t("newLevels.ending")}</p>
-      </div>
+      <ul className="grid gap-2 text-sm">
+        {lines.map(([Icon, text]) => (
+          <li key={text} className="flex items-start gap-2">
+            <Icon className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
+            <span>{text}</span>
+          </li>
+        ))}
+      </ul>
       {onStart ? (
         <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-3">
           <label className="mr-auto flex items-center gap-2 text-sm">

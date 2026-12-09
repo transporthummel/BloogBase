@@ -36,13 +36,19 @@ test("Play starts the new levels, after saying what that does", async () => {
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Play new levels" }));
   const dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
-  expect(dialog).toHaveTextContent(
-    "New in this pack: levels 2, 3 and 7. All the others are already done",
-  );
-  expect(dialog).toHaveTextContent("Level 13 stays open too");
-  expect(dialog).toHaveTextContent("Keen's pogo stick is already packed.");
-  expect(dialog).toHaveTextContent("Keen starts right next to level 2. Level 13 stays open too");
-  expect(dialog).toHaveTextContent("If the new levels don't lead to the ending");
+  // A line each.
+  expect(
+    within(dialog)
+      .getAllByRole("listitem")
+      .map((li) => li.textContent),
+  ).toEqual([
+    "New in this pack: levels 2, 3 and 7.",
+    "All the others are already done on the world map.",
+    "Keen starts right next to level 2.",
+    "Level 13 stays open too: its secret exit takes you to a new level.",
+    "Keen's pogo stick is already packed.",
+    "If the new levels don't lead to the ending, the run is over once they're done.",
+  ]);
   expect(commands.launchProfile).not.toHaveBeenCalled();
   await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
   await vi.waitFor(() =>
