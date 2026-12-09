@@ -1,11 +1,13 @@
+import { X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * Modal dialog over a dimmed page, or over the dialog rendering it. Escape
- * and the backdrop close it; Tab stays inside, and focus goes back where it
+ * Modal dialog over a dimmed page, or over the dialog rendering it. Escape,
+ * the backdrop and the optional cross close it; Tab stays inside, and focus goes back where it
  * was on close. Opening focuses the element marked `data-autofocus`, else
  * the panel, and leaves the dialog scrolled to the top.
  */
@@ -15,6 +17,7 @@ export function Dialog({
   icon,
   wide = false,
   footer,
+  closeButton = false,
   children,
 }: {
   title: string;
@@ -25,8 +28,11 @@ export function Dialog({
   wide?: boolean;
   /** Buttons that stay at the bottom while a long dialog scrolls. */
   footer?: ReactNode;
+  /** A cross at the top right, for dialogs without a button that closes them. */
+  closeButton?: boolean;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   // Callers pass inline functions; the effect below must run only once.
@@ -67,6 +73,13 @@ export function Dialog({
     };
   }, []);
 
+  const heading = (
+    <h2 id={titleId} className="flex items-center gap-2 text-lg font-semibold">
+      {icon}
+      {title}
+    </h2>
+  );
+
   return (
     <div
       className="bb-scrim-in fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
@@ -82,10 +95,22 @@ export function Dialog({
         tabIndex={-1}
         className={`bb-dialog-in grid max-h-full w-full gap-4 overflow-y-auto overscroll-none rounded-xl border border-border bg-surface p-5 shadow-card outline-none ${wide ? "max-w-4xl" : "max-w-lg"} ${footer ? "pb-0" : ""}`}
       >
-        <h2 id={titleId} className="flex items-center gap-2 text-lg font-semibold">
-          {icon}
-          {title}
-        </h2>
+        {closeButton ? (
+          <div className="-mt-1 -mr-2 flex items-start gap-2">
+            {heading}
+            <button
+              type="button"
+              aria-label={t("common.close")}
+              title={t("common.close")}
+              onClick={onClose}
+              className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-surface-raised hover:text-ink"
+            >
+              <X className="size-5" aria-hidden />
+            </button>
+          </div>
+        ) : (
+          heading
+        )}
         {children}
         {footer && (
           // The panel leaves out its bottom padding, so this ends flush with it.

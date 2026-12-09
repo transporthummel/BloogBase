@@ -19,6 +19,7 @@
 - "Add game" opens the add dialog for that game alone, without the mod list and KeenWiki.
 - Setup calls its suggested mods a few picks, and afterwards the library points to all the mods in Discover until you first go there.
 - A grouped library can collapse and expand all its groups with one button beside the sort.
+- The viewer for screenshots and videos has a close button at the top right.
 - Keen 1 and its mods start about four seconds sooner: BloogBase unpacks the graphics beforehand, so the game skips "Decompressing graphics".
 
 ### Bug Fixes

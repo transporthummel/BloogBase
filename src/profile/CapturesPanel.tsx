@@ -164,7 +164,7 @@ export function CapturesPanel<T extends Capture>({
         : grid(list)}
 
       {shown && viewing !== null && (
-        <Dialog wide title={title(shown)} onClose={() => setViewing(null)}>
+        <Dialog wide closeButton title={title(shown)} onClose={() => setViewing(null)}>
           {viewer(shown)}
           <div className="flex flex-wrap items-center gap-2">
             <Button

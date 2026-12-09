@@ -57,6 +57,17 @@ test("focuses the element marked data-autofocus without scrolling to it", () => 
   focus.mockRestore();
 });
 
+test("closes with the cross when it has one", async () => {
+  const onClose = vi.fn();
+  render(
+    <Dialog title="Hello" closeButton onClose={onClose}>
+      <p>Picture</p>
+    </Dialog>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: /close/i }));
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
 test("Escape closes only the topmost of two dialogs", async () => {
   const outer = vi.fn();
   const inner = vi.fn();
