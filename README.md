@@ -166,8 +166,8 @@ Midnight Galaxy; above it is in Vintage Beige. In English and German.
   in another window, a game keeps running, goes quiet or pauses.
 - A Legacy PC mode makes the hard disk slow and audible, as on a PC of the
   time.
-- Fullscreen, a CRT monitor effect, square pixels and tear-free scrolling as
-  simple switches; every DOSBox setting as text for all games or per game.
+- Fullscreen, a CRT monitor effect and tear-free scrolling as simple
+  switches; every DOSBox setting as text for all games or per game.
 - BloogBase updates the DOSBox Staging it downloaded to the version each
   release was tested with.
 - Keys follow your keyboard layout, so a German or French keyboard

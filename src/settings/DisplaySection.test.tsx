@@ -20,7 +20,6 @@ const ok = <T,>(data: T) => ({ status: "ok" as const, data });
 const defaults = {
   fullscreen: false,
   crt: true,
-  squarePixels: false,
   vsync: false,
   inactive: "run" as const,
   legacyPc: false,
@@ -48,16 +47,6 @@ test("toggling an option saves all options", async () => {
   expect(screen.getByRole("checkbox", { name: "CRT monitor effect" })).toBeChecked();
   await userEvent.click(vsync);
   expect(commands.setDisplayOptions).toHaveBeenCalledWith({ ...defaults, vsync: true });
-});
-
-test("square pixels say they aren't the original look", async () => {
-  vi.mocked(commands.displayOptions).mockResolvedValue(ok({ options: defaults, overridden: [] }));
-  renderSection();
-  const square = await screen.findByRole("checkbox", { name: "Square pixels" });
-  expect(square).not.toBeChecked();
-  expect(screen.getByText(/Not the original look/)).toBeInTheDocument();
-  await userEvent.click(square);
-  expect(commands.setDisplayOptions).toHaveBeenCalledWith({ ...defaults, squarePixels: true });
 });
 
 test("options the DOSBox settings set are locked and say so", async () => {

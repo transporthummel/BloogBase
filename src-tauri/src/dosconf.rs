@@ -115,9 +115,6 @@ pub struct DisplayOptions {
     pub fullscreen: bool,
     /// Staging's adaptive CRT shader; off is its sharp shader.
     pub crt: bool,
-    /// 320x200 with square pixels (16:10) instead of the 4:3 of the
-    /// monitors the games were made for.
-    pub square_pixels: bool,
     /// Against tearing while scrolling, at the cost of a little input lag.
     pub vsync: bool,
     /// What the game does while its window isn't the active one.
@@ -131,7 +128,6 @@ impl Default for DisplayOptions {
         DisplayOptions {
             fullscreen: true,
             crt: true,
-            square_pixels: false,
             vsync: false,
             inactive: WhenInactive::Run,
             legacy_pc: false,
@@ -170,7 +166,6 @@ impl WhenInactive {
 
 const FULLSCREEN_KEY: &str = "dosbox.fullscreen";
 const CRT_KEY: &str = "dosbox.crt";
-const SQUARE_PIXELS_KEY: &str = "dosbox.square_pixels";
 const VSYNC_KEY: &str = "dosbox.vsync";
 const INACTIVE_KEY: &str = "dosbox.inactive";
 const LEGACY_PC_KEY: &str = "dosbox.legacy_pc";
@@ -183,7 +178,6 @@ pub fn options(db: &Db) -> Result<DisplayOptions> {
     Ok(DisplayOptions {
         fullscreen: flag(FULLSCREEN_KEY, d.fullscreen)?,
         crt: flag(CRT_KEY, d.crt)?,
-        square_pixels: flag(SQUARE_PIXELS_KEY, d.square_pixels)?,
         vsync: flag(VSYNC_KEY, d.vsync)?,
         inactive: settings::get(db, INACTIVE_KEY)?
             .and_then(|v| WhenInactive::from_str(&v))
@@ -196,7 +190,6 @@ pub fn set_options(db: &Db, o: &DisplayOptions) -> Result<()> {
     for (key, on) in [
         (FULLSCREEN_KEY, o.fullscreen),
         (CRT_KEY, o.crt),
-        (SQUARE_PIXELS_KEY, o.square_pixels),
         (VSYNC_KEY, o.vsync),
         (LEGACY_PC_KEY, o.legacy_pc),
     ] {
@@ -206,10 +199,9 @@ pub fn set_options(db: &Db, o: &DisplayOptions) -> Result<()> {
 }
 
 /// Each option's name and the DOSBox settings behind it.
-const OPTION_SETTINGS: [(&str, &str, &str); 8] = [
+const OPTION_SETTINGS: [(&str, &str, &str); 7] = [
     ("fullscreen", "sdl", "fullscreen"),
     ("crt", "render", "shader"),
-    ("squarePixels", "render", "aspect"),
     ("vsync", "sdl", "vsync"),
     ("inactive", "sdl", "mute_when_inactive"),
     ("inactive", "sdl", "pause_when_inactive"),
@@ -217,8 +209,6 @@ const OPTION_SETTINGS: [(&str, &str, &str); 8] = [
     ("legacyPc", "disknoise", "hard_disk_noise"),
 ];
 
-/// Square pixels are `aspect = off`, which Staging takes for `square-pixels`
-/// and the original DOSBox reads as well, in an export.
 /// `language`: the app's. DOS speaks it where Staging has a translation,
 /// else English; since 0.83.1 Staging no longer follows the system's.
 pub fn options_conf(o: &DisplayOptions, language: &str) -> String {
@@ -234,7 +224,6 @@ pub fn options_conf(o: &DisplayOptions, language: &str) -> String {
          \n\
          [render]\n\
          shader = {}\n\
-         aspect = {}\n\
          \n\
          [dosbox]\n\
          language = {}\n\
@@ -247,7 +236,6 @@ pub fn options_conf(o: &DisplayOptions, language: &str) -> String {
         on_off(o.inactive == WhenInactive::Mute),
         on_off(o.inactive == WhenInactive::Pause),
         if o.crt { "crt-auto" } else { "sharp" },
-        on_off(!o.square_pixels),
         dos_language(language),
         if o.legacy_pc { "slow" } else { "maximum" },
         on_off(o.legacy_pc),
@@ -954,7 +942,6 @@ mod tests {
         let mine = DisplayOptions {
             fullscreen: true,
             crt: false,
-            square_pixels: true,
             vsync: true,
             inactive: WhenInactive::Pause,
             legacy_pc: true,
@@ -968,7 +955,6 @@ mod tests {
             (value("fullscreen"), value("vsync"), value("shader")),
             (Some("on"), Some("on"), Some("sharp"))
         );
-        assert_eq!(value("aspect"), Some("off"));
         assert_eq!(
             (value("mute_when_inactive"), value("pause_when_inactive")),
             (Some("off"), Some("on"))
@@ -980,12 +966,10 @@ mod tests {
         let muted = DisplayOptions {
             inactive: WhenInactive::Mute,
             legacy_pc: false,
-            square_pixels: false,
             ..mine
         };
         let (set, _) = parse(&options_conf(&muted, "en"), ConfigLayer::Options);
         let value = |key: &str| set.iter().find(|s| s.key == key).map(|s| s.value.as_str());
-        assert_eq!(value("aspect"), Some("on"));
         assert_eq!(
             (value("mute_when_inactive"), value("pause_when_inactive")),
             (Some("on"), Some("off"))
@@ -1028,9 +1012,6 @@ pause_when_inactive = off
         )
         .unwrap();
         assert_eq!(overridden_options(&paths).unwrap(), ["legacyPc"]);
-
-        save(&paths, &db, None, "[render]\naspect = stretch\n").unwrap();
-        assert_eq!(overridden_options(&paths).unwrap(), ["squarePixels"]);
     }
 
     #[test]
