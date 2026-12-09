@@ -1,0 +1,22 @@
+id: mitchell-s-3rd-levelpack
+name: "Mitchell's 3rd Levelpack"
+game: keen2
+authors: ["Mitchell"]
+released: 2001-03-10
+added: 2026-12-09
+type: levelpack
+description: "A single Keen 2 level in place of level 2, all about finding keycards and using them."
+translations:
+  de:
+    description: "Ein einzelnes Keen-2-Level anstelle von Level 2, in dem es darum geht, Schlüsselkarten zu finden und einzusetzen."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Mitchell%27s_3rd_Levelpack
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/Keen2/l.mitchell.k2.2001-03-10.zip
+    sha256: 8bd2d8e5125f0ad1f5356f1380ba84179ea3005b6d8150ef6c4a81afdab252a1
+    size: 2290
+    fingerprint:
+      sha256: 2ae867cb35aa979876738903d9f5db447203e5b830efb21b116a8cb52b2d93d3
+      files: [Level02.ck2]
+recipe:
+  type: episode

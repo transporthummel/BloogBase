@@ -1,0 +1,22 @@
+id: mitchell-s-2nd-levelpack
+name: "Mitchell's 2nd Levelpack"
+game: keen1
+authors: ["Mitchell"]
+released: 2001-02-20
+added: 2026-12-09
+type: levelpack
+description: "A single upright Keen 1 level in place of level 2: Keen climbs a spaceship built from the snow tiles, from the very bottom to the top."
+translations:
+  de:
+    description: "Ein einzelnes hochkant gebautes Keen-1-Level anstelle von Level 2: Keen klettert in einem Raumschiff aus Schneekacheln von ganz unten nach oben."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Mitchell%27s_2nd_Levelpack
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/Keen1/l.mitchell.k1.2001-02-20.zip
+    sha256: 5399f2d4a2fa365afbcebf52983e2cae3f890aa4febf75caac1d120dacfe5651
+    size: 1090
+    fingerprint:
+      sha256: 37eed25dc10d4276fce9e3315b62d552e799a85851dd409c26090a2354831948
+      files: [LEVEL02.CK1]
+recipe:
+  type: episode

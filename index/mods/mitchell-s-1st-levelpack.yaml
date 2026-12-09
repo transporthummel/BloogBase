@@ -1,0 +1,22 @@
+id: mitchell-s-1st-levelpack
+name: "Mitchell's 1st Levelpack"
+game: keen2
+authors: ["Mitchell"]
+released: 2001-02-18
+added: 2026-12-09
+type: levelpack
+description: "A single Keen 2 level, crowded with Vorticon Grunts and Elites."
+translations:
+  de:
+    description: "Ein einzelnes Keen-2-Level voller Vorticon-Grunts und -Elites."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Mitchell%27s_1st_Levelpack
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/Keen2/l.mitchell.k2.2001-02-18.zip
+    sha256: af2b5628dd63b475292c16d1d2d24825990426d717f31a2092165624453ed7fc
+    size: 2097
+    fingerprint:
+      sha256: 4a7de95fcd2f6bbe6bb2da55a4969a4abdec05c5e5f8437dec0b35bf6ee76a1d
+      files: [LEVEL01.CK2]
+recipe:
+  type: episode
