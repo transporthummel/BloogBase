@@ -1,23 +1,28 @@
 {
   "unreleased": {
-    "en": [
-      "Mods that bring only new levels are labelled level packs.",
-      "Exports can include a DOSBox config file that starts them right away.",
-      "Play only the new levels from incomplete level packs that only replace some levels.",
-      "Keen 1 and its mods now start much quicker without “Decompressing graphics”",
-      "New shortcuts: Ctrl+F for the search, Ctrl+1, Ctrl+2 and Ctrl+, for the library, Discover and Settings.",
-      "The library's groups can all be collapsed and expanded at once."
-    ],
-    "de": [
-      "Mods, die nur neue Level mitbringen, heißen jetzt Level-Paket.",
-      "Exporte können eine DOSBox-Konfigurationsdatei beinhalten, mit denen sie direkt gestartet werden können.",
-      "Spiele nur die neuen Levels bei unvollständigen Level-Paketen, die nur einige der Levels ersetzen.",
-      "Keen 1 und seine Mods starten jetzt deutlich schneller ohne „Decompressing graphics“",
-      "Neue Tastenkürzel: Strg+F für die Suche, Strg+1, Strg+2 und Strg+, für Bibliothek, Entdecken und Einstellungen.",
-      "Die Gruppen der Bibliothek lassen sich alle auf einmal ein- und ausklappen."
-    ]
+    "en": [],
+    "de": []
   },
   "releases": [
+    {
+      "version": "1.6.0",
+      "en": [
+        "Mods that bring only new levels are labelled level packs.",
+        "Exports can include a DOSBox config file that starts them right away.",
+        "Play only the new levels from incomplete level packs that only replace some levels.",
+        "Keen 1 and its mods now start much quicker without “Decompressing graphics”",
+        "New shortcuts: Ctrl+F for the search, Ctrl+1, Ctrl+2 and Ctrl+, for the library, Discover and Settings.",
+        "The library's groups can all be collapsed and expanded at once."
+      ],
+      "de": [
+        "Mods, die nur neue Level mitbringen, heißen jetzt Level-Paket.",
+        "Exporte können eine DOSBox-Konfigurationsdatei beinhalten, mit denen sie direkt gestartet werden können.",
+        "Spiele nur die neuen Levels bei unvollständigen Level-Paketen, die nur einige der Levels ersetzen.",
+        "Keen 1 und seine Mods starten jetzt deutlich schneller ohne „Decompressing graphics“",
+        "Neue Tastenkürzel: Strg+F für die Suche, Strg+1, Strg+2 und Strg+, für Bibliothek, Entdecken und Einstellungen.",
+        "Die Gruppen der Bibliothek lassen sich alle auf einmal ein- und ausklappen."
+      ]
+    },
     {
       "version": "1.5.0",
       "en": [

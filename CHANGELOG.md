@@ -4,6 +4,16 @@
 
 ### Features
 
+### Improvements
+
+### Bug Fixes
+
+### Misc
+
+## 1.6.0 (2026-12-10)
+
+### Features
+
 - Mods that bring only new levels are labelled level packs, and grouping the library by type shows them apart.
 - An export can bring a DOSBox config file that automatically starts it with your settings.
 - Added support for incomplete level packs that only replace some levels and keep the rest from the original game.
