@@ -1,7 +1,7 @@
 {
   "unreleased": {
-    "en": [],
-    "de": []
+    "en": ["Room sound: reverb and chorus for the games' sound."],
+    "de": ["Raumklang: Hall und Chorus für den Sound der Spiele."]
   },
   "releases": [
     {

@@ -188,6 +188,15 @@
     "legacyPc": "Retro-PC-Modus",
     "legacyPcOption": "Festplattengeräusche und langsameres Laden",
     "legacyPcHint": "Spiele laden so langsam wie von einer Festplatte von damals, und du hörst sie rattern und surren.",
+    "ambience": "Raumklang",
+    "ambienceLabel": "Hall und Chorus",
+    "ambienceChoice": {
+      "off": "Aus",
+      "light": "Leicht",
+      "medium": "Mittel",
+      "strong": "Stark"
+    },
+    "ambienceHint": "Gibt dem Sound etwas Raum und der Musik mehr Breite. Aus klingt wie damals.",
     "soundMusic": "Sound und Musik",
     "sound": "Sound",
     "music": "Musik",

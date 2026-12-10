@@ -81,7 +81,12 @@ one wins for every setting it sets:
   else `sharp`), vsync, what a game does in the background
   (`mute_when_inactive`, `pause_when_inactive`) and the legacy PC mode
   (`[dosbox] hard_disk_speed = slow` and `[disknoise] hard_disk_noise = on`,
-  else `maximum` and `off`).
+  else `maximum` and `off`), and the room sound: `[mixer] reverb` and
+  `chorus` together, off (`off`/`off`), light (`small`/`light`; Staging
+  recommends `small` for games that play music and effects on one synth, as
+  Keen 4-6 with AdLib do), medium (`medium`/`normal`) or strong
+  (`large`/`strong`). `crossfeed` would change nothing: Keen's OPL2 music
+  is mono.
   The app's language goes there too: `language = de` for German, else `en`,
   so DOS messages (errors after the game, say) match the app. Staging 0.83.1
   no longer follows the system's language.

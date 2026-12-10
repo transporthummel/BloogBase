@@ -165,7 +165,7 @@ Midnight Galaxy; above it is in Vintage Beige. In English and German.
 - Sound, music, the score box and keys set once for all games; while you're
   in another window, a game keeps running, goes quiet or pauses.
 - A Legacy PC mode makes the hard disk slow and audible, as on a PC of the
-  time.
+  time; room sound adds reverb and chorus.
 - Fullscreen, a CRT monitor effect and tear-free scrolling as simple
   switches; every DOSBox setting as text for all games or per game.
 - BloogBase updates the DOSBox Staging it downloaded to the version each

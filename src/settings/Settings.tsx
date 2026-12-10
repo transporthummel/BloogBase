@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next";
 import {
   commands,
+  type Ambience,
   type BackupSettings,
   type Controller,
   type DisplayOptions,
@@ -124,6 +125,7 @@ export function Settings() {
           </Section>
           <Section id="soundBackground" title={titles.soundBackground}>
             <SoundSection />
+            <AmbienceSection />
             <InactiveSection />
             <LegacyPcSection />
           </Section>
@@ -450,6 +452,42 @@ export function InactiveSection() {
             {choices.map((c) => (
               <option key={c} value={c}>
                 {t(`settings.inactiveChoice.${c}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      {(view.error ?? update.error) && (
+        <Notice tone="error">{errorMessage(t, view.error ?? update.error)}</Notice>
+      )}
+    </Group>
+  );
+}
+
+/** Reverb and chorus together, for a sense of space; off by default. */
+export function AmbienceSection() {
+  const { t } = useTranslation();
+  const { view, update } = useDisplayOptions();
+  const v = view.data;
+  const overridden = v?.overridden.includes("ambience");
+  const choices: Ambience[] = ["off", "light", "medium", "strong"];
+
+  return (
+    <Group title={t("settings.ambience")}>
+      {v && (
+        <Field
+          label={t("settings.ambienceLabel")}
+          hint={overridden ? t("settings.displayOverridden") : t("settings.ambienceHint")}
+        >
+          <select
+            className={`${selectClass} w-52`}
+            value={v.options.ambience}
+            disabled={overridden || update.isPending}
+            onChange={(e) => update.mutate({ ...v.options, ambience: e.target.value as Ambience })}
+          >
+            {choices.map((c) => (
+              <option key={c} value={c}>
+                {t(`settings.ambienceChoice.${c}`)}
               </option>
             ))}
           </select>

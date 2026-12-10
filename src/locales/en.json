@@ -188,6 +188,15 @@
     "legacyPc": "Legacy PC mode",
     "legacyPcOption": "Hard disk noises and slower loading",
     "legacyPcHint": "Games load as slowly as from a hard disk of the time, and you hear it seek and spin.",
+    "ambience": "Room sound",
+    "ambienceLabel": "Reverb and chorus",
+    "ambienceChoice": {
+      "off": "Off",
+      "light": "Light",
+      "medium": "Medium",
+      "strong": "Strong"
+    },
+    "ambienceHint": "Gives the sound some room and the music more width. Off sounds as it did back then.",
     "soundMusic": "Sound and music",
     "sound": "Sound",
     "music": "Music",

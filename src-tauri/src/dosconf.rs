@@ -121,6 +121,8 @@ pub struct DisplayOptions {
     pub inactive: WhenInactive,
     /// Like a PC of the time: a slow hard disk you can hear.
     pub legacy_pc: bool,
+    /// Staging's reverb and chorus together, for a sense of space.
+    pub ambience: Ambience,
 }
 
 impl Default for DisplayOptions {
@@ -131,6 +133,54 @@ impl Default for DisplayOptions {
             vsync: false,
             inactive: WhenInactive::Run,
             legacy_pc: false,
+            ambience: Ambience::Off,
+        }
+    }
+}
+
+/// How much room the sound gets: one of Staging's `reverb` presets with
+/// one of its `chorus` presets. Off is the dry sound of the time.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Ambience {
+    #[default]
+    Off,
+    /// Staging's `small` reverb, meant for games that play music and sound
+    /// effects on one synth (Keen 4-6 with AdLib), and a light chorus.
+    Light,
+    Medium,
+    /// Staging's large hall.
+    Strong,
+}
+
+impl Ambience {
+    fn as_str(self) -> &'static str {
+        match self {
+            Ambience::Off => "off",
+            Ambience::Light => "light",
+            Ambience::Medium => "medium",
+            Ambience::Strong => "strong",
+        }
+    }
+
+    fn from_str(s: &str) -> Option<Self> {
+        [
+            Ambience::Off,
+            Ambience::Light,
+            Ambience::Medium,
+            Ambience::Strong,
+        ]
+        .into_iter()
+        .find(|a| a.as_str() == s)
+    }
+
+    /// The `reverb` and `chorus` presets behind it.
+    fn presets(self) -> (&'static str, &'static str) {
+        match self {
+            Ambience::Off => ("off", "off"),
+            Ambience::Light => ("small", "light"),
+            Ambience::Medium => ("medium", "normal"),
+            Ambience::Strong => ("large", "strong"),
         }
     }
 }
@@ -169,6 +219,7 @@ const CRT_KEY: &str = "dosbox.crt";
 const VSYNC_KEY: &str = "dosbox.vsync";
 const INACTIVE_KEY: &str = "dosbox.inactive";
 const LEGACY_PC_KEY: &str = "dosbox.legacy_pc";
+const AMBIENCE_KEY: &str = "dosbox.ambience";
 
 pub fn options(db: &Db) -> Result<DisplayOptions> {
     let d = DisplayOptions::default();
@@ -183,6 +234,9 @@ pub fn options(db: &Db) -> Result<DisplayOptions> {
             .and_then(|v| WhenInactive::from_str(&v))
             .unwrap_or(d.inactive),
         legacy_pc: flag(LEGACY_PC_KEY, d.legacy_pc)?,
+        ambience: settings::get(db, AMBIENCE_KEY)?
+            .and_then(|v| Ambience::from_str(&v))
+            .unwrap_or(d.ambience),
     })
 }
 
@@ -195,11 +249,12 @@ pub fn set_options(db: &Db, o: &DisplayOptions) -> Result<()> {
     ] {
         settings::set(db, key, if on { "1" } else { "0" })?;
     }
-    settings::set(db, INACTIVE_KEY, o.inactive.as_str())
+    settings::set(db, INACTIVE_KEY, o.inactive.as_str())?;
+    settings::set(db, AMBIENCE_KEY, o.ambience.as_str())
 }
 
 /// Each option's name and the DOSBox settings behind it.
-const OPTION_SETTINGS: [(&str, &str, &str); 7] = [
+const OPTION_SETTINGS: [(&str, &str, &str); 9] = [
     ("fullscreen", "sdl", "fullscreen"),
     ("crt", "render", "shader"),
     ("vsync", "sdl", "vsync"),
@@ -207,6 +262,8 @@ const OPTION_SETTINGS: [(&str, &str, &str); 7] = [
     ("inactive", "sdl", "pause_when_inactive"),
     ("legacyPc", "dosbox", "hard_disk_speed"),
     ("legacyPc", "disknoise", "hard_disk_noise"),
+    ("ambience", "mixer", "reverb"),
+    ("ambience", "mixer", "chorus"),
 ];
 
 /// `language`: the app's. DOS speaks it where Staging has a translation,
@@ -230,7 +287,11 @@ pub fn options_conf(o: &DisplayOptions, language: &str) -> String {
          hard_disk_speed = {}\n\
          \n\
          [disknoise]\n\
-         hard_disk_noise = {}\n",
+         hard_disk_noise = {}\n\
+         \n\
+         [mixer]\n\
+         reverb = {}\n\
+         chorus = {}\n",
         on_off(o.fullscreen),
         on_off(o.vsync),
         on_off(o.inactive == WhenInactive::Mute),
@@ -239,6 +300,8 @@ pub fn options_conf(o: &DisplayOptions, language: &str) -> String {
         dos_language(language),
         if o.legacy_pc { "slow" } else { "maximum" },
         on_off(o.legacy_pc),
+        o.ambience.presets().0,
+        o.ambience.presets().1,
     )
 }
 
@@ -945,6 +1008,7 @@ mod tests {
             vsync: true,
             inactive: WhenInactive::Pause,
             legacy_pc: true,
+            ambience: Ambience::Light,
         };
         set_options(&db, &mine).unwrap();
         assert_eq!(options(&db).unwrap(), mine);
@@ -963,9 +1027,14 @@ mod tests {
             (value("hard_disk_speed"), value("hard_disk_noise")),
             (Some("slow"), Some("on"))
         );
+        assert_eq!(
+            (value("reverb"), value("chorus")),
+            (Some("small"), Some("light"))
+        );
         let muted = DisplayOptions {
             inactive: WhenInactive::Mute,
             legacy_pc: false,
+            ambience: Ambience::Off,
             ..mine
         };
         let (set, _) = parse(&options_conf(&muted, "en"), ConfigLayer::Options);
@@ -977,6 +1046,10 @@ mod tests {
         assert_eq!(
             (value("hard_disk_speed"), value("hard_disk_noise")),
             (Some("maximum"), Some("off"))
+        );
+        assert_eq!(
+            (value("reverb"), value("chorus")),
+            (Some("off"), Some("off"))
         );
 
         // Their own layer in the result; the user's global override wins.
