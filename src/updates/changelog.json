@@ -2,31 +2,19 @@
   "unreleased": {
     "en": [
       "Mods that bring only new levels are labelled level packs.",
-      "Games always run in the DOSBox Staging BloogBase keeps up to date; your own can't be chosen anymore.",
-      "The controls lead to setting the keys for all games.",
-      "A mod that needs a game you don't have offers to add it right in the library.",
-      "After setup, the library points to all the mods in Discover.",
-      "Exports can bring a DOSBox config file that starts them right away.",
-      "Keen 1-3 level packs start with only their new levels open, Keen 4-6 level packs with one of them.",
-      "Keen 1 and its mods start without “Decompressing graphics”, a few seconds sooner.",
+      "Exports can include a DOSBox config file that starts them right away.",
+      "Play only the new levels from incomplete level packs that only replace some levels.",
+      "Keen 1 and its mods now start much quicker without “Decompressing graphics”",
       "New shortcuts: Ctrl+F for the search, Ctrl+1, Ctrl+2 and Ctrl+, for the library, Discover and Settings.",
-      "The library's groups can all be collapsed and expanded at once.",
-      "Screenshots and videos close with a cross at the top right.",
-      "A game opened from its series leads back to the series."
+      "The library's groups can all be collapsed and expanded at once."
     ],
     "de": [
       "Mods, die nur neue Level mitbringen, heißen jetzt Level-Paket.",
-      "Spiele laufen immer im DOSBox Staging, das BloogBase aktuell hält; ein eigenes lässt sich nicht mehr wählen.",
-      "Die Steuerung führt dahin, wo du die Tasten für alle Spiele festlegst.",
-      "Fehlt einer Mod ihr Spiel, bietet die Bibliothek gleich an, es hinzuzufügen.",
-      "Nach dem Einrichten zeigt die Bibliothek den Weg zu allen Mods unter „Entdecken“.",
-      "Exporte können eine DOSBox-Konfigurationsdatei mitbringen, die sie direkt startet.",
-      "Level-Pakete für Keen 1-3 starten nur mit ihren neuen Levels, die für Keen 4-6 mit einem davon.",
-      "Keen 1 und seine Mods starten ohne „Decompressing graphics“, ein paar Sekunden schneller.",
+      "Exporte können eine DOSBox-Konfigurationsdatei beinhalten, mit denen sie direkt gestartet werden können.",
+      "Spiele nur die neuen Levels bei unvollständigen Level-Paketen, die nur einige der Levels ersetzen.",
+      "Keen 1 und seine Mods starten jetzt deutlich schneller ohne „Decompressing graphics“",
       "Neue Tastenkürzel: Strg+F für die Suche, Strg+1, Strg+2 und Strg+, für Bibliothek, Entdecken und Einstellungen.",
-      "Die Gruppen der Bibliothek lassen sich alle auf einmal ein- und ausklappen.",
-      "Screenshots und Videos schließt ein Kreuz oben rechts.",
-      "Ein Spiel, das du aus seiner Serie öffnest, führt zurück zur Serie."
+      "Die Gruppen der Bibliothek lassen sich alle auf einmal ein- und ausklappen."
     ]
   },
   "releases": [

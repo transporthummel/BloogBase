@@ -5,26 +5,28 @@
 ### Features
 
 - Mods that bring only new levels are labelled level packs, and grouping the library by type shows them apart.
-- An export can bring a DOSBox config file that starts it with your settings, in DOSBox Staging and in the original DOSBox.
-- Keen 1-3 level packs play only their new levels by default: the old ones count as done, and Keen starts by the nearest new one. "All levels" stays in the menu beside Play.
-- Keen 4-6 level packs play one of their new levels by default, picked by name and difficulty, and the game ends when it's done. "All levels" stays in the menu beside Play.
-- Keyboard shortcuts (⌘ on macOS): Ctrl+F jumps to the search and Escape empties it; Ctrl+1, Ctrl+2 and Ctrl+, open the library, Discover and Settings; Backspace goes back.
+- An export can bring a DOSBox config file that automatically starts it with your settings.
+- Added support for incomplete level packs that only replace some levels and keep the rest from the original game.
+- Keen 1-3: Option to play only the new levels, the old ones count as done, and Keen starts by the nearest new one.
+- Keen 4-6: Choose which new level you want to play. The game ends when it's done.
+- Added Keyboard shortcuts (⌘ on macOS): Jump to the search using Ctrl+F/⌘+F
+- Open the library, Discover and Settings with Ctrl+1/⌘+1, Ctrl+2/⌘+2 and Ctrl+,/⌘+,.
 
 ### Improvements
 
-- BloogBase runs only the DOSBox Staging it installs and keeps up to date; choosing your own DOSBox is gone.
-- The button beside the KeenWiki link field is now called "Check link", so it no longer reads as a search.
+- Keen 1 and its mods start about four seconds sooner, without "Decompressing graphics".
+- A grouped library can collapse and expand all its groups at once.
 - The keys shown before a game's first start and on its Controls tab lead to the keys for all games in Settings.
 - A mod waiting for its game offers "Add game" on its library card, which adds just that game.
+- Renamed the button beside the KeenWiki link to "Check link", so it no longer reads as a search.
 - After setup, the library points to all the mods in Discover until you first go there.
-- A grouped library can collapse and expand all its groups at once.
 - The screenshot and video viewer has a close button.
-- Keen 1 and its mods start about four seconds sooner, without "Decompressing graphics".
 - A game or mod opened from its series' page leads back to the series, not the library.
 
 ### Bug Fixes
 
 - On a series' page, the bonus parts' cards are no longer bigger than the episodes'.
+- Removed the ability to choose your own DOSBox: It is confusing to users and won't keep it up to date.
 
 ### Misc
 
