@@ -163,7 +163,7 @@ export function SeriesPage({ seriesId }: { seriesId: string }) {
     >
       {parts.map((s, i) => (
         <li key={s.key} id={`part-${s.key}`} className="flex scroll-mt-6 gap-2">
-          {numbered && (
+          {numbered ? (
             <span
               className="shrink-0 pt-2 text-right font-pixel text-base whitespace-nowrap text-muted"
               style={{ width: numberWidth }}
@@ -172,6 +172,10 @@ export function SeriesPage({ seriesId }: { seriesId: string }) {
               <span className="sr-only">{t("series.part", { number: s.number })}</span>
               <span aria-hidden>{s.number}</span>
             </span>
+          ) : (
+            // The numbers' room left empty, so the bonus parts' cards are as
+            // wide as the episodes'.
+            <span className="shrink-0" style={{ width: numberWidth }} aria-hidden />
           )}
           <div className="min-w-0 flex-1">{card(s, from + i)}</div>
         </li>

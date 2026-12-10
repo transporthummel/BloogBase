@@ -24,6 +24,8 @@
 
 ### Bug Fixes
 
+- On a series' page, the bonus parts' cards are no longer bigger than the episodes'.
+
 ### Misc
 
 - Updated dependencies, among them serde_json for security fixes (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659).
