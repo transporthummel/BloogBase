@@ -20,6 +20,7 @@
 - A grouped library can collapse and expand all its groups at once.
 - The screenshot and video viewer has a close button.
 - Keen 1 and its mods start about four seconds sooner, without "Decompressing graphics".
+- A game or mod opened from its series' page leads back to the series, not the library.
 
 ### Bug Fixes
 

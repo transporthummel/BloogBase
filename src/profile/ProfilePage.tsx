@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useParams, useRouter, useSearch } from "@tanstack/react-router";
 import { ArrowLeft, Info } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,6 +32,9 @@ import { VariantsPanel } from "./VariantsPanel";
 import { allScreenshotsKey, allVideosKey, useScreenshotsOf, useVideosOf } from "./captures";
 import { useSaves } from "./saves";
 import { refreshProfileFiles } from "./refresh";
+import { useSeries } from "../discover/queries";
+import { seriesName } from "../series/series";
+import { useBackPath } from "../shell/navSection";
 
 type Tab =
   | "versions"
@@ -371,10 +374,33 @@ export function ProfileDetail({
   );
 }
 
+/**
+ * To the library; back to the series, by its name, when the page was opened
+ * from one.
+ */
 function BackLink() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const router = useRouter();
+  const back = useBackPath();
+  const seriesId = back?.match(/^\/series\/([^/]+)$/)?.[1];
+  const series = useSeries().data?.find((s) => s.id === decodeURIComponent(seriesId ?? ""));
+  const className = "mb-2 inline-flex items-center gap-1 text-sm text-muted hover:text-ink";
+  if (seriesId && router.history.canGoBack()) {
+    return (
+      // Back rather than a link: the series' page as it was left, scrolled
+      // to the part.
+      <button
+        type="button"
+        onClick={() => router.history.back()}
+        className={`${className} cursor-pointer`}
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        {series ? seriesName(series, i18n.language) : t("series.back")}
+      </button>
+    );
+  }
   return (
-    <Link to="/" className="mb-2 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
+    <Link to="/" className={className}>
       <ArrowLeft className="size-4" aria-hidden />
       {t("profile.back")}
     </Link>

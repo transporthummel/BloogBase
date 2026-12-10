@@ -14,7 +14,8 @@ import {
 } from "../bindings";
 import { ProfileDetail } from "./ProfilePage";
 import { galaxy } from "../test/series";
-import { navigate } from "./ProfileDetail.mocks";
+import { navigate, routerInstance } from "./ProfileDetail.mocks";
+import { notePage } from "../shell/navSection";
 import {
   aurora,
   backup,
@@ -135,6 +136,22 @@ test("a game of a series shows the series above its title and in the page's titl
     await within(line as HTMLElement).findByText(/^Next part: The Armageddon Machine/),
   ).toBeInTheDocument();
   expect(document.title).toBe("Commander Keen 4–6: Secret of the Oracle – BloogBase");
+});
+
+test("goes back to the series it was opened from, else to the library", async () => {
+  vi.mocked(commands.indexSeries).mockResolvedValue([galaxy]);
+  renderDetail();
+  expect((await screen.findByText("Library")).closest("a")).not.toBeNull();
+  cleanup();
+
+  notePage(0, "/series/keen-4-6");
+  try {
+    renderDetail();
+    await userEvent.click(await screen.findByRole("button", { name: "Commander Keen 4–6" }));
+    expect(routerInstance.history.back).toHaveBeenCalled();
+  } finally {
+    notePage(0, "/");
+  }
 });
 
 test("a game of a series without an episode title keeps its full name", async () => {

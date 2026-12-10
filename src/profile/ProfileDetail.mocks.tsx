@@ -22,6 +22,14 @@ export const router = {
   ),
   useNavigate: () => navigate,
   useParams: vi.fn(),
+  // The page is the history's second entry.
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
+    select({ location: { hash: "", pathname: "/profiles/x", state: { __TSR_index: 1 } } }),
+  useRouter: () => routerInstance,
+};
+
+export const routerInstance = {
+  history: { canGoBack: vi.fn(() => true), back: vi.fn() },
 };
 
 // CodeMirror needs layout APIs jsdom lacks; a textarea stands in.
