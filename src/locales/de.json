@@ -196,7 +196,7 @@
       "medium": "Mittel",
       "strong": "Stark"
     },
-    "ambienceHint": "Gibt dem Sound etwas Raum und der Musik mehr Breite. Aus klingt wie damals.",
+    "ambienceHint": "Lässt den Sound wie in einem Raum nachklingen und gibt der Musik mehr Breite. Aus spielt ihn trocken, direkt von der Soundkarte.",
     "soundMusic": "Sound und Musik",
     "sound": "Sound",
     "music": "Musik",

@@ -196,7 +196,7 @@
       "medium": "Medium",
       "strong": "Strong"
     },
-    "ambienceHint": "Gives the sound some room and the music more width. Off sounds as it did back then.",
+    "ambienceHint": "Lets the sound ring out as in a room and gives the music more width. Off plays it dry, straight from the sound card.",
     "soundMusic": "Sound and music",
     "sound": "Sound",
     "music": "Music",
