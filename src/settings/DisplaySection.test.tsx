@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { commands } from "../bindings";
-import { AmbienceSection, DisplaySection, InactiveSection, LegacyPcSection } from "./Settings";
+import { DisplaySection, InactiveSection, LegacyPcSection, RoomSoundSection } from "./Settings";
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 vi.mock("@tanstack/react-router", () => ({ Link: vi.fn(), useNavigate: vi.fn() }));
@@ -23,7 +23,7 @@ const defaults = {
   vsync: false,
   inactive: "run" as const,
   legacyPc: false,
-  ambience: "off" as const,
+  roomSound: true,
 };
 
 beforeEach(() => {
@@ -105,21 +105,21 @@ test("the legacy PC mode is locked when the DOSBox settings set it", async () =>
   ).toBeDisabled();
 });
 
-test("room sound is off by default and saves all options", async () => {
+test("room sound is on by default and saves all options", async () => {
   vi.mocked(commands.displayOptions).mockResolvedValue(ok({ options: defaults, overridden: [] }));
-  renderSection(<AmbienceSection />);
-  const select = await screen.findByRole("combobox", { name: "Reverb and chorus" });
-  expect(select).toHaveValue("off");
-  await userEvent.selectOptions(select, "Light");
-  expect(commands.setDisplayOptions).toHaveBeenCalledWith({ ...defaults, ambience: "light" });
+  renderSection(<RoomSoundSection />);
+  const check = await screen.findByRole("checkbox", { name: "Subtle reverb and chorus" });
+  expect(check).toBeChecked();
+  await userEvent.click(check);
+  expect(commands.setDisplayOptions).toHaveBeenCalledWith({ ...defaults, roomSound: false });
 });
 
 test("room sound is locked when the DOSBox settings set it", async () => {
   vi.mocked(commands.displayOptions).mockResolvedValue(
-    ok({ options: defaults, overridden: ["ambience"] }),
+    ok({ options: defaults, overridden: ["roomSound"] }),
   );
-  renderSection(<AmbienceSection />);
-  expect(await screen.findByRole("combobox", { name: "Reverb and chorus" })).toBeDisabled();
+  renderSection(<RoomSoundSection />);
+  expect(await screen.findByRole("checkbox", { name: "Subtle reverb and chorus" })).toBeDisabled();
 });
 
 test("fullscreen shows both settings as one choice", async () => {

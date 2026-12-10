@@ -322,19 +322,6 @@ export const events = {
 };
 
 /* Types */
-/**
- *  How much room the sound gets: one of Staging's `reverb` presets with
- *  one of its `chorus` presets. Off is the dry sound of the time.
- */
-export type Ambience = "off" | 
-/**
- *  Staging's `small` reverb, meant for games that play music and sound
- *  effects on one synth (Keen 4-6 with AdLib), and a light chorus.
- */
-"light" | "medium" | 
-/**  Staging's large hall. */
-"strong";
-
 export type AppInfo = {
 	version: string,
 	dataDir: string,
@@ -518,8 +505,11 @@ export type DisplayOptions = {
 	inactive: WhenInactive,
 	/**  Like a PC of the time: a slow hard disk you can hear. */
 	legacyPc: boolean,
-	/**  Staging's reverb and chorus together, for a sense of space. */
-	ambience: Ambience,
+	/**
+	 *  A subtle reverb and chorus, as from speakers in a room: the presets
+	 *  in the engine's defaults. Off sets both off.
+	 */
+	roomSound: boolean,
 };
 
 export type DisplayOptionsView = {

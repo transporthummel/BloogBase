@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next";
 import {
   commands,
-  type Ambience,
   type BackupSettings,
   type Controller,
   type DisplayOptions,
@@ -125,7 +124,7 @@ export function Settings() {
           </Section>
           <Section id="soundBackground" title={titles.soundBackground}>
             <SoundSection />
-            <AmbienceSection />
+            <RoomSoundSection />
             <InactiveSection />
             <LegacyPcSection />
           </Section>
@@ -464,34 +463,23 @@ export function InactiveSection() {
   );
 }
 
-/** Reverb and chorus together, for a sense of space; off by default. */
-export function AmbienceSection() {
+/** A subtle reverb and chorus, as from speakers in a room; on by default. */
+export function RoomSoundSection() {
   const { t } = useTranslation();
   const { view, update } = useDisplayOptions();
   const v = view.data;
-  const overridden = v?.overridden.includes("ambience");
-  const choices: Ambience[] = ["off", "light", "medium", "strong"];
+  const overridden = v?.overridden.includes("roomSound");
 
   return (
-    <Group title={t("settings.ambience")}>
+    <Group title={t("settings.roomSound")}>
       {v && (
-        <Field
-          label={t("settings.ambienceLabel")}
-          hint={overridden ? t("settings.displayOverridden") : t("settings.ambienceHint")}
-        >
-          <select
-            className={`${selectClass} w-52`}
-            value={v.options.ambience}
-            disabled={overridden || update.isPending}
-            onChange={(e) => update.mutate({ ...v.options, ambience: e.target.value as Ambience })}
-          >
-            {choices.map((c) => (
-              <option key={c} value={c}>
-                {t(`settings.ambienceChoice.${c}`)}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <Check
+          label={t("settings.roomSoundOption")}
+          hint={overridden ? t("settings.displayOverridden") : t("settings.roomSoundHint")}
+          checked={v.options.roomSound}
+          disabled={overridden || update.isPending}
+          onChange={(e) => update.mutate({ ...v.options, roomSound: e.target.checked })}
+        />
       )}
       {(view.error ?? update.error) && (
         <Notice tone="error">{errorMessage(t, view.error ?? update.error)}</Notice>

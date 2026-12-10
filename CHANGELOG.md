@@ -4,7 +4,7 @@
 
 ### Features
 
-- Room sound in the settings adds DOSBox's reverb and chorus to the games' sound, in three strengths.
+- Games sound as if from speakers in a room: a subtle reverb and chorus, which the settings can turn off.
 
 ### Improvements
 

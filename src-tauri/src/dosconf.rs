@@ -121,8 +121,9 @@ pub struct DisplayOptions {
     pub inactive: WhenInactive,
     /// Like a PC of the time: a slow hard disk you can hear.
     pub legacy_pc: bool,
-    /// Staging's reverb and chorus together, for a sense of space.
-    pub ambience: Ambience,
+    /// A subtle reverb and chorus, as from speakers in a room: the presets
+    /// in the engine's defaults. Off sets both off.
+    pub room_sound: bool,
 }
 
 impl Default for DisplayOptions {
@@ -133,54 +134,7 @@ impl Default for DisplayOptions {
             vsync: false,
             inactive: WhenInactive::Run,
             legacy_pc: false,
-            ambience: Ambience::Off,
-        }
-    }
-}
-
-/// How much room the sound gets: one of Staging's `reverb` presets with
-/// one of its `chorus` presets. Off is the dry sound of the time.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub enum Ambience {
-    #[default]
-    Off,
-    /// Staging's `small` reverb, meant for games that play music and sound
-    /// effects on one synth (Keen 4-6 with AdLib), and a light chorus.
-    Light,
-    Medium,
-    /// Staging's large hall.
-    Strong,
-}
-
-impl Ambience {
-    fn as_str(self) -> &'static str {
-        match self {
-            Ambience::Off => "off",
-            Ambience::Light => "light",
-            Ambience::Medium => "medium",
-            Ambience::Strong => "strong",
-        }
-    }
-
-    fn from_str(s: &str) -> Option<Self> {
-        [
-            Ambience::Off,
-            Ambience::Light,
-            Ambience::Medium,
-            Ambience::Strong,
-        ]
-        .into_iter()
-        .find(|a| a.as_str() == s)
-    }
-
-    /// The `reverb` and `chorus` presets behind it.
-    fn presets(self) -> (&'static str, &'static str) {
-        match self {
-            Ambience::Off => ("off", "off"),
-            Ambience::Light => ("small", "light"),
-            Ambience::Medium => ("medium", "normal"),
-            Ambience::Strong => ("large", "strong"),
+            room_sound: true,
         }
     }
 }
@@ -219,7 +173,7 @@ const CRT_KEY: &str = "dosbox.crt";
 const VSYNC_KEY: &str = "dosbox.vsync";
 const INACTIVE_KEY: &str = "dosbox.inactive";
 const LEGACY_PC_KEY: &str = "dosbox.legacy_pc";
-const AMBIENCE_KEY: &str = "dosbox.ambience";
+const ROOM_SOUND_KEY: &str = "dosbox.room_sound";
 
 pub fn options(db: &Db) -> Result<DisplayOptions> {
     let d = DisplayOptions::default();
@@ -234,9 +188,7 @@ pub fn options(db: &Db) -> Result<DisplayOptions> {
             .and_then(|v| WhenInactive::from_str(&v))
             .unwrap_or(d.inactive),
         legacy_pc: flag(LEGACY_PC_KEY, d.legacy_pc)?,
-        ambience: settings::get(db, AMBIENCE_KEY)?
-            .and_then(|v| Ambience::from_str(&v))
-            .unwrap_or(d.ambience),
+        room_sound: flag(ROOM_SOUND_KEY, d.room_sound)?,
     })
 }
 
@@ -246,11 +198,11 @@ pub fn set_options(db: &Db, o: &DisplayOptions) -> Result<()> {
         (CRT_KEY, o.crt),
         (VSYNC_KEY, o.vsync),
         (LEGACY_PC_KEY, o.legacy_pc),
+        (ROOM_SOUND_KEY, o.room_sound),
     ] {
         settings::set(db, key, if on { "1" } else { "0" })?;
     }
-    settings::set(db, INACTIVE_KEY, o.inactive.as_str())?;
-    settings::set(db, AMBIENCE_KEY, o.ambience.as_str())
+    settings::set(db, INACTIVE_KEY, o.inactive.as_str())
 }
 
 /// Each option's name and the DOSBox settings behind it.
@@ -262,8 +214,8 @@ const OPTION_SETTINGS: [(&str, &str, &str); 9] = [
     ("inactive", "sdl", "pause_when_inactive"),
     ("legacyPc", "dosbox", "hard_disk_speed"),
     ("legacyPc", "disknoise", "hard_disk_noise"),
-    ("ambience", "mixer", "reverb"),
-    ("ambience", "mixer", "chorus"),
+    ("roomSound", "mixer", "reverb"),
+    ("roomSound", "mixer", "chorus"),
 ];
 
 /// `language`: the app's. DOS speaks it where Staging has a translation,
@@ -288,10 +240,7 @@ pub fn options_conf(o: &DisplayOptions, language: &str) -> String {
          \n\
          [disknoise]\n\
          hard_disk_noise = {}\n\
-         \n\
-         [mixer]\n\
-         reverb = {}\n\
-         chorus = {}\n",
+         {}",
         on_off(o.fullscreen),
         on_off(o.vsync),
         on_off(o.inactive == WhenInactive::Mute),
@@ -300,8 +249,12 @@ pub fn options_conf(o: &DisplayOptions, language: &str) -> String {
         dos_language(language),
         if o.legacy_pc { "slow" } else { "maximum" },
         on_off(o.legacy_pc),
-        o.ambience.presets().0,
-        o.ambience.presets().1,
+        // On, the engine's defaults have the presets that suit its sound.
+        if o.room_sound {
+            ""
+        } else {
+            "\n[mixer]\nreverb = off\nchorus = off\n"
+        },
     )
 }
 
@@ -1008,7 +961,7 @@ mod tests {
             vsync: true,
             inactive: WhenInactive::Pause,
             legacy_pc: true,
-            ambience: Ambience::Light,
+            room_sound: false,
         };
         set_options(&db, &mine).unwrap();
         assert_eq!(options(&db).unwrap(), mine);
@@ -1029,12 +982,12 @@ mod tests {
         );
         assert_eq!(
             (value("reverb"), value("chorus")),
-            (Some("small"), Some("light"))
+            (Some("off"), Some("off"))
         );
         let muted = DisplayOptions {
             inactive: WhenInactive::Mute,
             legacy_pc: false,
-            ambience: Ambience::Off,
+            room_sound: true,
             ..mine
         };
         let (set, _) = parse(&options_conf(&muted, "en"), ConfigLayer::Options);
@@ -1047,10 +1000,7 @@ mod tests {
             (value("hard_disk_speed"), value("hard_disk_noise")),
             (Some("maximum"), Some("off"))
         );
-        assert_eq!(
-            (value("reverb"), value("chorus")),
-            (Some("off"), Some("off"))
-        );
+        assert_eq!((value("reverb"), value("chorus")), (None, None));
 
         // Their own layer in the result; the user's global override wins.
         assert!(overridden_options(&paths).unwrap().is_empty());
@@ -1213,6 +1163,17 @@ pause_when_inactive = off
         assert_eq!(
             value(&conf(Engine::Vorticons), "cpu.cycles").as_deref(),
             Some("fixed 4000")
+        );
+        // Room sound, on by default: the reverb that suits each engine.
+        assert_eq!(value(staging, "mixer.reverb").as_deref(), Some("small"));
+        assert_eq!(value(staging, "mixer.chorus").as_deref(), Some("light"));
+        assert_eq!(
+            value(&conf(Engine::Vorticons), "mixer.reverb").as_deref(),
+            Some("tiny")
+        );
+        assert_eq!(
+            value(&conf(Engine::Dreams), "mixer.reverb").as_deref(),
+            Some("small")
         );
 
         // The player's own settings go along; their `cycles` stays theirs.

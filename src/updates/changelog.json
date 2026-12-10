@@ -1,7 +1,7 @@
 {
   "unreleased": {
-    "en": ["Room sound: reverb and chorus for the games' sound."],
-    "de": ["Raumklang: Hall und Chorus für den Sound der Spiele."]
+    "en": ["Games sound a little roomier; the settings can turn it off."],
+    "de": ["Spiele klingen etwas räumlicher; abschalten lässt sich das in den Einstellungen."]
   },
   "releases": [
     {
