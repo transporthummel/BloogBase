@@ -79,6 +79,8 @@ By hand:
    | `featured`       | `true` to suggest it in the setup wizard (keep it to a handful per game)                    |
    | `minAppVersion`  | Oldest BloogBase that can install it, if it needs something new                             |
 
+   The description is about the mod itself. What BloogBase takes care of,
+   such as a mod it brings along or a patcher, stays out of it.
    The app shows the description in the player's language when the entry
    has it, otherwise the English one:
 
