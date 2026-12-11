@@ -218,7 +218,12 @@ New far calls into another segment need their segment word relocated:
 - **Patch files** get them as `RW` values, which CKPatch relocates; lines
   hold at most 96 values, as CKPatch stops at longer ones ("Parameter is
   too long"). `patchfile.rs` reads `RW` and `RL` values too, as written at
-  segment 0.
+  segment 0. CKPatch takes them from 0.10 on; KDrPatch 0.9.0, which
+  BloogBase brings for Keen Dreams, and a few patchers mods ship stop at
+  them, and the mod wouldn't start. So a patch file gets these lines only
+  if the patcher that runs it is one known to take them (by SHA-256: the
+  bundled CKPatch for Keen 4-6, 0.11.x, and those found in mods); otherwise
+  it's left alone and QuickSave counts as not available.
 - **An executable run directly** is written unpacked with a new relocation
   table: entries inside the patched places go, the new segment words are
   added.

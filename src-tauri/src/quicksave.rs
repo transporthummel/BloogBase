@@ -18,7 +18,8 @@ use keen_graphics::lzexe;
 use crate::catalog::Game;
 use crate::error::Result;
 use crate::patchfile::{Files, Target, patch_exe, target_image, targets, with_lines};
-use crate::recipe::Recipe;
+use crate::recipe::{self, Recipe};
+use crate::{ckpatch, detect};
 
 /// Where a game or mod stands with the patch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -92,10 +93,58 @@ impl Patch {
         }
     }
 
-    fn judge(&self, game: &Game, target: &Target, files: &Files) -> QuickSave {
+    /// `rw`: whether the patcher that runs the profile's patch files takes
+    /// `RW` values, which a patch with far calls into other segments needs.
+    fn judge(&self, game: &Game, target: &Target, files: &Files, rw: bool) -> QuickSave {
+        let relocates = self.sites.iter().any(|s| !s.segments.is_empty());
+        if matches!(target, Target::Patch(_)) && relocates && !rw {
+            return QuickSave::Unavailable;
+        }
         target_image(game, target, files, self.version)
             .map_or(QuickSave::Unavailable, |i| self.classify(&i))
     }
+}
+
+/// Patchers known to take `RW` values, by SHA-256: CKPatch has them from
+/// 0.10 on, the one BloogBase brings for Keen 4-6 included. KDrPatch 0.9.0,
+/// the one it brings for Keen Dreams, and a few patchers mods ship stop at
+/// them with "Invalid numeric format", and the mod wouldn't start.
+const READS_RW: [&str; 13] = [
+    // CK4PATCH: 0.10.0 (bundled), 0.11.3, 0.11.2, and two from mods
+    "a853b0bbe44a6b6c33ba6a0e9109978f7fa164c267275a402fd527890cac9246",
+    "c5f7fc76f28f57e85d3abda2ad57edb10f984c2df61ab0ada468f02b8904e037",
+    "5936f0751951ed07fa28f679163b44263e090b6936ffce9a13764afb672dd79b",
+    "7e15a29669005b7d5c15ab0954127cf6232d394463c4d1ad4cff1bd607918e87",
+    "64825a06764f540538fd5d9d444c8ed439d15433328ead9721663c3854cccb2a",
+    // CK5PATCH: 0.10.0 (bundled), 0.11.3, 0.11.2, one from a mod
+    "16340cb3b17544d748cda46e5d747993bdda348256b8d584c0311cae1d14b79c",
+    "8cf0a2ed3aa6c89eff9bf333512b68e0c2540a224a04e2c47e85be4335c68167",
+    "8ba02c71c8c87cbc293ad17dba0212273a757f412e34bf48d0aacbc01136cbde",
+    "8e05cdebd4ddda85c6c1f3e91951d2574c131419a2cd38751fcd0d57e2d43be7",
+    // CK6PATCH: 0.10.0 (bundled), 0.11.3
+    "86088f82245a56cf61596e79328a2cde0a68138e056033e2f5ff8f0b23a18b17",
+    "d444ac57ad25a435595e6847e4479387199332296886390b5574d0ec20dfdc8e",
+    // KDRPATCH: 0.11.3, one from a mod
+    "fa4a341c287eaa2fb3dc4ca50bf8e57303935b7951933f9c65df94df31f42cfd",
+    "c78f13a5058c7f0f7ac440181ecb4f3d0043e6a9c03db7af88190b0e369beb4f",
+];
+
+/// Whether the patcher that runs a profile's patch files takes `RW` values:
+/// the recipe's patcher, else the game's patcher among its files, else the
+/// one BloogBase brings.
+fn patcher_reads_rw(game: &Game, recipe: &Recipe, files: &Files) -> bool {
+    let name = match recipe {
+        Recipe::Patch { patcher, .. } => Some(patcher.clone()),
+        _ => files
+            .names()
+            .into_iter()
+            .find(|n| recipe::patcher_game(n) == Some(game.id.as_str())),
+    };
+    let exe = match name.and_then(|n| files.find(&n)) {
+        Some(path) => fs::read(path).ok(),
+        None => ckpatch::bundled(&game.id).map(|(_, exe)| exe.to_vec()),
+    };
+    exe.is_some_and(|e| READS_RW.contains(&detect::sha256_hex(&e).as_str()))
 }
 
 fn patch(game_id: &str) -> Option<&'static Patch> {
@@ -112,9 +161,10 @@ pub fn supports(game_id: &str) -> bool {
 pub fn status(game: &Game, recipe: &Recipe, dirs: &[&Path]) -> Option<QuickSave> {
     let patch = patch(&game.id)?;
     let files = Files(dirs);
+    let rw = patcher_reads_rw(game, recipe, &files);
     let judged: Vec<QuickSave> = targets(game, recipe, &files)
         .iter()
-        .map(|t| patch.judge(game, t, &files))
+        .map(|t| patch.judge(game, t, &files, rw))
         .collect();
     Some(
         if judged.is_empty() || judged.contains(&QuickSave::Unavailable) {
@@ -140,8 +190,9 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path) -> Result<QuickSave> {
     }
     let patch = patch(&game.id).expect("status said it exists");
     let files = Files(&dirs);
+    let rw = patcher_reads_rw(game, recipe, &files);
     for target in targets(game, recipe, &files) {
-        if patch.judge(game, &target, &files) != QuickSave::Patchable {
+        if patch.judge(game, &target, &files, rw) != QuickSave::Patchable {
             continue;
         }
         match target {
@@ -832,6 +883,45 @@ pub mod tests {
     }
 
     #[test]
+    fn patch_files_stay_as_they_are_for_a_patcher_without_rw_values() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let plain = "%ext ck4\n%version 1.4\n%end\n";
+        // Not one known to take `RW` values, as CKPatch 0.9.
+        write_folder(
+            dir,
+            &[
+                ("KEEN4E.EXE", &exe()),
+                ("plain.pat", plain.as_bytes()),
+                ("CK4PATCH.EXE", b"MZ old patcher"),
+            ],
+        );
+        let recipe = patch("plain.pat");
+        assert_eq!(
+            status(keen4(), &recipe, &[dir]),
+            Some(QuickSave::Unavailable)
+        );
+        apply(keen4(), &recipe, dir).unwrap();
+        assert_eq!(fs::read_to_string(dir.join("plain.pat")).unwrap(), plain);
+        // Run directly, the game still gets it.
+        assert_eq!(
+            status(keen4(), &Recipe::Episode, &[dir]),
+            Some(QuickSave::Patchable)
+        );
+    }
+
+    #[test]
+    fn the_bundled_patchers_for_keen_4_to_6_take_rw_values() {
+        for game in ["keen4", "keen5", "keen6"] {
+            let exe = ckpatch::bundled(game).unwrap().1;
+            assert!(
+                READS_RW.contains(&detect::sha256_hex(exe).as_str()),
+                "{game}"
+            );
+        }
+    }
+
+    #[test]
     fn lines_stay_short_enough_for_the_patcher() {
         for patch in &PATCHES {
             let lines = patch.lines();
@@ -911,13 +1001,18 @@ pub mod tests {
             // the patch's bytes changed.
             let direct = crate::patchfile::image(&dir.join(exe)).unwrap();
             let mut via_patcher = shipped.clone();
-            let text = fs::read_to_string(dir.join("q.pat")).unwrap();
+            let lines = patch_for(game).lines();
             apply_writes(
                 &mut via_patcher,
-                &text,
+                &lines,
                 &Files(&dirs),
                 patch_for(game).version,
             );
+            // The patch file has them if its patcher takes them.
+            let text = fs::read_to_string(dir.join("q.pat")).unwrap();
+            let relocates = patch_for(game).sites.iter().any(|s| !s.segments.is_empty());
+            let rw = patcher_reads_rw(game, &patch("q.pat"), &Files(&dirs));
+            assert_eq!(text.contains(&lines), rw || !relocates, "{folder}");
             let first = direct.iter().zip(&via_patcher).position(|(a, b)| a != b);
             assert_eq!((direct.len(), first), (via_patcher.len(), None), "{folder}");
             let changed = shipped.iter().zip(&direct).filter(|(a, b)| a != b).count();
