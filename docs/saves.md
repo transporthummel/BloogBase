@@ -264,6 +264,11 @@ gone or has other content, the session overwrote it: the backup is kept and
 named for that ("before overwriting"). Otherwise it's deleted. New saves
 alone don't keep it, as nothing was lost.
 
+QuickSave (F11, [patching.md](patching.md)) writes an ordinary slot, the
+last one, named QUICK. A session that overwrites a QUICK save from before
+keeps it in that backup; QuickSaves within one session keep no
+intermediate ones.
+
 ### Earlier versions of a save
 
 Every save in the save list says how many other versions of it the backups

@@ -27,6 +27,7 @@ use crate::firing;
 use crate::new_levels;
 use crate::paths::AppPaths;
 use crate::profiles::ModLayer;
+use crate::quicksave;
 use crate::recipe::{self, Recipe, has_ext};
 
 /// Archives inside a mod (extras, sources) are never needed by the game.
@@ -63,9 +64,10 @@ pub struct Composed {
 /// Returns the composed directory of `profile_id`, a profile of `game`,
 /// building it if it's missing or out of date. `base` is `None` for a
 /// standalone mod, which has only its own files. With `firing`, one-button
-/// firing with that key's scancode is patched in where it fits; `custom`
-/// patches go in after it, then what `new_levels` writes for a run of only
-/// a level pack's new levels.
+/// firing with that key's scancode is patched in where it fits, then with
+/// `quicksave` QuickSave and QuickLoad; `custom` patches go in after them,
+/// then what `new_levels` writes for a run of only a level pack's new
+/// levels.
 #[allow(clippy::too_many_arguments)]
 pub fn ensure(
     paths: &AppPaths,
@@ -75,6 +77,7 @@ pub fn ensure(
     mod_layer: Option<&ModLayer>,
     game: &Game,
     firing: Option<u8>,
+    quicksave: bool,
     custom: Option<&Custom>,
     new_levels: Option<&new_levels::Run>,
 ) -> Result<Composed> {
@@ -108,6 +111,7 @@ pub fn ensure(
         &inputs,
         recipe,
         firing,
+        quicksave,
         custom,
         new_levels,
         graphics.is_some(),
@@ -160,6 +164,10 @@ pub fn ensure(
     if let Some(key) = firing {
         let status = firing::apply(game, recipe, &tmp, key)?;
         tracing::info!("one-button firing for {profile_id}: {status:?}");
+    }
+    if quicksave {
+        let status = quicksave::apply(game, recipe, &tmp)?;
+        tracing::info!("QuickSave for {profile_id}: {status:?}");
     }
     if let Some(custom) = custom {
         let status = custom_patches::apply(game, recipe, &tmp, custom)?;
@@ -434,6 +442,7 @@ fn composition_hash(
     inputs: &BTreeMap<String, Input>,
     recipe: &Recipe,
     firing: Option<u8>,
+    quicksave: bool,
     custom: Option<&Custom>,
     new_levels: Option<&new_levels::Run>,
     unpacked_graphics: bool,
@@ -451,6 +460,9 @@ fn composition_hash(
         if key != firing::SPACE {
             h.update(format!("\nfire key {key:02X}"));
         }
+    }
+    if quicksave {
+        h.update(b"\nquicksave v1");
     }
     if let Some(custom) = custom {
         h.update(format!(
@@ -546,6 +558,7 @@ mod tests {
                 Some(&layer),
                 keen1(),
                 None,
+                false,
                 None,
                 None,
             )
@@ -591,6 +604,7 @@ mod tests {
             Some(&layer),
             keen1(),
             None,
+            false,
             None,
             None,
         )
@@ -626,6 +640,7 @@ mod tests {
                 Some(&layer),
                 keen1(),
                 None,
+                false,
                 None,
                 None,
             )
@@ -671,6 +686,7 @@ mod tests {
                 Some(&layer),
                 keen1(),
                 None,
+                false,
                 None,
                 None,
             )
@@ -740,6 +756,7 @@ mod tests {
             Some(&episode),
             keen1(),
             None,
+            false,
             None,
             None,
         )
@@ -765,6 +782,7 @@ mod tests {
             Some(&episode),
             keen1(),
             None,
+            false,
             None,
             None,
         )
@@ -789,6 +807,7 @@ mod tests {
             Some(&batch),
             keen1(),
             None,
+            false,
             None,
             None,
         )
@@ -804,6 +823,7 @@ mod tests {
             Some(&batch),
             keen1(),
             None,
+            false,
             None,
             None,
         )
@@ -858,6 +878,7 @@ mod tests {
             Some(&layer),
             keen1(),
             None,
+            false,
             None,
             None,
         )
@@ -906,6 +927,7 @@ mod tests {
             Some(&layer),
             keen1(),
             None,
+            false,
             None,
             None,
         )
@@ -934,6 +956,7 @@ mod tests {
             Some(&layer),
             keen1(),
             None,
+            false,
             None,
             None,
         )
@@ -952,7 +975,15 @@ mod tests {
         before.update(serde_json::to_string(&recipe).unwrap());
         before.update(b"\none-button firing v2");
         assert_eq!(
-            composition_hash(&inputs, &recipe, Some(firing::SPACE), None, None, false),
+            composition_hash(
+                &inputs,
+                &recipe,
+                Some(firing::SPACE),
+                false,
+                None,
+                None,
+                false
+            ),
             hex(&before.finalize())
         );
     }
@@ -960,7 +991,8 @@ mod tests {
     #[test]
     fn other_key_changes_the_hash() {
         let inputs = BTreeMap::new();
-        let hash = |firing| composition_hash(&inputs, &Recipe::Episode, firing, None, None, false);
+        let hash =
+            |firing| composition_hash(&inputs, &Recipe::Episode, firing, false, None, None, false);
         assert_ne!(hash(Some(0x1E)), hash(Some(firing::SPACE)));
         assert_ne!(hash(Some(0x1E)), hash(Some(0x1F)));
         assert_ne!(hash(None), hash(Some(firing::SPACE)));
@@ -1005,6 +1037,7 @@ mod tests {
                 mod_layer,
                 keen1(),
                 None,
+                false,
                 None,
                 None,
             )

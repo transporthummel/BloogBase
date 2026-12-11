@@ -41,6 +41,7 @@ use crate::library::now;
 use crate::new_levels;
 use crate::paths::AppPaths;
 use crate::profiles;
+use crate::quicksave;
 use crate::recipe::Recipe;
 use crate::runtime::{self, Runtime};
 use crate::worlds;
@@ -285,6 +286,11 @@ pub fn prepare(
     let settings = game_settings::get(db)?;
     let firing = (firing::supports(&game.id) && firing::enabled(db)?)
         .then(|| settings.keys.fire.unwrap_or(firing::SPACE));
+    let quicksave = quicksave::supports(&game.id);
+    // A game alone runs from its install unless something changes it.
+    let quicksave_fits = |base: &Path| {
+        quicksave::status(game, &Recipe::Episode, &[base]) == Some(quicksave::QuickSave::Patchable)
+    };
     let custom = match (&profile.install_id, base) {
         (Some(install), Some(_)) => {
             custom_patches::for_install(db, game, install, profile.version_id.as_deref())?
@@ -307,7 +313,12 @@ pub fn prepare(
         _ => None,
     };
     let (lower, command) = match (&layers.mod_layer, base) {
-        (None, Some(base)) if firing.is_none() && custom.is_none() && packed.is_none() => {
+        (None, Some(base))
+            if firing.is_none()
+                && custom.is_none()
+                && packed.is_none()
+                && !(quicksave && quicksave_fits(base)) =>
+        {
             (base.clone(), None)
         }
         (m, base) => {
@@ -319,6 +330,7 @@ pub fn prepare(
                 m.as_ref(),
                 game,
                 firing,
+                quicksave,
                 custom.as_ref(),
                 new_levels.as_ref(),
             )?;
@@ -1007,6 +1019,21 @@ mod tests {
                 .one_button,
             None
         );
+    }
+
+    #[test]
+    fn quicksave_patches_a_copy_of_keen_4() {
+        let (_tmp, paths, db) = setup();
+        let exe = quicksave::tests::exe();
+        let base = paths.library.join("keen4-1/base");
+        fs::write(base.join("KEEN4E.EXE"), &exe).unwrap();
+        let args = prepare(&paths, &db, "keen4-1", false, None, None, "en")
+            .unwrap()
+            .args;
+        assert!(args[14].contains(&relative(&paths.root, &paths.composed("keen4-1"))));
+        let patched = fs::read(paths.composed("keen4-1").join("KEEN4E.EXE")).unwrap();
+        assert_ne!(patched, exe);
+        assert_eq!(fs::read(base.join("KEEN4E.EXE")).unwrap(), exe);
     }
 
     #[test]

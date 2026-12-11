@@ -19,7 +19,7 @@ use specta::Type;
 use crate::catalog::Game;
 use crate::db::Db;
 use crate::error::Result;
-use crate::patchfile::{Files, Target, apply_writes, image, targets, with_lines};
+use crate::patchfile::{Files, Target, target_image, targets, with_lines};
 use crate::recipe::Recipe;
 use crate::settings;
 
@@ -205,22 +205,10 @@ fn classify(episode: &Episode, image: &[u8]) -> Firing {
     }
 }
 
-/// The load image `target` runs, with its patch file's writes.
-fn target_image(game: &Game, target: &Target, files: &Files) -> Option<Vec<u8>> {
-    match target {
-        Target::Exe(exe) => image(exe),
-        Target::Patch(patch) => files.episode_exe(game).and_then(|exe| {
-            let mut image = image(&exe)?;
-            let text = fs::read(patch).ok()?;
-            apply_writes(&mut image, &String::from_utf8_lossy(&text), files, VERSION);
-            Some(image)
-        }),
-    }
-}
-
 /// How `target` leaves the episode's code.
 fn judge(episode: &Episode, game: &Game, target: &Target, files: &Files) -> Firing {
-    target_image(game, target, files).map_or(Firing::Unavailable, |i| classify(episode, &i))
+    target_image(game, target, files, VERSION)
+        .map_or(Firing::Unavailable, |i| classify(episode, &i))
 }
 
 /// The executable a profile runs as DOS loads it, with the writes of its
@@ -228,7 +216,7 @@ fn judge(episode: &Episode, game: &Game, target: &Target, files: &Files) -> Firi
 pub fn image_as_dos_runs(game: &Game, recipe: &Recipe, dirs: &[&Path]) -> Option<Vec<u8>> {
     let files = Files(dirs);
     let target = targets(game, recipe, &files).into_iter().next()?;
-    target_image(game, &target, &files)
+    target_image(game, &target, &files, VERSION)
 }
 
 /// Where a profile stands with the patch; `None` for games without it.

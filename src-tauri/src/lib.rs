@@ -34,6 +34,7 @@ mod overlay_view;
 mod patchfile;
 mod paths;
 mod profiles;
+mod quicksave;
 mod readme;
 mod recipe;
 mod runtime;

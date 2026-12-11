@@ -127,6 +127,78 @@ pub fn image(exe: &Path) -> Option<Vec<u8>> {
     lzexe::load_image(&fs::read(exe).ok()?).ok()
 }
 
+/// The load image `target` runs, with its patch file's writes for
+/// `version`, the version as patch files call it.
+pub fn target_image(game: &Game, target: &Target, files: &Files, version: &str) -> Option<Vec<u8>> {
+    match target {
+        Target::Exe(exe) => image(exe),
+        Target::Patch(patch) => files.episode_exe(game).and_then(|exe| {
+            let mut image = image(&exe)?;
+            let text = fs::read(patch).ok()?;
+            apply_writes(&mut image, &String::from_utf8_lossy(&text), files, version);
+            Some(image)
+        }),
+    }
+}
+
+/// The unpacked executable `exe` with `writes`, each an offset into the load
+/// image and its bytes. Relocations inside them go; the words at `segments`,
+/// offsets into the load image, get relocated instead. `None` if a write
+/// goes past the image.
+pub fn patch_exe(exe: &[u8], writes: &[(usize, &[u8])], segments: &[usize]) -> Option<Vec<u8>> {
+    let word = |at: usize| {
+        exe.get(at..at + 2)
+            .map(|b| u16::from_le_bytes([b[0], b[1]]))
+    };
+    let (last, pages, count) = (word(2)?, word(4)?, usize::from(word(6)?));
+    let (header, table) = (usize::from(word(8)?) * 16, usize::from(word(0x18)?));
+    let end = usize::from(pages) * 512
+        - if last == 0 {
+            0
+        } else {
+            512 - usize::from(last)
+        };
+    let image = exe.get(header..end.min(exe.len()))?;
+    let mut image = image.to_vec();
+    for &(offset, bytes) in writes {
+        image
+            .get_mut(offset..offset + bytes.len())?
+            .copy_from_slice(bytes);
+    }
+    let written = |at: usize| {
+        writes
+            .iter()
+            .any(|&(offset, bytes)| at + 1 >= offset && at < offset + bytes.len())
+    };
+    let mut relocs: Vec<usize> = (0..count)
+        .map(|i| {
+            let (off, seg) = (word(table + i * 4)?, word(table + i * 4 + 2)?);
+            Some(usize::from(seg) * 16 + usize::from(off))
+        })
+        .collect::<Option<_>>()?;
+    relocs.retain(|&at| !written(at));
+    relocs.extend(segments);
+
+    let header_len = (table + relocs.len() * 4).next_multiple_of(16);
+    let size = header_len + image.len();
+    let mut out = exe[..table.min(header)].to_vec();
+    out.resize(table, 0);
+    for at in &relocs {
+        out.extend(((at & 0xF) as u16).to_le_bytes());
+        out.extend(u16::try_from(at >> 4).ok()?.to_le_bytes());
+    }
+    out.resize(header_len, 0);
+    let set =
+        |out: &mut Vec<u8>, at: usize, w: u16| out[at..at + 2].copy_from_slice(&w.to_le_bytes());
+    set(&mut out, 2, (size % 512) as u16);
+    set(&mut out, 4, u16::try_from(size.div_ceil(512)).ok()?);
+    set(&mut out, 6, u16::try_from(relocs.len()).ok()?);
+    set(&mut out, 8, u16::try_from(header_len / 16).ok()?);
+    out.extend(image);
+    out.extend(exe.get(end..).unwrap_or_default());
+    Some(out)
+}
+
 /// `text` with `lines` added before its `%end`, in a `%version` section
 /// for `version`, the version they're for: always with `own_section`, else
 /// only in a patch file with `%version` sections.
@@ -263,12 +335,20 @@ pub fn number(token: &str) -> Option<u32> {
 }
 
 /// A `%patch` value: a byte, a word (`$1234W`), a long (`$12345678L`) or a
-/// quoted string.
+/// quoted string. Words and longs the patcher relocates (`$1234RW`,
+/// `$12345678RL`) count as written, as in a load image at segment 0.
 pub fn value(token: &str) -> Option<Vec<u8>> {
     if let Some(s) = token.strip_prefix('"') {
         return Some(s.strip_suffix('"').unwrap_or(s).bytes().collect());
     }
     let upper = token.to_ascii_uppercase();
+    let upper = match upper
+        .strip_suffix("RW")
+        .or_else(|| upper.strip_suffix("RL"))
+    {
+        Some(n) => format!("{n}{}", &upper[upper.len() - 1..]),
+        None => upper,
+    };
     if let Some(n) = upper.strip_suffix('W') {
         return Some(u16::try_from(number(n)?).ok()?.to_le_bytes().to_vec());
     }
@@ -316,12 +396,53 @@ mod tests {
         assert_eq!(image, [1, 0, 3, 4, 0, b'x', b'y', b'z', 0]);
     }
 
+    /// An unpacked executable: header with `relocs`, then `image`.
+    fn exe(relocs: &[(u16, u16)], image: &[u8]) -> Vec<u8> {
+        let header = (0x1C + relocs.len() * 4).next_multiple_of(16);
+        let size = header + image.len();
+        let mut out = vec![0u8; 0x1C];
+        out[..2].copy_from_slice(b"MZ");
+        out[2..4].copy_from_slice(&((size % 512) as u16).to_le_bytes());
+        out[4..6].copy_from_slice(&(size.div_ceil(512) as u16).to_le_bytes());
+        out[6..8].copy_from_slice(&(relocs.len() as u16).to_le_bytes());
+        out[8..10].copy_from_slice(&((header / 16) as u16).to_le_bytes());
+        out[0x18] = 0x1C;
+        for (off, seg) in relocs {
+            out.extend(off.to_le_bytes());
+            out.extend(seg.to_le_bytes());
+        }
+        out.resize(header, 0);
+        out.extend(image);
+        out
+    }
+
+    #[test]
+    fn patched_executables_keep_their_relocations_right() {
+        let image: Vec<u8> = (0..0x40).collect();
+        // Relocations at 0x02, 0x11 (1:1) and 0x30.
+        let before = exe(&[(2, 0), (1, 1), (0, 3)], &image);
+        let mut tail = before.clone();
+        tail.extend(b"overlay");
+        let out = patch_exe(&tail, &[(0x10, &[0xAA, 0xBB, 0xCC])], &[0x20, 0x3E]).unwrap();
+        let mut patched = image.clone();
+        patched[0x10..0x13].copy_from_slice(&[0xAA, 0xBB, 0xCC]);
+        let mut want = exe(&[(2, 0), (0, 3), (0, 2), (0xE, 3)], &patched);
+        want.extend(b"overlay");
+        assert_eq!(out, want);
+        // A word that starts just before a write is written over too.
+        let out = patch_exe(&before, &[(0x03, &[0])], &[]).unwrap();
+        assert_eq!(out[6], 2);
+        assert_eq!(patch_exe(&before, &[(0x3F, &[0, 0])], &[]), None);
+    }
+
     #[test]
     fn patch_values() {
         assert_eq!(value("$5065W"), Some(vec![0x65, 0x50]));
         assert_eq!(value("$12345678L"), Some(vec![0x78, 0x56, 0x34, 0x12]));
         assert_eq!(value("0x1F"), Some(vec![0x1F]));
         assert_eq!(value("\"Hi\""), Some(b"Hi".to_vec()));
+        assert_eq!(value("$1931RW"), Some(vec![0x31, 0x19]));
+        assert_eq!(value("$00011931rl"), Some(vec![0x31, 0x19, 0x01, 0x00]));
         assert_eq!(value("$100"), None);
         assert_eq!(value("#comment"), None);
         assert_eq!(

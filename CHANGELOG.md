@@ -5,6 +5,7 @@
 ### Features
 
 - Games sound as if from speakers in a room: a subtle reverb and chorus, which the settings can turn off.
+- Keen 1 v1.31 and Keen 4 v1.4 EGA: F11 saves the game in the last slot, named QUICK, and F12 loads it again, without menus or questions (Keen 1 on the world map).
 
 ### Improvements
 

@@ -4,13 +4,14 @@ Before a mod starts, BloogBase builds the folder DOSBox mounts as drive C
 below the profile's saves: the game, the mod below if any, and the mod's
 files on top, plus whatever the start needs. The original files are never
 changed; everything here happens in a disposable copy. The code is in
-`src-tauri/src/compose.rs`, `ckpatch.rs`, `firing.rs`, `custom_patches.rs`,
-`patchfile.rs` and the `lzexe` module of `keen-graphics`.
+`src-tauri/src/compose.rs`, `ckpatch.rs`, `firing.rs`, `quicksave.rs`,
+`custom_patches.rs`, `patchfile.rs` and the `lzexe` module of `keen-graphics`.
 
 ## The composed folder
 
 A profile gets one when it plays a mod, for Keen 1–3 when one-button
-firing is on, and for Keen 1, whose graphics are unpacked in it. It lives
+firing is on, for a game QuickSave fits, and for Keen 1, whose graphics are
+unpacked in it. It lives
 in `cache/composed/<profile>/`.
 
 1. **Layers.** The install's game files, then the files of the mod it's
@@ -22,7 +23,7 @@ in `cache/composed/<profile>/`.
    sources) are never needed by the game. The saves of the mod below are
    left out too: they're for the levels this mod replaces.
 3. **Up to date?** A hash of every input's path, size, modification time
-   and source, the recipe, whether firing is on, the custom patches, a run
+   and source, the recipe, whether firing is on, QuickSave, the custom patches, a run
    of only a level pack's new levels ([level-packs.md](level-packs.md)),
    and a version string (`composed v7`) is stored with the profile. Files are never changed in
    place, so that identifies them without reading them. If the hash matches
@@ -180,13 +181,46 @@ mod that changes the controls differently, or a copy that isn't version
 1.31. A game or mod that fires with Space already says so either way. The setting applies from the next start,
 as it's part of the composed folder's hash.
 
+## QuickSave and QuickLoad
+
+F11 saves the running game in the last slot, named QUICK, and F12 loads it
+again, with no menu and no questions (`quicksave.rs`). The keys call the
+game's own save and load code, so the result is an ordinary save: the save
+list, its details and the backup before overwriting work as for any other.
+DOSBox Staging has no save states, so this is the way there.
+
+- **Keen 1 v1.31:** only on the world map, as the game's own menu. F11
+  writes `SAVED9.CK1`; in a level it shows the game's "ONLY on the World
+  Map" message. F12 loads it and starts the world map again, as after
+  loading from the main menu.
+- **Keen 4 v1.4 EGA** (also the FormGen release, whose code is the same):
+  anywhere in the game. F11 writes slot 6, `SAVEGAM5.CK4`, which the game's
+  own load menu lists as QUICK; F12 loads it at once.
+
+The code was written against the reconstructed sources of the games
+(`TLINK /m` gives the addresses) and lives in functions the version never
+calls; a jump where the game checks its function keys leads to it. Each
+place is stored as shipped and as patched, and the patch goes in only where
+the code is as shipped, judged as for one-button firing, which goes in
+first. There's no setting.
+
+New far calls into another segment need their segment word relocated:
+
+- **Patch files** get them as `RW` values, which CKPatch relocates; lines
+  hold at most 96 values, as CKPatch stops at longer ones ("Parameter is
+  too long"). `patchfile.rs` reads `RW` and `RL` values too, as written at
+  segment 0.
+- **An executable run directly** is written unpacked with a new relocation
+  table: entries inside the patched places go, the new segment words are
+  added.
+
 ## Custom patches
 
 A player can enter patch file lines for a game copy in the "Settings"
 tab of its profile page (`custom_patches.rs`). They're stored with the install
 (`installs.custom_patches`), never exported, and go into the composed folder
-of the game and of every mod played on that copy, after one-button firing,
-so they come last. A copy with custom patches is composed even without a
+of the game and of every mod played on that copy, after one-button firing
+and QuickSave, so they come last. A copy with custom patches is composed even without a
 mod. BloogBase ships no patches for this field and doesn't look for
 particular ones.
 
