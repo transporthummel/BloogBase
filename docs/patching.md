@@ -205,8 +205,9 @@ DOSBox Staging has no save states, so this is the way there.
   key from there. CKPatch doesn't know these versions, so only an
   executable run directly gets the patch. The PSA releases are packed with
   PKLITE 1.05; `keen_graphics::pklite::unpack_exe` writes them unpacked
-  with their relocations; header fields, relocations and load image match
-  what `PKLITE -x` writes.
+  with their relocations; load image and relocations match what `PKLITE -x`
+  writes. Only the header differs: `PKLITE -x` also restores the linker's
+  stamp after the header fields, so its relocation table starts later.
 - **Keen 4-6 v1.4 EGA** (also Keen 4's FormGen release, whose code is the
   same): anywhere in the game. F11 writes slot 6, `SAVEGAM5.CK4` (`.CK5`,
   `.CK6`), which the game's own load menu lists as QUICK; F12 loads it at
