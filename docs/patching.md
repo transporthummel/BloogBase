@@ -189,13 +189,17 @@ game's own save and load code, so the result is an ordinary save: the save
 list, its details and the backup before overwriting work as for any other.
 DOSBox Staging has no save states, so this is the way there.
 
-- **Keen 1 v1.31:** only on the world map, as the game's own menu. F11
-  writes `SAVED9.CK1`; in a level it shows the game's "ONLY on the World
-  Map" message. F12 loads it and starts the world map again, as after
-  loading from the main menu.
-- **Keen 4 v1.4 EGA** (also the FormGen release, whose code is the same):
-  anywhere in the game. F11 writes slot 6, `SAVEGAM5.CK4`, which the game's
-  own load menu lists as QUICK; F12 loads it at once.
+- **Keen 1-3 v1.31:** only on the world map, as the games' own menus. F11
+  writes `SAVED9.CK1` (`.CK2`, `.CK3`); in a level it shows the game's
+  "ONLY on the World Map" message. F12 loads it and starts the world map
+  again, as after loading from the main menu. One patch source for the
+  three; in Keen 3 the compiler made the function key check a table
+  search, so the patch hooks in after it.
+- **Keen 4-6 v1.4 EGA** (also Keen 4's FormGen release, whose code is the
+  same): anywhere in the game. F11 writes slot 6, `SAVEGAM5.CK4` (`.CK5`,
+  `.CK6`), which the game's own load menu lists as QUICK; F12 loads it at
+  once. The three share the engine code, so one patch source serves them
+  at each episode's addresses.
 
 The code was written against the reconstructed sources of the games
 (`TLINK /m` gives the addresses) and lives in functions the version never
