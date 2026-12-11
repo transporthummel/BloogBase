@@ -1,8 +1,9 @@
 //! CKPatch for mods that run it but don't ship it: their README says to put
 //! it next to the game first (Robot Rebellion's ROBOKEEN.EXE runs `ck1patch
-//! ckrr.pat`). Unmodified: CKPatch 0.10 for Keen 1-6, and MultiMania's
-//! KDrPatch 0.9.0, built on CKPatch 0.9, for Keen Dreams. GPL 2; licenses
-//! and sources: `assets/ckpatch/`, `assets/kdrpatch/`.
+//! ckrr.pat`). Unmodified: CKPatch 0.10 for Keen 1-6, and KDRPATCH from the
+//! unofficial CKPatch 0.11.3 (2017) for Keen Dreams, which reads `RW` values
+//! and more patch files than MultiMania's KDrPatch 0.9.0. GPL 2; licenses:
+//! `assets/ckpatch/`, `assets/kdrpatch/`; sources on the About page.
 
 use crate::recipe::{self, has_ext};
 

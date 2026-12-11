@@ -107,9 +107,9 @@ impl Patch {
 }
 
 /// Patchers known to take `RW` values, by SHA-256: CKPatch has them from
-/// 0.10 on, the one BloogBase brings for Keen 4-6 included. KDrPatch 0.9.0,
-/// the one it brings for Keen Dreams, and a few patchers mods ship stop at
-/// them with "Invalid numeric format", and the mod wouldn't start.
+/// 0.10 on, the ones BloogBase brings included. MultiMania's KDrPatch 0.9.0
+/// and a few patchers mods ship stop at them with "Invalid numeric format",
+/// and the mod wouldn't start.
 const READS_RW: [&str; 13] = [
     // CK4PATCH: 0.10.0 (bundled), 0.11.3, 0.11.2, and two from mods
     "a853b0bbe44a6b6c33ba6a0e9109978f7fa164c267275a402fd527890cac9246",
@@ -125,7 +125,7 @@ const READS_RW: [&str; 13] = [
     // CK6PATCH: 0.10.0 (bundled), 0.11.3
     "86088f82245a56cf61596e79328a2cde0a68138e056033e2f5ff8f0b23a18b17",
     "d444ac57ad25a435595e6847e4479387199332296886390b5574d0ec20dfdc8e",
-    // KDRPATCH: 0.11.3, one from a mod
+    // KDRPATCH: 0.11.3 (bundled), one from a mod
     "fa4a341c287eaa2fb3dc4ca50bf8e57303935b7951933f9c65df94df31f42cfd",
     "c78f13a5058c7f0f7ac440181ecb4f3d0043e6a9c03db7af88190b0e369beb4f",
 ];
@@ -1010,8 +1010,8 @@ pub mod tests {
     }
 
     #[test]
-    fn the_bundled_patchers_for_keen_4_to_6_take_rw_values() {
-        for game in ["keen4", "keen5", "keen6"] {
+    fn the_bundled_patchers_take_rw_values() {
+        for game in ["keen4", "keen5", "keen6", "kdreams"] {
             let exe = ckpatch::bundled(game).unwrap().1;
             assert!(
                 READS_RW.contains(&detect::sha256_hex(exe).as_str()),

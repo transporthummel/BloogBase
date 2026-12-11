@@ -103,7 +103,10 @@ gives the load image alone, which covers and the firing check read; PKLITE
 Many mods ship only a patch file and expect the player to have CKPatch. A
 mod with a patch file for its game (by `%ext`) and no patcher of its own,
 renamed ones included, gets BloogBase's: CKPatch 0.10 for Keen 1–6,
-KDrPatch 0.9.0 for Keen Dreams, unmodified (`src-tauri/assets/ckpatch/`).
+KDRPATCH from the unofficial CKPatch 0.11.3 for Keen Dreams, unmodified
+(`src-tauri/assets/ckpatch/`, `assets/kdrpatch/`). MultiMania's KDrPatch
+0.9.0, bundled before, stopped at 12 of the 14 Keen Dreams patch files in
+the mod corpus (`W` and `RW` values, `%tileinfo`); 0.11.3 reads them all.
 Recipe detection already counts it ([recipes.md](recipes.md)).
 
 ### Adapting older patch files
@@ -206,7 +209,7 @@ DOSBox Staging has no save states, so this is the way there.
   "PAUSED" window the control panel's load leaves. One patch source for
   both, at each version's addresses. KDRPATCH doesn't know v1.93, so only
   an executable run directly gets the patch there; v1.13's patch files get
-  it when their patcher takes `RW` values (below).
+  it when their patcher takes `RW` values (below), as the bundled one does.
 
 The code was written against the reconstructed sources of the games
 (`TLINK /m` gives the addresses) and lives in functions the version never
@@ -220,11 +223,11 @@ New far calls into another segment need their segment word relocated:
 - **Patch files** get them as `RW` values, which CKPatch relocates; lines
   hold at most 96 values, as CKPatch stops at longer ones ("Parameter is
   too long"). `patchfile.rs` reads `RW` and `RL` values too, as written at
-  segment 0. CKPatch takes them from 0.10 on; KDrPatch 0.9.0, which
-  BloogBase brings for Keen Dreams, and a few patchers mods ship stop at
-  them, and the mod wouldn't start. So a patch file gets these lines only
-  if the patcher that runs it is one known to take them (by SHA-256: the
-  bundled CKPatch for Keen 4-6, 0.11.x, and those found in mods); otherwise
+  segment 0. CKPatch takes them from 0.10 on; KDrPatch 0.9.0 and a few
+  other patchers mods ship stop at them, and the mod wouldn't start. So a
+  patch file gets these lines only if the patcher that runs it is one known
+  to take them (by SHA-256: the bundled ones, 0.11.x, and those found in
+  mods); otherwise
   it's left alone and QuickSave counts as not available.
 - **An executable run directly** is written unpacked with a new relocation
   table: entries inside the patched places go, the new segment words are

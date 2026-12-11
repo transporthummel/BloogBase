@@ -25,7 +25,7 @@ const CWSDPMI_SOURCE = "https://www.delorie.com/pub/djgpp/current/v2misc/csdpmi7
 const CKPATCH_SOURCE =
   "https://files.shikadi.net/keenwiki/tools/t.ckpatch_v.0.10_src.andrew_durdin.2007-11-23.zip";
 const KDRPATCH_SOURCE =
-  "https://files.shikadi.net/keenwiki/tools/t.kdrpatch_v.0.9.0.multimania.2004-08-21.zip";
+  "https://files.shikadi.net/keenwiki/tools/t.ckpatch_v.0.11.3.ny00123.2017-03-25.zip";
 const AUTHOR_URL = "https://pckf.com/memberlist.php?mode=viewprofile&u=16709";
 
 /** Version, credits, licenses and the trademark notice (PLAN.md §13 M8, §14). */

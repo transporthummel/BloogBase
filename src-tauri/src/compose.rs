@@ -451,8 +451,9 @@ fn composition_hash(
     // v2: the episode unpacked for old patchers; v3: CWSDPMI; v4: CKPatch;
     // v5: patch files adapted to it; v6: unchanged, but rebuilt once so
     // `launcher_copies` clears what older profiles hold; v7: levels of 64 KB
-    // and more cut to their data. Firing v2: patch files launchers run.
-    h.update(b"composed v7\n");
+    // and more cut to their data; v8: KDRPATCH 0.11.3. Firing v2: patch
+    // files launchers run.
+    h.update(b"composed v8\n");
     h.update(serde_json::to_string(recipe).expect("recipes serialize"));
     if let Some(key) = firing {
         h.update(b"\none-button firing v2");
@@ -971,7 +972,7 @@ mod tests {
         let recipe = Recipe::Episode;
         // As it was before the key could be chosen.
         let mut before = Sha256::new();
-        before.update(b"composed v7\n");
+        before.update(b"composed v8\n");
         before.update(serde_json::to_string(&recipe).unwrap());
         before.update(b"\none-button firing v2");
         assert_eq!(

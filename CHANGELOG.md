@@ -9,6 +9,8 @@
 
 ### Improvements
 
+- Keen Dreams mods without their own patcher get KDrPatch from CKPatch 0.11.3 instead of 0.9.0, which stopped at most of their patch files.
+
 ### Bug Fixes
 
 ### Misc
