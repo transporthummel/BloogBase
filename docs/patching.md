@@ -211,6 +211,10 @@ DOSBox Staging has no save states, so this is the way there.
   `.CK6`), which the game's own load menu lists as QUICK; F12 loads it at
   once. The three share the engine code, so one patch source serves them
   at each episode's addresses.
+- **Keen 4 and 5 v1.4 GT** (the GT Interactive release): as v1.4. Built
+  with Borland C++ 3.1 and its library, so the code and the C library's
+  file functions sit elsewhere; the functions are the same. CKPatch doesn't
+  know these versions, so only an executable run directly gets the patch.
 - **Keen Dreams v1.93** (also the id Anthology release, whose executable is
   the same) **and v1.13** (the shareware release): anywhere in the game, as
   in Keen 4. F11 writes slot 7, `SAVEGM6.KDR`; F12 loads it without the
