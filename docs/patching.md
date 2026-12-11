@@ -198,11 +198,14 @@ DOSBox Staging has no save states, so this is the way there.
   again, as after loading from the main menu. One patch source for the
   three; in Keen 3 the compiler made the function key check a table
   search, so the patch hooks in after it.
-- **Keen 1 v1.32 and v1.34** (the Gravis and PSA releases, built with
-  Borland C++ 2.0): as v1.31, at their addresses. CKPatch doesn't know
-  them, so only an executable run directly gets the patch. v1.34 is packed
-  with PKLITE 1.05; `keen_graphics::pklite::unpack_exe` writes it unpacked
-  with its relocations, byte for byte as `PKLITE -x` does.
+- **Keen 1 v1.32 and v1.34, Keen 2 and 3 v1.32** (the Gravis and PSA
+  releases, built with Borland C++ 2.0): as v1.31, at their addresses. In
+  Keen 2 and 3 the compiler made the function key check a table search with
+  the key in a local variable, so the patch hooks in after it and reads the
+  key from there. CKPatch doesn't know these versions, so only an
+  executable run directly gets the patch. The PSA releases are packed with
+  PKLITE 1.05; `keen_graphics::pklite::unpack_exe` writes them unpacked
+  with their relocations, byte for byte as `PKLITE -x` does.
 - **Keen 4-6 v1.4 EGA** (also Keen 4's FormGen release, whose code is the
   same): anywhere in the game. F11 writes slot 6, `SAVEGAM5.CK4` (`.CK5`,
   `.CK6`), which the game's own load menu lists as QUICK; F12 loads it at
