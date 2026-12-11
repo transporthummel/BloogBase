@@ -4,8 +4,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use keen_graphics::lzexe;
-
 use crate::catalog::Game;
 use crate::recipe::{self, Recipe};
 
@@ -122,9 +120,9 @@ pub fn targets(game: &Game, recipe: &Recipe, files: &Files) -> Vec<Target> {
     }
 }
 
-/// The load image of an executable.
+/// The load image of an executable, unpacked if LZEXE or PKLITE packed it.
 pub fn image(exe: &Path) -> Option<Vec<u8>> {
-    lzexe::load_image(&fs::read(exe).ok()?).ok()
+    keen_graphics::load_image(&fs::read(exe).ok()?).ok()
 }
 
 /// The load image `target` runs, with its patch file's writes for

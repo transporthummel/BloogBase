@@ -1,6 +1,8 @@
-//! Unpacks the load image of executables compressed with PKLITE 1.x, as the
-//! Keen 4 special demo and Keen Dreams 1.0 are, to read the data embedded in
-//! it. Only the "large" model, the one those use.
+//! Unpacks executables compressed with PKLITE 1.x, as the Keen 4 special
+//! demo, Keen Dreams 1.0 and the PSA releases of Keen 1-3 are: the load
+//! image, to read the data embedded in it, or the whole executable with its
+//! relocations, to run it patched. Only the "large" model, the one those
+//! use.
 //!
 //! Format: <https://moddingwiki.shikadi.net/wiki/PKLite> (header, where the
 //! data starts) and OpenTESArena's PKLITE 1.12 specification (bit stream and
@@ -15,6 +17,96 @@ pub fn is_pklite(exe: &[u8]) -> bool {
 
 /// The unpacked load image.
 pub fn load_image(exe: &[u8]) -> Result<Vec<u8>, Error> {
+    unpacked(exe).map(|u| u.image)
+}
+
+/// The executable unpacked, with its relocations restored, as `PKLITE -x`
+/// writes it, so it runs in place of the packed one; the load image starts
+/// at the header size. Not for "extra" compression, whose relocation table
+/// is different.
+pub fn unpack_exe(exe: &[u8]) -> Result<Vec<u8>, Error> {
+    let Unpacked { image, extra, rest } = unpacked(exe)?;
+    if extra {
+        return Err(Error::Format("PKLITE extra compression not supported"));
+    }
+    let word = |data: &[u8], at: usize| {
+        data.get(at..at + 2)
+            .map(|b| u16::from_le_bytes([b[0], b[1]]))
+            .ok_or(Error::Format("PKLITE relocations end early"))
+    };
+    // The relocation table follows the packed data: groups of a count byte,
+    // a segment and that many offsets, up to a count of 0; then the
+    // original SS, SP, CS and IP.
+    let mut relocs: Vec<(u16, u16)> = Vec::new();
+    let mut at = 0;
+    loop {
+        let count = *rest
+            .get(at)
+            .ok_or(Error::Format("PKLITE relocations end early"))?;
+        at += 1;
+        if count == 0 {
+            break;
+        }
+        let segment = word(rest, at)?;
+        at += 2;
+        for _ in 0..count {
+            relocs.push((word(rest, at)?, segment));
+            at += 2;
+        }
+    }
+    let [ss, sp, cs, ip] = [0, 2, 4, 6].map(|o| word(rest, at + o));
+
+    let header_len = (0x1C + relocs.len() * 4).next_multiple_of(0x200);
+    let size = header_len + image.len();
+    // The same memory in all: the packed image's paragraphs and its
+    // minimum, less the unpacked image's.
+    let header = usize::from(word(exe, 8)?) * 16;
+    let packed_len = usize::from(word(exe, 4)?) * 512
+        - match word(exe, 2)? {
+            0 => 0,
+            n => 512 - usize::from(n),
+        }
+        - header;
+    let min_alloc = (packed_len.div_ceil(16) + usize::from(word(exe, 0xA)?))
+        .saturating_sub(image.len().div_ceil(16))
+        .min(0xFFFF) as u16;
+    let fields = [
+        0x5A4D,
+        (size % 512) as u16,
+        size.div_ceil(512) as u16,
+        relocs.len() as u16,
+        (header_len / 16) as u16,
+        min_alloc,
+        word(exe, 0xC)?,
+        ss?,
+        sp?,
+        0,
+        ip?,
+        cs?,
+        0x1C,
+        0,
+    ];
+    let mut out: Vec<u8> = fields.iter().flat_map(|w| w.to_le_bytes()).collect();
+    for (offset, segment) in relocs {
+        out.extend(offset.to_le_bytes());
+        out.extend(segment.to_le_bytes());
+    }
+    out.resize(header_len, 0);
+    out.extend(image);
+    Ok(out)
+}
+
+struct Unpacked<'a> {
+    image: Vec<u8>,
+    extra: bool,
+    /// What follows the packed data.
+    rest: &'a [u8],
+}
+
+fn unpacked(exe: &[u8]) -> Result<Unpacked<'_>, Error> {
+    if !is_pklite(exe) {
+        return Err(Error::Format("not packed with PKLITE"));
+    }
     let version = u16::from_le_bytes([exe[0x1C], exe[0x1D]]);
     if version & 0x2000 == 0 {
         return Err(Error::Format("PKLITE small model not supported"));
@@ -32,7 +124,12 @@ pub fn load_image(exe: &[u8]) -> Result<Vec<u8>, Error> {
         .map(|p| p * 16)
         .filter(|&s| s < exe.len())
         .ok_or(Error::Format("PKLITE data not found"))?;
-    unpack(&exe[start..], extra)
+    let (image, used) = unpack(&exe[start..], extra)?;
+    Ok(Unpacked {
+        image,
+        extra,
+        rest: &exe[start + used..],
+    })
 }
 
 /// Copy lengths; `None` is the escape to a length byte.
@@ -157,7 +254,8 @@ impl<'a> Bits<'a> {
     }
 }
 
-fn unpack(data: &[u8], extra: bool) -> Result<Vec<u8>, Error> {
+/// The unpacked bytes and how many of `data` they took.
+fn unpack(data: &[u8], extra: bool) -> Result<(Vec<u8>, usize), Error> {
     let mut bits = Bits::new(data)?;
     let mut out: Vec<u8> = Vec::with_capacity(data.len() * 2);
     loop {
@@ -187,5 +285,5 @@ fn unpack(data: &[u8], extra: bool) -> Result<Vec<u8>, Error> {
             out.push(out[i]);
         }
     }
-    Ok(out)
+    Ok((out, bits.pos))
 }

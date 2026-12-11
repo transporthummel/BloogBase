@@ -238,3 +238,13 @@ pub fn load_image(exe: &[u8]) -> Result<Vec<u8>, Error> {
         lzexe::load_image(exe)
     }
 }
+
+/// A DOS executable unpacked with its relocations, if LZEXE or PKLITE packed
+/// it, so it runs in place of the packed one; otherwise as it is.
+pub fn unpack_exe(exe: &[u8]) -> Result<Vec<u8>, Error> {
+    if pklite::is_pklite(exe) {
+        pklite::unpack_exe(exe)
+    } else {
+        lzexe::unpack_exe(exe)
+    }
+}

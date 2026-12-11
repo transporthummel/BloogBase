@@ -674,6 +674,47 @@ fn pklite_unpacks_the_load_image() {
 }
 
 #[test]
+fn pklite_unpacks_the_executable_with_its_relocations() {
+    let mut exe = vec![0u8; 0x80];
+    exe[..2].copy_from_slice(b"MZ");
+    exe[8] = 2; // header paragraphs
+    exe[0xA] = 0x10; // minimum allocation
+    exe[0xC..0xE].copy_from_slice(&[0xFF, 0xFF]);
+    exe[0x1C..0x20].copy_from_slice(&[0x05, 0x21, b'P', b'K']);
+    exe[0x20 + 0x4E] = 0x16;
+    // "AB", then a copy of 5 and the end mark, as above.
+    let bits = [0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0];
+    let word: u16 = bits.iter().rev().fold(0, |w, &b| (w << 1) | b);
+    exe.extend(word.to_le_bytes());
+    exe.extend([b'A', b'B', 2, 0xFF]);
+    // Relocations: two in segment 0, one in segment 0x1000; then SS, SP,
+    // CS, IP.
+    exe.extend([2, 0, 0, 1, 0, 3, 0, 1, 0, 0x10, 5, 0, 0]);
+    exe.extend([0x34, 0x12, 0x80, 0, 0x01, 0, 0x10, 0]);
+    let size = exe.len();
+    exe[2] = (size % 512) as u8;
+    exe[4] = size.div_ceil(512) as u8;
+
+    let out = pklite::unpack_exe(&exe).unwrap();
+    let word = |at: usize| u16::from_le_bytes([out[at], out[at + 1]]);
+    assert_eq!(word(6), 3);
+    assert_eq!(word(8), 0x20); // header paragraphs
+    assert_eq!(
+        [word(0xE), word(0x10), word(0x14), word(0x16)],
+        [0x1234, 0x80, 0x10, 1]
+    );
+    assert_eq!(&out[0x1C..0x28], &[1, 0, 0, 0, 3, 0, 0, 0, 5, 0, 0, 0x10]);
+    assert_eq!(&out[0x200..], b"ABABABA");
+    assert_eq!(
+        usize::from(word(2)) + (usize::from(word(4)) - 1) * 512,
+        out.len()
+    );
+    // The packed image's 8 paragraphs (123 bytes) and 0x10 more, less the
+    // unpacked one.
+    assert_eq!(word(0xA), 8 + 0x10 - 1);
+}
+
+#[test]
 fn cga_pictures_have_four_pixels_per_byte() {
     // Black, cyan, magenta, white; then white, magenta, cyan, black.
     let image = Image::from_cga(&[0b00_01_10_11, 0b11_10_01_00], 8, 1).unwrap();
