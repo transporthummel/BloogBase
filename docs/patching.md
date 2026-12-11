@@ -217,6 +217,10 @@ DOSBox Staging has no save states, so this is the way there.
   with Borland C++ 3.1 and its library, so the code and the C library's
   file functions sit elsewhere; the functions are the same. CKPatch doesn't
   know these versions, so only an executable run directly gets the patch.
+- **Keen 6 v1.5 EGA** and its copy-protection-free build: the same, also
+  built with Borland C++ 3.1; its `CheckKeys` has no stack frame, so the
+  hook sits 3 bytes earlier. The build without copy protection differs only
+  in the skipped check and a line of text, so one patch fits both.
 - **Keen Dreams v1.93** (also the id Anthology release, whose executable is
   the same) **and v1.13** (the shareware release): anywhere in the game, as
   in Keen 4. F11 writes slot 7, `SAVEGM6.KDR`; F12 loads it without the
