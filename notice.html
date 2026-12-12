@@ -5,7 +5,7 @@
     <title>BloogBase</title>
     <!--
       The notice over the game's window (src-tauri/src/notice.rs): the window
-      covers DOSBox's whole picture area, src/notice.ts plays the notice.
+      covers DOSBox's whole picture area, src/notice.ts plays the notices.
     -->
     <style>
       html,
@@ -45,12 +45,16 @@
           sans-serif;
         opacity: 0;
       }
-      /* A pixel in the accent green, like the Bloog's. */
+      /* A pixel in the accent green, like the Bloog's, after a save. */
       #notice::before {
         content: "";
         width: 8px;
         height: 8px;
         background: #55ff55;
+      }
+      /* Helmet Yellow when there was nothing to load. */
+      #notice[data-notice="nothingToLoad"]::before {
+        background: #ffff55;
       }
       #notice.on {
         animation: notice 1800ms cubic-bezier(0.16, 1, 0.3, 1) forwards;

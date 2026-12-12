@@ -1,5 +1,5 @@
-//! A notice over the game: "Saved" for a moment when QuickSave writes its
-//! slot. DOSBox Staging draws nothing it is told to, so the notice is a
+//! Notices over the game: "Saved" for a moment when QuickSave writes its
+//! slot, and a word when QuickLoad's F9 finds no QUICK save. DOSBox Staging draws nothing it is told to, so the notice is a
 //! window of our own: see-through, never focused, clicks go through it,
 //! laid over DOSBox's picture while it shows (`notice.html`, `src/notice.ts`).
 //! Windows only so far.
@@ -43,13 +43,37 @@ fn saved(before: &HashMap<String, SystemTime>, now: &HashMap<String, SystemTime>
     now.iter().any(|(name, at)| before.get(name) != Some(at))
 }
 
-/// The notice's text in the app's `language`.
-fn saved_text(language: &str) -> &'static str {
-    if language.starts_with("de") {
-        "Gespeichert"
-    } else {
-        "Saved"
+/// The notices, as the page knows them (`src/notice.ts`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Notice {
+    /// QuickSave wrote its slot.
+    Saved,
+    /// F9 with no QUICK save to load.
+    NothingToLoad,
+}
+
+impl Notice {
+    /// The name the page plays it by.
+    fn name(self) -> &'static str {
+        match self {
+            Notice::Saved => "saved",
+            Notice::NothingToLoad => "nothingToLoad",
+        }
     }
+}
+
+/// The notices' texts in the app's `language`, as a JSON object by name.
+fn texts(language: &str) -> String {
+    let (saved, nothing) = if language.starts_with("de") {
+        ("Gespeichert", "Noch nichts mit F6 gespeichert")
+    } else {
+        ("Saved", "Nothing saved with F6 yet")
+    };
+    serde_json::json!({
+        Notice::Saved.name(): saved,
+        Notice::NothingToLoad.name(): nothing,
+    })
+    .to_string()
 }
 
 #[cfg(windows)]
@@ -76,19 +100,22 @@ mod windows {
         AppHandle, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
     };
 
-    use super::{quick_saves, saved, saved_text};
+    use super::{Notice, quick_saves, saved, texts};
 
-    /// How often to look at the slots.
-    const EVERY: Duration = Duration::from_millis(250);
-    /// How long the notice stays.
+    /// How often to look at the F9 key: often enough not to miss a tap.
+    const TICK: Duration = Duration::from_millis(25);
+    /// How often to look at the slots, in ticks (250 ms).
+    const SLOTS_EVERY: u32 = 10;
+    /// How long a notice stays.
     const SHOWN_FOR: Duration = Duration::from_millis(1800);
 
-    /// While the game of DOSBox process `pid` runs, until `done`, shows the
-    /// notice each time a QuickSave slot in `state` changes.
+    /// While the game of DOSBox process `pid` runs, until `done`, shows
+    /// "Saved" each time a QuickSave slot in `state` changes, and says so
+    /// when F9 is pressed in the game's window with no QUICK save there.
     pub fn follow(app: AppHandle, pid: u32, state: PathBuf, language: &str, done: Arc<AtomicBool>) {
-        let text = saved_text(language);
+        let texts = texts(language);
         tauri::async_runtime::spawn(async move {
-            let window = match notice_window(&app, pid, text) {
+            let window = match notice_window(&app, pid, &texts) {
                 Ok(window) => window,
                 Err(e) => {
                     tracing::warn!("no notice window: {e}");
@@ -97,35 +124,48 @@ mod windows {
             };
             let mut before = quick_saves(&state);
             let mut until: Option<Instant> = None;
+            let mut f9_was_down = false;
+            let mut tick = 0u32;
             while !done.load(Ordering::Relaxed) {
-                tokio::time::sleep(EVERY).await;
-                let now = quick_saves(&state);
-                if saved(&before, &now) {
-                    // A save written in several goes counts once.
-                    if until.is_none() {
-                        show(&window, pid);
-                    }
+                tokio::time::sleep(TICK).await;
+                tick = tick.wrapping_add(1);
+
+                let f9_down = f9_down() && in_front(pid);
+                if f9_down && !f9_was_down && quick_saves(&state).is_empty() {
+                    show(&window, pid, Notice::NothingToLoad);
                     until = Some(Instant::now() + SHOWN_FOR);
                 }
-                before = now;
+                f9_was_down = f9_down;
+
+                if tick.is_multiple_of(SLOTS_EVERY) {
+                    let now = quick_saves(&state);
+                    if saved(&before, &now) {
+                        // A save written in several goes counts once.
+                        if until.is_none() {
+                            show(&window, pid, Notice::Saved);
+                        }
+                        until = Some(Instant::now() + SHOWN_FOR);
+                    }
+                    before = now;
+                }
+
                 match until {
                     Some(at) if Instant::now() >= at => {
                         let _ = window.hide();
                         until = None;
                     }
                     // Follows the game's window while it shows.
-                    Some(_) => place(&window, pid),
-                    None => {}
+                    Some(_) if tick.is_multiple_of(SLOTS_EVERY) => place(&window, pid),
+                    _ => {}
                 }
             }
             let _ = window.destroy();
         });
     }
 
-    /// The notice's window, hidden until a save. Has no capability, so its
-    /// page can't call the app.
-    fn notice_window(app: &AppHandle, pid: u32, text: &str) -> tauri::Result<WebviewWindow> {
-        let text = serde_json::to_string(text).unwrap_or_else(|_| "\"\"".into());
+    /// The notice's window, hidden until it has something to say. Has no
+    /// capability, so its page can't call the app.
+    fn notice_window(app: &AppHandle, pid: u32, texts: &str) -> tauri::Result<WebviewWindow> {
         let window = WebviewWindowBuilder::new(
             app,
             format!("notice-{pid}"),
@@ -141,16 +181,37 @@ mod windows {
         .focused(false)
         .focusable(false)
         .visible(false)
-        .initialization_script(format!("window.__NOTICE__ = {text};"))
+        .initialization_script(format!("window.__NOTICES__ = {texts};"))
         .build()?;
         window.set_ignore_cursor_events(true)?;
         Ok(window)
     }
 
-    fn show(window: &WebviewWindow, pid: u32) {
+    fn show(window: &WebviewWindow, pid: u32, notice: Notice) {
         place(window, pid);
-        let _ = window.eval("window.replayNotice && window.replayNotice()");
+        let _ = window.eval(format!(
+            "window.playNotice && window.playNotice({:?})",
+            notice.name()
+        ));
         let _ = window.show();
+    }
+
+    /// Whether F9 is down, wherever the keyboard's input goes.
+    fn f9_down() -> bool {
+        use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_F9};
+        // SAFETY: plain Win32 call.
+        unsafe { GetAsyncKeyState(i32::from(VK_F9)) as u16 & 0x8000 != 0 }
+    }
+
+    /// Whether a window of process `pid` has the keyboard.
+    fn in_front(pid: u32) -> bool {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            GetForegroundWindow, GetWindowThreadProcessId,
+        };
+        let mut front = 0;
+        // SAFETY: plain Win32 calls; a null window gives process 0.
+        unsafe { GetWindowThreadProcessId(GetForegroundWindow(), &mut front) };
+        front == pid
     }
 
     /// Lays `window` over the picture of DOSBox's window.
@@ -233,6 +294,15 @@ mod tests {
         for name in ["SAVED8.CK1", "SAVEGAM0.CK4", "CONFIG.CK4"] {
             assert!(!is_quick_slot(name), "{name}");
         }
+    }
+
+    #[test]
+    fn the_page_gets_every_notice_in_the_language() {
+        let de: serde_json::Value = serde_json::from_str(&texts("de")).unwrap();
+        assert_eq!(de["saved"], "Gespeichert");
+        assert_eq!(de["nothingToLoad"], "Noch nichts mit F6 gespeichert");
+        let en: serde_json::Value = serde_json::from_str(&texts("en")).unwrap();
+        assert_eq!(en["nothingToLoad"], "Nothing saved with F6 yet");
     }
 
     #[test]

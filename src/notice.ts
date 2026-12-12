@@ -1,19 +1,20 @@
-// The notice over the game's window (notice.html, src-tauri/src/notice.rs).
-// The app gives its text in `window.__NOTICE__` and calls `replayNotice` at
-// each save, just before it shows the window.
+// The notices over the game's window (notice.html, src-tauri/src/notice.rs).
+// The app gives their texts by name in `window.__NOTICES__` and calls
+// `playNotice` with a name just before it shows the window.
 import "@fontsource-variable/inter";
 
 declare global {
   interface Window {
-    __NOTICE__?: string;
-    replayNotice?: () => void;
+    __NOTICES__?: Record<string, string>;
+    playNotice?: (name: string) => void;
   }
 }
 
 const notice = document.getElementById("notice");
 if (notice) {
-  notice.textContent = window.__NOTICE__ ?? "";
-  window.replayNotice = () => {
+  window.playNotice = (name) => {
+    notice.textContent = window.__NOTICES__?.[name] ?? "";
+    notice.dataset.notice = name;
     notice.classList.remove("on");
     // Reading the layout restarts the animation.
     void notice.offsetWidth;

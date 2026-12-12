@@ -240,7 +240,11 @@ nothing it's told to. The app looks at the slots in the profile's
 picture area, never focused and click-through, so the game keeps every
 key. It sits in the corner of the 4:3 picture, off the black bars of
 fullscreen. A save into the last slot from the game's own menu shows it
-too. The window has no capability, so its page can't call the app.
+too. F9 with no QUICK save in `state/` says "Nothing saved with F6
+yet" there, as the patch then does nothing: the app looks at the key
+every 25 ms while a window of DOSBox has the keyboard (`GetAsyncKeyState`,
+so a controller's F9 would go unseen). The window has no capability, so
+its page can't call the app.
 
 The code was written against the reconstructed sources of the games
 (`TLINK /m` gives the addresses) and lives in functions the version never
