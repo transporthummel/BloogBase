@@ -17,7 +17,7 @@ use super::{Patch, Stack, extension};
 use crate::catalog::Game;
 use crate::custom_patches::{self, CustomStatus};
 use crate::detect::sha256_hex;
-use crate::patchfile::{Files, Target, apply_writes, targets, tokens};
+use crate::patchfile::{Files, Target, apply_writes, targets, tokens, without_comments};
 use crate::recipe::Recipe;
 
 /// One release of Keen 4, 5 or 6.
@@ -686,7 +686,7 @@ fn after_words(line: &[u8], count: usize) -> usize {
 /// The directives of a patch file for `version`, by lower-case name, with
 /// the text up to the next one: values go on over several lines.
 fn directives(text: &str, version: &str) -> Vec<(String, String)> {
-    let text = text.split('\u{1A}').next().unwrap_or("");
+    let text = without_comments(text.split('\u{1A}').next().unwrap_or(""));
     let wanted = version.to_ascii_uppercase();
     let mut section: Option<String> = None;
     let mut out = Vec::new();
@@ -695,11 +695,7 @@ fn directives(text: &str, version: &str) -> Vec<(String, String)> {
             .split_once(char::is_whitespace)
             .unwrap_or((directive, ""));
         let name = name.to_ascii_lowercase();
-        // Comments, to the end of their line.
-        let rest: String = rest
-            .split_inclusive('\n')
-            .filter(|l| !l.trim_start().starts_with('#'))
-            .collect();
+        let rest = rest.to_string();
         match name.as_str() {
             "end" => break,
             "version" => section = tokens(&rest).first().map(|v| v.to_ascii_uppercase()),

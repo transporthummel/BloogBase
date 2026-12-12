@@ -242,7 +242,7 @@ pub fn apply_writes(image: &mut [u8], text: &str, files: &Files, version: &str) 
     };
     // Directives with the text up to the next one: values may go on over
     // several lines.
-    let text = text.split('\u{1A}').next().unwrap_or("");
+    let text = without_comments(text.split('\u{1A}').next().unwrap_or(""));
     let wanted = version.to_ascii_uppercase();
     let mut version: Option<String> = None;
     for directive in text.split('%').skip(1) {
@@ -286,6 +286,31 @@ pub fn apply_writes(image: &mut [u8], text: &str, files: &Files, version: &str) 
             _ => {}
         }
     }
+}
+
+/// A patch file without its comments: `#` to the end of its line, outside
+/// quoted strings, as CKPatch reads it. Values go on after a comment on the
+/// next line (`$53 # push bx`), and a `%` in a comment starts nothing.
+pub fn without_comments(text: &str) -> String {
+    text.split_inclusive('\n')
+        .map(|line| {
+            let mut quoted = false;
+            let end = line
+                .char_indices()
+                .find(|&(_, c)| {
+                    if c == '"' {
+                        quoted = !quoted;
+                    }
+                    c == '#' && !quoted
+                })
+                .map(|(i, _)| i);
+            match end {
+                Some(i) if line.ends_with('\n') => format!("{}\n", &line[..i]),
+                Some(i) => line[..i].to_string(),
+                None => line.to_string(),
+            }
+        })
+        .collect()
 }
 
 /// Words, with quoted strings kept whole (quotes included).
@@ -379,6 +404,15 @@ mod tests {
             with_lines(sections, "\n%patch $20 $02", "1.4", false),
             b"%ext ck4\n%version 1.0\n%patch $10 $01\n\n%version 1.4\n%patch $20 $02\n%end\n"
         );
+    }
+
+    #[test]
+    fn comments_end_at_their_line() {
+        let text = "%ext ck6\n%version 1.4 # 50% faster\n%patch $1\n\t$53 # push bx\n\
+            \t$50\t\t# push ax, %patch $0 $FF\n\t\"a#b\" $00W # text\n%end\n";
+        let mut image = vec![0u8; 8];
+        apply_writes(&mut image, text, &Files(&[]), "1.4");
+        assert_eq!(image, [0, 0x53, 0x50, b'a', b'#', b'b', 0, 0]);
     }
 
     #[test]

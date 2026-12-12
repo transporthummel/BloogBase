@@ -16,6 +16,8 @@
 
 ### Bug Fixes
 
+- Patch files with comments between their values are read in full when checking what a mod changes, as CKPatch reads them.
+
 ### Misc
 
 ## 1.6.0 (2026-12-10)
