@@ -16,6 +16,7 @@ use crate::launcher::{
 use crate::notice;
 use crate::paths::AppPaths;
 use crate::runtime;
+use crate::saves;
 use crate::session::{self, Started};
 
 use super::blocking;
@@ -74,7 +75,16 @@ pub async fn launch_profile(
                     .profiles
                     .join(&profile_id)
                     .join("state");
-                notice::follow(app.clone(), pid, state, &language, done.clone());
+                // The game as the profile plays it: a mod may name its saves
+                // otherwise or keep them in a folder.
+                let game = crate::profiles::get(&app.state::<Db>(), &profile_id)
+                    .and_then(|(profile, layers)| saves::profile_game(&profile.game_id, &layers));
+                match game {
+                    Ok(game) => {
+                        notice::follow(app.clone(), pid, state, game, &language, done.clone())
+                    }
+                    Err(e) => tracing::warn!("no notices for {profile_id}: {e}"),
+                }
             }
             follow(app, profile_id, started, claim, done);
             Ok(())
