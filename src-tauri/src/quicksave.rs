@@ -9,10 +9,15 @@
 //! the reconstructed sources of the games (docs/patching.md).
 //!
 //! The patch goes only where the code is still as the episode shipped it,
-//! read as DOS runs it: with the mod's patch file writes.
+//! read as DOS runs it: with the mod's patch file writes. Where it can't, the
+//! status says why, for the profile's page and the notice F6 and F9 show
+//! over the game.
 
 use std::fs;
 use std::path::Path;
+
+use serde::Serialize;
+use specta::Type;
 
 use crate::catalog::Game;
 use crate::error::Result;
@@ -21,15 +26,31 @@ use crate::recipe::{self, Recipe};
 use crate::{ckpatch, detect};
 
 /// Where a game or mod stands with the patch.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub enum QuickSave {
     /// The code is as shipped; the patch fits.
     Patchable,
     /// The patch is already in.
     BuiltIn,
-    /// The code isn't as the patch expects: another version, or a mod that
-    /// changed it.
-    Unavailable,
+    /// The game's executable is a release there's no patch for.
+    OtherVersion,
+    /// What runs is an executable of the mod's own, or one it changed.
+    OwnExe,
+    /// The mod's patch files change the code where the patch goes.
+    ModPatches,
+    /// The patcher that runs the mod's patch files can't take `RW` values,
+    /// which the patch needs.
+    OldPatcher,
+    /// What the mod runs can't be told.
+    Unknown,
+}
+
+impl QuickSave {
+    /// Whether F6 and F9 save and load.
+    pub fn available(self) -> bool {
+        matches!(self, QuickSave::Patchable | QuickSave::BuiltIn)
+    }
 }
 
 /// Bytes the patch changes, at an offset into the load image: as shipped,
@@ -81,26 +102,22 @@ impl Patch {
         out
     }
 
-    fn classify(&self, image: &[u8]) -> QuickSave {
+    /// `Patchable` or `BuiltIn`; `None` where the code is neither.
+    fn classify(&self, image: &[u8]) -> Option<QuickSave> {
         let at = |site: &Site| image.get(site.offset..site.offset + site.original.len());
         if self.sites.iter().all(|s| at(s) == Some(s.patched)) {
-            QuickSave::BuiltIn
+            Some(QuickSave::BuiltIn)
         } else if self.sites.iter().all(|s| at(s) == Some(s.original)) {
-            QuickSave::Patchable
+            Some(QuickSave::Patchable)
         } else {
-            QuickSave::Unavailable
+            None
         }
     }
 
-    /// `rw`: whether the patcher that runs the profile's patch files takes
-    /// `RW` values, which a patch with far calls into other segments needs.
-    fn judge(&self, game: &Game, target: &Target, files: &Files, rw: bool) -> QuickSave {
-        let relocates = self.sites.iter().any(|s| !s.segments.is_empty());
-        if matches!(target, Target::Patch(_)) && relocates && !rw {
-            return QuickSave::Unavailable;
-        }
-        target_image(game, target, files, self.version)
-            .map_or(QuickSave::Unavailable, |i| self.classify(&i))
+    /// Whether the patch has far calls into other segments, whose segment
+    /// words a patch file can only give as `RW` values.
+    fn relocates(&self) -> bool {
+        self.sites.iter().any(|s| !s.segments.is_empty())
     }
 }
 
@@ -151,17 +168,50 @@ fn patches(game_id: &str) -> impl Iterator<Item = &'static Patch> + '_ {
     PATCHES.iter().filter(move |p| p.game == game_id)
 }
 
-/// The patch that fits what `target` runs, and how it stands with it.
+/// The patch that fits what `target` runs, and how it stands with it; else
+/// why none fits. `rw`: whether the patcher that runs the profile's patch
+/// files takes `RW` values.
 fn judge(
     game: &Game,
     target: &Target,
     files: &Files,
     rw: bool,
 ) -> (Option<&'static Patch>, QuickSave) {
-    patches(&game.id)
-        .map(|p| (Some(p), p.judge(game, target, files, rw)))
-        .find(|(_, q)| *q != QuickSave::Unavailable)
-        .unwrap_or((None, QuickSave::Unavailable))
+    for p in patches(&game.id) {
+        let Some(q) = target_image(game, target, files, p.version).and_then(|i| p.classify(&i))
+        else {
+            continue;
+        };
+        if q == QuickSave::Patchable && matches!(target, Target::Patch(_)) && p.relocates() && !rw {
+            return (None, QuickSave::OldPatcher);
+        }
+        return (Some(p), q);
+    }
+    (None, why_not(game, target, files))
+}
+
+/// Why no patch fits what `target` runs: the executable below a patch file
+/// fits one, so the patch file is in the way; else it's a release without a
+/// patch, or no release at all.
+fn why_not(game: &Game, target: &Target, files: &Files) -> QuickSave {
+    let exe = match target {
+        Target::Exe(path) => Some(path.clone()),
+        Target::Patch(_) => files.episode_exe(game),
+    };
+    let Some(exe) = exe.and_then(|p| fs::read(p).ok()) else {
+        return QuickSave::Unknown;
+    };
+    let shipped_fits = || {
+        keen_graphics::load_image(&exe)
+            .is_ok_and(|image| patches(&game.id).any(|p| p.classify(&image).is_some()))
+    };
+    if matches!(target, Target::Patch(_)) && shipped_fits() {
+        QuickSave::ModPatches
+    } else if detect::is_original_executable(&game.id, &exe) {
+        QuickSave::OtherVersion
+    } else {
+        QuickSave::OwnExe
+    }
 }
 
 /// Whether the patch exists for the game at all.
@@ -181,15 +231,15 @@ pub fn status(game: &Game, recipe: &Recipe, dirs: &[&Path]) -> Option<QuickSave>
         .iter()
         .map(|t| judge(game, t, &files, rw).1)
         .collect();
-    Some(
-        if judged.is_empty() || judged.contains(&QuickSave::Unavailable) {
-            QuickSave::Unavailable
-        } else if judged.iter().all(|q| *q == QuickSave::BuiltIn) {
-            QuickSave::BuiltIn
-        } else {
-            QuickSave::Patchable
-        },
-    )
+    Some(if judged.is_empty() {
+        QuickSave::Unknown
+    } else if let Some(q) = judged.iter().find(|q| !q.available()) {
+        *q
+    } else if judged.iter().all(|q| *q == QuickSave::BuiltIn) {
+        QuickSave::BuiltIn
+    } else {
+        QuickSave::Patchable
+    })
 }
 
 /// Applies the patch to the files in `dir`, a disposable copy, wherever what
@@ -198,7 +248,7 @@ pub fn status(game: &Game, recipe: &Recipe, dirs: &[&Path]) -> Option<QuickSave>
 pub fn apply(game: &Game, recipe: &Recipe, dir: &Path) -> Result<QuickSave> {
     let dirs = [dir];
     let Some(status) = status(game, recipe, &dirs) else {
-        return Ok(QuickSave::Unavailable);
+        return Ok(QuickSave::Unknown);
     };
     if status != QuickSave::Patchable {
         return Ok(status);
@@ -1470,10 +1520,10 @@ pub mod tests {
             ],
         );
         let status = |p: &str| status(keen4(), &patch(p), &[dir]);
-        assert_eq!(status("hooked.pat"), Some(QuickSave::Unavailable));
+        assert_eq!(status("hooked.pat"), Some(QuickSave::ModPatches));
         assert_eq!(
             apply(keen4(), &patch("hooked.pat"), dir).unwrap(),
-            QuickSave::Unavailable
+            QuickSave::ModPatches
         );
         assert_eq!(fs::read_to_string(dir.join("hooked.pat")).unwrap(), hooked);
 
@@ -1505,7 +1555,7 @@ pub mod tests {
         let recipe = patch("plain.pat");
         assert_eq!(
             status(keen4(), &recipe, &[dir]),
-            Some(QuickSave::Unavailable)
+            Some(QuickSave::OldPatcher)
         );
         apply(keen4(), &recipe, dir).unwrap();
         assert_eq!(fs::read_to_string(dir.join("plain.pat")).unwrap(), plain);
@@ -1514,6 +1564,42 @@ pub mod tests {
             status(keen4(), &Recipe::Episode, &[dir]),
             Some(QuickSave::Patchable)
         );
+    }
+
+    #[test]
+    fn an_executable_changed_where_the_patch_goes_is_the_mods_own() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let mut exe = exe();
+        exe[0x20 + KEEN4[2].offset] = 0x90;
+        write_folder(dir, &[("KEEN4E.EXE", &exe)]);
+        assert_eq!(
+            status(keen4(), &Recipe::Episode, &[dir]),
+            Some(QuickSave::OwnExe)
+        );
+        assert_eq!(
+            apply(keen4(), &Recipe::Episode, dir).unwrap(),
+            QuickSave::OwnExe
+        );
+        assert_eq!(fs::read(dir.join("KEEN4E.EXE")).unwrap(), exe);
+    }
+
+    #[test]
+    fn a_batch_file_that_runs_neither_game_nor_patcher_is_unknown() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        write_folder(
+            dir,
+            &[
+                ("KEEN4E.EXE", &exe()),
+                ("PLAY.BAT", b"@echo off\r\nRANDOM.EXE\r\n"),
+            ],
+        );
+        let recipe = Recipe::Batch {
+            file: "PLAY.BAT".into(),
+        };
+        assert_eq!(status(keen4(), &recipe, &[dir]), Some(QuickSave::Unknown));
+        assert!(!QuickSave::Unknown.available());
     }
 
     #[test]
@@ -1563,6 +1649,24 @@ pub mod tests {
     #[ignore]
     fn real_executables() {
         let root = PathBuf::from(std::env::var("KEEN_GAMES").expect("KEEN_GAMES"));
+        // Versions without a patch say so.
+        for (game, folder, exe) in [
+            ("keen1", "Commander Keen 1 v1.1", "KEEN1.EXE"),
+            ("keen4", "Commander Keen 4 v1.0", "KEEN4E.EXE"),
+            ("keen6", "Commander Keen 6 v1.4 CGA", "KEEN6.EXE"),
+        ] {
+            let dir = root.join("versions").join(folder);
+            assert!(dir.join(exe).is_file(), "{folder}");
+            assert_eq!(
+                status(
+                    catalog::game(game).unwrap(),
+                    &Recipe::Episode,
+                    &[dir.as_path()]
+                ),
+                Some(QuickSave::OtherVersion),
+                "{folder}"
+            );
+        }
         for (game, folder, exe) in [
             ("keen1", "Commander Keen 1 v1.31", "KEEN1.EXE"),
             ("keen1", "Commander Keen 1 v1.32", "KEEN1.EXE"),
@@ -1654,7 +1758,7 @@ pub mod tests {
     /// The patch for the version whose load image is `shipped`.
     fn patch_for(game: &Game, shipped: &[u8]) -> &'static Patch {
         patches(&game.id)
-            .find(|p| p.classify(shipped) == QuickSave::Patchable)
+            .find(|p| p.classify(shipped) == Some(QuickSave::Patchable))
             .unwrap()
     }
 }

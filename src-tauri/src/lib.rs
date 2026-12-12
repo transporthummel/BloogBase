@@ -136,6 +136,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::game_settings,
             commands::set_game_settings,
             commands::profile_firing,
+            commands::profile_quicksave,
             commands::controller_connected,
             commands::controller_layout,
             commands::set_controller_layout,

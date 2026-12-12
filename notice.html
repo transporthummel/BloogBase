@@ -55,9 +55,11 @@
         height: 8px;
         background: #55ff55;
       }
-      /* Helmet Yellow for what needs a look: nothing to load, a
-         controller that needs the game started again. */
+      /* Helmet Yellow for what needs a look: nothing to load, no
+         QuickSave here, a controller that needs the game started again. */
       #notice[data-notice="nothingToLoad"]::before,
+      #notice[data-notice="noQuickSaveMod"]::before,
+      #notice[data-notice="noQuickSaveGame"]::before,
       #notice[data-notice="controllerTooLate"]::before {
         background: #ffff55;
       }

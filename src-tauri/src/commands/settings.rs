@@ -13,6 +13,7 @@ use crate::error::CommandResult;
 use crate::firing::{self, Firing};
 use crate::paths::AppPaths;
 use crate::profiles;
+use crate::quicksave::{self, QuickSave};
 use crate::recipe::Recipe;
 
 #[derive(Debug, Serialize, Type)]
@@ -123,6 +124,30 @@ pub fn profile_firing(db: State<'_, Db>, profile_id: String) -> CommandResult<Op
         recipe.unwrap_or(&Recipe::Episode),
         &layers.sources(),
         profile.version_id.as_deref(),
+    ))
+}
+
+/// Where a profile stands with QuickSave and QuickLoad, and why they don't
+/// work where they don't; `None` for games without them and mods waiting
+/// for their game.
+#[tauri::command]
+#[specta::specta]
+pub fn profile_quicksave(
+    db: State<'_, Db>,
+    profile_id: String,
+) -> CommandResult<Option<QuickSave>> {
+    let (profile, layers) = profiles::get(&db, &profile_id)?;
+    let Some(game) = catalog::game(&profile.game_id) else {
+        return Ok(None);
+    };
+    if profile.missing_game.is_some() {
+        return Ok(None);
+    }
+    let recipe = layers.mod_layer.as_ref().map(|m| &m.recipe);
+    Ok(quicksave::status(
+        game,
+        recipe.unwrap_or(&Recipe::Episode),
+        &layers.sources(),
     ))
 }
 

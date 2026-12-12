@@ -614,6 +614,36 @@ test("a mod waiting for any other game opens the add dialog", async () => {
   expect(screen.queryByText("Download for free")).toBeNull();
 });
 
+test("says why F6 and F9 don't save and load where they don't", async () => {
+  vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("patchable"));
+  renderDetail();
+  await screen.findByRole("heading", { name: keen4.title });
+  expect(commands.profileQuicksave).toHaveBeenCalledWith("keen4-1");
+  expect(screen.queryByText(/QuickSave/)).toBeNull();
+  cleanup();
+
+  vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("otherVersion"));
+  renderDetail();
+  expect(
+    await screen.findByText(
+      "F6 and F9 (QuickSave and QuickLoad) don’t work in this version of the game. Save through the game’s menu.",
+    ),
+  ).toBeInTheDocument();
+  cleanup();
+
+  vi.mocked(commands.listProfiles).mockResolvedValue(
+    ok([{ ...profile, modId: "aurora-bliss", label: "Aurora Bliss" }]),
+  );
+  vi.mocked(commands.listMods).mockResolvedValue(ok([aurora]));
+  vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("modPatches"));
+  renderDetail();
+  expect(
+    await screen.findByText(
+      "F6 and F9 (QuickSave and QuickLoad) don’t work in this mod: it changes the game where they would go in. Save through the game’s menu.",
+    ),
+  ).toBeInTheDocument();
+});
+
 test("says how Keen 1-3 shoot where the setting or the mod changes it", async () => {
   vi.mocked(commands.profileFiring).mockResolvedValue(ok("patchable"));
   renderDetail();

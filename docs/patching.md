@@ -256,6 +256,26 @@ controller connected after the start needs the game started again
 sends it over a channel. The window has no capability, so its page can't
 call the app.
 
+Where the patch can't go in, F6 and F9 say "QuickSave isn't available in
+this mod" (or "in this version") there instead, and the profile page says
+why (`profile_quicksave`, `QuickSaveNote`). `quicksave::status` tells the
+reasons apart:
+
+- **`otherVersion`:** the game's executable is a release, but one there's
+  no patch for (`original-images.json`).
+- **`ownExe`:** the executable run is no release, or one changed where the
+  patch goes: a mod's own engine, a changed executable or a starter.
+- **`modPatches`:** the executable below the mod's patch file fits a patch,
+  but the patch file writes where it would go.
+- **`oldPatcher`:** the patch needs `RW` values the mod's patcher can't
+  take (below).
+- **`unknown`:** what the recipe runs can't be told, such as a batch file
+  that starts neither the game nor a patcher.
+
+The page judges the profile's files as they are; the notice judges what
+was composed for the start, so it also sees a player's custom patches in
+the way.
+
 The code was written against the reconstructed sources of the games
 (`TLINK /m` gives the addresses) and lives in functions the version never
 calls; a jump where the game checks its function keys leads to it. Each

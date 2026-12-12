@@ -75,10 +75,14 @@ pub async fn launch_profile(
             if let Some(pid) = started.child.id() {
                 // The game as the profile plays it: a mod may name its saves
                 // otherwise or keep them in a folder.
-                let game = crate::profiles::get(&app.state::<Db>(), &profile_id)
-                    .and_then(|(profile, layers)| saves::profile_game(&profile.game_id, &layers));
+                let game = crate::profiles::get(&app.state::<Db>(), &profile_id).and_then(
+                    |(profile, layers)| {
+                        let game = saves::profile_game(&profile.game_id, &layers)?;
+                        Ok((game, profile.mod_id.is_some()))
+                    },
+                );
                 match game {
-                    Ok(game) => {
+                    Ok((game, profile_is_mod)) => {
                         let paths = app.state::<AppPaths>();
                         let watch = notice::Watch {
                             pid,
@@ -86,6 +90,8 @@ pub async fn launch_profile(
                             capture: paths.profile(&profile_id).capture,
                             game,
                             language,
+                            mod_profile: profile_is_mod,
+                            quicksave: started.quicksave,
                         };
                         notice::follow(app.clone(), watch, notices, done.clone());
                     }
@@ -142,6 +148,7 @@ fn follow(
         session,
         backup,
         new_world,
+        ..
     } = started;
     let mut stop = app.state::<Playing>().add(&profile_id, session);
     tauri::async_runtime::spawn(async move {

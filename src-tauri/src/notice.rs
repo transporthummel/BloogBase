@@ -1,6 +1,7 @@
 //! Notices over the game, for what happens while it runs: "Game saved"
 //! whenever the game writes a save, by QuickSave or its own menu; a word
-//! when QuickLoad's F9 finds no QUICK save; "Screenshot saved" when DOSBox
+//! when QuickLoad's F9 finds no QUICK save, or when F6 or F9 are pressed
+//! where QuickSave isn't available; "Screenshot saved" when DOSBox
 //! takes one; and that a controller connected after the start needs the
 //! game started again. DOSBox Staging draws nothing it is told to, so the
 //! notice is a window of our own: see-through, never focused, clicks go
@@ -13,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use crate::catalog::Game;
+use crate::quicksave::QuickSave;
 use crate::saves;
 
 /// The slots QuickSave writes, as file names without the extension:
@@ -92,6 +94,10 @@ pub enum Notice {
     Saved,
     /// F9 with no QUICK save to load.
     NothingToLoad,
+    /// F6 or F9 in a mod QuickSave can't go into.
+    NoQuickSaveMod,
+    /// F6 or F9 in a version of a game QuickSave can't go into.
+    NoQuickSaveGame,
     /// DOSBox took a screenshot.
     Screenshot,
     /// A controller was connected after DOSBox started, which looks for
@@ -100,9 +106,11 @@ pub enum Notice {
 }
 
 impl Notice {
-    const ALL: [Notice; 4] = [
+    const ALL: [Notice; 6] = [
         Notice::Saved,
         Notice::NothingToLoad,
+        Notice::NoQuickSaveMod,
+        Notice::NoQuickSaveGame,
         Notice::Screenshot,
         Notice::ControllerTooLate,
     ];
@@ -112,6 +120,8 @@ impl Notice {
         match self {
             Notice::Saved => "saved",
             Notice::NothingToLoad => "nothingToLoad",
+            Notice::NoQuickSaveMod => "noQuickSaveMod",
+            Notice::NoQuickSaveGame => "noQuickSaveGame",
             Notice::Screenshot => "screenshot",
             Notice::ControllerTooLate => "controllerTooLate",
         }
@@ -131,6 +141,12 @@ impl Notice {
             (Notice::Saved, true) => "Spiel gespeichert",
             (Notice::NothingToLoad, false) => "No quicksave available",
             (Notice::NothingToLoad, true) => "Kein Schnellspeicherstand vorhanden",
+            (Notice::NoQuickSaveMod, false) => "QuickSave isn’t available in this mod",
+            (Notice::NoQuickSaveMod, true) => "Schnellspeichern ist in dieser Mod nicht verfügbar",
+            (Notice::NoQuickSaveGame, false) => "QuickSave isn’t available in this version",
+            (Notice::NoQuickSaveGame, true) => {
+                "Schnellspeichern ist in dieser Version nicht verfügbar"
+            }
             (Notice::Screenshot, false) => "Screenshot saved",
             (Notice::Screenshot, true) => "Screenshot gespeichert",
             (Notice::ControllerTooLate, false) => {
@@ -165,6 +181,22 @@ pub struct Watch {
     pub game: &'static Game,
     /// The app's.
     pub language: String,
+    /// A mod's profile, not a game's.
+    pub mod_profile: bool,
+    /// Where what runs stands with QuickSave; `None` for games without it.
+    pub quicksave: Option<QuickSave>,
+}
+
+impl Watch {
+    /// What F6 and F9 say where QuickSave isn't available.
+    fn unavailable(&self) -> Option<Notice> {
+        let available = self.quicksave.is_none_or(QuickSave::available);
+        (!available).then_some(if self.mod_profile {
+            Notice::NoQuickSaveMod
+        } else {
+            Notice::NoQuickSaveGame
+        })
+    }
 }
 
 #[cfg(windows)]
@@ -190,10 +222,11 @@ mod windows {
         AppHandle, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
     };
     use tokio::sync::mpsc::UnboundedReceiver;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_F6, VK_F9};
 
     use super::{Notice, Watch, has_quick_save, saved, saves_in, screenshots_in, texts};
 
-    /// How often to look at the F9 key: often enough not to miss a tap.
+    /// How often to look at F6 and F9: often enough not to miss a tap.
     const TICK: Duration = Duration::from_millis(25);
     /// How often to look at the files, in ticks (250 ms).
     const FILES_EVERY: u32 = 10;
@@ -206,7 +239,8 @@ mod windows {
 
     /// While the game runs, until `done`, shows what happens: saves and
     /// screenshots as they're written, F9 in the game's window with no
-    /// QUICK save, and what the app is `told`.
+    /// QUICK save, F6 and F9 where QuickSave isn't available, and what the
+    /// app is `told`.
     pub fn follow(
         app: AppHandle,
         watch: Watch,
@@ -214,6 +248,7 @@ mod windows {
         done: Arc<AtomicBool>,
     ) {
         let texts = texts(&watch.language);
+        let unavailable = watch.unavailable();
         tauri::async_runtime::spawn(async move {
             let Watch {
                 pid,
@@ -234,7 +269,7 @@ mod windows {
             // When each notice last started, and when the one showing goes.
             let mut started: HashMap<Notice, Instant> = HashMap::new();
             let mut until: Option<Instant> = None;
-            let mut f9_was_down = false;
+            let (mut f6_was_down, mut f9_was_down) = (false, false);
             let mut tick = 0u32;
             while !done.load(Ordering::Relaxed) {
                 tokio::time::sleep(TICK).await;
@@ -244,8 +279,15 @@ mod windows {
                     play(&window, pid, notice, &mut started, &mut until);
                 }
 
-                let f9_down = f9_down() && in_front(pid);
-                if f9_down && !f9_was_down && !has_quick_save(&saves_in(game, &state)) {
+                let (f6, f9) = (key_down(VK_F6), key_down(VK_F9));
+                let front = (f6 || f9) && in_front(pid);
+                let (f6_pressed, f9_pressed) =
+                    (f6 && front && !f6_was_down, f9 && front && !f9_was_down);
+                if let Some(notice) = unavailable {
+                    if f6_pressed || f9_pressed {
+                        play(&window, pid, notice, &mut started, &mut until);
+                    }
+                } else if f9_pressed && !has_quick_save(&saves_in(game, &state)) {
                     play(
                         &window,
                         pid,
@@ -254,7 +296,7 @@ mod windows {
                         &mut until,
                     );
                 }
-                f9_was_down = f9_down;
+                (f6_was_down, f9_was_down) = (f6 && front, f9 && front);
 
                 if tick.is_multiple_of(FILES_EVERY) {
                     let now = saves_in(game, &state);
@@ -338,11 +380,11 @@ mod windows {
         let _ = window.show();
     }
 
-    /// Whether F9 is down, wherever the keyboard's input goes.
-    fn f9_down() -> bool {
-        use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_F9};
+    /// Whether the key `vk` is down, wherever the keyboard's input goes.
+    fn key_down(vk: u16) -> bool {
+        use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
         // SAFETY: plain Win32 call.
-        unsafe { GetAsyncKeyState(i32::from(VK_F9)) as u16 & 0x8000 != 0 }
+        unsafe { GetAsyncKeyState(i32::from(vk)) as u16 & 0x8000 != 0 }
     }
 
     /// Whether a window of process `pid` has the keyboard.
@@ -454,6 +496,34 @@ mod tests {
         assert_eq!(
             de["controllerTooLate"],
             "Controller erkannt. Starte das Spiel neu, um damit zu spielen."
+        );
+    }
+
+    #[test]
+    fn f6_and_f9_say_so_where_quicksave_isnt_available() {
+        let watch = |mod_profile, quicksave| Watch {
+            pid: 0,
+            state: PathBuf::new(),
+            capture: PathBuf::new(),
+            game: keen4(),
+            language: "en".into(),
+            mod_profile,
+            quicksave,
+        };
+        assert_eq!(watch(true, Some(QuickSave::BuiltIn)).unavailable(), None);
+        assert_eq!(watch(false, None).unavailable(), None);
+        assert_eq!(
+            watch(true, Some(QuickSave::ModPatches)).unavailable(),
+            Some(Notice::NoQuickSaveMod)
+        );
+        assert_eq!(
+            watch(false, Some(QuickSave::OtherVersion)).unavailable(),
+            Some(Notice::NoQuickSaveGame)
+        );
+        let de: serde_json::Value = serde_json::from_str(&texts("de")).unwrap();
+        assert_eq!(
+            de["noQuickSaveMod"],
+            "Schnellspeichern ist in dieser Mod nicht verfügbar"
         );
     }
 

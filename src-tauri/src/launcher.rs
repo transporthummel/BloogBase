@@ -237,6 +237,9 @@ pub struct LaunchSpec {
     /// Keen 1-3's fire key where one-button firing is on and fits, or is
     /// built in; for the controller, see [`one_button_key`].
     pub one_button: Option<u8>,
+    /// Where what runs stands with QuickSave, as composed: `None` for games
+    /// without it. Its own patches may still be in the way.
+    pub quicksave: Option<quicksave::QuickSave>,
 }
 
 /// Ensures all directories and config layers exist and builds the command line.
@@ -376,6 +379,11 @@ pub fn prepare(
     };
     let command = runnable(command, args, &lower, &dirs.exit_screen)?;
     let one_button = one_button_key(game, &layers, base.is_some(), firing);
+    let recipe = layers
+        .mod_layer
+        .as_ref()
+        .map_or(&Recipe::Episode, |m| &m.recipe);
+    let quicksave = quicksave::status(game, recipe, &[&lower]);
 
     let confs = dosconf::ensure(
         paths,
@@ -419,6 +427,7 @@ pub fn prepare(
         setup,
         engine: game.engine,
         one_button,
+        quicksave,
     })
 }
 

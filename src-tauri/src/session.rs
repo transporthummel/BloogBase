@@ -12,6 +12,7 @@ use crate::game_settings;
 use crate::keymap;
 use crate::launcher::{self, LaunchSpec};
 use crate::paths::AppPaths;
+use crate::quicksave::QuickSave;
 use crate::runtime::Runtime;
 use crate::variants;
 use crate::worlds::{self, NewWorld, WorldStart};
@@ -24,6 +25,8 @@ pub struct Started {
     pub backup: Option<u32>,
     /// The world it generates, recorded at its end.
     pub new_world: Option<NewWorld>,
+    /// Where it stands with QuickSave; `None` for games without it.
+    pub quicksave: Option<QuickSave>,
 }
 
 /// Backs up the saves, prepares the profile and starts DOSBox; `on_log`
@@ -84,6 +87,7 @@ pub fn start(
         session,
         backup,
         new_world: run.and_then(|r| r.new),
+        quicksave: spec.quicksave,
     })
 }
 

@@ -153,6 +153,12 @@ export const commands = {
 	 */
 	profileFiring: (profileId: string, options?: InvokeOptions) => typedError<Firing | null, CommandError>(__TAURI_INVOKE("profile_firing", { profileId }, options)),
 	/**
+	 *  Where a profile stands with QuickSave and QuickLoad, and why they don't
+	 *  work where they don't; `None` for games without them and mods waiting
+	 *  for their game.
+	 */
+	profileQuicksave: (profileId: string, options?: InvokeOptions) => typedError<QuickSave | null, CommandError>(__TAURI_INVOKE("profile_quicksave", { profileId }, options)),
+	/**
 	 *  Which game controller is connected, for the controls the frontend shows
 	 *  first and their labels: its layout as the player chose it or as found.
 	 *  None where that can't be told.
@@ -1494,6 +1500,26 @@ export type ProfileWorlds = {
 	/**  What the last new world was started with. */
 	lastOptions: { [key in string]: number },
 };
+
+/**  Where a game or mod stands with the patch. */
+export type QuickSave = 
+/**  The code is as shipped; the patch fits. */
+"patchable" | 
+/**  The patch is already in. */
+"builtIn" | 
+/**  The game's executable is a release there's no patch for. */
+"otherVersion" | 
+/**  What runs is an executable of the mod's own, or one it changed. */
+"ownExe" | 
+/**  The mod's patch files change the code where the patch goes. */
+"modPatches" | 
+/**
+ *  The patcher that runs the mod's patch files can't take `RW` values,
+ *  which the patch needs.
+ */
+"oldPatcher" | 
+/**  What the mod runs can't be told. */
+"unknown";
 
 /**  Quitting was asked for while these games run; the frontend asks what to do. */
 export type QuitRequested = {

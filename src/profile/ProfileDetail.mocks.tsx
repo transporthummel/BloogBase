@@ -103,6 +103,7 @@ export const bindings = () => {
     "openCaptureFolder",
     "oneButtonFiring",
     "profileFiring",
+    "profileQuicksave",
     "profileMachine",
     "profileCustomPatches",
     "setCustomPatches",

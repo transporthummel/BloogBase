@@ -697,6 +697,15 @@
       "otherVersionGame": "One-button firing is only available for <v>version 1.31</v> of the game, and this is another version.",
       "otherVersionMod": "One-button firing is only available for <v>version 1.31</v> of the game, and this mod runs on another version."
     },
+    "quicksave": {
+      "otherVersionGame": "F6 and F9 (QuickSave and QuickLoad) don’t work in this version of the game. Save through the game’s menu.",
+      "otherVersionMod": "F6 and F9 (QuickSave and QuickLoad) don’t work in this mod: it runs on a version of the game they aren’t made for. Save through the game’s menu.",
+      "ownExeGame": "F6 and F9 (QuickSave and QuickLoad) don’t work with this copy of the game: its game program has been changed. Save through the game’s menu.",
+      "ownExeMod": "F6 and F9 (QuickSave and QuickLoad) don’t work in this mod: it brings its own game program. Save through the game’s menu.",
+      "modPatches": "F6 and F9 (QuickSave and QuickLoad) don’t work in this mod: it changes the game where they would go in. Save through the game’s menu.",
+      "oldPatcher": "F6 and F9 (QuickSave and QuickLoad) don’t work in this mod: its patcher is too old for them. Save through the game’s menu.",
+      "unknown": "F6 and F9 (QuickSave and QuickLoad) don’t work in this mod: BloogBase can’t tell which game program it starts. Save through the game’s menu."
+    },
     "machine": {
       "compositeCga": "This mod is made for a CGA composite monitor: DOSBox runs as a CGA card with composite colors for it.",
       "paradiseSvga": "This mod needs more video memory than the usual graphics card gives it: DOSBox runs as a Paradise SVGA card for it."

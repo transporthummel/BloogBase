@@ -11,6 +11,7 @@ import {
   Keyboard,
   MonitorCog,
   RefreshCw,
+  SaveOff,
   Trash2,
 } from "lucide-react";
 import { type ReactElement, type ReactNode, useState } from "react";
@@ -21,6 +22,7 @@ import {
   type Install,
   type Mod,
   type Profile,
+  type QuickSave,
   type WorldStart,
 } from "../bindings";
 import { errorMessage } from "../errors";
@@ -46,6 +48,7 @@ import { Notice } from "../ui/Notice";
 import { PlayButton } from "../ui/PlayButton";
 import { SplitButton } from "../ui/SplitButton";
 import { oneButtonFiringKey, profileFiringKey } from "./firing";
+import { profileQuickSaveKey } from "./quicksave";
 import { ExportDialog } from "./ExportDialog";
 import { GetGame } from "./GetGame";
 import { NewLevelsDialog } from "./NewLevelsDialog";
@@ -310,6 +313,7 @@ export function ProfileActions({
           ) : undefined
         }
       />
+      <QuickSaveNote profileId={profile.id} mod={profile.modId !== null} />
       <MachineNote profileId={profile.id} />
       {openFolder.error && <Notice tone="error">{errorMessage(t, openFolder.error)}</Notice>}
 
@@ -461,6 +465,7 @@ function GamePicker({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: profilesKey });
       queryClient.invalidateQueries({ queryKey: profileFiringKey(modId) });
+      queryClient.invalidateQueries({ queryKey: profileQuickSaveKey(modId) });
     },
   });
   const versionLabel = (versionId: string | null) =>
@@ -533,6 +538,38 @@ function FiringNote({
       </span>
     </p>
   );
+}
+
+/** Why F6 and F9 don't save and load here, where they don't. */
+function QuickSaveNote({ profileId, mod }: { profileId: string; mod: boolean }) {
+  const { t } = useTranslation();
+  const status = useQuery({
+    queryKey: profileQuickSaveKey(profileId),
+    queryFn: () => unwrap(commands.profileQuicksave(profileId)),
+  });
+  const s = status.data;
+  if (!s || s === "patchable" || s === "builtIn") return null;
+  return (
+    <p className="flex items-start gap-1.5 text-sm text-muted">
+      <SaveOff className="mt-0.5 size-4 shrink-0" aria-hidden />
+      {t(quickSaveNote(s, mod))}
+    </p>
+  );
+}
+
+function quickSaveNote(s: Exclude<QuickSave, "patchable" | "builtIn">, mod: boolean) {
+  switch (s) {
+    case "otherVersion":
+      return mod ? "profile.quicksave.otherVersionMod" : "profile.quicksave.otherVersionGame";
+    case "ownExe":
+      return mod ? "profile.quicksave.ownExeMod" : "profile.quicksave.ownExeGame";
+    case "modPatches":
+      return "profile.quicksave.modPatches";
+    case "oldPatcher":
+      return "profile.quicksave.oldPatcher";
+    case "unknown":
+      return "profile.quicksave.unknown";
+  }
 }
 
 /** The machine DOSBox runs as for a mod that needs another than the usual one. */
