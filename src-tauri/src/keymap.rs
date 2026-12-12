@@ -66,8 +66,9 @@ const KEYS: &[(&str, u16)] = &[
 
 /// Everything after the keys, as DOSBox Staging 0.83 binds it on Windows and
 /// Linux. Hotkeys of machines BloogBase doesn't emulate are left out, and
-/// so are Ctrl+F9 (quit) and Ctrl+F6 (record audio): with jump on Ctrl, they
-/// would catch QuickLoad's F9 and QuickSave's F6. macOS
+/// so are Ctrl+F9 (quit), Ctrl+F6 (record audio) and Ctrl+Alt+F6 (record
+/// MIDI): with jump on Ctrl and pogo on Alt, they would catch QuickLoad's F9
+/// and QuickSave's F6. macOS
 /// gets the same, so its hotkeys are on Ctrl instead of Staging's ⌘ there
 /// (⌘+F5 also turns on VoiceOver); the Controls, Screenshots and Videos tabs
 /// say so.
@@ -89,7 +90,6 @@ hand_previmageadj \"key 66 mod3\"
 hand_nextimageadj \"key 67 mod3\"
 hand_decimageadj \"key 68 mod3\"
 hand_incimageadj \"key 69 mod3\"
-hand_caprawmidi \"key 63 mod1 mod2\"
 hand_scrshot \"key 62 mod1\"
 hand_rendshot \"key 62 mod2\"
 hand_video \"key 64 mod1\"
@@ -638,11 +638,11 @@ mod tests {
             Controller::Xbox,
             Numbering::Windows,
         );
-        for hotkey in ["hand_shutdown ", "hand_recwave "] {
+        for hotkey in ["hand_shutdown ", "hand_recwave ", "hand_caprawmidi "] {
             assert!(!map.lines().any(|l| l.starts_with(hotkey)), "{hotkey}");
         }
         assert!(!map.contains("\"key 66 mod1\""));
-        assert!(!map.contains("\"key 63 mod1\""));
+        assert!(!map.contains("\"key 63 mod1"));
     }
 
     #[test]

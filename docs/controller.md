@@ -132,9 +132,9 @@ Things the file has to get right:
 
 - **It replaces all of DOSBox's bindings.** So it repeats Staging 0.83's
   defaults (`CreateDefaultBinds` in `gui/mapper.cpp`): keys, modifiers,
-  hotkeys, except Ctrl+F9 (quit) and Ctrl+F6 (record audio), which would
-  catch QuickLoad's F9 and QuickSave's F6 while jump (Ctrl) is held. The
-  same file also moves the letters for non-US keyboard layouts. When the managed DOSBox version changes, the defaults have to be
+  hotkeys, except Ctrl+F9 (quit), Ctrl+F6 (record audio) and Ctrl+Alt+F6
+  (record MIDI), which would catch QuickLoad's F9 and QuickSave's F6 while
+  jump (Ctrl) or pogo (Alt) is held. The same file also moves the letters for non-US keyboard layouts. When the managed DOSBox version changes, the defaults have to be
   redone ([dependencies.md](dependencies.md)).
 - **Emulated keys are bound**, not host keys, so the host's keyboard layout
   doesn't matter to the controller.
