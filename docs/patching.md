@@ -198,7 +198,10 @@ DOSBox Staging has no save states, so this is the way there.
   "ONLY on the World Map" message. F9 loads it and starts the world map
   again, as after loading from the main menu. One patch source for the
   three; in Keen 3 the compiler made the function key check a table
-  search, so the patch hooks in after it.
+  search, so the patch hooks in after it. The code sits in `InputInt`,
+  which the games never call. The unused `SaveScreenshot` would be the
+  obvious place, but 17 patch files of the mods we know write their own
+  code there, and none touch `InputInt`.
 - **Keen 1 v1.32 and v1.34, Keen 2 and 3 v1.32** (the Gravis and PSA
   releases, built with Borland C++ 2.0): as v1.31, at their addresses. In
   Keen 2 and 3 the compiler made the function key check a table search with
