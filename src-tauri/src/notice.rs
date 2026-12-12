@@ -1,4 +1,4 @@
-//! Notices over the game: "Saved" for a moment when QuickSave writes its
+//! Notices over the game: "Game quicksaved" for a moment when QuickSave writes its
 //! slot, and a word when QuickLoad's F9 finds no QUICK save. DOSBox Staging draws nothing it is told to, so the notice is a
 //! window of our own: see-through, never focused, clicks go through it,
 //! laid over DOSBox's picture while it shows (`notice.html`, `src/notice.ts`).
@@ -65,9 +65,12 @@ impl Notice {
 /// The notices' texts in the app's `language`, as a JSON object by name.
 fn texts(language: &str) -> String {
     let (saved, nothing) = if language.starts_with("de") {
-        ("Gespeichert", "Noch nichts mit F6 gespeichert")
+        (
+            "Spiel schnellgespeichert",
+            "Kein Schnellspeicherstand vorhanden",
+        )
     } else {
-        ("Saved", "Nothing saved with F6 yet")
+        ("Game quicksaved", "No quicksave available")
     };
     serde_json::json!({
         Notice::Saved.name(): saved,
@@ -106,11 +109,14 @@ mod windows {
     const TICK: Duration = Duration::from_millis(25);
     /// How often to look at the slots, in ticks (250 ms).
     const SLOTS_EVERY: u32 = 10;
-    /// How long a notice stays.
-    const SHOWN_FOR: Duration = Duration::from_millis(1800);
+    /// How long a notice stays: its animation in `notice.html` (3 s) and
+    /// a little more, so it has faded out before the window hides.
+    const SHOWN_FOR: Duration = Duration::from_millis(3100);
+    /// A save the slots show in two looks in a row is one save.
+    const SAME_SAVE: Duration = Duration::from_millis(600);
 
     /// While the game of DOSBox process `pid` runs, until `done`, shows
-    /// "Saved" each time a QuickSave slot in `state` changes, and says so
+    /// "Game quicksaved" each time a QuickSave slot in `state` changes, and says so
     /// when F9 is pressed in the game's window with no QUICK save there.
     pub fn follow(app: AppHandle, pid: u32, state: PathBuf, language: &str, done: Arc<AtomicBool>) {
         let texts = texts(language);
@@ -123,7 +129,8 @@ mod windows {
                 }
             };
             let mut before = quick_saves(&state);
-            let mut until: Option<Instant> = None;
+            // When the notice showing started, and when it goes.
+            let mut shown: Option<(Instant, Instant)> = None;
             let mut f9_was_down = false;
             let mut tick = 0u32;
             while !done.load(Ordering::Relaxed) {
@@ -133,26 +140,26 @@ mod windows {
                 let f9_down = f9_down() && in_front(pid);
                 if f9_down && !f9_was_down && quick_saves(&state).is_empty() {
                     show(&window, pid, Notice::NothingToLoad);
-                    until = Some(Instant::now() + SHOWN_FOR);
+                    shown = Some((Instant::now(), Instant::now() + SHOWN_FOR));
                 }
                 f9_was_down = f9_down;
 
                 if tick.is_multiple_of(SLOTS_EVERY) {
                     let now = quick_saves(&state);
-                    if saved(&before, &now) {
-                        // A save written in several goes counts once.
-                        if until.is_none() {
-                            show(&window, pid, Notice::Saved);
-                        }
-                        until = Some(Instant::now() + SHOWN_FOR);
+                    // A save written in several goes counts once; another
+                    // save plays the notice again.
+                    let same = shown.is_some_and(|(at, _)| at.elapsed() < SAME_SAVE);
+                    if saved(&before, &now) && !same {
+                        show(&window, pid, Notice::Saved);
+                        shown = Some((Instant::now(), Instant::now() + SHOWN_FOR));
                     }
                     before = now;
                 }
 
-                match until {
-                    Some(at) if Instant::now() >= at => {
+                match shown {
+                    Some((_, until)) if Instant::now() >= until => {
                         let _ = window.hide();
-                        until = None;
+                        shown = None;
                     }
                     // Follows the game's window while it shows.
                     Some(_) if tick.is_multiple_of(SLOTS_EVERY) => place(&window, pid),
@@ -299,10 +306,11 @@ mod tests {
     #[test]
     fn the_page_gets_every_notice_in_the_language() {
         let de: serde_json::Value = serde_json::from_str(&texts("de")).unwrap();
-        assert_eq!(de["saved"], "Gespeichert");
-        assert_eq!(de["nothingToLoad"], "Noch nichts mit F6 gespeichert");
+        assert_eq!(de["saved"], "Spiel schnellgespeichert");
+        assert_eq!(de["nothingToLoad"], "Kein Schnellspeicherstand vorhanden");
         let en: serde_json::Value = serde_json::from_str(&texts("en")).unwrap();
-        assert_eq!(en["nothingToLoad"], "Nothing saved with F6 yet");
+        assert_eq!(en["saved"], "Game quicksaved");
+        assert_eq!(en["nothingToLoad"], "No quicksave available");
     }
 
     #[test]

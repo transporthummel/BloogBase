@@ -232,16 +232,18 @@ DOSBox Staging has no save states, so this is the way there.
   an executable run directly gets the patch there; v1.13's patch files get
   it when their patcher takes `RW` values (below), as the bundled one does.
 
-On Windows, "Saved" shows for a moment over DOSBox's picture when a
-QUICK slot changes during a game (`notice.rs`), as DOSBox Staging draws
+On Windows, "Game quicksaved" shows for 3 seconds over DOSBox's
+picture when a QUICK slot changes during a game (`notice.rs`), as DOSBox Staging draws
 nothing it's told to. The app looks at the slots in the profile's
 `state/` four times a second; the notice is a window of its own
 (`notice.html`, `src/notice.ts`): see-through, laid over DOSBox's
 picture area, never focused and click-through, so the game keeps every
 key. It sits in the corner of the 4:3 picture, off the black bars of
-fullscreen. A save into the last slot from the game's own menu shows it
-too. F9 with no QUICK save in `state/` says "Nothing saved with F6
-yet" there, as the patch then does nothing: the app looks at the key
+fullscreen, slides in from the right and lifts as it fades out. A save
+into the last slot from the game's own menu shows it too. F9 with no
+QUICK save in `state/` says "No quicksave available" there, as the patch
+then does nothing, also where the game couldn't load anyway, such as its
+menus: the app looks at the key
 every 25 ms while a window of DOSBox has the keyboard (`GetAsyncKeyState`,
 so a controller's F9 would go unseen). The window has no capability, so
 its page can't call the app.
