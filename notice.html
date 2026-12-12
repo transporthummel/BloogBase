@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>BloogBase</title>
+    <!--
+      The notice over the game's window (src-tauri/src/notice.rs): the window
+      covers DOSBox's whole picture area, src/notice.ts plays the notice.
+    -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        user-select: none;
+        cursor: default;
+      }
+      /* The game's 4:3 picture, centred as DOSBox draws it; in fullscreen
+         it leaves black bars at the sides, which the notice stays off. */
+      #picture {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: min(100vw, 100vh * 4 / 3);
+        height: min(100vh, 100vw * 3 / 4);
+      }
+      #notice {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 16px 10px 12px;
+        border: 1px solid #34305e;
+        border-radius: 8px;
+        background: rgb(24 22 49 / 0.92);
+        box-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
+        color: #f2f0ff;
+        font:
+          600 15px/1.2 "Inter Variable",
+          system-ui,
+          sans-serif;
+        opacity: 0;
+      }
+      /* A pixel in the accent green, like the Bloog's. */
+      #notice::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        background: #55ff55;
+      }
+      #notice.on {
+        animation: notice 1800ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      @keyframes notice {
+        0% {
+          opacity: 0;
+          transform: translateY(-6px);
+        }
+        12%,
+        80% {
+          opacity: 1;
+          transform: none;
+        }
+        100% {
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #notice.on {
+          animation: none;
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="picture">
+      <div id="notice" role="status"></div>
+    </div>
+    <script type="module" src="/src/notice.ts"></script>
+  </body>
+</html>

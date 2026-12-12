@@ -232,6 +232,16 @@ DOSBox Staging has no save states, so this is the way there.
   an executable run directly gets the patch there; v1.13's patch files get
   it when their patcher takes `RW` values (below), as the bundled one does.
 
+On Windows, "Saved" shows for a moment over DOSBox's picture when a
+QUICK slot changes during a game (`notice.rs`), as DOSBox Staging draws
+nothing it's told to. The app looks at the slots in the profile's
+`state/` four times a second; the notice is a window of its own
+(`notice.html`, `src/notice.ts`): see-through, laid over DOSBox's
+picture area, never focused and click-through, so the game keeps every
+key. It sits in the corner of the 4:3 picture, off the black bars of
+fullscreen. A save into the last slot from the game's own menu shows it
+too. The window has no capability, so its page can't call the app.
+
 The code was written against the reconstructed sources of the games
 (`TLINK /m` gives the addresses) and lives in functions the version never
 calls; a jump where the game checks its function keys leads to it. Each

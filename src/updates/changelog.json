@@ -2,11 +2,13 @@
   "unreleased": {
     "en": [
       "Games sound a little roomier; the settings can turn it off.",
-      "Keen 1-6 and Keen Dreams: F6 saves the game at once, F9 loads it again."
+      "Keen 1-6 and Keen Dreams: F6 saves the game at once, F9 loads it again.",
+      "Windows: after F6, “Saved” shows over the game for a moment."
     ],
     "de": [
       "Spiele klingen etwas räumlicher; abschalten lässt sich das in den Einstellungen.",
-      "Keen 1-6 und Keen Dreams: F6 speichert sofort, F9 lädt den Spielstand wieder."
+      "Keen 1-6 und Keen Dreams: F6 speichert sofort, F9 lädt den Spielstand wieder.",
+      "Windows: Nach F6 steht kurz „Gespeichert“ über dem Spiel."
     ]
   },
   "releases": [

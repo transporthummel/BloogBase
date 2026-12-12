@@ -1,5 +1,8 @@
 //! Starting a profile in DOSBox and following it until it exits.
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
@@ -10,6 +13,7 @@ use crate::keymap;
 use crate::launcher::{
     Claim, ControllerTooLate, GameLaunch, LaunchPhase, LogEvent, PlaySessionEnded, Playing, Running,
 };
+use crate::notice;
 use crate::paths::AppPaths;
 use crate::runtime;
 use crate::session::{self, Started};
@@ -38,6 +42,7 @@ pub async fn launch_profile(
     let fullscreen = app_window::is_fullscreen(&app);
     let letters = keymap::host_letters(&app).await;
     let (a, id, asked) = (app.clone(), profile_id.clone(), variant.clone());
+    let lang = language.clone();
     let new_levels = only_new_levels.then(|| {
         level.map_or(
             crate::new_levels::Start::World,
@@ -55,14 +60,23 @@ pub async fn launch_profile(
             new_levels,
             fullscreen,
             &letters,
-            &language,
+            &lang,
             on_log(a.clone(), id.clone(), asked.clone()),
         )
     })
     .await;
     match started {
         Ok(started) => {
-            follow(app, profile_id, started, claim);
+            let done = Arc::new(AtomicBool::new(false));
+            if let Some(pid) = started.child.id() {
+                let state = app
+                    .state::<AppPaths>()
+                    .profiles
+                    .join(&profile_id)
+                    .join("state");
+                notice::follow(app.clone(), pid, state, &language, done.clone());
+            }
+            follow(app, profile_id, started, claim, done);
             Ok(())
         }
         Err(e) => {
@@ -95,8 +109,15 @@ fn on_log(
 
 /// Waits for DOSBox to exit, or stops it when BloogBase quits with the
 /// games, then ends the session while the profile is still `claim`ed, so
-/// nothing changes the saves while they're compared.
-fn follow(app: AppHandle, profile_id: String, started: Started, claim: Claim) {
+/// nothing changes the saves while they're compared. Sets `done` once
+/// DOSBox is gone.
+fn follow(
+    app: AppHandle,
+    profile_id: String,
+    started: Started,
+    claim: Claim,
+    done: Arc<AtomicBool>,
+) {
     let Started {
         mut child,
         session,
@@ -121,6 +142,7 @@ fn follow(app: AppHandle, profile_id: String, started: Started, claim: Claim) {
                 None
             }
         };
+        done.store(true, Ordering::Relaxed);
         app.state::<Playing>().remove(&profile_id);
         let ended = session::end(
             &app.state::<AppPaths>(),

@@ -13,7 +13,11 @@ export default defineConfig(() => ({
   // The app loads its scripts from disk, not the network, so Vite's 500 kB
   // web default is too strict. 800 kB leaves the main chunk (737 kB) some room
   // and still warns when it grows noticeably.
-  build: { chunkSizeWarningLimit: 800 },
+  // notice.html: the notice over the game's window (src-tauri/src/notice.rs).
+  build: {
+    chunkSizeWarningLimit: 800,
+    rollupOptions: { input: { main: "index.html", notice: "notice.html" } },
+  },
 
   test: {
     environment: "jsdom",
