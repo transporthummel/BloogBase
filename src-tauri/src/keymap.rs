@@ -65,7 +65,9 @@ const KEYS: &[(&str, u16)] = &[
 ];
 
 /// Everything after the keys, as DOSBox Staging 0.83 binds it on Windows and
-/// Linux. Hotkeys of machines BloogBase doesn't emulate are left out. macOS
+/// Linux. Hotkeys of machines BloogBase doesn't emulate are left out, and
+/// so are Ctrl+F9 (quit) and Ctrl+F6 (record audio): with jump on Ctrl, they
+/// would catch QuickLoad's F9 and QuickSave's F6. macOS
 /// gets the same, so its hotkeys are on Ctrl instead of Staging's ⌘ there
 /// (⌘+F5 also turns on VoiceOver); the Controls, Screenshots and Videos tabs
 /// say so.
@@ -74,7 +76,6 @@ mod_1 \"key 228\" \"key 224\"
 mod_2 \"key 230\" \"key 226\"
 mod_3 \"key 231\" \"key 227\"
 hand_mapper \"key 58 mod1\"
-hand_shutdown \"key 66 mod1\"
 hand_fullscr \"key 40 mod2\"
 hand_restart \"key 74 mod1 mod2\"
 hand_capmouse \"key 67 mod1\"
@@ -88,7 +89,6 @@ hand_previmageadj \"key 66 mod3\"
 hand_nextimageadj \"key 67 mod3\"
 hand_decimageadj \"key 68 mod3\"
 hand_incimageadj \"key 69 mod3\"
-hand_recwave \"key 63 mod1\"
 hand_caprawmidi \"key 63 mod1 mod2\"
 hand_scrshot \"key 62 mod1\"
 hand_rendshot \"key 62 mod2\"
@@ -630,6 +630,22 @@ mod tests {
     }
 
     #[test]
+    fn quicksave_keys_stay_free_with_ctrl_held() {
+        let map = mapper(
+            &[],
+            Engine::Galaxy,
+            &default(Engine::Galaxy),
+            Controller::Xbox,
+            Numbering::Windows,
+        );
+        for hotkey in ["hand_shutdown ", "hand_recwave "] {
+            assert!(!map.lines().any(|l| l.starts_with(hotkey)), "{hotkey}");
+        }
+        assert!(!map.contains("\"key 66 mod1\""));
+        assert!(!map.contains("\"key 63 mod1\""));
+    }
+
+    #[test]
     fn german_layout_swaps_y_and_z() {
         let map = mapper(
             &[('Y', 29), ('Z', 28), ('A', 4)],
@@ -641,7 +657,7 @@ mod tests {
         assert_eq!(binding(&map, "key_y"), "\"key 29\"");
         assert_eq!(binding(&map, "key_z"), "\"key 28\"");
         assert_eq!(binding(&map, "key_a"), "\"key 4\"");
-        assert_eq!(binding(&map, "hand_shutdown"), "\"key 66 mod1\"");
+        assert_eq!(binding(&map, "hand_mapper"), "\"key 58 mod1\"");
     }
 
     #[test]
