@@ -1,14 +1,16 @@
-//! Notices over the game: "Game saved" for a moment whenever the game
-//! writes a save, by QuickSave or its own menu, and a word when QuickLoad's
-//! F9 finds no QUICK save. DOSBox Staging draws nothing it is told to, so the
+//! Notices over the game, for what happens while it runs: "Game saved"
+//! whenever the game writes a save, by QuickSave or its own menu; a word
+//! when QuickLoad's F9 finds no QUICK save; "Screenshot saved" when DOSBox
+//! takes one; and that a controller connected after the start needs the
+//! game started again. DOSBox Staging draws nothing it is told to, so the
 //! notice is a window of our own: see-through, never focused, clicks go
 //! through it, laid over DOSBox's picture while it shows (`notice.html`,
 //! `src/notice.ts`). Windows only so far.
 
 use std::collections::HashMap;
 use std::fs;
-use std::path::Path;
-use std::time::SystemTime;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 use crate::catalog::Game;
 use crate::saves;
@@ -56,7 +58,24 @@ fn saves_in(game: &Game, state: &Path) -> HashMap<String, SystemTime> {
     out
 }
 
-/// Whether a save is new in `now` or changed since `before`.
+/// The screenshots DOSBox took in `capture`, with when each last changed.
+fn screenshots_in(capture: &Path) -> HashMap<String, SystemTime> {
+    let Ok(entries) = fs::read_dir(capture) else {
+        return HashMap::new();
+    };
+    entries
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry.file_name().into_string().ok()?;
+            if !name.to_ascii_lowercase().ends_with(".png") {
+                return None;
+            }
+            Some((name, entry.metadata().ok()?.modified().ok()?))
+        })
+        .collect()
+}
+
+/// Whether a file is new in `now` or changed since `before`.
 fn saved(before: &HashMap<String, SystemTime>, now: &HashMap<String, SystemTime>) -> bool {
     now.iter().any(|(path, at)| before.get(path) != Some(at))
 }
@@ -67,36 +86,85 @@ fn has_quick_save(saves: &HashMap<String, SystemTime>) -> bool {
 }
 
 /// The notices, as the page knows them (`src/notice.ts`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Notice {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Notice {
     /// The game wrote a save.
     Saved,
     /// F9 with no QUICK save to load.
     NothingToLoad,
+    /// DOSBox took a screenshot.
+    Screenshot,
+    /// A controller was connected after DOSBox started, which looks for
+    /// one only at its start.
+    ControllerTooLate,
 }
 
 impl Notice {
+    const ALL: [Notice; 4] = [
+        Notice::Saved,
+        Notice::NothingToLoad,
+        Notice::Screenshot,
+        Notice::ControllerTooLate,
+    ];
+
     /// The name the page plays it by.
     fn name(self) -> &'static str {
         match self {
             Notice::Saved => "saved",
             Notice::NothingToLoad => "nothingToLoad",
+            Notice::Screenshot => "screenshot",
+            Notice::ControllerTooLate => "controllerTooLate",
+        }
+    }
+
+    /// How long it stays, its fade-out included: long enough to read.
+    fn shown_for(self) -> Duration {
+        match self {
+            Notice::ControllerTooLate => Duration::from_secs(7),
+            _ => Duration::from_secs(3),
+        }
+    }
+
+    fn text(self, german: bool) -> &'static str {
+        match (self, german) {
+            (Notice::Saved, false) => "Game saved",
+            (Notice::Saved, true) => "Spiel gespeichert",
+            (Notice::NothingToLoad, false) => "No quicksave available",
+            (Notice::NothingToLoad, true) => "Kein Schnellspeicherstand vorhanden",
+            (Notice::Screenshot, false) => "Screenshot saved",
+            (Notice::Screenshot, true) => "Screenshot gespeichert",
+            (Notice::ControllerTooLate, false) => {
+                "Controller found. Start the game again to play with it."
+            }
+            (Notice::ControllerTooLate, true) => {
+                "Controller erkannt. Starte das Spiel neu, um damit zu spielen."
+            }
         }
     }
 }
 
 /// The notices' texts in the app's `language`, as a JSON object by name.
 fn texts(language: &str) -> String {
-    let (saved, nothing) = if language.starts_with("de") {
-        ("Spiel gespeichert", "Kein Schnellspeicherstand vorhanden")
-    } else {
-        ("Game saved", "No quicksave available")
-    };
-    serde_json::json!({
-        Notice::Saved.name(): saved,
-        Notice::NothingToLoad.name(): nothing,
-    })
-    .to_string()
+    let german = language.starts_with("de");
+    let texts: serde_json::Map<String, serde_json::Value> = Notice::ALL
+        .iter()
+        .map(|n| (n.name().to_string(), n.text(german).into()))
+        .collect();
+    serde_json::Value::Object(texts).to_string()
+}
+
+/// What to watch for one game.
+pub struct Watch {
+    /// DOSBox's process.
+    pub pid: u32,
+    /// The profile's `state/`, where its saves are.
+    pub state: PathBuf,
+    /// Where DOSBox puts screenshots.
+    pub capture: PathBuf,
+    /// The game as the profile plays it, for the names of its saves.
+    pub game: &'static Game,
+    /// The app's.
+    pub language: String,
 }
 
 #[cfg(windows)]
@@ -105,17 +173,15 @@ pub use windows::follow;
 #[cfg(not(windows))]
 pub fn follow(
     _app: tauri::AppHandle,
-    _pid: u32,
-    _state: std::path::PathBuf,
-    _game: &'static Game,
-    _language: &str,
+    _watch: Watch,
+    _told: tokio::sync::mpsc::UnboundedReceiver<Notice>,
     _done: std::sync::Arc<std::sync::atomic::AtomicBool>,
 ) {
 }
 
 #[cfg(windows)]
 mod windows {
-    use std::path::PathBuf;
+    use std::collections::HashMap;
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::{Duration, Instant};
@@ -123,33 +189,39 @@ mod windows {
     use tauri::{
         AppHandle, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
     };
+    use tokio::sync::mpsc::UnboundedReceiver;
 
-    use super::{Game, Notice, has_quick_save, saved, saves_in, texts};
+    use super::{Notice, Watch, has_quick_save, saved, saves_in, screenshots_in, texts};
 
     /// How often to look at the F9 key: often enough not to miss a tap.
     const TICK: Duration = Duration::from_millis(25);
-    /// How often to look at the saves, in ticks (250 ms).
-    const SLOTS_EVERY: u32 = 10;
-    /// How long a notice stays: its animation in `notice.html` (3 s) and
-    /// a little more, so it has faded out before the window hides.
-    const SHOWN_FOR: Duration = Duration::from_millis(3100);
-    /// A save the files show in two looks in a row is one save.
-    const SAME_SAVE: Duration = Duration::from_millis(600);
+    /// How often to look at the files, in ticks (250 ms).
+    const FILES_EVERY: u32 = 10;
+    /// What the window stays beyond a notice's time, so it has faded out
+    /// before the window hides.
+    const AFTER: Duration = Duration::from_millis(100);
+    /// A file the folder shows changed in two looks in a row is written
+    /// once: a save written in several goes counts once.
+    const SAME_FILE: Duration = Duration::from_millis(600);
 
-    /// While the game of DOSBox process `pid` runs, until `done`, shows
-    /// "Game saved" each time a save of `game` in `state` is written, and
-    /// says so when F9 is pressed in the game's window with no QUICK save
-    /// there.
+    /// While the game runs, until `done`, shows what happens: saves and
+    /// screenshots as they're written, F9 in the game's window with no
+    /// QUICK save, and what the app is `told`.
     pub fn follow(
         app: AppHandle,
-        pid: u32,
-        state: PathBuf,
-        game: &'static Game,
-        language: &str,
+        watch: Watch,
+        mut told: UnboundedReceiver<Notice>,
         done: Arc<AtomicBool>,
     ) {
-        let texts = texts(language);
+        let texts = texts(&watch.language);
         tauri::async_runtime::spawn(async move {
+            let Watch {
+                pid,
+                state,
+                capture,
+                game,
+                ..
+            } = watch;
             let window = match notice_window(&app, pid, &texts) {
                 Ok(window) => window,
                 Err(e) => {
@@ -157,46 +229,79 @@ mod windows {
                     return;
                 }
             };
-            let mut before = saves_in(game, &state);
-            // When the notice showing started, and when it goes.
-            let mut shown: Option<(Instant, Instant)> = None;
+            let mut saves = saves_in(game, &state);
+            let mut shots = screenshots_in(&capture);
+            // When each notice last started, and when the one showing goes.
+            let mut started: HashMap<Notice, Instant> = HashMap::new();
+            let mut until: Option<Instant> = None;
             let mut f9_was_down = false;
             let mut tick = 0u32;
             while !done.load(Ordering::Relaxed) {
                 tokio::time::sleep(TICK).await;
                 tick = tick.wrapping_add(1);
 
+                while let Ok(notice) = told.try_recv() {
+                    play(&window, pid, notice, &mut started, &mut until);
+                }
+
                 let f9_down = f9_down() && in_front(pid);
                 if f9_down && !f9_was_down && !has_quick_save(&saves_in(game, &state)) {
-                    show(&window, pid, Notice::NothingToLoad);
-                    shown = Some((Instant::now(), Instant::now() + SHOWN_FOR));
+                    play(
+                        &window,
+                        pid,
+                        Notice::NothingToLoad,
+                        &mut started,
+                        &mut until,
+                    );
                 }
                 f9_was_down = f9_down;
 
-                if tick.is_multiple_of(SLOTS_EVERY) {
+                if tick.is_multiple_of(FILES_EVERY) {
                     let now = saves_in(game, &state);
-                    // A save written in several goes counts once; another
-                    // save plays the notice again.
-                    let same = shown.is_some_and(|(at, _)| at.elapsed() < SAME_SAVE);
-                    if !same && saved(&before, &now) {
-                        show(&window, pid, Notice::Saved);
-                        shown = Some((Instant::now(), Instant::now() + SHOWN_FOR));
+                    if saved(&saves, &now) && !just(&started, Notice::Saved) {
+                        play(&window, pid, Notice::Saved, &mut started, &mut until);
                     }
-                    before = now;
+                    saves = now;
+                    let now = screenshots_in(&capture);
+                    if saved(&shots, &now) && !just(&started, Notice::Screenshot) {
+                        play(&window, pid, Notice::Screenshot, &mut started, &mut until);
+                    }
+                    shots = now;
                 }
 
-                match shown {
-                    Some((_, until)) if Instant::now() >= until => {
+                match until {
+                    Some(at) if Instant::now() >= at => {
                         let _ = window.hide();
-                        shown = None;
+                        until = None;
                     }
                     // Follows the game's window while it shows.
-                    Some(_) if tick.is_multiple_of(SLOTS_EVERY) => place(&window, pid),
+                    Some(_) if tick.is_multiple_of(FILES_EVERY) => place(&window, pid),
                     _ => {}
                 }
             }
             let _ = window.destroy();
         });
+    }
+
+    /// Shows `notice` and notes when it started and when it goes.
+    fn play(
+        window: &WebviewWindow,
+        pid: u32,
+        notice: Notice,
+        started: &mut HashMap<Notice, Instant>,
+        until: &mut Option<Instant>,
+    ) {
+        show(window, pid, notice);
+        started.insert(notice, Instant::now());
+        *until = Some(Instant::now() + notice.shown_for() + AFTER);
+    }
+
+    /// Whether `notice` started so recently that a change now is the same
+    /// file still being written.
+    fn just(started: &HashMap<Notice, Instant>, notice: Notice) -> bool {
+        started
+            .get(&notice)
+            .is_some_and(|at| at.elapsed() < SAME_FILE)
     }
 
     /// The notice's window, hidden until it has something to say. Has no
@@ -226,8 +331,9 @@ mod windows {
     fn show(window: &WebviewWindow, pid: u32, notice: Notice) {
         place(window, pid);
         let _ = window.eval(format!(
-            "window.playNotice && window.playNotice({:?})",
-            notice.name()
+            "window.playNotice && window.playNotice({:?}, {})",
+            notice.name(),
+            notice.shown_for().as_millis()
         ));
         let _ = window.show();
     }
@@ -344,6 +450,11 @@ mod tests {
         let en: serde_json::Value = serde_json::from_str(&texts("en")).unwrap();
         assert_eq!(en["saved"], "Game saved");
         assert_eq!(en["nothingToLoad"], "No quicksave available");
+        assert_eq!(en["screenshot"], "Screenshot saved");
+        assert_eq!(
+            de["controllerTooLate"],
+            "Controller erkannt. Starte das Spiel neu, um damit zu spielen."
+        );
     }
 
     #[test]
@@ -360,6 +471,16 @@ mod tests {
         assert!(!has_quick_save(&now));
         fs::write(tmp.path().join("SAVEGAM5.CK4"), b"quick").unwrap();
         assert!(has_quick_save(&saves_in(keen4(), tmp.path())));
+    }
+
+    #[test]
+    fn a_new_png_is_a_screenshot() {
+        let tmp = tempfile::tempdir().unwrap();
+        let before = screenshots_in(tmp.path());
+        fs::write(tmp.path().join("keen4_000.avi"), b"video").unwrap();
+        assert!(!saved(&before, &screenshots_in(tmp.path())));
+        fs::write(tmp.path().join("keen4_000.png"), b"png").unwrap();
+        assert!(saved(&before, &screenshots_in(tmp.path())));
     }
 
     #[test]

@@ -43,38 +43,48 @@
           600 15px/1.2 "Inter Variable",
           system-ui,
           sans-serif;
+        max-width: calc(100% - 64px);
         opacity: 0;
       }
-      /* A pixel in the accent green, like the Bloog's, after a save. */
+      /* A pixel in the accent green, like the Bloog's, after a save or a
+         screenshot. */
       #notice::before {
         content: "";
+        flex-shrink: 0;
         width: 8px;
         height: 8px;
         background: #55ff55;
       }
-      /* Helmet Yellow when there was nothing to load. */
-      #notice[data-notice="nothingToLoad"]::before {
+      /* Helmet Yellow for what needs a look: nothing to load, a
+         controller that needs the game started again. */
+      #notice[data-notice="nothingToLoad"]::before,
+      #notice[data-notice="controllerTooLate"]::before {
         background: #ffff55;
       }
-      /* 3 s in all (SHOWN_FOR in notice.rs follows it): slides in from the
-         right in 270 ms as dialogs rise in, stays, then lifts and fades in
-         300 ms. */
+      /* Slides in from the right in 270 ms as dialogs rise in, stays, then
+         lifts and fades in 300 ms, ending at the notice's time
+         (Notice::shown_for in notice.rs; src/notice.ts sets --out-at). */
       #notice.on {
-        animation: notice 3000ms forwards;
+        animation:
+          notice-in 270ms cubic-bezier(0.16, 1, 0.3, 1) both,
+          notice-out 300ms cubic-bezier(0.4, 0, 1, 1) var(--out-at, 2700ms) forwards;
       }
-      @keyframes notice {
-        0% {
+      @keyframes notice-in {
+        from {
           opacity: 0;
           transform: translateX(32px) scale(0.96);
-          animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
         }
-        9%,
-        90% {
+        to {
           opacity: 1;
           transform: none;
-          animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
         }
-        100% {
+      }
+      @keyframes notice-out {
+        from {
+          opacity: 1;
+          transform: none;
+        }
+        to {
           opacity: 0;
           transform: translateY(-10px);
         }
@@ -90,7 +100,7 @@
       }
       @media (prefers-reduced-motion: reduce) {
         #notice.on {
-          animation-name: notice-still;
+          animation: notice-still 1ms both;
         }
         #notice.on::before {
           animation: none;

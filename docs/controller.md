@@ -211,6 +211,9 @@ then counts for every connected controller and decides the mapper file
   every two seconds while the game runs (`watch_for_late_controller`,
   Windows and Linux) and at the first asks the player to start the game
   again (`LateController`, until the game ends or the hint is closed).
+  On Windows it says so over the game too, for 7 seconds, as players
+  don't see BloogBase's window while they play (`notice.rs`,
+  [patching.md](patching.md#quicksave-and-quickload)).
 - **No stick diagonals.** Staging 0.83 presses a key bound to a stick axis
   only above a fixed 25000 (76 %), and a round stick reaches about 71 %
   diagonally. `[joystick] circularinput` doesn't help: it only reshapes

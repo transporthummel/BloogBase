@@ -13,7 +13,9 @@ itself. The code is in `src-tauri/src/captures.rs` and, for playback,
 The launch config sets `capture_dir` to `profiles/<id>/capture/`
 ([dosbox.md](dosbox.md)). Screenshots are PNG files, videos AVI files; the
 profile page lists each kind newest first, by modification time. Deleting
-checks that the name stays inside the capture folder.
+checks that the name stays inside the capture folder. On Windows a new
+screenshot shows "Screenshot saved" over the game for a moment
+(`notice.rs`, [patching.md](patching.md#quicksave-and-quickload)).
 
 No backup keeps them. So removing a game or mod says how many go with it
 (with a game's mods, theirs too) and can copy them first, and the

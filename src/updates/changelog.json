@@ -3,12 +3,14 @@
     "en": [
       "Games sound a little roomier; the settings can turn it off.",
       "Keen 1-6 and Keen Dreams: F6 saves the game at once, F9 loads it again.",
-      "Windows: “Game saved” shows over the game after every save; F9 without a quicksave says so."
+      "Windows: “Game saved” shows over the game after every save; F9 without a quicksave says so.",
+      "Windows: new screenshots and a late controller are announced over the game."
     ],
     "de": [
       "Spiele klingen etwas räumlicher; abschalten lässt sich das in den Einstellungen.",
       "Keen 1-6 und Keen Dreams: F6 speichert sofort, F9 lädt den Spielstand wieder.",
-      "Windows: Nach jedem Speichern steht kurz „Spiel gespeichert“ über dem Spiel, F9 ohne Schnellspeicherstand sagt Bescheid."
+      "Windows: Nach jedem Speichern steht kurz „Spiel gespeichert“ über dem Spiel, F9 ohne Schnellspeicherstand sagt Bescheid.",
+      "Windows: Neue Screenshots und ein zu spät angeschlossener Controller werden über dem Spiel gemeldet."
     ]
   },
   "releases": [

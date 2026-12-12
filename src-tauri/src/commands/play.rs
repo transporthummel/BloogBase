@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
+use tokio::sync::mpsc::UnboundedSender;
 
 use crate::app_window;
 use crate::db::Db;
@@ -44,6 +45,8 @@ pub async fn launch_profile(
     let letters = keymap::host_letters(&app).await;
     let (a, id, asked) = (app.clone(), profile_id.clone(), variant.clone());
     let lang = language.clone();
+    // What the notice over the game is told while it runs (`notice.rs`).
+    let (tell, notices) = tokio::sync::mpsc::unbounded_channel();
     let new_levels = only_new_levels.then(|| {
         level.map_or(
             crate::new_levels::Start::World,
@@ -62,7 +65,7 @@ pub async fn launch_profile(
             fullscreen,
             &letters,
             &lang,
-            on_log(a.clone(), id.clone(), asked.clone()),
+            on_log(a.clone(), id.clone(), asked.clone(), tell),
         )
     })
     .await;
@@ -70,18 +73,21 @@ pub async fn launch_profile(
         Ok(started) => {
             let done = Arc::new(AtomicBool::new(false));
             if let Some(pid) = started.child.id() {
-                let state = app
-                    .state::<AppPaths>()
-                    .profiles
-                    .join(&profile_id)
-                    .join("state");
                 // The game as the profile plays it: a mod may name its saves
                 // otherwise or keep them in a folder.
                 let game = crate::profiles::get(&app.state::<Db>(), &profile_id)
                     .and_then(|(profile, layers)| saves::profile_game(&profile.game_id, &layers));
                 match game {
                     Ok(game) => {
-                        notice::follow(app.clone(), pid, state, game, &language, done.clone())
+                        let paths = app.state::<AppPaths>();
+                        let watch = notice::Watch {
+                            pid,
+                            state: paths.profiles.join(&profile_id).join("state"),
+                            capture: paths.profile(&profile_id).capture,
+                            game,
+                            language,
+                        };
+                        notice::follow(app.clone(), watch, notices, done.clone());
                     }
                     Err(e) => tracing::warn!("no notices for {profile_id}: {e}"),
                 }
@@ -110,10 +116,13 @@ fn on_log(
     app: AppHandle,
     profile_id: String,
     variant: Option<String>,
+    tell: UnboundedSender<notice::Notice>,
 ) -> impl FnMut(LogEvent) + Send + 'static {
     move |event| match event {
         LogEvent::Shown => emit_launch(&app, &profile_id, &variant, LaunchPhase::Shown),
-        LogEvent::NoController => watch_for_late_controller(app.clone(), profile_id.clone()),
+        LogEvent::NoController => {
+            watch_for_late_controller(app.clone(), profile_id.clone(), tell.clone())
+        }
     }
 }
 
@@ -181,9 +190,14 @@ fn follow(
 const LATE_CONTROLLER_EVERY: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// While the game runs, looks for a controller now and then; at the first,
-/// tells the frontend that DOSBox only finds it after a restart. Only where
-/// a controller can be found (Windows and Linux).
-fn watch_for_late_controller(app: AppHandle, profile_id: String) {
+/// tells the frontend and the notice over the game that DOSBox only finds
+/// it after a restart. Only where a controller can be found (Windows and
+/// Linux).
+fn watch_for_late_controller(
+    app: AppHandle,
+    profile_id: String,
+    tell: UnboundedSender<notice::Notice>,
+) {
     if !cfg!(any(windows, target_os = "linux")) {
         return;
     }
@@ -199,6 +213,7 @@ fn watch_for_late_controller(app: AppHandle, profile_id: String) {
                 .flatten();
             if found.is_some() {
                 tracing::info!("controller connected after {profile_id} started");
+                let _ = tell.send(notice::Notice::ControllerTooLate);
                 let _ = ControllerTooLate { profile_id }.emit(&app);
                 return;
             }
