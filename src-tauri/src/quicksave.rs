@@ -14,7 +14,7 @@
 //! over the game.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use specta::Type;
@@ -145,10 +145,38 @@ const READS_RW: [&str; 13] = [
     "c78f13a5058c7f0f7ac440181ecb4f3d0043e6a9c03db7af88190b0e369beb4f",
 ];
 
-/// Whether the patcher that runs a profile's patch files takes `RW` values:
-/// the recipe's patcher, else the game's patcher among its files, else the
-/// one BloogBase brings.
-fn patcher_reads_rw(game: &Game, recipe: &Recipe, files: &Files) -> bool {
+/// Patchers that can't take `RW` values, by SHA-256, whose mods start the
+/// same with the one BloogBase brings (each mod shipping one checked in
+/// DOSBox, docs/patching.md): QuickSave puts that one in their place.
+const STANDS_IN_FOR: [&str; 7] = [
+    // CK4PATCH: 0.9.0, 0.5.1, one of unknown version
+    "9663e367b07f61bd64165fb3f30150636181b9e64eb224695071efbdabc1b2ed",
+    "b4d43f9b93eb8feccc4ff7a4e326c723f5e1e5888fd0d138ece04c0fc587d3ae",
+    "143de017665c365db2a1f4a41762f4e96199296c474d473ada855093ddcf5505",
+    // CK5PATCH: 0.5.1, 0.9.0
+    "04c237229342756a99e561a0fe44fb1e728b5caffc344a942e40c00a1d8070c0",
+    "357bab3b279710dc482e8a4c161de15818f863b6c6199c31558fe0b9a85b7ab6",
+    // CK6PATCH: 0.9.0 (0.5.1 only in The Rapid Pack, whose patch file has
+    // a string over two lines)
+    "95bb1bf33765d04af6724c08a573ebf232c8b4da34cea73b7994cde5181bb897",
+    // KDRPATCH: MultiMania's 0.9.0
+    "286d680e167810653fec050509e32d82fc32db7b54921fedbddf4cf675c0b894",
+];
+
+/// The patcher that runs a profile's patch files, as QuickSave sees it.
+#[derive(Debug, PartialEq, Eq)]
+enum Patcher {
+    /// It takes `RW` values.
+    ReadsRw,
+    /// It doesn't, but the one BloogBase brings can take its place, here.
+    StandIn(PathBuf),
+    /// It doesn't, and stays.
+    Old,
+}
+
+/// The patcher that runs a profile's patch files: the recipe's patcher,
+/// else the game's patcher among its files, else the one BloogBase brings.
+fn patcher(game: &Game, recipe: &Recipe, files: &Files) -> Patcher {
     let name = match recipe {
         Recipe::Patch { patcher, .. } => Some(patcher.clone()),
         _ => files
@@ -156,11 +184,52 @@ fn patcher_reads_rw(game: &Game, recipe: &Recipe, files: &Files) -> bool {
             .into_iter()
             .find(|n| recipe::patcher_game(n) == Some(game.id.as_str())),
     };
-    let exe = match name.and_then(|n| files.find(&n)) {
-        Some(path) => fs::read(path).ok(),
-        None => ckpatch::bundled(&game.id).map(|(_, exe)| exe.to_vec()),
+    let (path, exe) = match name.and_then(|n| files.find(&n)) {
+        Some(path) => {
+            let exe = fs::read(&path).ok();
+            (Some(path), exe)
+        }
+        None => (
+            None,
+            ckpatch::bundled(&game.id).map(|(_, exe)| exe.to_vec()),
+        ),
     };
-    exe.is_some_and(|e| READS_RW.contains(&detect::sha256_hex(&e).as_str()))
+    let hash = exe.map(|e| detect::sha256_hex(&e));
+    let read_the_same = || {
+        targets(game, recipe, files).iter().all(|t| match t {
+            Target::Patch(p) => fs::read(p).is_ok_and(|text| no_string_over_lines(&text)),
+            Target::Exe(_) => true,
+        })
+    };
+    match (hash.as_deref(), path) {
+        (Some(h), _) if READS_RW.contains(&h) => Patcher::ReadsRw,
+        (Some(h), Some(path)) if stands_in_for(h) && read_the_same() => Patcher::StandIn(path),
+        _ => Patcher::Old,
+    }
+}
+
+/// Whether every quoted string of a patch file ends on its line: CKPatch
+/// 0.10 stops at one that goes on ("Terminating double quote missing"),
+/// 0.5.1 took it (The Rapid Pack).
+fn no_string_over_lines(text: &[u8]) -> bool {
+    text.split(|&b| b == b'\n')
+        .all(|line| line.iter().filter(|&&b| b == b'"').count() % 2 == 0)
+}
+
+/// Whether the one BloogBase brings takes the place of the patcher with
+/// SHA-256 `hash`; in tests, also of `tests::OLD_PATCHER`.
+fn stands_in_for(hash: &str) -> bool {
+    #[cfg(test)]
+    if hash == detect::sha256_hex(tests::OLD_PATCHER) {
+        return true;
+    }
+    STANDS_IN_FOR.contains(&hash)
+}
+
+/// Whether the patcher that runs a profile's patch files takes `RW` values,
+/// or the one BloogBase brings takes its place.
+fn patcher_reads_rw(game: &Game, recipe: &Recipe, files: &Files) -> bool {
+    patcher(game, recipe, files) != Patcher::Old
 }
 
 /// The patches for a game, one per version.
@@ -254,14 +323,25 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path) -> Result<QuickSave> {
         return Ok(status);
     }
     let files = Files(&dirs);
-    let rw = patcher_reads_rw(game, recipe, &files);
+    let patcher = patcher(game, recipe, &files);
+    let rw = patcher != Patcher::Old;
+    let mut stood_in = false;
     for target in targets(game, recipe, &files) {
         let (Some(patch), QuickSave::Patchable) = judge(game, &target, &files, rw) else {
             continue;
         };
         match target {
             Target::Patch(path) => {
-                let text = fs::read(&path)?;
+                let mut text = fs::read(&path)?;
+                // For the patcher that takes the old one's place, as it
+                // reads what the old one read (`adapt_patches` in compose.rs).
+                if matches!(patcher, Patcher::StandIn(_)) && patch.relocates() {
+                    let latin1: String = text.iter().map(|&b| char::from(b)).collect();
+                    if let Some(adapted) = ckpatch::as_older_versions(&latin1) {
+                        text = adapted.chars().map(|c| c as u8).collect();
+                    }
+                    stood_in = true;
+                }
                 fs::write(
                     &path,
                     with_lines(&text, &patch.lines(), patch.version, false),
@@ -283,6 +363,11 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path) -> Result<QuickSave> {
                 }
             }
         }
+    }
+    if let (true, Patcher::StandIn(path)) = (stood_in, &patcher)
+        && let Some((_, exe)) = ckpatch::bundled(&game.id)
+    {
+        fs::write(path, exe)?;
     }
     Ok(status)
 }
@@ -1600,6 +1685,58 @@ pub mod tests {
         };
         assert_eq!(status(keen4(), &recipe, &[dir]), Some(QuickSave::Unknown));
         assert!(!QuickSave::Unknown.available());
+    }
+
+    /// A patcher `stands_in_for` knows in tests.
+    pub const OLD_PATCHER: &[u8] = b"MZ stands in for an old patcher";
+
+    #[test]
+    fn the_bundled_patcher_takes_the_place_of_a_known_old_one() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        // A value over $FF, which the old patcher wrote as its low byte.
+        let plain = "%ext ck4\n%version 1.4\n%patch $10 $1234\n%end\n";
+        write_folder(
+            dir,
+            &[
+                ("KEEN4E.EXE", &exe()),
+                ("plain.pat", plain.as_bytes()),
+                ("CK4PATCH.EXE", OLD_PATCHER),
+            ],
+        );
+        let recipe = patch("plain.pat");
+        assert_eq!(status(keen4(), &recipe, &[dir]), Some(QuickSave::Patchable));
+        apply(keen4(), &recipe, dir).unwrap();
+        assert_eq!(
+            fs::read(dir.join("CK4PATCH.EXE")).unwrap(),
+            ckpatch::bundled("keen4").unwrap().1
+        );
+        let text = fs::read_to_string(dir.join("plain.pat")).unwrap();
+        assert!(text.contains("%patch $10 $34\n"), "{text}");
+        assert!(text.contains("%patch $7998 $9A $CF $06 $1460RW\n"));
+        assert_eq!(status(keen4(), &recipe, &[dir]), Some(QuickSave::BuiltIn));
+    }
+
+    #[test]
+    fn an_old_patcher_stays_for_strings_over_lines() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let text = "%ext ck4\n%version 1.4\n%patch $10 \"two\nlines\" $00\n%end\n";
+        write_folder(
+            dir,
+            &[
+                ("KEEN4E.EXE", &exe()),
+                ("plain.pat", text.as_bytes()),
+                ("CK4PATCH.EXE", OLD_PATCHER),
+            ],
+        );
+        let recipe = patch("plain.pat");
+        assert_eq!(
+            status(keen4(), &recipe, &[dir]),
+            Some(QuickSave::OldPatcher)
+        );
+        apply(keen4(), &recipe, dir).unwrap();
+        assert_eq!(fs::read(dir.join("CK4PATCH.EXE")).unwrap(), OLD_PATCHER);
     }
 
     #[test]

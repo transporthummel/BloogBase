@@ -268,7 +268,7 @@ reasons apart:
 - **`modPatches`:** the executable below the mod's patch file fits a patch,
   but the patch file writes where it would go.
 - **`oldPatcher`:** the patch needs `RW` values the mod's patcher can't
-  take (below).
+  take, and the bundled one isn't known to stand in for it (below).
 - **`unknown`:** what the recipe runs can't be told, such as a batch file
   that starts neither the game nor a patcher.
 
@@ -292,8 +292,15 @@ New far calls into another segment need their segment word relocated:
   other patchers mods ship stop at them, and the mod wouldn't start. So a
   patch file gets these lines only if the patcher that runs it is one known
   to take them (by SHA-256: the bundled ones, 0.11.x, and those found in
-  mods); otherwise
-  it's left alone and QuickSave counts as not available.
+  mods). For older patchers whose mods start the same with the one
+  BloogBase brings (`STANDS_IN_FOR`: CKPatch 0.5.1 and 0.9.0, MultiMania's
+  KDrPatch 0.9.0, each mod that ships one checked in DOSBox against its own
+  patcher), the composed folder gets the bundled patcher under the old
+  one's name, and the patch file is adapted to it as for a missing patcher
+  (`ckpatch::as_older_versions`). Not where a quoted string in the patch
+  file goes on over a line, which CKPatch 0.10 stops at ("Terminating
+  double quote missing") and 0.5.1 took. Any other patcher is left alone
+  with its patch file, and QuickSave counts as not available.
 - **An executable run directly** is written unpacked with a new relocation
   table: entries inside the patched places go, the new segment words are
   added.
