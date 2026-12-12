@@ -186,15 +186,16 @@ as it's part of the composed folder's hash.
 
 ## QuickSave and QuickLoad
 
-F11 saves the running game in the last slot, named QUICK, and F12 loads it
-again, with no menu and no questions (`quicksave.rs`). The keys call the
+F6 saves the running game in the last slot, named QUICK, and F9 loads it
+again, with no menu and no questions (`quicksave.rs`), the keys Commander
+Genius uses (Omnispeak's F5 is Keen 1-3's save menu). The keys call the
 game's own save and load code, so the result is an ordinary save: the save
 list, its details and the backup before overwriting work as for any other.
 DOSBox Staging has no save states, so this is the way there.
 
-- **Keen 1-3 v1.31:** only on the world map, as the games' own menus. F11
+- **Keen 1-3 v1.31:** only on the world map, as the games' own menus. F6
   writes `SAVED9.CK1` (`.CK2`, `.CK3`); in a level it shows the game's
-  "ONLY on the World Map" message. F12 loads it and starts the world map
+  "ONLY on the World Map" message. F9 loads it and starts the world map
   again, as after loading from the main menu. One patch source for the
   three; in Keen 3 the compiler made the function key check a table
   search, so the patch hooks in after it.
@@ -209,10 +210,11 @@ DOSBox Staging has no save states, so this is the way there.
   writes. Only the header differs: `PKLITE -x` also restores the linker's
   stamp after the header fields, so its relocation table starts later.
 - **Keen 4-6 v1.4 EGA** (also Keen 4's FormGen release, whose code is the
-  same): anywhere in the game. F11 writes slot 6, `SAVEGAM5.CK4` (`.CK5`,
-  `.CK6`), which the game's own load menu lists as QUICK; F12 loads it at
-  once. The three share the engine code, so one patch source serves them
-  at each episode's addresses.
+  same): anywhere in the game. F6 writes slot 6, `SAVEGAM5.CK4` (`.CK5`,
+  `.CK6`), which the game's own load menu lists as QUICK; F9 loads it at
+  once. F6 no longer opens the control panel (F2-F5 and F7 still do), and
+  F9 is no longer the boss key. The three share the engine code, so one
+  patch source serves them at each episode's addresses.
 - **Keen 4 and 5 v1.4 GT** (the GT Interactive release): as v1.4. Built
   with Borland C++ 3.1 and its library, so the code and the C library's
   file functions sit elsewhere; the functions are the same. CKPatch doesn't
@@ -223,8 +225,9 @@ DOSBox Staging has no save states, so this is the way there.
   in the skipped check and a line of text, so one patch fits both.
 - **Keen Dreams v1.93** (also the id Anthology release, whose executable is
   the same) **and v1.13** (the shareware release): anywhere in the game, as
-  in Keen 4. F11 writes slot 7, `SAVEGM6.KDR`; F12 loads it without the
-  "PAUSED" window the control panel's load leaves. One patch source for
+  in Keen 4. F6 writes slot 7, `SAVEGM6.KDR`; F9 loads it without the
+  "PAUSED" window the control panel's load leaves; F6 no longer opens the
+  panel (F1-F5 and F7 still do). One patch source for
   both, at each version's addresses. KDRPATCH doesn't know v1.93, so only
   an executable run directly gets the patch there; v1.13's patch files get
   it when their patcher takes `RW` values (below), as the bundled one does.
