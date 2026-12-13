@@ -146,6 +146,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::config_view,
             commands::save_config,
             commands::reset_config,
+            commands::reset_settings,
             commands::inspect_mod,
             commands::inspect_dropped,
             commands::import_bundled_game,

@@ -187,6 +187,12 @@ export const commands = {
 	/**  Saves the global override, or a profile's with `profile_id`. */
 	saveConfig: (profileId: string | null, text: string, options?: InvokeOptions) => typedError<ConfigWarning[], CommandError>(__TAURI_INVOKE("save_config", { profileId, text }, options)),
 	resetConfig: (profileId: string | null, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("reset_config", { profileId }, options)),
+	/**
+	 *  Puts the settings page's choices back to their defaults; with
+	 *  `dosbox_config` also the DOSBox settings for all games and each game, with
+	 *  `custom_patches` also the custom patches of every game copy.
+	 */
+	resetSettings: (dosboxConfig: boolean, customPatches: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("reset_settings", { dosboxConfig, customPatches }, options)),
 	/**  Looks at a folder or ZIP and reports the mod found in it, for the user to confirm. */
 	inspectMod: (path: string, options?: InvokeOptions) => typedError<ModInfo, CommandError>(__TAURI_INVOKE("inspect_mod", { path }, options)),
 	/**  Whether a folder or ZIP dropped on the window holds games or a mod. */

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Eraser, Keyboard, RefreshCw, Wand } from "lucide-react";
+import { Eraser, Keyboard, RefreshCw, RotateCcw, Wand } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -21,8 +21,10 @@ import { UpdateCard } from "../updates/UpdateCard";
 import { unwrap } from "../ipc";
 import { setupStatusKey } from "../setup/queries";
 import {
+  getLanguage,
   getShowTrivia,
   getTheme,
+  resetPreferences,
   setLanguage,
   setShowTrivia,
   setTheme,
@@ -33,6 +35,7 @@ import { InstallRuntimeButton } from "../runtime/InstallRuntimeButton";
 import { useRuntimeStatus } from "../runtime/queries";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
 import { ScoreBoxField, SoundSection } from "./GameSettings";
@@ -170,6 +173,12 @@ export function Settings() {
                 </Link>
               </p>
             </Group>
+            <ResetSection
+              onReset={() => {
+                setThemeState(getTheme());
+                setShowTriviaState(getShowTrivia());
+              }}
+            />
           </Section>
         </div>
       </div>
@@ -695,6 +704,8 @@ function BackupSection() {
               min={1}
               max={100}
               className={`${selectClass} w-24`}
+              // A reset of all settings changes it from outside.
+              key={s.keep}
               defaultValue={s.keep}
               onBlur={(e) => {
                 const keep = Math.round(Number(e.target.value));
@@ -730,6 +741,77 @@ export function KeenwikiCacheSection() {
         )}
       </div>
       {clear.error && <Notice tone="error">{errorMessage(t, clear.error)}</Notice>}
+    </Group>
+  );
+}
+
+/**
+ * Puts every setting back to its default, in the backend and on this device;
+ * the DOSBox settings and custom patches only when ticked.
+ */
+export function ResetSection({ onReset }: { onReset: () => void }) {
+  const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
+  const [asking, setAsking] = useState(false);
+  const [dosboxConfig, setDosboxConfig] = useState(false);
+  const [customPatches, setCustomPatches] = useState(false);
+  const reset = useMutation({
+    mutationFn: () => unwrap(commands.resetSettings(dosboxConfig, customPatches)),
+    onSuccess: async () => {
+      resetPreferences();
+      setAsking(false);
+      onReset();
+      await i18n.changeLanguage(getLanguage());
+      await queryClient.invalidateQueries();
+    },
+  });
+
+  return (
+    <Group title={t("settings.reset")}>
+      <p className="max-w-prose text-sm text-muted">{t("settings.resetHint")}</p>
+      <div className="flex items-center gap-3">
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setDosboxConfig(false);
+            setCustomPatches(false);
+            reset.reset();
+            setAsking(true);
+          }}
+        >
+          <RotateCcw className="size-4" aria-hidden />
+          {t("settings.resetOpen")}
+        </Button>
+        {reset.isSuccess && (
+          <span role="status" className="text-sm text-muted">
+            {t("settings.resetDone")}
+          </span>
+        )}
+      </div>
+      {asking && (
+        <ConfirmDialog
+          title={t("settings.resetTitle")}
+          confirm={t("settings.resetConfirm")}
+          busy={reset.isPending}
+          onConfirm={() => reset.mutate()}
+          onClose={() => setAsking(false)}
+        >
+          <p className="text-sm">{t("settings.resetText")}</p>
+          <div className="grid gap-2">
+            <Check
+              label={t("settings.resetDosbox")}
+              checked={dosboxConfig}
+              onChange={(e) => setDosboxConfig(e.target.checked)}
+            />
+            <Check
+              label={t("settings.resetPatches")}
+              checked={customPatches}
+              onChange={(e) => setCustomPatches(e.target.checked)}
+            />
+          </div>
+          {reset.error && <Notice tone="error">{errorMessage(t, reset.error)}</Notice>}
+        </ConfirmDialog>
+      )}
     </Group>
   );
 }

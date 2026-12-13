@@ -36,6 +36,32 @@ pub fn set(db: &Db, key: &str, value: &str) -> Result<()> {
     Ok(())
 }
 
+/// The choices on the settings page. Deleting them puts back their defaults.
+/// What the app only remembers (the wizard, the news, offers answered, a mod's
+/// last world options) isn't among them.
+const PREFERENCES: &[&str] = &[
+    crate::app_window::START_FULLSCREEN,
+    crate::backups::AUTO_KEY,
+    crate::backups::KEEP_KEY,
+    crate::controller::CHOSEN,
+    crate::dosconf::FULLSCREEN_KEY,
+    crate::dosconf::CRT_KEY,
+    crate::dosconf::VSYNC_KEY,
+    crate::dosconf::INACTIVE_KEY,
+    crate::dosconf::LEGACY_PC_KEY,
+    crate::dosconf::ROOM_SOUND_KEY,
+    crate::firing::SETTING_KEY,
+    crate::game_settings::SETTING_KEY,
+];
+
+/// Puts every choice on the settings page back to its default.
+pub fn reset_preferences(db: &Db) -> Result<()> {
+    for key in PREFERENCES {
+        delete(db, key)?;
+    }
+    Ok(())
+}
+
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SetupStatus {
@@ -159,6 +185,52 @@ mod tests {
         };
         set_index_news(&db, &news).unwrap();
         assert_eq!(index_news(&db).unwrap(), news);
+    }
+
+    #[test]
+    fn reset_puts_back_the_defaults_and_keeps_what_is_remembered() {
+        let db = Db::open_in_memory().unwrap();
+        crate::app_window::set_start_fullscreen(&db, true).unwrap();
+        crate::firing::set_enabled(&db, false).unwrap();
+        crate::controller::set_chosen(&db, Some(crate::controller::Controller::Xbox)).unwrap();
+        let mut options = crate::dosconf::options(&db).unwrap();
+        options.crt = !options.crt;
+        crate::dosconf::set_options(&db, &options).unwrap();
+        crate::backups::set_settings(
+            &db,
+            &crate::backups::BackupSettings {
+                auto: false,
+                keep: 3,
+            },
+        )
+        .unwrap();
+        let game = crate::game_settings::GameSettings {
+            music: Some(false),
+            ..Default::default()
+        };
+        crate::game_settings::set(&db, &game).unwrap();
+        set(&db, SETUP_COMPLETED, "1").unwrap();
+        set_setup_step(&db, Some("storage")).unwrap();
+
+        reset_preferences(&db).unwrap();
+
+        assert!(!crate::app_window::start_fullscreen(&db).unwrap());
+        assert!(crate::firing::enabled(&db).unwrap());
+        assert_eq!(crate::controller::chosen(&db).unwrap(), None);
+        assert_eq!(
+            crate::dosconf::options(&db).unwrap(),
+            crate::dosconf::DisplayOptions::default()
+        );
+        let backups = crate::backups::get_settings(&db).unwrap();
+        assert!(backups.auto);
+        assert_eq!(backups.keep, crate::backups::DEFAULT_KEEP);
+        assert_eq!(
+            crate::game_settings::get(&db).unwrap(),
+            crate::game_settings::GameSettings::default()
+        );
+        let st = setup_status(&db).unwrap();
+        assert!(st.completed);
+        assert_eq!(st.step.as_deref(), Some("storage"));
     }
 
     #[test]

@@ -99,7 +99,8 @@ one wins for every setting it sets:
   CodeMirror). Saving reports lines DOSBox would skip: syntax errors,
   settings before the first section, and `[autoexec]` sections, which never
   run. The profile's tab also shows the defaults and what all layers add up
-  to, with the layer each setting comes from.
+  to, with the layer each setting comes from. Resetting all settings
+  (settings page) puts both back to their templates only when ticked.
 - **Launch** settings belong to the launch itself and come last so they
   can't be broken by accident: `automount = off`, `startup_verbosity =
 quiet`, the window title ("<game or mod> – BloogBase", with the variant

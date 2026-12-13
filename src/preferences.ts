@@ -184,6 +184,27 @@ export function setNewLevelsShown(modId: string) {
   if (!shown.includes(modId)) write(NEW_LEVELS_SHOWN_KEY, JSON.stringify([...shown, modId]));
 }
 
+/**
+ * Puts the settings kept here back to their defaults, and shows the dialogs
+ * again whose "Don't show this again" was ticked. What the device only
+ * remembers (fun facts seen, the last version, the export folder) stays.
+ */
+export function resetPreferences() {
+  for (const key of [
+    THEME_KEY,
+    LANGUAGE_KEY,
+    SHOW_TRIVIA_KEY,
+    LIBRARY_SORT_KEY,
+    COLLAPSED_GROUPS_KEY,
+    CONTROLS_SHOWN_KEY,
+    CONTROLLER_CONTROLS_SHOWN_KEY,
+    NEW_LEVELS_SHOWN_KEY,
+  ]) {
+    write(key, null);
+  }
+  applyTheme();
+}
+
 const EXPORT_FOLDER_KEY = "bloogbase.exportFolder";
 
 /** The folder the last export went into, which the next one offers. */

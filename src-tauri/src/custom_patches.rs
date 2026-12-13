@@ -161,6 +161,15 @@ pub fn text(db: &Db, install_id: &str) -> Result<Option<String>> {
         .flatten())
 }
 
+/// Removes the custom patches of every game copy.
+pub fn clear_all(db: &Db) -> Result<()> {
+    db.conn().execute(
+        "UPDATE installs SET custom_patches = NULL WHERE custom_patches IS NOT NULL",
+        [],
+    )?;
+    Ok(())
+}
+
 /// Stores `text` as `install_id`'s custom patches, none if it's blank;
 /// refused with the first bad line.
 pub fn set(db: &Db, install_id: &str, text: &str) -> Result<Option<BadLine>> {
@@ -416,6 +425,10 @@ mod tests {
             Some("%patch $10 $01\n")
         );
         set(&db, "keen4-1", " \n").unwrap();
+        assert_eq!(text(&db, "keen4-1").unwrap(), None);
+
+        set(&db, "keen4-1", "%patch $10 $01\n").unwrap();
+        clear_all(&db).unwrap();
         assert_eq!(text(&db, "keen4-1").unwrap(), None);
     }
 

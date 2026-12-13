@@ -244,6 +244,27 @@ pub fn save_config(
     Ok(dosconf::save(&paths, &db, profile_id.as_deref(), &text)?)
 }
 
+/// Puts the settings page's choices back to their defaults; with
+/// `dosbox_config` also the DOSBox settings for all games and each game, with
+/// `custom_patches` also the custom patches of every game copy.
+#[tauri::command]
+#[specta::specta]
+pub fn reset_settings(
+    paths: State<'_, AppPaths>,
+    db: State<'_, Db>,
+    dosbox_config: bool,
+    custom_patches: bool,
+) -> CommandResult<()> {
+    crate::settings::reset_preferences(&db)?;
+    if dosbox_config {
+        dosconf::reset_all(&paths, &db)?;
+    }
+    if custom_patches {
+        custom_patches::clear_all(&db)?;
+    }
+    Ok(())
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn reset_config(

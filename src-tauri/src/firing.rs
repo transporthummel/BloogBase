@@ -23,7 +23,7 @@ use crate::patchfile::{Files, Target, target_image, targets, with_lines};
 use crate::recipe::Recipe;
 use crate::settings;
 
-const SETTING_KEY: &str = "games.one_button_firing";
+pub(crate) const SETTING_KEY: &str = "games.one_button_firing";
 
 /// The scancode of the key that fires unless another one is chosen.
 pub const SPACE: u8 = 0x39;

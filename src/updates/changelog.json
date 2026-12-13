@@ -5,14 +5,16 @@
       "Keen 1-6 and Keen Dreams: F6 saves the game at once, F9 loads it again.",
       "Where F6 and F9 don’t work, the page of the game or mod says why.",
       "Windows: “Game saved” shows over the game after every save; F9 without a quicksave says so.",
-      "Windows: new screenshots and a late controller are announced over the game."
+      "Windows: new screenshots and a late controller are announced over the game.",
+      "The settings can put all settings back to their defaults."
     ],
     "de": [
       "Spiele klingen etwas räumlicher; abschalten lässt sich das in den Einstellungen.",
       "Keen 1-6 und Keen Dreams: F6 speichert sofort, F9 lädt den Spielstand wieder.",
       "Wo F6 und F9 nicht funktionieren, sagt die Seite des Spiels oder der Mod, warum.",
       "Windows: Nach jedem Speichern steht kurz „Spiel gespeichert“ über dem Spiel, F9 ohne Schnellspeicherstand sagt Bescheid.",
-      "Windows: Neue Screenshots und ein zu spät angeschlossener Controller werden über dem Spiel gemeldet."
+      "Windows: Neue Screenshots und ein zu spät angeschlossener Controller werden über dem Spiel gemeldet.",
+      "Alle Einstellungen lassen sich in den Einstellungen auf ihren Standard zurücksetzen."
     ]
   },
   "releases": [

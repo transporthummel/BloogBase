@@ -12,7 +12,7 @@ use crate::error::Result;
 use crate::settings;
 
 /// Whether BloogBase starts in fullscreen; off unless the player turned it on.
-const START_FULLSCREEN: &str = "app.startFullscreen";
+pub(crate) const START_FULLSCREEN: &str = "app.startFullscreen";
 
 pub fn start_fullscreen(db: &Db) -> Result<bool> {
     Ok(settings::get(db, START_FULLSCREEN)?.is_some_and(|v| v == "1"))

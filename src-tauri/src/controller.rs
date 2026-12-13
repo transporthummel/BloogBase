@@ -32,7 +32,7 @@ pub enum Controller {
 }
 
 /// The layout the player chose; unset means found by itself.
-const CHOSEN: &str = "controller.layout";
+pub(crate) const CHOSEN: &str = "controller.layout";
 
 /// The layout the player chose, or none to find it.
 pub fn chosen(db: &Db) -> Result<Option<Controller>> {

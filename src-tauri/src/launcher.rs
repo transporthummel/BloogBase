@@ -956,6 +956,25 @@ mod tests {
     }
 
     #[test]
+    fn resetting_all_user_layers_puts_back_the_templates() {
+        let (_tmp, paths, db) = setup();
+        prepare(&paths, &db, "keen4-1", false, None, None, "en").unwrap();
+        let dirs = paths.profile("keen4-1");
+        fs::write(&dirs.override_conf, "[cpu]\ncpu_cycles = 1\n").unwrap();
+        fs::write(paths.global_override_conf(), "[sdl]\nfullscreen = on\n").unwrap();
+
+        dosconf::reset_all(&paths, &db).unwrap();
+        assert_eq!(
+            fs::read_to_string(&dirs.override_conf).unwrap(),
+            dosconf::PROFILE_TEMPLATE
+        );
+        assert_eq!(
+            fs::read_to_string(paths.global_override_conf()).unwrap(),
+            dosconf::GLOBAL_TEMPLATE
+        );
+    }
+
+    #[test]
     fn one_button_firing_patches_a_copy_of_keen_1_3() {
         let (tmp, paths, db) = setup();
         let src = tmp.path().join("k1");

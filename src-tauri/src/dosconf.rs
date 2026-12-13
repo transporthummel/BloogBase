@@ -168,12 +168,12 @@ impl WhenInactive {
     }
 }
 
-const FULLSCREEN_KEY: &str = "dosbox.fullscreen";
-const CRT_KEY: &str = "dosbox.crt";
-const VSYNC_KEY: &str = "dosbox.vsync";
-const INACTIVE_KEY: &str = "dosbox.inactive";
-const LEGACY_PC_KEY: &str = "dosbox.legacy_pc";
-const ROOM_SOUND_KEY: &str = "dosbox.room_sound";
+pub(crate) const FULLSCREEN_KEY: &str = "dosbox.fullscreen";
+pub(crate) const CRT_KEY: &str = "dosbox.crt";
+pub(crate) const VSYNC_KEY: &str = "dosbox.vsync";
+pub(crate) const INACTIVE_KEY: &str = "dosbox.inactive";
+pub(crate) const LEGACY_PC_KEY: &str = "dosbox.legacy_pc";
+pub(crate) const ROOM_SOUND_KEY: &str = "dosbox.room_sound";
 
 pub fn options(db: &Db) -> Result<DisplayOptions> {
     let d = DisplayOptions::default();
@@ -808,6 +808,25 @@ pub fn save(
 pub fn reset(paths: &AppPaths, db: &Db, profile_id: Option<&str>) -> Result<()> {
     let (path, template) = user_layer(paths, db, profile_id)?;
     write_if_changed(&path, template)
+}
+
+/// Puts the global layer and that of every profile back to their templates.
+pub fn reset_all(paths: &AppPaths, db: &Db) -> Result<()> {
+    reset(paths, db, None)?;
+    let ids: Vec<String> = {
+        let conn = db.conn();
+        let mut stmt = conn.prepare("SELECT id FROM profiles")?;
+        stmt.query_map([], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?
+    };
+    for id in ids {
+        // A profile whose layer was never saved has nothing to put back.
+        let path = paths.profile(&id).override_conf;
+        if path.exists() {
+            write_if_changed(&path, PROFILE_TEMPLATE)?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

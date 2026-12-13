@@ -15,7 +15,7 @@ use crate::db::Db;
 use crate::error::{Error, Result};
 use crate::settings;
 
-const SETTING_KEY: &str = "games.global_settings";
+pub(crate) const SETTING_KEY: &str = "games.global_settings";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
