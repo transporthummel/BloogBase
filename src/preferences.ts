@@ -186,13 +186,13 @@ export function setNewLevelsShown(modId: string) {
 
 /**
  * Puts the settings kept here back to their defaults, and shows the dialogs
- * again whose "Don't show this again" was ticked. What the device only
- * remembers (fun facts seen, the last version, the export folder) stays.
+ * again whose "Don't show this again" was ticked. The language stays, as
+ * does what the device only remembers (fun facts seen, the last version,
+ * the export folder).
  */
 export function resetPreferences() {
   for (const key of [
     THEME_KEY,
-    LANGUAGE_KEY,
     SHOW_TRIVIA_KEY,
     LIBRARY_SORT_KEY,
     COLLAPSED_GROUPS_KEY,

@@ -21,7 +21,6 @@ import { UpdateCard } from "../updates/UpdateCard";
 import { unwrap } from "../ipc";
 import { setupStatusKey } from "../setup/queries";
 import {
-  getLanguage,
   getShowTrivia,
   getTheme,
   resetPreferences,
@@ -746,11 +745,11 @@ export function KeenwikiCacheSection() {
 }
 
 /**
- * Puts every setting back to its default, in the backend and on this device;
- * the DOSBox settings and custom patches only when ticked.
+ * Puts every setting but the language back to its default, in the backend
+ * and on this device; the DOSBox settings and custom patches only when ticked.
  */
 export function ResetSection({ onReset }: { onReset: () => void }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [asking, setAsking] = useState(false);
   const [dosboxConfig, setDosboxConfig] = useState(false);
@@ -761,7 +760,6 @@ export function ResetSection({ onReset }: { onReset: () => void }) {
       resetPreferences();
       setAsking(false);
       onReset();
-      await i18n.changeLanguage(getLanguage());
       await queryClient.invalidateQueries();
     },
   });

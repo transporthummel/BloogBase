@@ -26,8 +26,9 @@ function renderSection(onReset = vi.fn()) {
   return onReset;
 }
 
-test("resets the settings and the dialogs not to show again, not DOSBox or patches", async () => {
+test("resets the settings and the dialogs not to show again, not the language, DOSBox or patches", async () => {
   localStorage.setItem("bloogbase.theme", "light");
+  localStorage.setItem("bloogbase.language", "de");
   localStorage.setItem("bloogbase.controlsShown", '["galaxy"]');
   localStorage.setItem("bloogbase.newLevelsShown", '["pack"]');
   localStorage.setItem("bloogbase.lastVersion", "1.0.0");
@@ -46,6 +47,7 @@ test("resets the settings and the dialogs not to show again, not DOSBox or patch
   expect(localStorage.getItem("bloogbase.theme")).toBeNull();
   expect(localStorage.getItem("bloogbase.controlsShown")).toBeNull();
   expect(localStorage.getItem("bloogbase.newLevelsShown")).toBeNull();
+  expect(localStorage.getItem("bloogbase.language")).toBe("de");
   expect(localStorage.getItem("bloogbase.lastVersion")).toBe("1.0.0");
 });
 
