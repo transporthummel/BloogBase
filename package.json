@@ -36,7 +36,7 @@
     "@uiw/react-codemirror": "4.25.13",
     "i18next": "27.2.7",
     "lucide-react": "1.80.0",
-    "motion": "14.14.0",
+    "motion": "15.0.1",
     "pako": "3.0.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
