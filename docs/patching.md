@@ -238,6 +238,9 @@ DOSBox Staging has no save states, so this is the way there.
   both, at each version's addresses. KDRPATCH doesn't know v1.93, so only
   an executable run directly gets the patch there; v1.13's patch files get
   it when their patcher takes `RW` values (below), as the bundled one does.
+- **The Grand Intelligence Gold**: v1.13's, but its patch file turns the
+  F1-F7 test off, so that only Esc opens the panel. A table of its own puts
+  the code in place of the Esc compare alone, and those keys stay off.
 - **Return to the Shadowlands v1.8 and Atroxian Realm v1.4**, source mods
   (their own executables): as Keen 4 v1.4. Their published sources rebuild
   byte for byte with Borland C++ 3.1, which gives the addresses. Half of the
