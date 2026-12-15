@@ -243,6 +243,9 @@ DOSBox Staging has no save states, so this is the way there.
   panel's call. After every load from the panel the mod runs a routine
   against loading over and over, which may reset score and lives; F9 runs it
   too. Where the mod blocks the panel, F6 and F9 do nothing either.
+- **Save the Quillsheep**: Keen 4 v1.4's code, with a table of its own for
+  the hook. Its patch file overwrites the F1 check with NOPs, up to the F2
+  compare after it, so F1 opens the panel; a jump keeps that.
 - **The Grand Intelligence Gold**: v1.13's, but its patch file turns the
   F1-F7 test off, so that only Esc opens the panel. A table of its own puts
   the code in place of the Esc compare alone, and those keys stay off.

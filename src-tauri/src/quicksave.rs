@@ -972,6 +972,36 @@ const SKATER_SQUIRREL_LOADED: &[u8] = &[
     0x83, 0x3E, 0x6A, 0x7A, 0x03, 0x72, 0x06, 0xC7, 0x06, 0x6A, 0x7A, 0x02, 0x00, 0x5D, 0xCB,
 ];
 
+/// Save the Quillsheep: Keen 4 v1.4's code. Its patch file fills the F1
+/// check of `CheckKeys` with NOPs, up to the F2 compare after it, so F1 falls
+/// through to the control panel. A jump keeps that, as the code in place of
+/// the test doesn't take F1.
+const QUILLSHEEP: &[Site] = &[
+    KEEN4[0],
+    KEEN4[1],
+    Site {
+        offset: 0x07933,
+        original: &[0x90, 0x90],
+        patched: &[0xEB, 0x59],
+        segments: &[],
+    },
+    Site {
+        offset: 0x0796C,
+        original: &[
+            0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90,
+            0x90, 0x72, 0x07, 0x80, 0x3E, 0x45, 0xA5, 0x41, 0x76, 0x0A, 0x80, 0x3E, 0x45, 0xA5,
+            0x01,
+        ],
+        patched: &[
+            0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x9A, 0xD1, 0x04, 0x06,
+            0x1D, 0x0B, 0xC0, 0x75, 0x0F, 0xE9, 0xB9, 0x00, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90,
+            0x90,
+        ],
+        segments: &[13],
+    },
+    KEEN4[3],
+];
+
 /// Keen 5 v1.4 EGA: Keen 4's code at the episode's addresses.
 const KEEN5: &[Site] = &[
     Site {
@@ -2041,7 +2071,7 @@ const STATION_INFILTRATION: &[Site] = &[
     },
 ];
 
-const PATCHES: [Patch; 22] = [
+const PATCHES: [Patch; 23] = [
     Patch {
         game: "keen1",
         version: "1.31",
@@ -2094,6 +2124,12 @@ const PATCHES: [Patch; 22] = [
         game: "keen4",
         version: "1.4",
         sites: SKATER_SQUIRREL,
+        mods_own: false,
+    },
+    Patch {
+        game: "keen4",
+        version: "1.4",
+        sites: QUILLSHEEP,
         mods_own: false,
     },
     Patch {
@@ -2475,6 +2511,37 @@ pub mod tests {
         let text = fs::read(dir.join("PAT.PAT")).unwrap();
         // The panel's call where the mod moved it.
         assert!(String::from_utf8_lossy(&text).contains("%patch $7990 $9A $CF $06 $1460RW\n"));
+    }
+
+    /// Save the Quillsheep takes its own table, with the patcher BloogBase
+    /// brings in place of its CK4PATCH 0.9.0. Reads the archive in
+    /// `.local/mods`, as the mod isn't in the index; `KEEN_OUT`, a folder,
+    /// gets the patched mod, to play it.
+    ///
+    /// `cargo test quicksave::tests::quillsheep -- --ignored`
+    #[test]
+    #[ignore = "needs the mod's archive"]
+    fn quillsheep() {
+        let archive = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../.local/mods/m.xky_rauh.save_the_quillsheep.k4.2007-07-14.zip");
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        zip::ZipArchive::new(fs::File::open(archive).unwrap())
+            .unwrap()
+            .extract(dir)
+            .unwrap();
+        let recipe = patch("xky4mm.PAT");
+        assert_eq!(status(keen4(), &recipe, &[dir]), Some(QuickSave::Patchable));
+        apply(keen4(), &recipe, dir).unwrap();
+        assert_eq!(status(keen4(), &recipe, &[dir]), Some(QuickSave::BuiltIn));
+        let bundled = ckpatch::bundled("keen4").unwrap().1;
+        assert!(fs::read(dir.join("CK4PATCH.EXE")).unwrap() == *bundled);
+        if let Some(out) = std::env::var_os("KEEN_OUT") {
+            for file in fs::read_dir(dir).unwrap() {
+                let file = file.unwrap();
+                fs::copy(file.path(), Path::new(&out).join(file.file_name())).unwrap();
+            }
+        }
     }
 
     /// A patcher `stands_in_for` knows in tests.
