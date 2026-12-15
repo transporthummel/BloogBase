@@ -6,7 +6,7 @@
 
 - Games sound as if from speakers in a room: a subtle reverb and chorus, which the settings can turn off.
 - Keen 1-3 v1.31 and v1.32, Keen 1 v1.34, Keen 4-6 v1.4 EGA and CGA (also the Composite CGA Editions), Keen 4/5 v1.4 GT, Keen 6 v1.5 EGA and CGA and Keen Dreams v1.93 and v1.13: F6 saves the game in the last slot, named QUICK, and F9 loads it again, as in Commander Genius, without menus or questions (Keen 1-3 on the world map). On Windows, "Game saved" shows over the game for a moment after every save, and F9 without a QUICK save says so.
-- F6 and F9 also work in the source mods Return to the Shadowlands v1.8, Atroxian Realm v1.4, Keen Dreams Gold Edition (2026-05-31) and Operation Station Infiltration v1.4.
+- F6 and F9 also work in the source mods Return to the Shadowlands v1.8, Atroxian Realm v1.4, Keen Dreams Gold Edition (2026-05-31), Operation Station Infiltration v1.4 and DarkAle's New Keen 5 Levelpack v1.1.
 - Episode 58 - The Ruin of Roib, Commander Keen 14: Secret of the Sorcerer, The Grand Intelligence Gold, Skater Squirrel's Cherry Cake Caper and Save the Quillsheep: F6 and F9 also work.
 - Revival of Bliss: F6 and F9 also work as Keen and as Craig, but not in the epilogue.
 - Foray in the Forest: F6 does the same as the mod's own QuickSave key F5, and F9 no longer says QuickSave isn't available.

@@ -273,6 +273,9 @@ DOSBox Staging has no save states, so this is the way there.
   Debugger information `OSI.EXE` still has. Its save header must hold Keen
   5's `PrintX` address (`9B9Fh`), not its own. v1.0 only has the Omnispeak
   build for DOS and counts as `ownExe`.
+- **DarkAle's New Keen 5 Levelpack v1.1**: as Keen 5 v1.4, in its
+  `RCK5.EXE`, which is built from the reconstructed sources. Its addresses
+  come from its Turbo Debugger information too.
 - **Revival of Bliss** starts whole games in folders of their own from its
   menu, `KEEN/` and `CRAIG/`, each Keen 4 v1.4 EGA with a patch file. The
   recipe (`play.bat`) doesn't tell what runs, so for a mod with `saveDirs`
