@@ -234,6 +234,12 @@ DOSBox Staging has no save states, so this is the way there.
   both, at each version's addresses. KDRPATCH doesn't know v1.93, so only
   an executable run directly gets the patch there; v1.13's patch files get
   it when their patcher takes `RW` values (below), as the bundled one does.
+- **Return to the Shadowlands v1.8**, a source mod (its own executable, built
+  from Keen 4's reconstructed source): as Keen 4 v1.4. Its published source
+  rebuilds byte for byte with Borland C++ 3.1, which gives the addresses.
+  Half of the code sits in `VW_DrawSprite`, as the mod has no
+  `IN_LatchButtons`. Every version of a source mod needs its own addresses,
+  so its other versions count as `ownExe`.
 
 On Windows, "Game saved" shows for 3 seconds over DOSBox's picture
 whenever the game writes a save, by QuickSave or from its own menu
