@@ -164,6 +164,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::open_readme_at,
             commands::mod_installs,
             commands::set_mod_install,
+            commands::rename_mod,
             commands::delete_mod,
             commands::remove_game,
             commands::index_status,

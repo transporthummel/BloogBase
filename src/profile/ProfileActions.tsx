@@ -10,6 +10,7 @@ import {
   FolderOutput,
   Keyboard,
   MonitorCog,
+  Pencil,
   RefreshCw,
   SaveOff,
   Trash2,
@@ -38,6 +39,7 @@ import { checksKeenwiki, useModUpdateCheck } from "../mods/modUpdateCheck";
 import { WhyExactVersion } from "../mods/OtherVersion";
 import { useOwnedVersions } from "../mods/ownedVersions";
 import { RemoveModDialog } from "../mods/RemoveModDialog";
+import { RenameModDialog } from "../mods/RenameModDialog";
 import { useUpdatingMods } from "../jobs/queries";
 import { InstallRuntimeButton } from "../runtime/InstallRuntimeButton";
 import { useRuntimeStatus } from "../runtime/queries";
@@ -61,6 +63,7 @@ export type PageVersions = OtherVersions & { current: Profile };
 
 type Open =
   | "removing"
+  | "renaming"
   | "replacing"
   | "reporting"
   | "picking"
@@ -157,14 +160,21 @@ export function ProfileActions({
         onSelect: () => check.mutate(),
         disabled: check.isPending,
       });
-    // One from the index updates from it; other files of it go alongside.
+    // One from the index takes its name and updates from it; other files of it go alongside.
     if (!mod.indexId)
-      actions.push({
-        label: t("profile.replaceMod"),
-        icon: <FileArchive className="size-4" />,
-        onSelect: () => setOpen("replacing"),
-        disabled: profile.running,
-      });
+      actions.push(
+        {
+          label: t("profile.renameMod"),
+          icon: <Pencil className="size-4" />,
+          onSelect: () => setOpen("renaming"),
+        },
+        {
+          label: t("profile.replaceMod"),
+          icon: <FileArchive className="size-4" />,
+          onSelect: () => setOpen("replacing"),
+          disabled: profile.running,
+        },
+      );
     // Right after a first start that went wrong, the game's end offers it too.
     if (profile.sessionCount > 0)
       actions.push({
@@ -374,6 +384,7 @@ export function ProfileActions({
       {open === "reporting" && (
         <ModReportDialog profileId={profile.id} name={profile.label} onClose={close} />
       )}
+      {open === "renaming" && mod && <RenameModDialog mod={mod} onClose={close} />}
       {open === "replacing" && mod && (
         <AddModDialog
           replacing={mod.id}

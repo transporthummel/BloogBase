@@ -346,6 +346,41 @@ fn wont_replace_a_mod_from_the_index() {
 }
 
 #[test]
+fn renames_a_mod_unless_it_is_from_the_index() {
+    let (tmp, paths, db) = setup();
+    let zip = tmp.path().join("aurora.zip");
+    write_zip(&zip, AURORA);
+    let recipe = inspect(&zip, None).unwrap().recipes[0].recipe.clone();
+    let m = install(&paths, &db, &request(&zip, recipe)).unwrap();
+    let names = || {
+        let m = list(&db).unwrap().remove(0);
+        let (profile, _) = profiles::get(&db, &m.profile_id).unwrap();
+        (m.id, m.name, profile.label)
+    };
+    let renamed = ("aurora".into(), "My Aurora".into(), "My Aurora".into());
+
+    rename(&db, &m.id, "  My Aurora ").unwrap();
+    assert_eq!(names(), renamed);
+    assert!(matches!(
+        rename(&db, &m.id, "  "),
+        Err(Error::InvalidSetting(_))
+    ));
+    assert!(matches!(
+        rename(&db, "nope", "Name"),
+        Err(Error::NotFound(_))
+    ));
+    // Tied to an index entry, it goes by the entry's name.
+    let entry = curated(aurora_patch(&[]));
+    tie_to_index(&db, &m.id, &entry).unwrap();
+    assert!(matches!(
+        rename(&db, &m.id, "Other"),
+        Err(Error::NotFound(_))
+    ));
+    let from_index = ("aurora".into(), entry.name.clone(), entry.name);
+    assert_eq!(names(), from_index);
+}
+
+#[test]
 fn replaces_another_version_keeping_saves_and_page() {
     let (tmp, paths, db) = setup();
     let zip = tmp.path().join("aurora.zip");

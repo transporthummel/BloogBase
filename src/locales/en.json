@@ -399,7 +399,8 @@
     "loading": "Loading…",
     "close": "Close",
     "more": "More",
-    "ok": "OK"
+    "ok": "OK",
+    "save": "Save"
   },
   "drop": {
     "progress": "{{title}} ({{at}}/{{of}})",
@@ -485,6 +486,7 @@
     "baseGame_standaloneOver": "<game>{{game}}</game> · Runs on <mod>{{mod}}</mod>",
     "new": "New",
     "remove": "Remove",
+    "renameTitle": "Rename mod",
     "removeTitle": "Remove {{name}}?",
     "removeHint": "The mod’s files are deleted. The game itself stays in your library.",
     "removeHint_noGame": "The mod’s files are deleted.",
@@ -698,6 +700,7 @@
     "openGameFolder": "Open game folder",
     "export": "Export…",
     "removeEllipsis": "Remove…",
+    "renameMod": "Rename…",
     "replaceMod": "Replace with a local copy…",
     "firing": {
       "on": "Space shoots, Enter opens the status window.",

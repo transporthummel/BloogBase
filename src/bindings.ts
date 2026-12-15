@@ -249,6 +249,8 @@ export const commands = {
 	modInstalls: (modId: string, options?: InvokeOptions) => typedError<Install[], CommandError>(__TAURI_INVOKE("mod_installs", { modId }, options)),
 	/**  Plays a mod on another install it fits. */
 	setModInstall: (modId: string, installId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_mod_install", { modId, installId }, options)),
+	/**  Gives a mod that isn't from the index another name. */
+	renameMod: (modId: string, name: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("rename_mod", { modId, name }, options)),
 	/**  Removes a mod and its profile; `keep_saves` archives the saves first. */
 	deleteMod: (modId: string, keepSaves: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("delete_mod", { modId, keepSaves }, options)),
 	/**

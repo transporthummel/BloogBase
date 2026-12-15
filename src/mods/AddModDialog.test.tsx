@@ -590,7 +590,12 @@ test("replaces a mod with a local copy, whatever its name", async () => {
   expect(await screen.findByRole("radio", { name: /^Replace My Aurora/ })).toBeChecked();
   await user.click(screen.getByRole("button", { name: "Replace" }));
   expect(commands.installMod).toHaveBeenCalledWith(
-    expect.objectContaining({ path: "/downloads/aurora.zip", replace: "aurora-old" }),
+    expect.objectContaining({
+      path: "/downloads/aurora.zip",
+      replace: "aurora-old",
+      // Its name stays, which the player may have changed.
+      name: "My Aurora",
+    }),
   );
   await vi.waitFor(() => expect(onInstalled).toHaveBeenCalled());
 });

@@ -316,6 +316,33 @@ test("opens at the top, wherever the library was scrolled to", async () => {
   main.remove();
 });
 
+test("a mod can be renamed", async () => {
+  const mine = { ...profile, modId: "aurora-bliss", label: "Aurora Bliss" };
+  vi.mocked(commands.listProfiles).mockResolvedValue(ok([mine]));
+  vi.mocked(commands.listMods).mockResolvedValue(ok([aurora]));
+  vi.mocked(commands.renameMod).mockImplementation(async () => {
+    vi.mocked(commands.listProfiles).mockResolvedValue(ok([{ ...mine, label: "My Aurora" }]));
+    return { status: "ok", data: null };
+  });
+  renderDetail();
+  await pick("Rename…");
+  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  await pick("Rename…");
+  const dialog = screen.getByRole("dialog", { name: "Rename mod" });
+  const name = within(dialog).getByRole("textbox", { name: "Name" });
+  expect(name).toHaveValue("Aurora Bliss");
+  expect(name).toHaveFocus();
+  await userEvent.clear(name);
+  expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+  await userEvent.type(name, " My Aurora ");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  expect(commands.renameMod).toHaveBeenCalledExactlyOnceWith("aurora-bliss", "My Aurora");
+  expect(await screen.findByRole("heading", { name: "My Aurora" })).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
 test("a mod can be replaced with a local copy, unless it runs", async () => {
   const mine = { ...profile, modId: "aurora-bliss", label: "Aurora Bliss" };
   vi.mocked(commands.listProfiles).mockResolvedValue(ok([mine]));
@@ -331,7 +358,7 @@ test("a mod can be replaced with a local copy, unless it runs", async () => {
   expect(screen.getByRole("menuitem", { name: "Replace with a local copy…" })).toBeDisabled();
 });
 
-test("a mod from the index can't be replaced with a local copy", async () => {
+test("a mod from the index can't be renamed or replaced with a local copy", async () => {
   const mine = { ...profile, modId: "aurora-bliss", label: "Aurora Bliss" };
   vi.mocked(commands.listProfiles).mockResolvedValue(ok([mine]));
   vi.mocked(commands.listMods).mockResolvedValue(ok([{ ...aurora, indexId: "aurora-bliss" }]));
@@ -339,6 +366,7 @@ test("a mod from the index can't be replaced with a local copy", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "Options" }));
   expect(screen.getByRole("menuitem", { name: "Open mod folder" })).toBeInTheDocument();
   expect(screen.queryByRole("menuitem", { name: "Replace with a local copy…" })).toBeNull();
+  expect(screen.queryByRole("menuitem", { name: "Rename…" })).toBeNull();
 });
 
 test("a mod's More menu reports that it won't start, once it has been started", async () => {

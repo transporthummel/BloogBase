@@ -364,6 +364,23 @@ pub fn extensions(db: &Db, mod_id: &str) -> Result<Vec<String>> {
     Ok(ids)
 }
 
+/// Gives a mod another name; its id and folders stay. Not one from the
+/// index, which takes its name from there.
+pub fn rename(db: &Db, mod_id: &str, name: &str) -> Result<()> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(Error::InvalidSetting("a mod needs a name".into()));
+    }
+    let renamed = db.conn().execute(
+        "UPDATE mods SET name = ?2 WHERE id = ?1 AND index_id IS NULL",
+        params![mod_id, name],
+    )?;
+    if renamed == 0 {
+        return Err(Error::NotFound(format!("mod {mod_id} outside the index")));
+    }
+    Ok(())
+}
+
 /// Removes a mod with its profile, and the mods played over it. With
 /// `keep_saves`, what the game wrote is archived into `backups/` first (§9.5).
 pub fn delete(paths: &AppPaths, db: &Db, mod_id: &str, keep_saves: bool) -> Result<()> {

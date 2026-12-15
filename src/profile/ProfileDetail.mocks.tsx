@@ -86,6 +86,7 @@ export const bindings = () => {
     "gameReadmes",
     "openGameReadme",
     "deleteMod",
+    "renameMod",
     "copyCaptures",
     "modInstalls",
     "setModInstall",

@@ -59,11 +59,13 @@ export function SetUp({
   const { t } = useTranslation();
   const games = useGames();
   const installs = useInstalls();
-  const [name, setName] = useState(info.name);
   const [recipeIndex, setRecipeIndex] = useState(0);
   const [installId, setInstallId] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const mods = useMods();
+  // A replaced mod keeps its name, which the player may have changed.
+  const [typedName, setName] = useState<string | null>(null);
+  const name = typedName ?? mods.data?.find((m) => m.id === replacing)?.name ?? info.name;
   const profiles = useProfiles();
   // The mod this one replaces, `null` to install alongside; unset: the first that matches.
   const [replace, setReplace] = useState<string | null | undefined>(replacing);

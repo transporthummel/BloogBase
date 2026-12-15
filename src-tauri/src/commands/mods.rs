@@ -227,6 +227,13 @@ pub async fn set_mod_install(
     .await
 }
 
+/// Gives a mod that isn't from the index another name.
+#[tauri::command]
+#[specta::specta]
+pub fn rename_mod(db: State<'_, Db>, mod_id: String, name: String) -> CommandResult<()> {
+    Ok(mods::rename(&db, &mod_id, &name)?)
+}
+
 /// Removes a mod and its profile; `keep_saves` archives the saves first.
 #[tauri::command]
 #[specta::specta]
