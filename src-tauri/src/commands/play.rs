@@ -72,7 +72,11 @@ pub async fn launch_profile(
     match started {
         Ok(started) => {
             let done = Arc::new(AtomicBool::new(false));
-            if let Some(pid) = started.child.id() {
+            let notices_on = notice::enabled(&app.state::<Db>()).unwrap_or_else(|e| {
+                tracing::warn!("can't tell whether notices are on: {e}");
+                true
+            });
+            if let Some(pid) = started.child.id().filter(|_| notices_on) {
                 // The game as the profile plays it: a mod may name its saves
                 // otherwise or keep them in a folder.
                 let game = crate::profiles::get(&app.state::<Db>(), &profile_id).and_then(

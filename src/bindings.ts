@@ -144,6 +144,12 @@ export const commands = {
 	/**  Whether Keen 1-3 fire with Space, from the settings page. */
 	oneButtonFiring: (options?: InvokeOptions) => typedError<boolean, CommandError>(__TAURI_INVOKE("one_button_firing", undefined, options)),
 	setOneButtonFiring: (on: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_one_button_firing", { on }, options)),
+	/**
+	 *  Whether notices show over the running game (Windows only), from the
+	 *  settings page.
+	 */
+	gameNotices: (options?: InvokeOptions) => typedError<boolean, CommandError>(__TAURI_INVOKE("game_notices", undefined, options)),
+	setGameNotices: (on: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_game_notices", { on }, options)),
 	/**  Sound, music, the score box and keys for all games, from the settings page. */
 	gameSettings: (options?: InvokeOptions) => typedError<GameSettings, CommandError>(__TAURI_INVOKE("game_settings", undefined, options)),
 	setGameSettings: (settings: GameSettings, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_game_settings", { settings }, options)),

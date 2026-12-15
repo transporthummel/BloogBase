@@ -11,6 +11,7 @@ use crate::db::Db;
 use crate::dosconf::{self, ConfigView, ConfigWarning, Machine};
 use crate::error::CommandResult;
 use crate::firing::{self, Firing};
+use crate::notice;
 use crate::paths::AppPaths;
 use crate::profiles;
 use crate::quicksave::{self, QuickSave};
@@ -91,6 +92,20 @@ pub fn one_button_firing(db: State<'_, Db>) -> CommandResult<bool> {
 #[specta::specta]
 pub fn set_one_button_firing(db: State<'_, Db>, on: bool) -> CommandResult<()> {
     Ok(firing::set_enabled(&db, on)?)
+}
+
+/// Whether notices show over the running game (Windows only), from the
+/// settings page.
+#[tauri::command]
+#[specta::specta]
+pub fn game_notices(db: State<'_, Db>) -> CommandResult<bool> {
+    Ok(notice::enabled(&db)?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn set_game_notices(db: State<'_, Db>, on: bool) -> CommandResult<()> {
+    Ok(notice::set_enabled(&db, on)?)
 }
 
 /// Sound, music, the score box and keys for all games, from the settings page.

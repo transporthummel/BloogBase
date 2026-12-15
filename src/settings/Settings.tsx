@@ -15,7 +15,7 @@ import { controllerConnectedKey, controllerLayoutKey } from "../profile/controll
 import { oneButtonFiringKey } from "../profile/firing";
 import { configKey } from "../config/queries";
 import { errorMessage } from "../errors";
-import { keysContext } from "../platform";
+import { isWindows, keysContext } from "../platform";
 import { useAppUpdate, useCheckForUpdate } from "../updates/queries";
 import { UpdateCard } from "../updates/UpdateCard";
 import { unwrap } from "../ipc";
@@ -122,6 +122,7 @@ export function Settings() {
           <Section id="picture" title={titles.picture}>
             <DisplaySection>
               <ScoreBoxField />
+              <NoticesField />
             </DisplaySection>
           </Section>
           <Section id="soundBackground" title={titles.soundBackground}>
@@ -429,6 +430,40 @@ export function DisplaySection({ children }: { children?: ReactNode }) {
       {(view.error ?? update.error) && (
         <Notice tone="error">{errorMessage(t, view.error ?? update.error)}</Notice>
       )}
+    </>
+  );
+}
+
+const gameNoticesKey = ["gameNotices"] as const;
+
+/** Whether notices show over the running game, which only Windows has. */
+export function NoticesField() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const notices = useQuery({
+    queryKey: gameNoticesKey,
+    queryFn: () => unwrap(commands.gameNotices()),
+    enabled: isWindows(),
+  });
+  const update = useMutation({
+    mutationFn: (on: boolean) => unwrap(commands.setGameNotices(on)),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: gameNoticesKey }),
+  });
+  if (!isWindows()) return null;
+  const error = notices.error ?? update.error;
+
+  return (
+    <>
+      {notices.data !== undefined && (
+        <Check
+          label={t("settings.gameNotices")}
+          hint={t("settings.gameNoticesHint")}
+          checked={notices.data}
+          disabled={update.isPending}
+          onChange={(e) => update.mutate(e.target.checked)}
+        />
+      )}
+      {error && <Notice tone="error">{errorMessage(t, error)}</Notice>}
     </>
   );
 }

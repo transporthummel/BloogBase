@@ -3,7 +3,13 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { commands } from "../bindings";
-import { DisplaySection, InactiveSection, LegacyPcSection, RoomSoundSection } from "./Settings";
+import {
+  DisplaySection,
+  InactiveSection,
+  LegacyPcSection,
+  NoticesField,
+  RoomSoundSection,
+} from "./Settings";
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 vi.mock("@tanstack/react-router", () => ({ Link: vi.fn(), useNavigate: vi.fn() }));
@@ -13,6 +19,8 @@ vi.mock("../bindings", () => ({
     setDisplayOptions: vi.fn(),
     startFullscreen: vi.fn(),
     setStartFullscreen: vi.fn(),
+    gameNotices: vi.fn(),
+    setGameNotices: vi.fn(),
   },
 }));
 
@@ -120,6 +128,26 @@ test("room sound is locked when the DOSBox settings set it", async () => {
   );
   renderSection(<RoomSoundSection />);
   expect(await screen.findByRole("checkbox", { name: "Subtle reverb and chorus" })).toBeDisabled();
+});
+
+test("notices over the game can be turned off", async () => {
+  const agent = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT)");
+  vi.mocked(commands.gameNotices).mockResolvedValue(ok(true));
+  vi.mocked(commands.setGameNotices).mockResolvedValue(ok(null));
+  renderSection(<NoticesField />);
+  const check = await screen.findByRole("checkbox", { name: "Show notices over the game" });
+  expect(check).toBeChecked();
+  await userEvent.click(check);
+  expect(commands.setGameNotices).toHaveBeenCalledWith(false);
+  agent.mockRestore();
+});
+
+test("notices over the game are offered on Windows only", () => {
+  const agent = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh)");
+  renderSection(<NoticesField />);
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(commands.gameNotices).not.toHaveBeenCalled();
+  agent.mockRestore();
 });
 
 test("fullscreen shows both settings as one choice", async () => {

@@ -12,6 +12,7 @@
 - Foray in the Forest: F6 does the same as the mod's own QuickSave key F5, and F9 no longer says QuickSave isn't available.
 - The page of a game version or mod without QuickSave says why, and on Windows F6 and F9 say so over the game.
 - The settings can reset all settings and the dialogs not to show again; the DOSBox settings and custom patches too, if ticked.
+- On Windows, the settings can turn off all notices over the game.
 
 ### Improvements
 

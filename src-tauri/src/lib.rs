@@ -133,6 +133,8 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::set_start_fullscreen,
             commands::one_button_firing,
             commands::set_one_button_firing,
+            commands::game_notices,
+            commands::set_game_notices,
             commands::game_settings,
             commands::set_game_settings,
             commands::profile_firing,

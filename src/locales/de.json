@@ -214,6 +214,8 @@
     "gameSettingsHint": "Was du hier festlegst, ersetzt, was im Spiel selbst eingestellt wurde.",
     "scoreBox": "Scorebox anzeigen",
     "scoreBoxHint": "Für Keen 4–6.",
+    "gameNotices": "Meldungen über dem Spiel anzeigen",
+    "gameNoticesHint": "Eine kurze Meldung, wenn ein Spielstand, Screenshot oder Video gespeichert wird, wenn F6 oder F9 nichts bewirken können und wenn ein Controller zu spät angeschlossen wird.",
     "controls": "Steuerung",
     "oneButtonFiring": "Schießen mit einer Taste in Keen 1–3",
     "oneButtonFiringHint": "Die für Schießen festgelegte Taste, sonst die Leertaste, schießt statt Strg und Alt zusammen, Enter öffnet das Statusfenster. Schießen mit dem Joystick funktioniert dann eventuell nicht mehr. Mods, die das schon so machen, bekommen nur die Taste; Mods, die die Steuerung anders ändern, werden nicht angetastet.",

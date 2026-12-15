@@ -6,7 +6,8 @@
 //! game started again. DOSBox Staging draws nothing it is told to, so the
 //! notice is a window of our own: see-through, never focused, clicks go
 //! through it, laid over DOSBox's picture while it shows (`notice.html`,
-//! `src/notice.ts`). Windows only so far.
+//! `src/notice.ts`). Windows only so far; the settings page can turn them
+//! all off.
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -15,8 +16,21 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use crate::catalog::Game;
+use crate::db::Db;
+use crate::error::Result;
 use crate::quicksave::QuickSave;
-use crate::saves;
+use crate::{saves, settings};
+
+pub(crate) const SETTING_KEY: &str = "games.notices";
+
+/// Whether games show notices, from the settings page; on by default.
+pub fn enabled(db: &Db) -> Result<bool> {
+    Ok(settings::get(db, SETTING_KEY)?.is_none_or(|v| v == "1"))
+}
+
+pub fn set_enabled(db: &Db, on: bool) -> Result<()> {
+    settings::set(db, SETTING_KEY, if on { "1" } else { "0" })
+}
 
 /// The slots QuickSave writes, as file names without the extension:
 /// Keen 1-3, Keen 4-6, Keen Dreams and Keen Dreams Gold Edition
@@ -551,6 +565,16 @@ mod tests {
 
     fn keen4() -> &'static Game {
         crate::catalog::game("keen4").unwrap()
+    }
+
+    #[test]
+    fn notices_are_on_until_turned_off() {
+        let db = Db::open_in_memory().unwrap();
+        assert!(enabled(&db).unwrap());
+        set_enabled(&db, false).unwrap();
+        assert!(!enabled(&db).unwrap());
+        set_enabled(&db, true).unwrap();
+        assert!(enabled(&db).unwrap());
     }
 
     #[test]

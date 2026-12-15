@@ -52,6 +52,7 @@ const PREFERENCES: &[&str] = &[
     crate::dosconf::ROOM_SOUND_KEY,
     crate::firing::SETTING_KEY,
     crate::game_settings::SETTING_KEY,
+    crate::notice::SETTING_KEY,
 ];
 
 /// Puts every choice on the settings page back to its default.
@@ -192,6 +193,7 @@ mod tests {
         let db = Db::open_in_memory().unwrap();
         crate::app_window::set_start_fullscreen(&db, true).unwrap();
         crate::firing::set_enabled(&db, false).unwrap();
+        crate::notice::set_enabled(&db, false).unwrap();
         crate::controller::set_chosen(&db, Some(crate::controller::Controller::Xbox)).unwrap();
         let mut options = crate::dosconf::options(&db).unwrap();
         options.crt = !options.crt;
@@ -216,6 +218,7 @@ mod tests {
 
         assert!(!crate::app_window::start_fullscreen(&db).unwrap());
         assert!(crate::firing::enabled(&db).unwrap());
+        assert!(crate::notice::enabled(&db).unwrap());
         assert_eq!(crate::controller::chosen(&db).unwrap(), None);
         assert_eq!(
             crate::dosconf::options(&db).unwrap(),

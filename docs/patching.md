@@ -326,7 +326,9 @@ changed doesn't count), and, for 7 seconds, that a
 controller connected after the start needs the game started again
 ([controller.md](controller.md)), which `watch_for_late_controller`
 sends it over a channel. The window has no capability, so its page can't
-call the app.
+call the app. The settings page can turn all notices off
+(`games.notices`, on by default; offered on Windows only), from the next
+start of a game: then there's no window and nothing is watched.
 
 Where the patch can't go in, F6 and F9 say "QuickSave isn't available in
 this mod" (or "in this version") there instead, and the profile page says
