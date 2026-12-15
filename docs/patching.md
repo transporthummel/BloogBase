@@ -197,7 +197,8 @@ as it's part of the composed folder's hash.
 
 F6 saves the running game in the last slot, named QUICK, and F9 loads it
 again, with no menu and no questions (`quicksave.rs`, its
-tables in `quicksave/patches.rs`), the keys Commander
+tables in `quicksave/patches.rs`, their assembly sources in
+[`scripts/quicksave`](../scripts/quicksave/README.md)), the keys Commander
 Genius uses (Omnispeak's F5 is Keen 1-3's save menu). The keys call the
 game's own save and load code, so the result is an ordinary save: the save
 list, its details and the backup before overwriting work as for any other.

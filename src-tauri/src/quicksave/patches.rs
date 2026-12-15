@@ -1,9 +1,8 @@
 //! The QuickSave patches, one table of [`Site`]s per version of a game and
 //! for each mod that needs its own.
 //!
-//! The tables are generated, not to be edited by hand: the maintainer's
-//! assembly sources, which aren't in this repository, go through TASM 2.0,
-//! and a script (`lst2rs.py`) prints the listings as `Site`s, with the shipped
+//! The tables are generated, not to be edited by hand, from the assembly
+//! sources in `scripts/quicksave` (its README says how), with the shipped
 //! bytes from the game's unpacked load image. "Source" names the files and
 //! the switches a table was assembled with; what a table changes about that
 //! by hand is said there.
@@ -324,7 +323,7 @@ const KEEN3: &[Site] = &[
 /// and the score box, and loads as `USL_DoLoadGame` does, without the panel.
 /// F6 no longer opens the panel (F2-F5 and F7 still do), and F9 is no longer
 /// the boss key.
-/// Source: `keen456-v14-*.asm /dEP=4`.
+/// Source: `k456*.asm /dEP=4`.
 pub(super) const KEEN4: &[Site] = &[
     Site {
         offset: 0x1D531,
@@ -407,7 +406,7 @@ pub(super) const KEEN4: &[Site] = &[
 /// panel runs the mod's own routine against loading over and over, which may
 /// reset score and lives; F9 runs it too. The code is Keen 4's otherwise, the
 /// first hook in place of the Esc compare alone.
-/// Source: `keen456-v14-*.asm /dEP=4 /dSKATER=1`; the last `Site`
+/// Source: `k456*.asm /dEP=4 /dSKATER=1`; the last `Site`
 /// added.
 const SKATER_SQUIRREL: &[Site] = &[
     Site {
@@ -523,7 +522,7 @@ const QUILLSHEEP: &[Site] = &[
 ];
 
 /// Keen 5 v1.4 EGA: Keen 4's code at the episode's addresses.
-/// Source: `keen456-v14-*.asm /dEP=5`.
+/// Source: `k456*.asm /dEP=5`.
 const KEEN5: &[Site] = &[
     Site {
         offset: 0x1B346,
@@ -604,7 +603,7 @@ const KEEN5: &[Site] = &[
 /// Keen 6 v1.4 EGA: Keen 4's code at the episode's addresses, QuickSave in
 /// `US_CenterSaveWindow` and QuickLoad in `VW_DrawSprite`, as Keen 14 has
 /// code of its own in `IN_ClearButtonLatch`.
-/// Source: `keen456-v14-*.asm /dEP=6`.
+/// Source: `k456*.asm /dEP=6`.
 pub(super) const KEEN6: &[Site] = &[
     Site {
         offset: 0x1A018,
@@ -687,7 +686,7 @@ pub(super) const KEEN6: &[Site] = &[
 /// the QuickLoad part into `VW_DrawSprite`, neither ever called. F6 writes
 /// slot 7, `SAVEGM6.KDR`; F9 loads it inside a cache level, as the control
 /// panel does, without the "PAUSED" window the panel's load leaves.
-/// Source: `kdreams-*.asm /dVER=193`.
+/// Source: `kdr*.asm /dVER=193`.
 const KDREAMS: &[Site] = &[
     Site {
         offset: 0x12D38,
@@ -766,7 +765,7 @@ const KDREAMS: &[Site] = &[
 ];
 
 /// Keen Dreams v1.13, the shareware release: v1.93's code at its addresses.
-/// Source: `kdreams-*.asm /dVER=113`.
+/// Source: `kdr*.asm /dVER=113`.
 pub(super) const KDREAMS_113: &[Site] = &[
     Site {
         offset: 0x13C2C,
@@ -848,7 +847,7 @@ pub(super) const KDREAMS_113: &[Site] = &[
 /// of Keen Dreams v1.13's `CheckKeys` (the 0x90), so that only Esc opens the
 /// control panel. The code goes in place of the Esc compare alone, to keep it
 /// so; QuickLoad is v1.13's.
-/// Source: `kdreams-*.asm /dVER=113 /dESCONLY=1`; the hook with the mod's
+/// Source: `kdr*.asm /dVER=113 /dESCONLY=1`; the hook with the mod's
 /// bytes before the compare added.
 const INTELLIGENCE_GOLD: &[Site] = &[
     Site {
@@ -1018,7 +1017,7 @@ const KEEN3_132: &[Site] = &[
 /// Keen 4 v1.4 GT (the GT Interactive release): built with Borland C++ 3.1
 /// and its library, so the code sits elsewhere and the C library's `open`,
 /// `read`, `write` and `close` too; the functions are the same.
-/// Source: `keen456-v14-*.asm /dEP=4 /dGTREL=1`.
+/// Source: `k456*.asm /dEP=4 /dGTREL=1`.
 const KEEN4_GT: &[Site] = &[
     Site {
         offset: 0x1A8BE,
@@ -1097,7 +1096,7 @@ const KEEN4_GT: &[Site] = &[
 ];
 
 /// Keen 5 v1.4 GT: as Keen 4 v1.4 GT.
-/// Source: `keen456-v14-*.asm /dEP=5 /dGTREL=1`.
+/// Source: `k456*.asm /dEP=5 /dGTREL=1`.
 const KEEN5_GT: &[Site] = &[
     Site {
         offset: 0x1B8DC,
@@ -1177,7 +1176,7 @@ const KEEN5_GT: &[Site] = &[
 
 /// Keen 6 v1.5: as v1.4, built with Borland C++ 3.1, whose `CheckKeys` has
 /// no stack frame; the copy-protection-free build has the same code here.
-/// Source: `keen456-v14-*.asm /dEP=6 /dV15=1`.
+/// Source: `k456*.asm /dEP=6 /dV15=1`.
 const KEEN6_15: &[Site] = &[
     Site {
         offset: 0x19D6C,
@@ -1259,7 +1258,7 @@ const KEEN6_15: &[Site] = &[
 /// own: as Keen 4 v1.4, at the addresses of its build with Borland C++ 3.1.
 /// Its source has no `IN_LatchButtons`, so the second half of the code is in
 /// `VW_DrawSprite`, which it never calls.
-/// Source: `keen456-v14-*.asm /dEP=4 /dRTTS=1`.
+/// Source: `k456*.asm /dEP=4 /dRTTS=1`.
 const SHADOWLANDS: &[Site] = &[
     Site {
         offset: 0x1A9DC,
@@ -1340,7 +1339,7 @@ const SHADOWLANDS: &[Site] = &[
 /// Atroxian Realm v1.4: as Return to the Shadowlands, at its own addresses.
 /// It's built on the Keen Dreams source, with Keen 4's engine parts. Its
 /// checkpoints are in the saves already, as its own save code puts them there.
-/// Source: `keen456-v14-*.asm /dEP=4 /dAREALM=1`.
+/// Source: `k456*.asm /dEP=4 /dAREALM=1`.
 const ATROXIAN_REALM: &[Site] = &[
     Site {
         offset: 0x1A92D,
@@ -1449,7 +1448,7 @@ const FORAY: &[Site] = &[
 /// Keen Dreams Gold Edition of 2026-05-31: as Atroxian Realm, but its key
 /// check lets only Esc into the control panel, so only that compare is
 /// replaced, and F9 is the boss key there, which the third site skips.
-/// Source: `keen456-v14-*.asm /dEP=4 /dKDGOLD=1`.
+/// Source: `k456*.asm /dEP=4 /dKDGOLD=1`.
 const DREAMS_GOLD: &[Site] = &[
     Site {
         offset: 0x1DC2C,
@@ -1529,7 +1528,7 @@ const DREAMS_GOLD: &[Site] = &[
 /// addresses its debug information gives, half of it in `VW_DrawSprite`, as
 /// for the source mods above. Its save header holds Keen 5's `PrintX` address,
 /// not its own.
-/// Source: `keen456-v14-*.asm /dEP=5 /dOSI=1`.
+/// Source: `k456*.asm /dEP=5 /dOSI=1`.
 const STATION_INFILTRATION: &[Site] = &[
     Site {
         offset: 0x1D9AF,
@@ -1610,7 +1609,7 @@ const STATION_INFILTRATION: &[Site] = &[
 /// Keen 4 v1.4 CGA (also the FormGen release, whose code is the same): Keen
 /// 4's code at that build's addresses, in `US_CenterSaveWindow` and
 /// `IN_ClearButtonLatch`.
-/// Source: `keen456-v14-*.asm /dEP=4 /dCGA=1`.
+/// Source: `k456*.asm /dEP=4 /dCGA=1`.
 const KEEN4_CGA: &[Site] = &[
     Site {
         offset: 0x1818F,
@@ -1689,7 +1688,7 @@ const KEEN4_CGA: &[Site] = &[
 ];
 
 /// Keen 5 v1.4 CGA: the same at its addresses.
-/// Source: `keen456-v14-*.asm /dEP=5 /dCGA=1`.
+/// Source: `k456*.asm /dEP=5 /dCGA=1`.
 const KEEN5_CGA: &[Site] = &[
     Site {
         offset: 0x19019,
@@ -1768,7 +1767,7 @@ const KEEN5_CGA: &[Site] = &[
 ];
 
 /// Keen 6 v1.4 CGA: the same at its addresses.
-/// Source: `keen456-v14-*.asm /dEP=6 /dCGA=1`.
+/// Source: `k456*.asm /dEP=6 /dCGA=1`.
 const KEEN6_CGA: &[Site] = &[
     Site {
         offset: 0x18011,
@@ -1848,7 +1847,7 @@ const KEEN6_CGA: &[Site] = &[
 
 /// Keen 6 v1.5 CGA: the same at its addresses; built with Borland C++ 3.1,
 /// like v1.5 EGA.
-/// Source: `keen456-v14-*.asm /dEP=6 /dV15=1 /dCGA=1`.
+/// Source: `k456*.asm /dEP=6 /dV15=1 /dCGA=1`.
 const KEEN6_15_CGA: &[Site] = &[
     Site {
         offset: 0x17E29,
@@ -1928,7 +1927,7 @@ const KEEN6_15_CGA: &[Site] = &[
 
 /// DarkAle's New Keen 5 Levelpack v1.1 (its `RCK5.EXE`): Keen 5's patch at
 /// the addresses its debug information gives.
-/// Source: `keen456-v14-*.asm /dEP=5 /dDARKALE=1`.
+/// Source: `k456*.asm /dEP=5 /dDARKALE=1`.
 const DARKALE_LEVELPACK: &[Site] = &[
     Site {
         offset: 0x1B48C,
