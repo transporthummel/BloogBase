@@ -87,7 +87,7 @@ KEEN_GAMES=… cargo test --lib covers::tests::dreams_map_titles -- --ignored
 KEEN_MODS=<unpacked mods, one folder each> KEEN_GAMES=… KEEN_OUT=<folder> \
   cargo test --lib covers::tests::mods -- --ignored
 KEEN_MODS=… cargo test --lib covers::tests::revival_of_bliss -- --ignored   # cover from CRAIG/
-KEEN_MODS=… cargo test --lib quicksave::tests::source_mods -- --ignored   # source mods take QuickSave
+cargo test --lib quicksave::tests::source_mods -- --ignored   # source mods take QuickSave; downloads cached by pnpm index:check
 ```
 
 - **Versions:** every folder in `versions/` (one per catalog version, named
