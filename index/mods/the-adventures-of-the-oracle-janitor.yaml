@@ -1,0 +1,51 @@
+id: the-adventures-of-the-oracle-janitor
+name: "The Adventures of The Oracle Janitor"
+game: keen1
+requires: [keen1-1.1, keen1-1.31]
+authors: ["Ceilick"]
+authorLinks:
+  "Ceilick": https://keenwiki.shikadi.net/wiki/User:Ceilick
+released: 2005-01-27
+added: 2026-12-15
+type: episode
+description: "Keen is held on an alien ship, and the Council sends the Oracle's grumpy old janitor to free him. One level of silly humour in which four gems open Keen's prison."
+translations:
+  de:
+    description: "Keen sitzt auf einem Alienschiff fest, und der Rat schickt den mürrischen alten Hausmeister des Orakels, um ihn zu befreien. Ein Level voll albernem Humor, in dem vier Edelsteine Keens Gefängnis öffnen."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/The_Adventures_of_The_Oracle_Janitor
+  keenmodding: https://keenmodding.org/viewtopic.php?t=472
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen1/m.ceilick.oracle_janitor_1.k1.2005-01-27.zip
+    sha256: b9473a7ca1c9959953b6f432da10e9ad44839c8e6d801a65214eb2e0b2258906
+    size: 146482
+    fingerprint:
+      sha256: dd56e1bfffc8b4e17791db84ed2b3d80df207788ffe4aa0aa94de5d927ac8c5a
+      files:
+        [
+          "1lm.pat",
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          LEVEL01.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          oj1.bat,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          SOUNDS.CK1,
+          status.ck1,
+          STORYTXT.CK1,
+          tiles1.tli,
+        ]
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: "1lm.pat"

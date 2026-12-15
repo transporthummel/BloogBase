@@ -1,0 +1,43 @@
+id: oracle-janitor-2
+name: "Oracle Janitor 2: Mystery of the Monastery"
+game: keen2
+requires: [keen2-1.31]
+authors: ["Ceilick"]
+authorLinks:
+  "Ceilick": https://keenwiki.shikadi.net/wiki/User:Ceilick
+released: 2005-03-13
+added: 2026-12-15
+type: episode
+description: "Keen only wanted to ask for directions, and now shadowy monks have dragged him off to their monastery. The Oracle Janitor goes after him in one level, where he also has to smash the orbs that threaten the galaxy."
+translations:
+  de:
+    description: "Keen wollte nur nach dem Weg fragen, und schon haben ihn finstere Mönche in ihr Kloster verschleppt. Der Hausmeister des Orakels folgt ihm in einem einzigen Level und muss dort auch die Kugeln zerstören, die die Galaxis bedrohen."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Oracle_Janitor_2
+  keenmodding: https://keenmodding.org/viewtopic.php?t=513
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen2/m.ceilick.oracle_janitor_2.k2.2005-03-13.zip
+    sha256: 692405441fe12f7bfdb440814b5a9b7ed730fd6f0e6fed561624e37737be8708
+    size: 79715
+    fingerprint:
+      sha256: 1e9104fbf2b10b31eb061d284c1110e7394c5f90c2329e0844416fb609bf4966
+      files:
+        [
+          CK2PATCH.EXE,
+          EGAHEAD.CK2,
+          EGALATCH.CK2,
+          EGASPRIT.CK2,
+          FINALE.CK2,
+          janitor.pat,
+          LEVEL16.CK2,
+          LEVEL80.CK2,
+          LEVEL81.CK2,
+          LEVEL90.CK2,
+          oj2.bat,
+          story.ck2,
+          tiles2.tli,
+        ]
+recipe:
+  type: patch
+  patcher: CK2PATCH.EXE
+  patch: janitor.pat
