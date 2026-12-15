@@ -97,6 +97,15 @@ struct Patch {
 const MAX_VALUES: usize = 96;
 
 impl Patch {
+    const fn new(game: &'static str, version: &'static str, sites: &'static [Site]) -> Patch {
+        Patch {
+            game,
+            version,
+            sites,
+            mods_own: false,
+        }
+    }
+
     /// The patch as patch file lines, relocated words as `RW` values.
     fn lines(&self) -> String {
         let mut out = String::from("\n# QuickSave (F6) and QuickLoad (F9), added by BloogBase\n");
