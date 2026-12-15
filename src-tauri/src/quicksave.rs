@@ -3110,6 +3110,46 @@ pub mod tests {
         }
     }
 
+    /// Keen -6 takes Keen 1's patch: its `KEEN-6.EXE` runs `ck1patch
+    /// keen1.zat` on the v1.31 it brings. Not in the index, so `KEEN_MOD` is
+    /// a folder with its files; `KEEN_OUT`, another, gets the patched mod.
+    ///
+    /// `KEEN_MOD=<folder> cargo test quicksave::tests::keen_minus_6 -- --ignored`
+    #[test]
+    #[ignore = "needs the mod's files"]
+    fn keen_minus_6() {
+        let Some(shipped) = std::env::var_os("KEEN_MOD").map(PathBuf::from) else {
+            eprintln!("no KEEN_MOD, nothing checked");
+            return;
+        };
+        let game = catalog::game("keen1").unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let copy = |from: &Path, to: &Path| {
+            for file in fs::read_dir(from).unwrap() {
+                let file = file.unwrap();
+                fs::copy(file.path(), to.join(file.file_name())).unwrap();
+            }
+        };
+        copy(&shipped, dir);
+        let recipe = Recipe::Program {
+            program: "KEEN-6.EXE".into(),
+            args: Vec::new(),
+        };
+        assert_eq!(status(game, &recipe, &[dir]), Some(QuickSave::Patchable));
+        apply(game, &recipe, dir).unwrap();
+        assert_eq!(status(game, &recipe, &[dir]), Some(QuickSave::BuiltIn));
+        // Only the patch file changes.
+        for file in fs::read_dir(&shipped).unwrap() {
+            let name = file.unwrap().file_name();
+            let same = fs::read(shipped.join(&name)).unwrap() == fs::read(dir.join(&name)).unwrap();
+            assert_eq!(same, !name.eq_ignore_ascii_case("KEEN1.ZAT"), "{name:?}");
+        }
+        if let Some(out) = std::env::var_os("KEEN_OUT") {
+            copy(dir, Path::new(&out));
+        }
+    }
+
     /// A patcher `stands_in_for` knows in tests.
     pub const OLD_PATCHER: &[u8] = b"MZ stands in for an old patcher";
 

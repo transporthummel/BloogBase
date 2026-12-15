@@ -428,6 +428,34 @@ mod tests {
     }
 
     #[test]
+    fn basic_launchers_name_patch_files() {
+        // As Keen -6's KEEN-6.EXE: code follows the text without a gap.
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let text = b"ck1patch keen1.zat";
+        let menu = |length: u8| [b"\x01\0", &[length, 0, b'v', 0][..], text, b"H\0\xB2"].concat();
+        write_folder(
+            dir,
+            &[
+                ("MENU.EXE", &menu(18)),
+                ("OTHER.EXE", &menu(19)),
+                ("KEEN1.ZAT", b"# a mod\n%ext ck1\n%end\n"),
+            ],
+        );
+        let run = |program: &str| {
+            let recipe = Recipe::Program {
+                program: program.into(),
+                args: Vec::new(),
+            };
+            let keen1 = crate::catalog::game("keen1").unwrap();
+            targets(keen1, &recipe, &Files(&[dir]))
+        };
+        assert_eq!(run("MENU.EXE"), [Target::Patch(dir.join("KEEN1.ZAT"))]);
+        // A name that goes on is another one.
+        assert_eq!(run("OTHER.EXE"), [Target::Exe(dir.join("OTHER.EXE"))]);
+    }
+
+    #[test]
     fn launchers_patch_files_by_any_name() {
         // As The Prisoner's Dilemma's DILEMMA.EXE: `patch3.ck6` goes after
         // one of the others, and `patch.ck6` isn't there yet.

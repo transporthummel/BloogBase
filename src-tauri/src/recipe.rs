@@ -667,9 +667,20 @@ fn named_at(program: &[u8], name: &str) -> Option<usize> {
         .filter(|(_, w)| *w == name.as_bytes())
         .map(|(at, _)| at)
         .find(|&at| {
+            let end = at + name.len();
             !in_name(at.checked_sub(1).and_then(|i| program.get(i)))
-                && !in_name(program.get(at + name.len()))
+                && (!in_name(program.get(end)) || ends_basic_text(program, at, end))
         })
+}
+
+/// Whether a text of a QuickBASIC program that holds `at` ends at `end`:
+/// its length comes before it, then its address, and code may follow right
+/// after, as in Keen -6's `KEEN-6.EXE` (`ck1patch keen1.zatH`).
+fn ends_basic_text(program: &[u8], at: usize, end: usize) -> bool {
+    (at.saturating_sub(80).max(4)..=at)
+        .rev()
+        .take_while(|&start| start == at || matches!(program[start], b' '..=b'~'))
+        .any(|start| program[start - 4..start - 2] == ((end - start) as u16).to_le_bytes())
 }
 
 /// The `%ext` of a patch file, upper case, e.g. `CK4`.
