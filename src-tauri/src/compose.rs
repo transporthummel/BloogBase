@@ -166,7 +166,7 @@ pub fn ensure(
         tracing::info!("one-button firing for {profile_id}: {status:?}");
     }
     if quicksave {
-        let status = quicksave::apply(game, recipe, &tmp)?;
+        let status = quicksave::apply_profile(game, mod_layer, &tmp)?;
         tracing::info!("QuickSave for {profile_id}: {status:?}");
     }
     if let Some(custom) = custom {
@@ -463,7 +463,7 @@ fn composition_hash(
         }
     }
     if quicksave {
-        h.update(b"\nquicksave v9");
+        h.update(b"\nquicksave v10");
     }
     if let Some(custom) = custom {
         h.update(format!(

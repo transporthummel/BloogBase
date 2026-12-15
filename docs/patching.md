@@ -252,6 +252,14 @@ DOSBox Staging has no save states, so this is the way there.
   Debugger information `OSI.EXE` still has. Its save header must hold Keen
   5's `PrintX` address (`9B9Fh`), not its own. v1.0 only has the Omnispeak
   build for DOS and counts as `ownExe`.
+- **Revival of Bliss** starts whole games in folders of their own from its
+  menu, `KEEN/` and `CRAIG/`, each Keen 4 v1.4 EGA with a patch file. The
+  recipe (`play.bat`) doesn't tell what runs, so for a mod with `saveDirs`
+  the batch files in those folders do (`quicksave::parts`), and each gets
+  the patch; one that can't take it stops it for all. The epilogue isn't
+  patched: the menu writes its files into `FUTURE/` during the session, once
+  the password is entered. F6 and F9 do there what they do in the mod, and
+  no notice says so.
 - **Foray in the Forest v2.0 and v2.0a**: the mod has QuickSave (F5) and
   QuickLoad (F9) of its own, for the slot last used and with its own rules:
   saving in a level costs a life, except on Easy, and isn't possible on

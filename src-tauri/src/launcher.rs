@@ -379,11 +379,7 @@ pub fn prepare(
     };
     let command = runnable(command, args, &lower, &dirs.exit_screen)?;
     let one_button = one_button_key(game, &layers, base.is_some(), firing);
-    let recipe = layers
-        .mod_layer
-        .as_ref()
-        .map_or(&Recipe::Episode, |m| &m.recipe);
-    let quicksave = quicksave::status(game, recipe, &[&lower]);
+    let quicksave = quicksave::profile_status(game, layers.mod_layer.as_ref(), &[&lower]);
 
     let confs = dosconf::ensure(
         paths,

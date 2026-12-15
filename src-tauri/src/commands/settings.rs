@@ -143,10 +143,9 @@ pub fn profile_quicksave(
     if profile.missing_game.is_some() {
         return Ok(None);
     }
-    let recipe = layers.mod_layer.as_ref().map(|m| &m.recipe);
-    Ok(quicksave::status(
+    Ok(quicksave::profile_status(
         game,
-        recipe.unwrap_or(&Recipe::Episode),
+        layers.mod_layer.as_ref(),
         &layers.sources(),
     ))
 }

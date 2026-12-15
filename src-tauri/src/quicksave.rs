@@ -27,6 +27,7 @@ use specta::Type;
 use crate::catalog::Game;
 use crate::error::Result;
 use crate::patchfile::{Files, Target, patch_exe, target_image, targets, with_lines};
+use crate::profiles::ModLayer;
 use crate::recipe::{self, Recipe};
 use crate::{ckpatch, detect};
 
@@ -335,6 +336,92 @@ pub fn supports(game_id: &str) -> bool {
     patches(game_id).next().is_some()
 }
 
+/// The parts of a mod whose own menu starts whole games in folders of their
+/// own, the index entry's `saveDirs`: each folder with the batch files in it
+/// that run the game or its patcher, as Revival of Bliss's `KEEN\file.bat`.
+/// Empty for a mod whose recipe tells what it runs. A folder without such a
+/// batch file is left out: Revival of Bliss's epilogue is only written by its
+/// menu, once the password is entered.
+fn parts(game: &Game, layer: &ModLayer, dirs: &[&Path]) -> Vec<(String, Recipe)> {
+    if layer.save_dirs.is_empty() || !targets(game, &layer.recipe, &Files(dirs)).is_empty() {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for part in &layer.save_dirs {
+        let inside: Vec<PathBuf> = dirs.iter().map(|d| d.join(&part.dir)).collect();
+        let inside: Vec<&Path> = inside.iter().map(PathBuf::as_path).collect();
+        let files = Files(&inside);
+        let mut names = files.names();
+        names.sort();
+        names.dedup();
+        for file in names {
+            if !file.to_ascii_lowercase().ends_with(".bat") {
+                continue;
+            }
+            let recipe = Recipe::Batch { file };
+            if !targets(game, &recipe, &files).is_empty() {
+                out.push((part.dir.clone(), recipe));
+            }
+        }
+    }
+    out
+}
+
+/// Where a profile stands with the patch, as [`status`], also for a mod
+/// with whole games in folders ([`parts`]): one that can't take it speaks
+/// for all. `layer` is `None` for a game alone.
+pub fn profile_status(game: &Game, layer: Option<&ModLayer>, dirs: &[&Path]) -> Option<QuickSave> {
+    let Some(layer) = layer else {
+        return status(game, &Recipe::Episode, dirs);
+    };
+    let parts = parts(game, layer, dirs);
+    if parts.is_empty() {
+        return status(game, &layer.recipe, dirs);
+    }
+    let judged: Vec<QuickSave> = parts
+        .iter()
+        .map(|(part, recipe)| {
+            let inside: Vec<PathBuf> = dirs.iter().map(|d| d.join(part)).collect();
+            let inside: Vec<&Path> = inside.iter().map(PathBuf::as_path).collect();
+            status(game, recipe, &inside)
+        })
+        .collect::<Option<_>>()?;
+    Some(together(&judged))
+}
+
+/// Applies the patch to a profile's files in `dir`, as [`apply`], in each of
+/// a mod's [`parts`] if it has them.
+pub fn apply_profile(game: &Game, layer: Option<&ModLayer>, dir: &Path) -> Result<QuickSave> {
+    let Some(layer) = layer else {
+        return apply(game, &Recipe::Episode, dir);
+    };
+    let parts = parts(game, layer, &[dir]);
+    if parts.is_empty() {
+        return apply(game, &layer.recipe, dir);
+    }
+    let status = profile_status(game, Some(layer), &[dir]).unwrap_or(QuickSave::Unknown);
+    if status == QuickSave::Patchable {
+        for (part, recipe) in &parts {
+            apply(game, recipe, &dir.join(part))?;
+        }
+    }
+    Ok(status)
+}
+
+/// How all of `judged` stand together: one that can't take the patch speaks
+/// for all, then one that still can.
+fn together(judged: &[QuickSave]) -> QuickSave {
+    if judged.is_empty() {
+        QuickSave::Unknown
+    } else if let Some(q) = judged.iter().find(|q| !q.available()) {
+        *q
+    } else if judged.iter().all(|q| *q != QuickSave::Patchable) {
+        judged[0]
+    } else {
+        QuickSave::Patchable
+    }
+}
+
 /// Where a profile stands with the patch; `None` for games without it.
 /// `dirs` are its files, topmost first, e.g. the mod's over the install's.
 pub fn status(game: &Game, recipe: &Recipe, dirs: &[&Path]) -> Option<QuickSave> {
@@ -347,15 +434,7 @@ pub fn status(game: &Game, recipe: &Recipe, dirs: &[&Path]) -> Option<QuickSave>
         .iter()
         .map(|t| judge(game, t, &files, rw).1)
         .collect();
-    Some(if judged.is_empty() {
-        QuickSave::Unknown
-    } else if let Some(q) = judged.iter().find(|q| !q.available()) {
-        *q
-    } else if judged.iter().all(|q| *q != QuickSave::Patchable) {
-        judged[0]
-    } else {
-        QuickSave::Patchable
-    })
+    Some(together(&judged))
 }
 
 /// Applies the patch to the files in `dir`, a disposable copy, wherever what
@@ -2127,6 +2206,91 @@ pub mod tests {
         };
         assert_eq!(status(keen4(), &recipe, &[dir]), Some(QuickSave::Unknown));
         assert!(!QuickSave::Unknown.available());
+    }
+
+    /// A mod whose menu `play.bat` starts whole games in `KEEN/` and
+    /// `CRAIG/`, and one in `FUTURE/` it writes itself.
+    fn mod_with_parts(files: &Path) -> ModLayer {
+        ModLayer {
+            files: files.to_path_buf(),
+            base: None,
+            recipe: Recipe::Batch {
+                file: "play.bat".into(),
+            },
+            save_dirs: ["KEEN", "CRAIG", "FUTURE"]
+                .iter()
+                .map(|d| serde_json::from_value(serde_json::json!({"dir": d, "name": d})).unwrap())
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn games_in_folders_a_menu_starts_are_patched_each() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let pat = b"%ext ck4\n%end\n";
+        let bat = b"@echo off\r\nCK4PATCH.EXE abiathar.pat\r\n";
+        let patcher = ckpatch::bundled("keen4").unwrap().1;
+        write_folder(dir, &[("play.bat", b"MKLAUNCH.EXE /b a.bat b.bat\r\n")]);
+        for part in ["KEEN", "CRAIG"] {
+            let files: [(&str, &[u8]); 5] = [
+                ("KEEN4E.EXE", &exe()),
+                ("CK4PATCH.EXE", patcher),
+                ("abiathar.pat", pat),
+                // Two batch files for one patch file: it goes in once.
+                ("file.bat", bat),
+                ("REVIVAL.bat", bat),
+            ];
+            write_folder(&dir.join(part), &files);
+        }
+        write_folder(&dir.join("FUTURE"), &[("CK4PATCH.EXE", patcher)]);
+        let layer = mod_with_parts(dir);
+        let status = || profile_status(keen4(), Some(&layer), &[dir]);
+        assert_eq!(status(), Some(QuickSave::Patchable));
+        apply_profile(keen4(), Some(&layer), dir).unwrap();
+        assert_eq!(status(), Some(QuickSave::BuiltIn));
+        for part in ["KEEN", "CRAIG"] {
+            let text = fs::read_to_string(dir.join(part).join("abiathar.pat")).unwrap();
+            assert_eq!(text.matches("# QuickSave").count(), 1, "{part}");
+        }
+
+        // One that can't take it stops it for all.
+        let hooked = "%ext ck4\n%patch $7976 $90\n%end\n";
+        fs::write(dir.join("KEEN/abiathar.pat"), pat).unwrap();
+        fs::write(dir.join("CRAIG/abiathar.pat"), hooked).unwrap();
+        assert_eq!(
+            apply_profile(keen4(), Some(&layer), dir).unwrap(),
+            QuickSave::ModPatches
+        );
+        assert_eq!(fs::read(dir.join("KEEN/abiathar.pat")).unwrap(), pat);
+    }
+
+    /// Revival of Bliss takes QuickSave as Keen and as Craig. Reads the
+    /// archive `pnpm index:check` cached.
+    ///
+    /// `cargo test quicksave::tests::revival_of_bliss -- --ignored`
+    #[test]
+    #[ignore = "needs the index's cached downloads"]
+    fn revival_of_bliss() {
+        let archive = Path::new(env!("CARGO_MANIFEST_DIR")).join(
+            "../.local/mods/index-cache/374bbf6f22c5c1443b9f628d552555d0988a291ba52738e32a3485d1bd709c8c.zip",
+        );
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        zip::ZipArchive::new(fs::File::open(archive).unwrap())
+            .unwrap()
+            .extract(dir)
+            .unwrap();
+        let layer = mod_with_parts(dir);
+        let status = || profile_status(keen4(), Some(&layer), &[dir]);
+        assert_eq!(status(), Some(QuickSave::Patchable));
+        apply_profile(keen4(), Some(&layer), dir).unwrap();
+        assert_eq!(status(), Some(QuickSave::BuiltIn));
+        for part in ["KEEN", "CRAIG"] {
+            let text = fs::read(dir.join(part).join("abiathar.pat")).unwrap();
+            let text = String::from_utf8_lossy(&text);
+            assert_eq!(text.matches("# QuickSave").count(), 1, "{part}");
+        }
     }
 
     /// A patcher `stands_in_for` knows in tests.
