@@ -1,4 +1,9 @@
 name: "Death to the Vorticons"
+description: "Shikadi's trilogy starts as a new take on Keen 3 and then goes its own way, into a dream of a Vorticon mothership and to a planet ruled by demons. Enemies from different episodes meet along the way."
+translations:
+  de:
+    name: "Death to the Vorticons"
+    description: "Die Trilogie von Shikadi beginnt als neue Fassung von Keen 3 und geht dann eigene Wege: in einen Traum von einem Mutterschiff und auf einen Planeten voller Dämonen. Unterwegs treffen Gegner aus verschiedenen Episoden aufeinander."
 episodes:
   - mod: death-to-the-vorticons
   - mod: death-to-the-vorticons-2

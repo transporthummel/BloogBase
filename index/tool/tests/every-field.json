@@ -195,6 +195,7 @@
           "description": "Eine ausgedachte Reihe mit jedem Feld."
         }
       },
+      "keenwiki": "https://keenwiki.shikadi.net/wiki/Every_Field_Series",
       "episodes": [
         { "game": "keen4", "number": "1" },
         { "mod": "every-field", "title": "Every Field", "number": "2" }

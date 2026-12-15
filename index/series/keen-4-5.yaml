@@ -1,4 +1,10 @@
 name: "Goodbye, Galaxy!"
+description: "The Shikadi want to blow up the galaxy. Keen first has to free the Oracle of Gnosticus IV to learn more, then stop their Armageddon Machine. The second Commander Keen series, in two episodes."
+translations:
+  de:
+    name: "Goodbye, Galaxy!"
+    description: "Die Shikadi wollen die Galaxis in die Luft jagen. Um mehr zu erfahren, muss Keen erst das Orakel von Gnosticus IV befreien und dann ihre Armageddon-Maschine aufhalten. Die zweite Commander-Keen-Reihe, in zwei Episoden."
+keenwiki: https://keenwiki.shikadi.net/wiki/Goodbye,_Galaxy!
 episodes:
   - game: keen4
   - game: keen5

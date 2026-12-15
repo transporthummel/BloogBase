@@ -1,4 +1,9 @@
 name: "The Grand Intellect"
+description: "Mortimer as the Grand Intellect, seen from both sides: first Keen fights him, then you play Mortimer against Keen. Two mods for Keen 1 and Keen 2, with Szemigi involved in both."
+translations:
+  de:
+    name: "The Grand Intellect"
+    description: "Mortimer als Grand Intellect, von beiden Seiten gesehen: Erst kämpft Keen gegen ihn, dann spielt man Mortimer gegen Keen. Zwei Mods für Keen 1 und Keen 2, an beiden war Szemigi beteiligt."
 episodes:
   - mod: the-grand-intellect-doomship-dilemma
     title: "Doomship Dilemma"

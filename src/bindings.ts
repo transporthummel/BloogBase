@@ -1013,6 +1013,8 @@ export type IndexSeries = {
 	description?: string | null,
 	/**  Language code → the series' texts in that language. */
 	translations?: { [key in string]: SeriesTranslation },
+	/**  The series' own KeenWiki page, if it has one. */
+	keenwiki?: string | null,
 	/**  The main parts, in order, each with its number. */
 	episodes: SeriesPart[],
 	/**  Level packs and extras, without a number. */

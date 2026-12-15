@@ -1,4 +1,10 @@
 name: "The Grand Intelligence"
+description: "In a parallel universe, Mortimer's counterpart Martinez McMeyer is the hero and Keen the villain. Szemigi's trilogy was followed by a Keen 4 mod set in Keen's own universe and a Keen Dreams mod that brings the earlier parts together."
+translations:
+  de:
+    name: "The Grand Intelligence"
+    description: "In einem Paralleluniversum ist Mortimers Gegenstück Martinez McMeyer der Held und Keen der Schurke. Auf Szemigis Trilogie folgten eine Keen-4-Mod in Keens eigenem Universum und eine Keen-Dreams-Mod, die die früheren Teile vereint."
+keenwiki: https://keenwiki.shikadi.net/wiki/The_Grand_Intelligence_Trilogy
 episodes:
   - mod: the-grand-intelligence-cybernetic-dream
     title: "Cybernetic Dream"

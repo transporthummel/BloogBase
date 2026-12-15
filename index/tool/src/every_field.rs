@@ -267,10 +267,11 @@ fn sets_every_field() {
         name: _,
         description,
         translations,
+        keenwiki,
         episodes,
         bonus,
     } = &series[0];
-    all_set!("series": description, translations, episodes, bonus);
+    all_set!("series": description, translations, keenwiki, episodes, bonus);
     let SeriesTranslation {
         name: _,
         description,

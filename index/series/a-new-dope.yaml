@@ -1,4 +1,9 @@
 name: "A New Dope"
+description: "Keen has lost his genius to aliens and wins it back in KeenRush's Keen 3 mod, followed by two level packs from the community."
+translations:
+  de:
+    name: "A New Dope"
+    description: "Aliens haben Keen sein Genie geraubt, und in KeenRushs Keen-3-Mod holt er es sich zurück. Dazu kommen zwei Levelpacks aus der Community."
 episodes:
   - mod: a-new-dope
   - mod: a-new-dope-levelpack

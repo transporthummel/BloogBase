@@ -355,7 +355,8 @@ catalog), there are no placeholders for missing ones.
 ```yaml
 name: "The Universe is Toast!"
 description: "…" # optional, a sentence or two
-translations: { de: { name: "…", description: "…" } } # optional
+translations: { de: { name: "…", description: "…" } } # optional, always with the name
+keenwiki: https://keenwiki.shikadi.net/wiki/… # optional: the series' own page
 episodes: # the main parts, numbered in this order
   - mod: the-keys-of-krodacia
   - mod: dead-in-the-desert

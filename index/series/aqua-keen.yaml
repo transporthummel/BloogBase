@@ -1,4 +1,9 @@
 name: "Aqua Keen: Beneath the Blue"
+description: "Billy spends his summer on Earth and dives into the sea as Aqua Keen. What starts with a toxic red tide ends with the search for a way to stop doomsday. A trilogy by Dawg."
+translations:
+  de:
+    name: "Aqua Keen: Beneath the Blue"
+    description: "Billy verbringt den Sommer auf der Erde und taucht als Aqua Keen ins Meer. Was mit einer giftigen Roten Flut beginnt, endet mit der Suche nach einem Mittel gegen den Weltuntergang. Eine Trilogie von Dawg."
 episodes:
   - mod: aqua-keen-1-red-tide
     title: "Red Tide"

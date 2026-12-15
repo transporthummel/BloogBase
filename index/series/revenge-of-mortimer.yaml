@@ -1,4 +1,10 @@
 name: "Revenge of Mortimer"
+description: "Mortimer claims to have turned good, and then the mind-controlled Sqeeks kidnap him. Keen sets out to rescue him and finds out what is really going on. A trilogy by Quinton."
+translations:
+  de:
+    name: "Revenge of Mortimer"
+    description: "Mortimer will angeblich ein Guter geworden sein, da entführen ihn die Sqeeks, die unter fremder Gedankenkontrolle stehen. Keen will ihn retten und kommt dahinter, was wirklich gespielt wird. Eine Trilogie von Quinton."
+keenwiki: https://keenwiki.shikadi.net/wiki/Revenge_of_Mortimer
 episodes:
   - mod: mort-s-rescue
     title: "Mort's Rescue"

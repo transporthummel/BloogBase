@@ -1,4 +1,9 @@
 name: "Mitchell's Levelpack Series"
+description: "Three small level packs by Mitchell from early 2001, each with a single new level for Keen 1 or Keen 2."
+translations:
+  de:
+    name: "Mitchell's Levelpack Series"
+    description: "Drei kleine Levelpacks von Mitchell aus dem Frühjahr 2001, jedes mit einem einzelnen neuen Level für Keen 1 oder Keen 2."
 episodes:
   - mod: mitchell-s-1st-levelpack
   - mod: mitchell-s-2nd-levelpack

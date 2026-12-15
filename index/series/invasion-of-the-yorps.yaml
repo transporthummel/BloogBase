@@ -1,4 +1,9 @@
 name: "Invasion of the Yorps"
+description: "The usually harmless Yorps turn against Keen, and Mortimer is behind it. Ceilick began the trilogy in 2002 with his first mod; Tulip finished it in 2009."
+translations:
+  de:
+    name: "Invasion of the Yorps"
+    description: "Die sonst so harmlosen Yorps wenden sich gegen Keen, und dahinter steckt Mortimer. Ceilick begann die Trilogie 2002 mit seiner ersten Mod, Tulip stellte sie 2009 fertig."
 episodes:
   - mod: crash-on-gobo-iii
   - mod: planet-destruction

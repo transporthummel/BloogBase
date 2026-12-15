@@ -1,4 +1,9 @@
 name: "Decree of the Skree"
+description: "Keen and his pet Yorp Spot are kidnapped, and the trail leads by way of a Shikadi science ship to the city of the Skree. A trilogy by Ceilick for Keen 1 to 3."
+translations:
+  de:
+    name: "Decree of the Skree"
+    description: "Keen und sein Haustier-Yorp Spot werden entführt, und die Spur führt über ein Forschungsschiff der Shikadi in die Stadt der Skree. Eine Trilogie von Ceilick für Keen 1 bis 3."
 episodes:
   - mod: kidnapped-keen
     title: "Kidnapped Keen"

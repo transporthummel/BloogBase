@@ -1,4 +1,9 @@
 name: "The Generic Mod Series"
+description: "Three short mods by Levellord for Keen 1 to 3, each built around one huge level and each with a different hero: Keen, Jetboy and Xky Rauh."
+translations:
+  de:
+    name: "The Generic Mod Series"
+    description: "Drei kurze Mods von Levellord für Keen 1 bis 3, jede rund um ein großes Level und jede mit einem anderen Helden: Keen, Jetboy und Xky Rauh."
 episodes:
   - mod: generic-mod-i
   - mod: generic-mod-ii

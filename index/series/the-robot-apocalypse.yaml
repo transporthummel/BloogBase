@@ -1,4 +1,9 @@
 name: "The Robot Apocalypse"
+description: "The Shikadi have a new Armageddon machine, and Keen looks for whoever is behind the Robot Apocalypse. A series by DarkAle for Keen 5 and Keen 6, numbered as Keen 13 to 14."
+translations:
+  de:
+    name: "The Robot Apocalypse"
+    description: "Die Shikadi haben eine neue Armageddon-Maschine, und Keen sucht den, der hinter der Roboter-Apokalypse steckt. Eine Reihe von DarkAle für Keen 5 und Keen 6, gezählt als Keen 13 bis 14."
 episodes:
   - mod: the-ultra-omegamatic
     title: "The Ultra Omegamatic"

@@ -1,4 +1,9 @@
 name: "The Universe is Toast"
+description: "An early take on the Keen trilogy that was planned but never released: Mortimer is out to destroy the universe. Xky Rauh began it in 2002 with Episode X, one of the very first Keen mods; Grelphy and Ceilick contributed Episodes Y and Z."
+translations:
+  de:
+    name: "The Universe is Toast"
+    description: "Eine frühe Umsetzung der geplanten, aber nie erschienenen Keen-Trilogie: Mortimer will das Universum zerstören. Xky Rauh begann sie 2002 mit Episode X, einer der allerersten Keen-Mods; Grelphy und Ceilick steuerten die Episoden Y und Z bei."
 episodes:
   - mod: episode-x
   - mod: episode-y

@@ -1,4 +1,9 @@
 name: "Atroxian Realm"
+description: "Keen gets to know the robot-like Atroxians, first as invaders of the planet Krisle, then on the trail of their secret. Two large mods by Gridlock for Keen 4 and Keen 5."
+translations:
+  de:
+    name: "Atroxian Realm"
+    description: "Keen bekommt es mit den roboterartigen Atroxianern zu tun, erst als Invasoren des Planeten Krisle, dann auf der Spur ihres Geheimnisses. Zwei umfangreiche Mods von Gridlock für Keen 4 und Keen 5."
 episodes:
   - mod: atroxian-realm
   - mod: the-alphamatic

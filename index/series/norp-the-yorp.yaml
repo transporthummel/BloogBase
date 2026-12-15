@@ -1,4 +1,9 @@
 name: "Norp the Yorp"
+description: "Keen's pet Yorp is the hero here and takes on Mortimer McMire, even inside his computer and his body. A trilogy by Xtraverse with a short encore."
+translations:
+  de:
+    name: "Norp the Yorp"
+    description: "Hier ist Keens Haustier-Yorp der Held und nimmt es mit Mortimer McMire auf, sogar in dessen Computer und Körper. Eine Trilogie von Xtraverse mit einer kurzen Zugabe."
 episodes:
   - mod: norp-the-yorp-1
     title: "Inside Mortimer's Computer"

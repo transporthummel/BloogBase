@@ -1,4 +1,9 @@
 name: "The Adventures of The Oracle Janitor!"
+description: "Whenever Keen gets into trouble, the Oracle's grumpy old janitor has to get him out of it. Three short, silly mods by Ceilick with one level each."
+translations:
+  de:
+    name: "The Adventures of The Oracle Janitor!"
+    description: "Immer wenn Keen in der Klemme steckt, muss ihn der mürrische alte Hausmeister des Orakels herausholen. Drei kurze, alberne Mods von Ceilick mit je einem Level."
 episodes:
   - mod: the-adventures-of-the-oracle-janitor
   - mod: oracle-janitor-2

@@ -1,4 +1,10 @@
 name: "Invasion of the Vorticons"
+description: "Eight-year-old Billy Blaze flies to Mars in his homemade spaceship and gets in the way of the Vorticons, who are out to destroy Earth. The first three Commander Keen episodes tell one continuous story."
+translations:
+  de:
+    name: "Invasion of the Vorticons"
+    description: "Der achtjährige Billy Blaze fliegt mit seinem selbst gebauten Raumschiff zum Mars und kommt den Vorticons in die Quere, die die Erde zerstören wollen. Die ersten drei Episoden von Commander Keen erzählen eine durchgehende Geschichte."
+keenwiki: https://keenwiki.shikadi.net/wiki/Invasion_of_the_Vorticons
 episodes:
   - game: keen1
   - game: keen2

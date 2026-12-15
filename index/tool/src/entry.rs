@@ -632,12 +632,19 @@ fn text_problems(entry: &Entry, fail: &mut impl FnMut(String)) {
     }
 }
 
+/// What the addresses of KeenWiki's pages start with.
+pub const KEENWIKI_PAGES: &str = "https://keenwiki.shikadi.net/wiki/";
+
+pub fn is_keenwiki_page(url: &str) -> bool {
+    url.starts_with(KEENWIKI_PAGES)
+}
+
 /// What's wrong with its links.
 fn link_problems(entry: &Entry, fail: &mut impl FnMut(String)) {
     if let Some(url) = &entry.links.keenwiki
-        && !url.starts_with("https://keenwiki.shikadi.net/wiki/")
+        && !is_keenwiki_page(url)
     {
-        fail("links.keenwiki must be a https://keenwiki.shikadi.net/wiki/ page".into());
+        fail(format!("links.keenwiki must be a {KEENWIKI_PAGES} page"));
     }
     for url in [
         &entry.links.pckf,

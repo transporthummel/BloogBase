@@ -1,4 +1,9 @@
 name: "Revenge of the Shikadi"
+description: "On Venus, aboard the destroyer Skypest and in a city of Mortimer's own, Keen takes on Mortimer and the Shikadi. A trilogy by Benvolio with a short sequel."
+translations:
+  de:
+    name: "Revenge of the Shikadi"
+    description: "Auf der Venus, an Bord des Zerstörers Skypest und in Mortimers eigener Stadt legt sich Keen mit Mortimer und den Shikadi an. Eine Trilogie von Benvolio mit einem kurzen Nachtrag."
 episodes:
   - mod: vanished-to-venus
   - mod: stopping-the-skypest

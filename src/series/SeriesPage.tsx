@@ -1,5 +1,6 @@
 import { Link, useParams, useRouter, useRouterState } from "@tanstack/react-router";
-import { ArrowLeft, Check, Download, LibraryBig } from "lucide-react";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { ArrowLeft, Check, Download, ExternalLink, LibraryBig } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { type Game, type IndexMod, type Install } from "../bindings";
@@ -92,6 +93,7 @@ export function SeriesPage({ seriesId }: { seriesId: string }) {
     ...states.map((s) => s.indexMod?.entry.authorLinks ?? {}),
   );
   const description = seriesDescription(series, i18n.language);
+  const keenwiki = series.keenwiki;
   const played = states.filter((s) => s.played).length;
   const years = seriesYears(states, games);
   const canPlay = !!runtime.data?.active && !launch.isPending;
@@ -216,6 +218,18 @@ export function SeriesPage({ seriesId }: { seriesId: string }) {
           </span>
         </p>
         {description && <p className="text-sm leading-relaxed">{description}</p>}
+        {keenwiki && (
+          <p className="text-xs">
+            <button
+              type="button"
+              className="inline-flex cursor-pointer items-center gap-1 text-ink underline underline-offset-2"
+              onClick={() => openUrl(keenwiki)}
+            >
+              KeenWiki
+              <ExternalLink className="size-3" aria-hidden />
+            </button>
+          </p>
+        )}
       </div>
       {launch.error && (
         <div className="mb-6">

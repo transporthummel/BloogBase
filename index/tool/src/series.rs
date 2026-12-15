@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::entry::{Catalog, Entry, LANGUAGES, is_slug};
+use crate::entry::{Catalog, Entry, KEENWIKI_PAGES, LANGUAGES, is_keenwiki_page, is_slug};
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -24,6 +24,9 @@ pub struct Series {
     /// Language code (one of [`LANGUAGES`]) → the texts in that language.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub translations: BTreeMap<String, SeriesTranslation>,
+    /// The series' own KeenWiki page, if it has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keenwiki: Option<String>,
     /// The main parts, numbered in this order.
     pub episodes: Vec<SeriesPart>,
     /// Level packs and extras, without a number.
@@ -145,6 +148,11 @@ pub fn problems(series: &Series, entries: &[Entry], catalog: &Catalog) -> Vec<St
             )),
             _ => {}
         }
+    }
+    if let Some(url) = &series.keenwiki
+        && !is_keenwiki_page(url)
+    {
+        fail(format!("keenwiki must be a {KEENWIKI_PAGES} page"));
     }
     if series.episodes.len() < 2 {
         fail("a series needs at least two episodes".into());
@@ -352,6 +360,19 @@ bonus:
         assert!(
             check(&yaml)
                 .contains(&"translations.de.description translates a missing description".into())
+        );
+    }
+
+    #[test]
+    fn the_keenwiki_page_is_checked() {
+        let with = |url: &str| check(&format!("{GOOD}keenwiki: {url}\n"));
+        assert_eq!(
+            with("https://keenwiki.shikadi.net/wiki/Shadow_Keen"),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            with("https://example.com/wiki/Shadow_Keen"),
+            ["keenwiki must be a https://keenwiki.shikadi.net/wiki/ page"]
         );
     }
 

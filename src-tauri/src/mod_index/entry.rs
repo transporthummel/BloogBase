@@ -352,6 +352,9 @@ pub struct IndexSeries {
     /// Language code → the series' texts in that language.
     #[serde(default)]
     pub translations: BTreeMap<String, SeriesTranslation>,
+    /// The series' own KeenWiki page, if it has one.
+    #[serde(default)]
+    pub keenwiki: Option<String>,
     /// The main parts, in order, each with its number.
     pub episodes: Vec<SeriesPart>,
     /// Level packs and extras, without a number.

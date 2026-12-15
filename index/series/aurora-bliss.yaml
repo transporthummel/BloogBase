@@ -1,4 +1,9 @@
 name: "Aurora Bliss"
+description: "A joyride with his neighbour Craig strands Keen on Aurora Bliss, and neither of them is done with the place afterwards. Dave216's trilogy tells the story from both sides: the second part is played as Craig."
+translations:
+  de:
+    name: "Aurora Bliss"
+    description: "Eine Spritztour mit seinem Nachbarn Craig lässt Keen auf Aurora Bliss stranden, und danach kommen beide nicht mehr davon los. Dave216 erzählt die Geschichte von beiden Seiten: Im zweiten Teil der Trilogie spielt man Craig."
 episodes:
   - mod: aurora-bliss
   - mod: canmore-s-redemption

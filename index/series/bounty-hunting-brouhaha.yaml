@@ -1,4 +1,9 @@
 name: "Bounty Hunting Brouhaha"
+description: "Keen becomes an intergalactic bounty hunter. A trilogy by Kohntarkosz_ for Keen 4, 6 and 5; the second part can also be played as Rick Uller, the third is a beta."
+translations:
+  de:
+    name: "Bounty Hunting Brouhaha"
+    description: "Keen wird intergalaktischer Kopfgeldjäger. Eine Trilogie von Kohntarkosz_ für Keen 4, 6 und 5; den zweiten Teil kann man auch als Rick Uller spielen, der dritte ist eine Beta."
 episodes:
   - mod: bounty-hunting-brouhaha
   - mod: the-prisoner-s-dilemma

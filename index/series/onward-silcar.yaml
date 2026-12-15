@@ -1,4 +1,9 @@
 name: "Onward: Silcar"
+description: "It starts with Grandma's stolen tea set and leads Keen to the Evil Eyes, who have the planet Silcar under their spell. A series in four parts by Tulip."
+translations:
+  de:
+    name: "Onward: Silcar"
+    description: "Es beginnt mit Omas gestohlenem Teeservice und führt Keen zu den Evil Eyes, die den Planeten Silcar in ihrem Bann halten. Eine Reihe in vier Teilen von Tulip."
 episodes:
   - mod: onward-silcar-1-nightmare-before-teatime
     title: "Nightmare Before Teatime"

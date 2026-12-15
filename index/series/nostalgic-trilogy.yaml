@@ -1,4 +1,9 @@
 name: "Nostalgic Trilogy"
+description: "Keen searches for his kidnapped pet Yorp Spot, back on Gnosticus IV and then aboard a Shikadi space station. The first two parts of Ceilick's trilogy."
+translations:
+  de:
+    name: "Nostalgic Trilogy"
+    description: "Keen sucht seinen entführten Haustier-Yorp Spot, erst wieder auf Gnosticus IV, dann auf einer Raumstation der Shikadi. Die ersten beiden Teile von Ceilicks Trilogie."
 episodes:
   - mod: return-to-the-shadowlands
   - mod: operation-station-infiltration

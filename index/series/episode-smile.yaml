@@ -1,4 +1,9 @@
 name: "Episode Smile"
+description: "KeenRush's Keen 2 mod about a threat to Gnosticus IV is notorious for its difficulty. Episode Gnash makes it harder still, and the community has added levels of its own."
+translations:
+  de:
+    name: "Episode Smile"
+    description: "KeenRushs Keen-2-Mod um eine Bedrohung für Gnosticus IV ist extrem schwer. Episode Gnash legt noch eins drauf, und auch die Community hat eigene Level beigesteuert."
 episodes:
   - mod: episode-smile
   - mod: episode-gnash

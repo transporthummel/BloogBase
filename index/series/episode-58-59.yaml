@@ -1,4 +1,9 @@
 name: "Episode 58/59"
+description: "Keen as a grown-up who has seen better days, on the trail of the Kreegs. Two Keen 4 mods by Bernie, plus Levellass's offbeat sequel with Mortimer."
+translations:
+  de:
+    name: "Episode 58/59"
+    description: "Keen als Erwachsener, der schon bessere Tage gesehen hat, auf der Spur der Kreegs. Zwei Keen-4-Mods von Bernie, dazu Levellass' schräge Fortsetzung mit Mortimer."
 episodes:
   - mod: episode-58-the-ruin-of-roib
     title: "Episode 58: The Ruin of Roib"

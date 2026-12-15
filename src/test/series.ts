@@ -6,6 +6,7 @@ export const toast: IndexSeries = {
   name: "The Universe is Toast!",
   description: "Keen against the Shikadi.",
   translations: { de: { name: "Das Universum ist Toast!" } },
+  keenwiki: "https://keenwiki.shikadi.net/wiki/The_Universe_is_Toast_(mod_trilogy)",
   episodes: [
     { mod: "keys", title: "The Keys of Krodacia", number: "1" },
     { mod: "desert", title: "Dead in the Desert", number: "2" },

@@ -1,4 +1,9 @@
 name: "Composite CGA Editions"
+description: "Keen 4 and Keen 5, redrawn by VileR for CGA on a composite monitor, where dot patterns blend into 16 colours."
+translations:
+  de:
+    name: "Composite CGA Editions"
+    description: "Keen 4 und Keen 5, von VileR neu gezeichnet für CGA am Composite-Monitor, auf dem Punktmuster zu 16 Farben verschmelzen."
 episodes:
   - mod: keen-4-composite-cga-edition
   - mod: keen-5-composite-cga-edition

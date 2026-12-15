@@ -1,4 +1,9 @@
 name: "SupFanat's Level Pack Series"
+description: "A few big levels by SupFanat for each of Keen 4, 5 and 6, released in 2006 and never continued."
+translations:
+  de:
+    name: "SupFanat's Level Pack Series"
+    description: "Je ein paar große Level von SupFanat für Keen 4, 5 und 6, erschienen 2006 und nie fortgesetzt."
 episodes:
   - mod: supfanat-s-keen-4-level-pack
   - mod: supfanat-s-keen-5-level-pack

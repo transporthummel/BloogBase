@@ -1,4 +1,10 @@
 name: "Shadow Keen"
+description: "Keen sets out to study the magic planet Dune and ends up hunting Mortimer down to his last base. Levellord put the trilogy together in a short time, with graphics from other Keen mods and DOS games like Bio Menace, Duke Nukem and Jazz Jackrabbit."
+translations:
+  de:
+    name: "Shadow Keen"
+    description: "Keen will nur den magischen Planeten Dune erforschen und jagt am Ende Mortimer bis zu dessen letzter Basis. Levellord baute die Trilogie in kurzer Zeit, mit Grafiken aus anderen Keen-Mods und DOS-Spielen wie Bio Menace, Duke Nukem und Jazz Jackrabbit."
+keenwiki: https://keenwiki.shikadi.net/wiki/Shadow_Keen
 episodes:
   - mod: shadowkeen1
     title: "A Shadow Over Dune"

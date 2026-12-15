@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { beforeEach, expect, test, vi } from "vitest";
 import { commands } from "../bindings";
 import { galaxy, toast } from "../test/series";
@@ -127,6 +128,17 @@ test("lists the episodes in order and the bonus parts, each to install or open",
 
   const bonus = screen.getByRole("region", { name: "Bonus" });
   expect(within(bonus).getByRole("heading", { level: 3 })).toHaveTextContent("Desert Levelpack");
+});
+
+test("links the series' KeenWiki page when it has one", async () => {
+  const { unmount } = renderPage("toast");
+  fireEvent.click(await screen.findByRole("button", { name: "KeenWiki" }));
+  expect(openUrl).toHaveBeenCalledWith(toast.keenwiki);
+  unmount();
+
+  renderPage("keen-4-6");
+  await screen.findByRole("region", { name: "Episodes" });
+  expect(screen.queryByRole("button", { name: "KeenWiki" })).not.toBeInTheDocument();
 });
 
 test("original games open their copy or say how to get them", async () => {

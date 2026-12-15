@@ -1,4 +1,10 @@
 name: "The Universe is Toast!"
+description: "Right after Keen 6, Keen finds out that Mortimer wants to destroy the universe. Ceilick's trilogy is based on the official one that was planned but never released; Szemigi's Mirror Menace continues the story."
+translations:
+  de:
+    name: "The Universe is Toast!"
+    description: "Direkt nach Keen 6 erfährt Keen, dass Mortimer das Universum zerstören will. Ceilicks Trilogie greift die offizielle auf, die geplant war, aber nie erschien; Szemigis Mirror Menace erzählt die Geschichte weiter."
+keenwiki: https://keenwiki.shikadi.net/wiki/The_Universe_is_Toast_(mod_trilogy)
 episodes:
   - mod: the-keys-of-krodacia
     title: "The Keys of Krodacia"
