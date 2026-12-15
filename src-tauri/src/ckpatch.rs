@@ -177,8 +177,13 @@ fn strings_on_one_line(text: &str) -> String {
 /// Whether a quoted string is still open at the end of `line`.
 fn opens_string(line: &str) -> bool {
     let mut quoted = false;
-    for c in line.chars() {
+    let mut chars = line.chars();
+    while let Some(c) = chars.next() {
         match c {
+            // `\"` is a quote in the string.
+            '\\' if quoted => {
+                chars.next();
+            }
             '"' => quoted = !quoted,
             '#' if !quoted => break,
             _ => {}
@@ -272,6 +277,9 @@ mod tests {
             %patch $1F130 \"keen # \" $0A # the \"future\r\n   \"idea\" $00\r\n\
             %end\r\n"
         );
+        // `\"` is a quote in the string, not its end (Planet of Agony).
+        let quotes = "%patch $1 \"\\\"They did send  \"\n%patch $2 \"someone.\\\"\"\n";
+        assert_eq!(as_older_versions(quotes), None);
         // Free text may hold a quote, and a string may never end.
         let hint = "%ext ck1\n%level.hint 2\nSay \"hi\nto them\"\n%end\n";
         assert_eq!(as_older_versions(hint), None);
