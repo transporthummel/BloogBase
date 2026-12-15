@@ -217,7 +217,10 @@ DOSBox Staging has no save states, so this is the way there.
   `.CK6`), which the game's own load menu lists as QUICK; F9 loads it at
   once. F6 no longer opens the control panel (F2-F5 and F7 still do), and
   F9 is no longer the boss key. The three share the engine code, so one
-  patch source serves them at each episode's addresses.
+  patch source serves them at each episode's addresses. In Keen 4 half of
+  the code sits in `VW_DrawSprite`, in Keen 5 and 6 in
+  `US_CenterSaveWindow`, where Episode 58 - The Ruin of Roib (Keen 4) has
+  code of its own.
 - **Keen 4 and 5 v1.4 GT** (the GT Interactive release): as v1.4. Built
   with Borland C++ 3.1 and its library, so the code and the C library's
   file functions sit elsewhere; the functions are the same. CKPatch doesn't
