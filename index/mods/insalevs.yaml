@@ -1,0 +1,61 @@
+id: insalevs
+name: "InsaLevs"
+game: keen1
+authors: ["KeenRush", "Keen Community"]
+authorLinks:
+  "KeenRush": https://keenwiki.shikadi.net/wiki/User:KeenRush
+released: 2017-05-10
+updated: 2017-05-13
+added: 2026-12-15
+type: episode
+description: "Thirteen tricky levels by as many members of the Keen community, made of nothing but cyan blocks, fire and a teleporter as the exit. Keen has the pogo stick from the start and never runs out of lives."
+translations:
+  de:
+    description: "Dreizehn knifflige Level von ebenso vielen Mitgliedern der Keen-Community, gebaut nur aus cyanfarbenen Blöcken, Feuer und einem Teleporter als Ausgang. Keen hat den Pogo-Stick von Anfang an und unendlich viele Leben."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/InsaLevs
+  pckf: https://pckf.com/viewtopic.php?f=3&t=4019
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/Keen1/l.keen_community.insalevs.k1.2017-05-10.zip
+    sha256: 10a23451fffb286eb00cfae6c2022692ff6289fa0b771e981d16d1c21fe206dc
+    size: 117213
+    fingerprint:
+      sha256: e92cb8aed2c8b125112f2ad191e9cd0d863ff6e703579566215e1e62fd7afd95
+      files:
+        [
+          ck1patch.exe,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          LEVEL01.CK1,
+          LEVEL02.CK1,
+          LEVEL03.CK1,
+          LEVEL04.CK1,
+          LEVEL05.CK1,
+          LEVEL06.CK1,
+          LEVEL07.CK1,
+          LEVEL08.CK1,
+          LEVEL09.CK1,
+          LEVEL10.CK1,
+          LEVEL11.CK1,
+          LEVEL12.CK1,
+          LEVEL13.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          pat.pat,
+          play.bat,
+          PREVIEWS.CK1,
+          SOUNDS.CK1,
+          STORYTXT.CK1,
+        ]
+# The patch names no version; the mod brings its own KEEN1.EXE (v1.31), so it
+# plays on any copy.
+recipe:
+  type: patch
+  patcher: ck1patch.exe
+  patch: pat.pat

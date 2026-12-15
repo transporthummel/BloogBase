@@ -1,0 +1,52 @@
+id: insalevs-iii
+name: "InsaLevs III"
+game: keen3
+requires: [keen3-1.31]
+authors: ["KeenRush", "Keen Community"]
+authorLinks:
+  "KeenRush": https://keenwiki.shikadi.net/wiki/User:KeenRush
+released: 2018-11-16
+added: 2026-12-15
+type: episode
+description: "Twelve tricky levels by as many members of the Keen community, made of nothing but stone blocks, stranded fish, Ankhs and an exit door. Keen never runs out of lives but has no ammo."
+translations:
+  de:
+    description: "Zwölf knifflige Level von ebenso vielen Mitgliedern der Keen-Community, gebaut nur aus Steinblöcken, gestrandeten Fischen, Ankhs und einer Ausgangstür. Keen hat unendlich viele Leben, aber keine Munition."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/InsaLevs_III
+  pckf: https://pckf.com/viewtopic.php?f=3&t=4536
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/Keen3/l.keen_community.insalev3.k3.2018-11-16.zip
+    sha256: 7db15bcb05eeac08193c664ebde5b2bf21ae067f70e07d289bdc5bff2e2f0e88
+    size: 76334
+    fingerprint:
+      sha256: 53812fdacddd0698868aab735d7c8549e22c1bb3863ab97e67c0d3d66fcfd02c
+      files:
+        [
+          CK3PATCH.EXE,
+          EGAHEAD.CK3,
+          EGALATCH.CK3,
+          EGASPRIT.CK3,
+          LEVEL01.CK3,
+          LEVEL02.CK3,
+          LEVEL03.CK3,
+          LEVEL04.CK3,
+          LEVEL05.CK3,
+          LEVEL06.CK3,
+          LEVEL07.CK3,
+          LEVEL08.CK3,
+          LEVEL09.CK3,
+          LEVEL10.CK3,
+          LEVEL11.CK3,
+          LEVEL12.CK3,
+          LEVEL80.CK3,
+          LEVEL90.CK3,
+          pat.pat,
+          play.bat,
+          UNLZEXE.EXE,
+        ]
+# The patch names no version; its offsets are those of v1.31.
+recipe:
+  type: patch
+  patcher: CK3PATCH.EXE
+  patch: pat.pat
