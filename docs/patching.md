@@ -241,6 +241,11 @@ DOSBox Staging has no save states, so this is the way there.
   are written by the mods' own routines, Atroxian Realm's checkpoints
   included. Every version of a source mod needs its own addresses, so their
   other versions count as `ownExe`.
+- **Keen Dreams Gold Edition of 2026-05-31**, a source mod too: the same
+  code at its own addresses, its source rebuilt with Borland C++ 3.0. F6
+  writes slot 6, `KDGOLD5.SAV`. Only Esc opens its control panel, so the
+  hook is just that compare. F9 was its boss key (a fake DOS prompt), which
+  the patch switches off. Its other versions count as `ownExe`.
 - **Foray in the Forest v2.0 and v2.0a**: the mod has QuickSave (F5) and
   QuickLoad (F9) of its own, for the slot last used and with its own rules:
   saving in a level costs a life, except on Easy, and isn't possible on

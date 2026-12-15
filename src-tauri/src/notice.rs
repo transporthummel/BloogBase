@@ -18,8 +18,9 @@ use crate::quicksave::QuickSave;
 use crate::saves;
 
 /// The slots QuickSave writes, as file names without the extension:
-/// Keen 1-3, Keen 4-6 and Keen Dreams (docs/patching.md).
-const QUICK_SLOTS: [&str; 3] = ["SAVED9", "SAVEGAM5", "SAVEGM6"];
+/// Keen 1-3, Keen 4-6, Keen Dreams and Keen Dreams Gold Edition
+/// (docs/patching.md).
+const QUICK_SLOTS: [&str; 4] = ["SAVED9", "SAVEGAM5", "SAVEGM6", "KDGOLD5"];
 
 /// Whether `name` is a QuickSave slot of any episode.
 fn is_quick_slot(name: &str) -> bool {
@@ -484,10 +485,11 @@ mod tests {
             "SAVEGAM5.CK4",
             "SAVES/SAVEGAM5.CK6",
             "SAVEGM6.KDR",
+            "KDGOLD5.SAV",
         ] {
             assert!(is_quick_slot(name), "{name}");
         }
-        for name in ["SAVED8.CK1", "SAVEGAM0.CK4", "CONFIG.CK4"] {
+        for name in ["SAVED8.CK1", "SAVEGAM0.CK4", "KDGOLD0.SAV", "CONFIG.CK4"] {
             assert!(!is_quick_slot(name), "{name}");
         }
     }
