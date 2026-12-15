@@ -28,6 +28,7 @@
       <excludeFolder url="file://$MODULE_DIR$/.superpowers" />
       <excludeFolder url="file://$MODULE_DIR$/.local/keensourcedreams113" />
       <excludeFolder url="file://$MODULE_DIR$/.local/tools" />
+      <excludeFolder url="file://$MODULE_DIR$/.local/sources" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
