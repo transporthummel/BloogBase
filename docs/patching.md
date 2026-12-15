@@ -238,6 +238,11 @@ DOSBox Staging has no save states, so this is the way there.
   both, at each version's addresses. KDRPATCH doesn't know v1.93, so only
   an executable run directly gets the patch there; v1.13's patch files get
   it when their patcher takes `RW` values (below), as the bundled one does.
+- **Skater Squirrel's Cherry Cake Caper**: Keen 4 v1.4's, with a table of
+  its own, as its patch file leaves only Esc in the key check and moves the
+  panel's call. After every load from the panel the mod runs a routine
+  against loading over and over, which may reset score and lives; F9 runs it
+  too. Where the mod blocks the panel, F6 and F9 do nothing either.
 - **The Grand Intelligence Gold**: v1.13's, but its patch file turns the
   F1-F7 test off, so that only Esc opens the panel. A table of its own puts
   the code in place of the Esc compare alone, and those keys stay off.
