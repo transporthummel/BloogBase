@@ -16,7 +16,9 @@ use crate::catalog;
 use crate::catalog::Game;
 use crate::db::Db;
 use crate::error::Result;
-use crate::patchfile::{Files, Target, apply_writes, number, targets, tokens, value, with_lines};
+use crate::patchfile::{
+    Files, Target, apply_writes, change_exe, number, targets, tokens, value, with_lines,
+};
 use crate::profiles;
 use crate::recipe::Recipe;
 
@@ -327,14 +329,9 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, custom: &Custom) -> Resul
                 let text = fs::read(&path)?;
                 fs::write(&path, with_lines(&text, &lines, &custom.version, true))?;
             }
-            Target::Exe(path) => {
-                let Ok(mut exe) = lzexe::unpack_exe(&fs::read(&path)?) else {
-                    continue;
-                };
-                let header = usize::from(u16::from_le_bytes([exe[8], exe[9]])) * 16;
-                apply_writes(&mut exe[header..], &custom.text, &files, &custom.version);
-                fs::write(&path, exe)?;
-            }
+            Target::Exe(path) => change_exe(&path, |image| {
+                apply_writes(image, &custom.text, &files, &custom.version);
+            })?,
         }
     }
     Ok(status)

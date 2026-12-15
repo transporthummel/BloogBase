@@ -15,7 +15,6 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
-use keen_graphics::lzexe;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -26,7 +25,7 @@ use crate::catalog::Game;
 use crate::custom_patches::{self, CustomStatus};
 use crate::detect;
 use crate::error::Result;
-use crate::patchfile::{Files, Target, apply_writes, targets, tokens, with_lines};
+use crate::patchfile::{Files, Target, apply_writes, change_exe, targets, tokens, with_lines};
 use crate::recipe::Recipe;
 
 /// What such a run keeps open, as the app tells the player.
@@ -494,19 +493,13 @@ fn write_patch(game: &Game, recipe: &Recipe, files: &Files, patch: &Patch) -> Re
                 let text = fs::read(&path)?;
                 fs::write(&path, with_lines(&text, &lines, version, true))?;
             }
-            Target::Exe(path) => {
-                let Ok(mut exe) = lzexe::unpack_exe(&fs::read(&path)?) else {
-                    continue;
-                };
-                let header = usize::from(u16::from_le_bytes([exe[8], exe[9]])) * 16;
+            Target::Exe(path) => change_exe(&path, |image| {
                 for (offset, bytes) in &patch.writes {
-                    let at = header + offset;
-                    if let Some(to) = exe.get_mut(at..at + bytes.len()) {
+                    if let Some(to) = image.get_mut(*offset..offset + bytes.len()) {
                         to.copy_from_slice(bytes);
                     }
                 }
-                fs::write(&path, exe)?;
-            }
+            })?,
         }
     }
     Ok(())

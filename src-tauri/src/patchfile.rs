@@ -4,7 +4,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use keen_graphics::lzexe;
+
 use crate::catalog::Game;
+use crate::error::Result;
 use crate::recipe::{self, Recipe};
 
 /// What a profile runs: patch files for the episode's patcher, or an
@@ -158,6 +161,19 @@ pub fn target_image(game: &Game, target: &Target, files: &Files, version: &str) 
             Some(image)
         }),
     }
+}
+
+/// Writes the executable at `path` back unpacked (LZEXE only), its load image
+/// as `change` leaves it. One that can't be unpacked stays as it is. For
+/// writes that leave the relocations alone; else there's [`patch_exe`].
+pub fn change_exe(path: &Path, change: impl FnOnce(&mut [u8])) -> Result<()> {
+    let Ok(mut exe) = lzexe::unpack_exe(&fs::read(path)?) else {
+        return Ok(());
+    };
+    let header = usize::from(u16::from_le_bytes([exe[8], exe[9]])) * 16;
+    change(&mut exe[header..]);
+    fs::write(path, exe)?;
+    Ok(())
 }
 
 /// The unpacked executable `exe` with `writes`, each an offset into the load

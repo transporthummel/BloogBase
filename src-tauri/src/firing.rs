@@ -12,14 +12,13 @@ use std::path::Path;
 #[cfg(test)]
 use std::path::PathBuf;
 
-use keen_graphics::lzexe;
 use serde::Serialize;
 use specta::Type;
 
 use crate::catalog::Game;
 use crate::db::Db;
 use crate::error::Result;
-use crate::patchfile::{Files, Target, target_image, targets, with_lines};
+use crate::patchfile::{Files, Target, change_exe, target_image, targets, with_lines};
 use crate::recipe::Recipe;
 use crate::settings;
 
@@ -293,17 +292,11 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, fire: u8) -> Result<Firin
                     with_lines(&text, &episode.patch_lines(fire), VERSION, false),
                 )?;
             }
-            Target::Exe(path) => {
-                let Ok(mut exe) = lzexe::unpack_exe(&fs::read(&path)?) else {
-                    continue;
-                };
-                let header = usize::from(u16::from_le_bytes([exe[8], exe[9]])) * 16;
+            Target::Exe(path) => change_exe(&path, |image| {
                 for site in episode.sites_for(fire) {
-                    let at = header + site.offset;
-                    exe[at..at + site.patched.len()].copy_from_slice(&site.patched);
+                    image[site.offset..][..site.patched.len()].copy_from_slice(&site.patched);
                 }
-                fs::write(&path, exe)?;
-            }
+            })?,
         }
     }
     Ok(status)
