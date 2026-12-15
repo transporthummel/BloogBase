@@ -32,7 +32,13 @@ import {
 } from "../preferences";
 import { arrange, librarySorts, NO_SERIES, STANDALONE, type LibrarySort } from "./sort";
 import { StatusBar } from "./StatusBar";
-import { seriesName, seriesOf, seriesSearchText, useSeriesPlaces } from "../series/series";
+import {
+  keepSeriesTogether,
+  seriesName,
+  seriesOf,
+  seriesSearchText,
+  useSeriesPlaces,
+} from "../series/series";
 import { leaveLibrary, returnToLibrary } from "./scroll";
 import { ProfileCard } from "./ProfileCard";
 import { useGameVersions } from "./gameVersions";
@@ -201,10 +207,14 @@ export function Library() {
   };
   // A game is found by any of its versions ("demo").
   const shown = needle ? cards.filter((p) => versionsOf(p).some(matches)) : cards;
-  const groups = arrange(shown, sort, games.data ?? [], i18n.language, placeOf, (p) =>
+  const arranged = arrange(shown, sort, games.data ?? [], i18n.language, placeOf, (p) =>
     // A version just added brings its game up.
     Math.max(...versionsOf(p).map((v) => v.addedAt)),
   );
+  // As in Discover, a search keeps a series' parts together, in order, whatever the sort.
+  const groups = needle
+    ? arranged.map((g) => ({ ...g, profiles: keepSeriesTogether(g.profiles, placeOf) }))
+    : arranged;
   // Names on more than one card, e.g. two mods called the same.
   const labels = cards.map((p) => p.label);
   const shared = new Set(labels.filter((label, i) => labels.indexOf(label) !== i));

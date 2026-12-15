@@ -821,6 +821,28 @@ test("sorting by series groups the parts of each series", async () => {
   localStorage.removeItem("bloogbase.librarySort");
 });
 
+test("a search keeps the parts of a series together, in order", async () => {
+  vi.mocked(commands.indexSeries).mockResolvedValue([galaxy]);
+  const keen4: Profile = {
+    ...profile,
+    id: "keen4",
+    gameId: "keen4",
+    label: "Secret of the Oracle",
+  };
+  const mod: Profile = { ...profile, id: "mod", modId: "mod", label: "Keen 4–6 Tribute" };
+  // Most recently played first.
+  vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [profile, mod, keen4] });
+  renderLibrary();
+  const names = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+  await screen.findByRole("heading", { name: "Keen 4–6 Tribute" });
+  const before = names();
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search library" }), "keen 4–6");
+  await vi.waitFor(() => expect(names()).toEqual([before[2], before[0], before[1]]));
+  // Without one, the chosen order.
+  await userEvent.clear(screen.getByRole("searchbox", { name: "Search library" }));
+  await vi.waitFor(() => expect(names()).toEqual(before));
+});
+
 test("a group folds away and stays so, but a search shows what it finds", async () => {
   const mod: Profile = { ...profile, id: "aurora", modId: "aurora", label: "Aurora Bliss" };
   vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [mod, profile] });

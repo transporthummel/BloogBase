@@ -23,6 +23,7 @@
 
 - Patch files with comments between their values are read in full when checking what a mod changes, as CKPatch reads them.
 - Patch files that load only a part of a file are read that way when checking what a mod changes (Shadow Jack).
+- Searching the library lists the parts of a series together, in their order, as Discover does.
 - The Prisoner's Dilemma: Rick's saves are listed and backed up as saves too.
 
 ### Misc
