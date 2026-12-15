@@ -69,22 +69,30 @@ pub fn targets(game: &Game, recipe: &Recipe, files: &Files) -> Vec<Target> {
     match recipe {
         Recipe::Patch { patch, .. } => files.find(patch).map(Target::Patch).into_iter().collect(),
         // A launcher that runs the patcher, as Keen Q's KEENQ.COM, gets the
-        // patch in each patch file it names: it may swap them around.
+        // patch in each patch file it names: it may swap them around. The
+        // Prisoner's Dilemma's DILEMMA.EXE, packed, puts together one that
+        // starts with `patch1.ck6` or `patch2.ck6`.
         Recipe::Program { program, .. } => {
             let Some(path) = files.find(program) else {
                 return Vec::new();
             };
             let names = files.names();
-            let patches = fs::read(&path)
-                .map(|p| recipe::patches_named_in(&p, names.iter().map(String::as_str)))
-                .unwrap_or_default();
+            let program = fs::read(&path).unwrap_or_default();
+            let program = keen_graphics::unpack_exe(&program).unwrap_or(program);
+            let patches: Vec<Target> =
+                recipe::files_named_in(&program, names.iter().map(String::as_str))
+                    .into_iter()
+                    .filter_map(|n| files.find(n))
+                    .filter(|p| {
+                        p.extension().is_some_and(|e| e.eq_ignore_ascii_case("PAT"))
+                            || starts_patch_file(p)
+                    })
+                    .map(Target::Patch)
+                    .collect();
             if patches.is_empty() {
                 vec![Target::Exe(path)]
             } else {
                 patches
-                    .into_iter()
-                    .filter_map(|n| files.find(n).map(Target::Patch))
-                    .collect()
             }
         }
         Recipe::Episode => files
@@ -118,6 +126,19 @@ pub fn targets(game: &Game, recipe: &Recipe, files: &Files) -> Vec<Target> {
             out
         }
     }
+}
+
+/// Whether a file starts as a patch file does, with `%ext`, whatever its
+/// name. Not one a launcher adds to another, as `patch3.ck6` of The
+/// Prisoner's Dilemma.
+fn starts_patch_file(path: &Path) -> bool {
+    fs::read(path).is_ok_and(|text| {
+        text.split(|&b| b == b'\n')
+            .map(<[u8]>::trim_ascii)
+            .find(|line| !line.is_empty() && !line.starts_with(b"#"))
+            .and_then(|line| line.split(u8::is_ascii_whitespace).next())
+            .is_some_and(|first| first.eq_ignore_ascii_case(b"%ext"))
+    })
 }
 
 /// The load image of an executable, unpacked if LZEXE or PKLITE packed it.
@@ -403,6 +424,38 @@ mod tests {
         assert_eq!(
             with_lines(sections, "\n%patch $20 $02", "1.4", false),
             b"%ext ck4\n%version 1.0\n%patch $10 $01\n\n%version 1.4\n%patch $20 $02\n%end\n"
+        );
+    }
+
+    #[test]
+    fn launchers_patch_files_by_any_name() {
+        // As The Prisoner's Dilemma's DILEMMA.EXE: `patch3.ck6` goes after
+        // one of the others, and `patch.ck6` isn't there yet.
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        write_folder(
+            dir,
+            &[
+                (
+                    "MENU.EXE",
+                    b"ck6patch.exe\0patch.ck6\0patch1.ck6\0patch3.ck6\0patch2.ck6\0help.ck6\0",
+                ),
+                ("CK6PATCH.EXE", b"p"),
+                ("patch1.ck6", b"# Keen\r\n\r\n%EXT ck6\r\n"),
+                ("patch2.ck6", b"%ext\tck6\n"),
+                ("patch3.ck6", b"%patch $10 $01\n%end\n"),
+                ("patch4.ck6", b"%ext ck6\n%end\n"),
+                ("HELP.CK6", b"%extra help"),
+            ],
+        );
+        let menu = Recipe::Program {
+            program: "MENU.EXE".into(),
+            args: Vec::new(),
+        };
+        let keen6 = crate::catalog::game("keen6").unwrap();
+        assert_eq!(
+            targets(keen6, &menu, &Files(&[dir])),
+            ["patch1.ck6", "patch2.ck6"].map(|n| Target::Patch(dir.join(n)))
         );
     }
 

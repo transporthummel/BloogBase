@@ -3019,6 +3019,84 @@ pub mod tests {
         }
     }
 
+    /// The Prisoner's Dilemma takes the patch for Keen as for Rick: its
+    /// menu puts a patch file together from `patch1.ck6` or `patch2.ck6`
+    /// and `patch3.ck6`. Reads the archive `pnpm index:check` cached;
+    /// `KEEN_OUT`, a folder, gets the patched mod, to play it.
+    ///
+    /// `KEEN_GAMES=<absolute path> cargo test quicksave::tests::prisoners -- --ignored`
+    #[test]
+    #[ignore = "needs the index's cached downloads"]
+    fn prisoners_dilemma() {
+        let games = PathBuf::from(std::env::var("KEEN_GAMES").expect("KEEN_GAMES"));
+        let cache = Path::new(env!("CARGO_MANIFEST_DIR")).join("../.local/mods/index-cache");
+        let game = catalog::game("keen6").unwrap();
+        // v1.1 and v1.0
+        for (sha256, menu) in [
+            (
+                "8e250a1bd43df6101124f9a0138fb0d38e44aa3a660041bf3667ccc41e8f887e",
+                "DILEMMA.EXE",
+            ),
+            (
+                "4a4f0fb8d5d75b5c16fced2f0111e765ad4179be177122e23b0f7a8bdeb68352",
+                "CK6start.EXE",
+            ),
+        ] {
+            let tmp = tempfile::tempdir().unwrap();
+            let dir = tmp.path();
+            let archive = fs::File::open(cache.join(format!("{sha256}.zip"))).unwrap();
+            let mut archive = zip::ZipArchive::new(archive).unwrap();
+            for i in 0..archive.len() {
+                let mut file = archive.by_index(i).unwrap();
+                let name = String::from_utf8_lossy(file.name_raw()).into_owned();
+                if !name.ends_with('/') {
+                    let mut out =
+                        fs::File::create(dir.join(name.rsplit('/').next().unwrap())).unwrap();
+                    std::io::copy(&mut file, &mut out).unwrap();
+                }
+            }
+            fs::copy(
+                games.join("versions/Commander Keen 6 v1.4/KEEN6.EXE"),
+                dir.join("KEEN6.EXE"),
+            )
+            .unwrap();
+            let recipe = Recipe::Program {
+                program: menu.into(),
+                args: Vec::new(),
+            };
+            // What the game runs as, with the patch file as the menu writes it.
+            let played = |start: &str| {
+                let mut text = fs::read(dir.join(start)).unwrap();
+                text.extend(fs::read(dir.join("patch3.ck6")).unwrap());
+                let mut image = crate::patchfile::image(&dir.join("KEEN6.EXE")).unwrap();
+                let text = String::from_utf8_lossy(&text).into_owned();
+                apply_writes(&mut image, &text, &Files(&[dir]), "1.4");
+                image
+            };
+            let starts = ["patch1.ck6", "patch2.ck6"];
+            let mut expected = starts.map(played);
+            for image in &mut expected {
+                for s in KEEN6 {
+                    let at = s.offset..s.offset + s.original.len();
+                    assert!(image[at.clone()] == *s.original, "{:#X}", s.offset);
+                    image[at].copy_from_slice(s.patched);
+                }
+            }
+            assert_eq!(status(game, &recipe, &[dir]), Some(QuickSave::Patchable));
+            apply(game, &recipe, dir).unwrap();
+            assert_eq!(status(game, &recipe, &[dir]), Some(QuickSave::BuiltIn));
+            assert!(starts.map(played) == expected);
+            if let Some(out) = std::env::var_os("KEEN_OUT") {
+                let out = Path::new(&out).join(menu);
+                fs::create_dir_all(&out).unwrap();
+                for file in fs::read_dir(dir).unwrap() {
+                    let file = file.unwrap();
+                    fs::copy(file.path(), out.join(file.file_name())).unwrap();
+                }
+            }
+        }
+    }
+
     /// A patcher `stands_in_for` knows in tests.
     pub const OLD_PATCHER: &[u8] = b"MZ stands in for an old patcher";
 

@@ -157,9 +157,12 @@ it:
 
 1. **What runs.** From the recipe: the patch file of a patch recipe; the
    patch files a launcher program names (Keen Q's `KEENQ.COM` swaps them
-   around, so each one counts); the episode executable or patch files a
-   batch file runs; or the executable itself. Names are found as DOS
-   would, by their 8.3 alias too.
+   around, so each one counts), also in a packed program and under any name
+   if they start with `%ext` (The Prisoner's Dilemma's `DILEMMA.EXE` puts
+   its patch file together from `patch1.ck6` or `patch2.ck6`, which get the
+   patch, and `patch3.ck6`, which doesn't and isn't checked); the episode
+   executable or patch files a batch file runs; or the executable itself.
+   Names are found as DOS would, by their 8.3 alias too.
 2. **What it changes.** For a patch file, the episode's load image is
    taken and the patch file's `%patch` and `%patchfile` writes are applied
    to it, as the patcher would for version 1.31 (sections for other
