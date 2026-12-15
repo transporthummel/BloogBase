@@ -222,9 +222,10 @@ DOSBox Staging has no save states, so this is the way there.
   `VW_DrawSprite` instead of the place a mod has code of its own in: the
   first in Keen 4 (Episode 58 - The Ruin of Roib), the second in Keen 6
   (Commander Keen 14: Secret of the Sorcerer).
-- **Keen 4 and 5 v1.4 CGA** (also Keen 4's FormGen release, whose code is
-  the same): as v1.4 EGA, at their own addresses; the sources rebuild byte
-  for byte with Borland C++ 3.0. Patch files call the version `cga-1.4`, as
+- **Keen 4-6 v1.4 CGA** (also Keen 4's FormGen release, whose code is the
+  same) **and Keen 6 v1.5 CGA**: as the EGA versions, at their own
+  addresses; the sources rebuild byte for byte, v1.4 with Borland C++ 3.0
+  and v1.5 with 3.1. Patch files call the versions `cga-1.4` and `cga-1.5`, as
   those of the Composite CGA Editions do, which get the patch through their
   CKPatch 0.11.2. The bundled 0.10 doesn't know the CGA executables.
 - **Keen 4 and 5 v1.4 GT** (the GT Interactive release): as v1.4. Built
