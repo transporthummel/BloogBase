@@ -426,7 +426,7 @@ pub fn value(token: &str) -> Option<Vec<u8>> {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
     use crate::source::testutil::write_folder;
 
@@ -553,7 +553,7 @@ mod tests {
     }
 
     /// An unpacked executable: header with `relocs`, then `image`.
-    fn exe(relocs: &[(u16, u16)], image: &[u8]) -> Vec<u8> {
+    pub fn exe(relocs: &[(u16, u16)], image: &[u8]) -> Vec<u8> {
         let header = (0x1C + relocs.len() * 4).next_multiple_of(16);
         let size = header + image.len();
         let mut out = vec![0u8; 0x1C];
