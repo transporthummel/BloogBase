@@ -2,14 +2,15 @@
 //! whenever the game writes a save, by QuickSave or its own menu; a word
 //! when QuickLoad's F9 finds no QUICK save, or when F6 or F9 are pressed
 //! where QuickSave isn't available; "Screenshot saved" when DOSBox
-//! takes one; and that a controller connected after the start needs the
+//! takes one, and a word when it starts and ends a video; and that a controller connected after the start needs the
 //! game started again. DOSBox Staging draws nothing it is told to, so the
 //! notice is a window of our own: see-through, never focused, clicks go
 //! through it, laid over DOSBox's picture while it shows (`notice.html`,
 //! `src/notice.ts`). Windows only so far.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
@@ -78,6 +79,65 @@ fn screenshots_in(capture: &Path) -> HashMap<String, SystemTime> {
         .collect()
 }
 
+/// The videos DOSBox records into a capture folder, to tell when one starts
+/// and when it's done.
+struct Videos {
+    /// The files done, and those there from the start: a recording cut off
+    /// by a crash never gets done.
+    old: HashSet<String>,
+    recording: bool,
+}
+
+impl Videos {
+    fn new(capture: &Path) -> Self {
+        Self {
+            old: videos_in(capture).collect(),
+            recording: false,
+        }
+    }
+
+    /// Looks at `capture` again and says what happened since the last time.
+    /// DOSBox goes on in a new file when the picture's size changes, which
+    /// is still the same recording to the player.
+    fn look(&mut self, capture: &Path) -> Option<Notice> {
+        let (mut recording, mut done) = (false, false);
+        for name in videos_in(capture) {
+            if self.old.contains(&name) {
+                continue;
+            }
+            if video_done(&capture.join(&name)) {
+                self.old.insert(name);
+                done = true;
+            } else {
+                recording = true;
+            }
+        }
+        let was_recording = std::mem::replace(&mut self.recording, recording);
+        match (recording, done) {
+            (true, _) => (!was_recording).then_some(Notice::VideoStarted),
+            (false, true) => Some(Notice::VideoSaved),
+            (false, false) => None,
+        }
+    }
+}
+
+/// The names of the videos in `capture`, the one being recorded included.
+fn videos_in(capture: &Path) -> impl Iterator<Item = String> + use<> {
+    fs::read_dir(capture)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter(|name| name.to_ascii_lowercase().ends_with(".avi"))
+}
+
+/// Whether DOSBox has stopped recording the video: it leaves zeros for the
+/// header and fills it in at the end.
+fn video_done(path: &Path) -> bool {
+    let mut head = [0u8; 4];
+    fs::File::open(path).is_ok_and(|mut f| f.read_exact(&mut head).is_ok() && &head == b"RIFF")
+}
+
 /// Whether a file is new in `now` or changed since `before`.
 fn saved(before: &HashMap<String, SystemTime>, now: &HashMap<String, SystemTime>) -> bool {
     now.iter().any(|(path, at)| before.get(path) != Some(at))
@@ -101,18 +161,24 @@ pub enum Notice {
     NoQuickSaveGame,
     /// DOSBox took a screenshot.
     Screenshot,
+    /// DOSBox started recording a video.
+    VideoStarted,
+    /// DOSBox stopped recording a video.
+    VideoSaved,
     /// A controller was connected after DOSBox started, which looks for
     /// one only at its start.
     ControllerTooLate,
 }
 
 impl Notice {
-    const ALL: [Notice; 6] = [
+    const ALL: [Notice; 8] = [
         Notice::Saved,
         Notice::NothingToLoad,
         Notice::NoQuickSaveMod,
         Notice::NoQuickSaveGame,
         Notice::Screenshot,
+        Notice::VideoStarted,
+        Notice::VideoSaved,
         Notice::ControllerTooLate,
     ];
 
@@ -124,6 +190,8 @@ impl Notice {
             Notice::NoQuickSaveMod => "noQuickSaveMod",
             Notice::NoQuickSaveGame => "noQuickSaveGame",
             Notice::Screenshot => "screenshot",
+            Notice::VideoStarted => "videoStarted",
+            Notice::VideoSaved => "videoSaved",
             Notice::ControllerTooLate => "controllerTooLate",
         }
     }
@@ -150,6 +218,10 @@ impl Notice {
             }
             (Notice::Screenshot, false) => "Screenshot saved",
             (Notice::Screenshot, true) => "Screenshot gespeichert",
+            (Notice::VideoStarted, false) => "Video recording started",
+            (Notice::VideoStarted, true) => "Videoaufnahme gestartet",
+            (Notice::VideoSaved, false) => "Video saved",
+            (Notice::VideoSaved, true) => "Video gespeichert",
             (Notice::ControllerTooLate, false) => {
                 "Controller found. Start the game again to play with it."
             }
@@ -176,7 +248,7 @@ pub struct Watch {
     pub pid: u32,
     /// The profile's `state/`, where its saves are.
     pub state: PathBuf,
-    /// Where DOSBox puts screenshots.
+    /// Where DOSBox puts screenshots and videos.
     pub capture: PathBuf,
     /// The game as the profile plays it, for the names of its saves.
     pub game: &'static Game,
@@ -231,7 +303,7 @@ mod windows {
     use tokio::sync::mpsc::UnboundedReceiver;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_F6, VK_F9};
 
-    use super::{Notice, Watch, has_quick_save, saved, saves_in, screenshots_in, texts};
+    use super::{Notice, Videos, Watch, has_quick_save, saved, saves_in, screenshots_in, texts};
 
     /// How often to look at F6 and F9: often enough not to miss a tap.
     const TICK: Duration = Duration::from_millis(25);
@@ -244,8 +316,8 @@ mod windows {
     /// once: a save written in several goes counts once.
     const SAME_FILE: Duration = Duration::from_millis(600);
 
-    /// While the game runs, until `done`, shows what happens: saves and
-    /// screenshots as they're written, F9 in the game's window with no
+    /// While the game runs, until `done`, shows what happens: saves,
+    /// screenshots and videos as they're written, F9 in the game's window with no
     /// QUICK save, F6 and F9 where QuickSave isn't available, and what the
     /// app is `told`.
     pub fn follow(
@@ -274,6 +346,7 @@ mod windows {
             };
             let mut saves = saves_in(game, &state);
             let mut shots = screenshots_in(&capture);
+            let mut videos = Videos::new(&capture);
             // When each notice last started, and when the one showing goes.
             let mut started: HashMap<Notice, Instant> = HashMap::new();
             let mut until: Option<Instant> = None;
@@ -318,6 +391,9 @@ mod windows {
                         play(&window, pid, Notice::Screenshot, &mut started, &mut until);
                     }
                     shots = now;
+                    if let Some(notice) = videos.look(&capture) {
+                        play(&window, pid, notice, &mut started, &mut until);
+                    }
                 }
 
                 match until {
@@ -566,6 +642,34 @@ mod tests {
         assert!(!saved(&before, &screenshots_in(tmp.path())));
         fs::write(tmp.path().join("keen4_000.png"), b"png").unwrap();
         assert!(saved(&before, &screenshots_in(tmp.path())));
+    }
+
+    #[test]
+    fn a_video_starts_and_is_saved_once() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let (recording, done) = ([0u8; 500], b"RIFF\0\0\0\0AVI ");
+        // One cut off by a crash, long ago.
+        fs::write(dir.join("video0001.avi"), recording).unwrap();
+        let mut videos = Videos::new(dir);
+        assert_eq!(videos.look(dir), None);
+
+        // Still empty, as DOSBox writes through a buffer.
+        fs::write(dir.join("video0002.avi"), b"").unwrap();
+        assert_eq!(videos.look(dir), Some(Notice::VideoStarted));
+        fs::write(dir.join("video0002.avi"), recording).unwrap();
+        assert_eq!(videos.look(dir), None);
+        // The picture's size changes: DOSBox goes on in a new file.
+        fs::write(dir.join("video0002.avi"), done).unwrap();
+        fs::write(dir.join("video0003.avi"), recording).unwrap();
+        assert_eq!(videos.look(dir), None);
+        fs::write(dir.join("video0003.avi"), done).unwrap();
+        assert_eq!(videos.look(dir), Some(Notice::VideoSaved));
+        assert_eq!(videos.look(dir), None);
+
+        // Over between two looks.
+        fs::write(dir.join("video0004.avi"), done).unwrap();
+        assert_eq!(videos.look(dir), Some(Notice::VideoSaved));
     }
 
     #[test]

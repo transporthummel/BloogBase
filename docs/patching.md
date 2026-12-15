@@ -319,7 +319,10 @@ does nothing, also where the game couldn't load anyway, such as its
 menus: the app looks at the key every 25 ms while a window of DOSBox
 has the keyboard (`GetAsyncKeyState`, so a controller's F9 would go
 unseen). The same window says "Screenshot saved" for a new PNG in the
-capture folder ([captures.md](captures.md)) and, for 7 seconds, that a
+capture folder ([captures.md](captures.md)), "Video recording started" for
+a new AVI there and "Video saved" once DOSBox has filled in its header,
+which holds zeros while it records (a new file because the picture's size
+changed doesn't count), and, for 7 seconds, that a
 controller connected after the start needs the game started again
 ([controller.md](controller.md)), which `watch_for_late_controller`
 sends it over a channel. The window has no capability, so its page can't

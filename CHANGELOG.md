@@ -15,7 +15,7 @@
 
 ### Improvements
 
-- On Windows, a new screenshot and a controller connected after the start are announced over the game.
+- On Windows, new screenshots, the start and end of a video recording and a controller connected after the start are announced over the game.
 - Ctrl+F9 no longer quits DOSBox and Ctrl+F6 and Ctrl+Alt+F6 no longer record audio or MIDI, so F9 and F6 still load and save while jumping.
 - Keen Dreams mods without their own patcher get KDrPatch from CKPatch 0.11.3 instead of 0.9.0, which stopped at most of their patch files.
 
