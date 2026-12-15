@@ -246,6 +246,12 @@ DOSBox Staging has no save states, so this is the way there.
   writes slot 6, `KDGOLD5.SAV`. Only Esc opens its control panel, so the
   hook is just that compare. F9 was its boss key (a fake DOS prompt), which
   the patch switches off. Its other versions count as `ownExe`.
+- **Operation Station Infiltration v1.4**: as Keen 5 v1.4, in its
+  `OSI.EXE`. The source it comes with is Omnispeak's, which the other
+  programs in its archive are built from; the addresses come from the Turbo
+  Debugger information `OSI.EXE` still has. Its save header must hold Keen
+  5's `PrintX` address (`9B9Fh`), not its own. v1.0 only has the Omnispeak
+  build for DOS and counts as `ownExe`.
 - **Foray in the Forest v2.0 and v2.0a**: the mod has QuickSave (F5) and
   QuickLoad (F9) of its own, for the slot last used and with its own rules:
   saving in a level costs a life, except on Easy, and isn't possible on
