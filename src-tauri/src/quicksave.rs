@@ -3110,6 +3110,20 @@ pub mod tests {
         }
     }
 
+    /// Shadow Jack takes Keen 1's patch: its `%patchfile` lines write only
+    /// parts of a big file. Not in the index, so `KEEN_MOD` is a folder with
+    /// its files; `KEEN_OUT`, another, gets the patched mod.
+    ///
+    /// `KEEN_MOD=<folder> cargo test quicksave::tests::shadow_jack -- --ignored`
+    #[test]
+    #[ignore = "needs the mod's files"]
+    fn shadow_jack() {
+        let recipe = Recipe::Batch {
+            file: "Shadow.BAT".into(),
+        };
+        mod_outside_the_index(&recipe, "Shad.pat");
+    }
+
     /// Keen -6 takes Keen 1's patch: its `KEEN-6.EXE` runs `ck1patch
     /// keen1.zat` on the v1.31 it brings. Not in the index, so `KEEN_MOD` is
     /// a folder with its files; `KEEN_OUT`, another, gets the patched mod.
@@ -3118,6 +3132,15 @@ pub mod tests {
     #[test]
     #[ignore = "needs the mod's files"]
     fn keen_minus_6() {
+        let recipe = Recipe::Program {
+            program: "KEEN-6.EXE".into(),
+            args: Vec::new(),
+        };
+        mod_outside_the_index(&recipe, "KEEN1.ZAT");
+    }
+
+    /// The Keen 1 mod in `KEEN_MOD` takes the patch, in `patch_file` alone.
+    fn mod_outside_the_index(recipe: &Recipe, patch_file: &str) {
         let Some(shipped) = std::env::var_os("KEEN_MOD").map(PathBuf::from) else {
             eprintln!("no KEEN_MOD, nothing checked");
             return;
@@ -3132,18 +3155,14 @@ pub mod tests {
             }
         };
         copy(&shipped, dir);
-        let recipe = Recipe::Program {
-            program: "KEEN-6.EXE".into(),
-            args: Vec::new(),
-        };
-        assert_eq!(status(game, &recipe, &[dir]), Some(QuickSave::Patchable));
-        apply(game, &recipe, dir).unwrap();
-        assert_eq!(status(game, &recipe, &[dir]), Some(QuickSave::BuiltIn));
+        assert_eq!(status(game, recipe, &[dir]), Some(QuickSave::Patchable));
+        apply(game, recipe, dir).unwrap();
+        assert_eq!(status(game, recipe, &[dir]), Some(QuickSave::BuiltIn));
         // Only the patch file changes.
         for file in fs::read_dir(&shipped).unwrap() {
             let name = file.unwrap().file_name();
             let same = fs::read(shipped.join(&name)).unwrap() == fs::read(dir.join(&name)).unwrap();
-            assert_eq!(same, !name.eq_ignore_ascii_case("KEEN1.ZAT"), "{name:?}");
+            assert_eq!(same, !name.eq_ignore_ascii_case(patch_file), "{name:?}");
         }
         if let Some(out) = std::env::var_os("KEEN_OUT") {
             copy(dir, Path::new(&out));

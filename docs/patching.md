@@ -168,7 +168,8 @@ it:
 2. **What it changes.** For a patch file, the episode's load image is
    taken and the patch file's `%patch` and `%patchfile` writes are applied
    to it, as the patcher would for version 1.31 (sections for other
-   `%version`s are skipped).
+   `%version`s are skipped). `%patchfile` may take only a part of its file,
+   `<offset> <file> [seek [length]]`, as in Shadow Jack.
 3. **Judging.** If every place has the patched bytes, the game fires with
    Space already. If every place has the shipped bytes, the patch fits.
    Anything else means another version or a different change, and nothing

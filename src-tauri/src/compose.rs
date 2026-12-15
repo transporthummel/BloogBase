@@ -463,7 +463,7 @@ fn composition_hash(
         }
     }
     if quicksave {
-        h.update(b"\nquicksave v20");
+        h.update(b"\nquicksave v21");
     }
     if let Some(custom) = custom {
         h.update(format!(

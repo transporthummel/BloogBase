@@ -301,7 +301,14 @@ pub fn apply_writes(image: &mut [u8], text: &str, files: &Files, version: &str) 
                     .and_then(|n| files.find(n.trim_matches('"')))
                     .and_then(|p| fs::read(p).ok())
                 {
-                    write(offset as usize, &data);
+                    // `[seek [length]]`: where to start in the file, and
+                    // the most bytes to take.
+                    let part = |i: usize| tokens.get(i).and_then(|t| number(t));
+                    let data = data
+                        .get(part(3).unwrap_or(0) as usize..)
+                        .unwrap_or_default();
+                    let length = part(4).map_or(data.len(), |n| data.len().min(n as usize));
+                    write(offset as usize, &data[..length]);
                 }
             }
             _ => {}
@@ -425,6 +432,26 @@ mod tests {
             with_lines(sections, "\n%patch $20 $02", "1.4", false),
             b"%ext ck4\n%version 1.0\n%patch $10 $01\n\n%version 1.4\n%patch $20 $02\n%end\n"
         );
+    }
+
+    #[test]
+    fn patchfile_takes_a_part_of_the_file() {
+        // `%patchfile <offset> <file> [seek [length]]`, as Shadow Jack.
+        let tmp = tempfile::tempdir().unwrap();
+        write_folder(tmp.path(), &[("DATA.BIN", b"abcdef")]);
+        let dirs = [tmp.path()];
+        let written = |line: &str| {
+            let mut image = *b"........";
+            let text = format!("%ext ck1\n%patchfile {line}\n%end\n");
+            apply_writes(&mut image, &text, &Files(&dirs), "1.31");
+            String::from_utf8(image.to_vec()).unwrap()
+        };
+        assert_eq!(written("$1 DATA.BIN"), ".abcdef.");
+        assert_eq!(written("$1 DATA.BIN $4"), ".ef.....");
+        assert_eq!(written("$1 DATA.BIN 1 $2 # a part"), ".bc.....");
+        // No more than there is.
+        assert_eq!(written("$1 DATA.BIN 4 100"), ".ef.....");
+        assert_eq!(written("$1 DATA.BIN 100 1"), "........");
     }
 
     #[test]
