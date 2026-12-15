@@ -3086,6 +3086,19 @@ pub mod tests {
             apply(game, &recipe, dir).unwrap();
             assert_eq!(status(game, &recipe, &[dir]), Some(QuickSave::BuiltIn));
             assert!(starts.map(played) == expected);
+            // Rick's saves have an extension of their own, for the notices.
+            let layers = crate::profiles::Layers {
+                lower: None,
+                upper: dir.join("state"),
+                mod_layer: Some(ModLayer {
+                    files: dir.to_path_buf(),
+                    base: None,
+                    recipe: recipe.clone(),
+                    save_dirs: Vec::new(),
+                }),
+            };
+            let played = crate::saves::profile_game("keen6", &layers).unwrap();
+            assert_eq!(played.saves, ["SAVEGAM?.CK6", "SAVEGAM?.RU6"], "{menu}");
             if let Some(out) = std::env::var_os("KEEN_OUT") {
                 let out = Path::new(&out).join(menu);
                 fs::create_dir_all(&out).unwrap();

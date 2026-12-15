@@ -16,6 +16,7 @@ use crate::db::Db;
 use crate::error::{Error, Result};
 use crate::mod_index::SaveDir;
 use crate::overlay_view::{self, Layer, OVERLAY_DELETED_FILE_PREFIX};
+use crate::patchfile::{self, Target};
 use crate::paths::AppPaths;
 use crate::profiles::{self, Layers};
 
@@ -111,7 +112,18 @@ pub(crate) fn profile_game(game_id: &str, layers: &Layers) -> Result<&'static Ga
     drop(known);
     let texts = covers::patch_texts(game, &m.recipe, &files);
     let renamed = covers::renamer(game, &files, &texts);
-    let images = own_programs(&m.files);
+    // Names written whole, by any of the patch files a launcher names: The
+    // Prisoner's Dilemma writes `SAVEGAMx.RU6` over the game's for Rick.
+    let written = patchfile::targets(game, &m.recipe, &patchfile::Files(&layers.sources()))
+        .into_iter()
+        .filter_map(|t| match t {
+            Target::Patch(path) => fs::read(path).ok(),
+            Target::Exe(_) => None,
+        })
+        .flat_map(|text| covers::texts_written(game, &String::from_utf8_lossy(&text)))
+        .map(|(_, text)| text.to_ascii_uppercase().into_bytes());
+    let mut images = own_programs(&m.files);
+    images.extend(written);
     let rename = |patterns: &[String]| {
         let mut out = rename_patterns(patterns, &renamed);
         for p in images.iter().flat_map(|i| other_extensions(i, patterns)) {
@@ -186,7 +198,7 @@ struct SaveNames {
 
 /// Raise when `profile_game` finds names differently, so a start doesn't
 /// keep what the old code found.
-const NAMES_VERSION: u32 = 2;
+const NAMES_VERSION: u32 = 3;
 
 #[derive(Serialize, Deserialize)]
 struct StoredNames {
@@ -870,5 +882,42 @@ pub(crate) mod tests {
         // Without the patch, the catalog's.
         let plain = profile_game("keen2", &layers("NONE.PAT")).unwrap();
         assert_eq!(plain.saves, ["SAVED?.CK2"]);
+    }
+
+    #[test]
+    fn each_patch_file_a_launcher_names_may_rename_the_saves() {
+        use crate::recipe::Recipe;
+        // The Prisoner's Dilemma: Keen saves as the game does, Rick apart.
+        let tmp = tempfile::tempdir().unwrap();
+        let files = tmp.path().join("mod");
+        write_folder(
+            &files,
+            &[
+                ("MENU.EXE", b"patch1.ck6\0patch3.ck6\0patch2.ck6\0"),
+                ("patch1.ck6", b"%ext ck6\n%patch $10 \"Keen saved.\"\n"),
+                (
+                    "patch2.ck6",
+                    b"%ext ck6\n%patch $34CF4 \"SAVEGAMx.RU6\" $00\n",
+                ),
+                ("patch3.ck6", b"%end\n"),
+            ],
+        );
+        let layers = Layers {
+            lower: None,
+            upper: tmp.path().join("state"),
+            mod_layer: Some(profiles::ModLayer {
+                save_dirs: Vec::new(),
+                files,
+                base: None,
+                recipe: Recipe::Program {
+                    program: "MENU.EXE".into(),
+                    args: Vec::new(),
+                },
+            }),
+        };
+        let game = profile_game("keen6", &layers).unwrap();
+        assert_eq!(game.saves, ["SAVEGAM?.CK6", "SAVEGAM?.RU6"]);
+        assert_eq!(game.state_files, ["CONFIG.CK6"]);
+        assert_eq!(slot(game, "SAVEGAM5.RU6"), Some(6));
     }
 }

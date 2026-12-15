@@ -10,7 +10,8 @@
       "Where F6 and F9 don’t work, the page of the game or mod says why.",
       "Windows: “Game saved” shows over the game after every save; F9 without a quicksave says so.",
       "Windows: new screenshots and a late controller are announced over the game.",
-      "The settings can put all settings back to their defaults."
+      "The settings can put all settings back to their defaults.",
+      "The Prisoner’s Dilemma: Rick’s saves show up in the list of saves too."
     ],
     "de": [
       "Spiele klingen etwas räumlicher; abschalten lässt sich das in den Einstellungen.",
@@ -22,7 +23,8 @@
       "Wo F6 und F9 nicht funktionieren, sagt die Seite des Spiels oder der Mod, warum.",
       "Windows: Nach jedem Speichern steht kurz „Spiel gespeichert“ über dem Spiel, F9 ohne Schnellspeicherstand sagt Bescheid.",
       "Windows: Neue Screenshots und ein zu spät angeschlossener Controller werden über dem Spiel gemeldet.",
-      "Alle Einstellungen lassen sich in den Einstellungen auf ihren Standard zurücksetzen."
+      "Alle Einstellungen lassen sich in den Einstellungen auf ihren Standard zurücksetzen.",
+      "The Prisoner’s Dilemma: Auch Ricks Spielstände stehen jetzt in der Liste."
     ]
   },
   "releases": [

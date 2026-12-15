@@ -64,6 +64,9 @@ ones in the executable, as it does for its data files
 Veggies keeps them in `CONFIG.KD2`. So for a mod profile the patterns
 follow (`saves::profile_game`): a whole name written where the catalog's
 starts, else the stem before the `?` and the extension each on their own.
+Where a launcher names several patch files, a whole name with another
+extension in any of them counts besides the game's: in The Prisoner's
+Dilemma, Keen saves as `SAVEGAMx.CK6` and Rick as `SAVEGAMx.RU6`.
 Only text that can be a DOS name counts. Everything that looks at saves or
 state files (save list, backups, restores, the launcher clean-up) uses
 these. The answer is kept while the files stay the same, also over

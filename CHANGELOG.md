@@ -22,6 +22,7 @@
 ### Bug Fixes
 
 - Patch files with comments between their values are read in full when checking what a mod changes, as CKPatch reads them.
+- The Prisoner's Dilemma: Rick's saves are listed and backed up as saves too.
 
 ### Misc
 

@@ -530,8 +530,13 @@ fn unpacked(files: &Files, name: &str) -> Option<Arc<Vec<u8>>> {
 pub(crate) fn patch_texts(game: &Game, recipe: &Recipe, files: &Files) -> Vec<(usize, String)> {
     patch_file(recipe, files)
         .and_then(|p| files.read(&p))
-        .map(|t| patched(&String::from_utf8_lossy(&t), &extension(game)).texts)
+        .map(|t| texts_written(game, &String::from_utf8_lossy(&t)))
         .unwrap_or_default()
+}
+
+/// The `%patch <address> "text"` lines of the patch file `text`.
+pub(crate) fn texts_written(game: &Game, text: &str) -> Vec<(usize, String)> {
+    patched(text, &extension(game)).texts
 }
 
 /// Graphics files an executable opens under names of its own.
