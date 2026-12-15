@@ -241,6 +241,14 @@ DOSBox Staging has no save states, so this is the way there.
   are written by the mods' own routines, Atroxian Realm's checkpoints
   included. Every version of a source mod needs its own addresses, so their
   other versions count as `ownExe`.
+- **Foray in the Forest v2.0 and v2.0a**: the mod has QuickSave (F5) and
+  QuickLoad (F9) of its own, for the slot last used and with its own rules:
+  saving in a level costs a life, except on Easy, and isn't possible on
+  Expert. So the patch only makes F6 do the same as its QuickSave key, in
+  both game programs its menu `FITF.EXE` starts (`quicksave::runs`). A
+  player who puts QuickLoad on F6 in the mod's menu gets that instead. The
+  status is `modsOwn` then, and F9 without a QUICK save shows no notice, as
+  the mod loads the slot used last or opens its own menu.
 
 On Windows, "Game saved" shows for 3 seconds over DOSBox's picture
 whenever the game writes a save, by QuickSave or from its own menu

@@ -6,7 +6,8 @@
 //! For Keen 1-3 v1.31 and v1.32, Keen 1 v1.34, Keen 4-6 v1.4 EGA, Keen 4/5
 //! v1.4 GT, Keen 6 v1.5 EGA and Keen Dreams v1.93 and v1.13 so far, and for
 //! source mods whose source rebuilds to the executable they ship: Return to
-//! the Shadowlands v1.8 and Atroxian Realm v1.4. Keen 1-3 save and load only on the world map, as
+//! the Shadowlands v1.8 and Atroxian Realm v1.4. Foray in the Forest has
+//! QuickSave of its own and only gets F6 as another key for it. Keen 1-3 save and load only on the world map, as
 //! their own menus do. The code was written against the reconstructed
 //! sources of the games and the mods' own (docs/patching.md).
 //!
@@ -35,6 +36,9 @@ pub enum QuickSave {
     Patchable,
     /// The patch is already in.
     BuiltIn,
+    /// The mod has QuickSave and QuickLoad of its own, with its own slots
+    /// and rules, and the patch that puts F6 on its QuickSave is in.
+    ModsOwn,
     /// The game's executable is a release there's no patch for.
     OtherVersion,
     /// What runs is an executable of the mod's own, or one it changed.
@@ -51,7 +55,10 @@ pub enum QuickSave {
 impl QuickSave {
     /// Whether F6 and F9 save and load.
     pub fn available(self) -> bool {
-        matches!(self, QuickSave::Patchable | QuickSave::BuiltIn)
+        matches!(
+            self,
+            QuickSave::Patchable | QuickSave::BuiltIn | QuickSave::ModsOwn
+        )
     }
 }
 
@@ -72,6 +79,8 @@ struct Patch {
     /// The version as patch files call it.
     version: &'static str,
     sites: &'static [Site],
+    /// The mod has QuickSave of its own; the patch only puts F6 on it.
+    mods_own: bool,
 }
 
 /// The most values the patcher takes in one `%patch` line; CKPatch stops at
@@ -104,11 +113,15 @@ impl Patch {
         out
     }
 
-    /// `Patchable` or `BuiltIn`; `None` where the code is neither.
+    /// `Patchable`, or `BuiltIn` or `ModsOwn` once it's in; `None` where the code is neither.
     fn classify(&self, image: &[u8]) -> Option<QuickSave> {
         let at = |site: &Site| image.get(site.offset..site.offset + site.original.len());
         if self.sites.iter().all(|s| at(s) == Some(s.patched)) {
-            Some(QuickSave::BuiltIn)
+            Some(if self.mods_own {
+                QuickSave::ModsOwn
+            } else {
+                QuickSave::BuiltIn
+            })
         } else if self.sites.iter().all(|s| at(s) == Some(s.original)) {
             Some(QuickSave::Patchable)
         } else {
@@ -285,6 +298,36 @@ fn why_not(game: &Game, target: &Target, files: &Files) -> QuickSave {
     }
 }
 
+/// What `recipe` runs, as [`targets`], through a source mod's own starter:
+/// Foray in the Forest's `FITF.EXE` is a menu that starts one of two game
+/// programs it names. Only where they fit a patch for such a mod: a starter
+/// may also run the game's patcher, which needs the executable as shipped.
+fn runs(game: &Game, recipe: &Recipe, files: &Files) -> Vec<Target> {
+    let targets = targets(game, recipe, files);
+    let [Target::Exe(starter)] = targets.as_slice() else {
+        return targets;
+    };
+    if !matches!(recipe, Recipe::Program { .. }) {
+        return targets;
+    }
+    let Ok(program) = fs::read(starter) else {
+        return targets;
+    };
+    let names = files.names();
+    let started: Vec<Target> = recipe::files_named_in(&program, names.iter().map(String::as_str))
+        .into_iter()
+        .filter_map(|n| files.find(n))
+        .filter(|path| path != starter)
+        .filter(|path| {
+            crate::patchfile::image(path).is_some_and(|image| {
+                patches(&game.id).any(|p| p.mods_own && p.classify(&image).is_some())
+            })
+        })
+        .map(Target::Exe)
+        .collect();
+    if started.is_empty() { targets } else { started }
+}
+
 /// Whether the patch exists for the game at all.
 pub fn supports(game_id: &str) -> bool {
     patches(game_id).next().is_some()
@@ -298,7 +341,7 @@ pub fn status(game: &Game, recipe: &Recipe, dirs: &[&Path]) -> Option<QuickSave>
     }
     let files = Files(dirs);
     let rw = patcher_reads_rw(game, recipe, &files);
-    let judged: Vec<QuickSave> = targets(game, recipe, &files)
+    let judged: Vec<QuickSave> = runs(game, recipe, &files)
         .iter()
         .map(|t| judge(game, t, &files, rw).1)
         .collect();
@@ -306,8 +349,8 @@ pub fn status(game: &Game, recipe: &Recipe, dirs: &[&Path]) -> Option<QuickSave>
         QuickSave::Unknown
     } else if let Some(q) = judged.iter().find(|q| !q.available()) {
         *q
-    } else if judged.iter().all(|q| *q == QuickSave::BuiltIn) {
-        QuickSave::BuiltIn
+    } else if judged.iter().all(|q| *q != QuickSave::Patchable) {
+        judged[0]
     } else {
         QuickSave::Patchable
     })
@@ -328,7 +371,7 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path) -> Result<QuickSave> {
     let patcher = patcher(game, recipe, &files);
     let rw = patcher != Patcher::Old;
     let mut stood_in = false;
-    for target in targets(game, recipe, &files) {
+    for target in runs(game, recipe, &files) {
         let (Some(patch), QuickSave::Patchable) = judge(game, &target, &files, rw) else {
             continue;
         };
@@ -1591,51 +1634,87 @@ const ATROXIAN_REALM: &[Site] = &[
     },
 ];
 
-const PATCHES: [Patch; 17] = [
+/// Foray in the Forest v2.0 and v2.0a, the same in both of its game
+/// programs: the mod has QuickSave (F5) and QuickLoad (F9) of its own, with
+/// its own rules, such as a life for saving in a level. F6 does the same as
+/// its QuickSave key, unless the player put QuickLoad on F6. `CheckKeys`
+/// asks the code in `VW_DrawSprite`, which the mod never calls, whether a
+/// QuickSave key is pressed.
+const FORAY: &[Site] = &[
+    Site {
+        offset: 0x1C95C,
+        original: &[
+            0xC8, 0x06, 0x00, 0x00, 0x56, 0x57, 0x8B, 0x4E, 0x06, 0x8B, 0x76, 0x08, 0x8B, 0x7E,
+            0x0A, 0x8B, 0xC7, 0x2D, 0x67, 0x00, 0x6B, 0xC0, 0x12, 0x8B, 0x16,
+        ],
+        patched: &[
+            0xA0, 0xCC, 0xD2, 0x3A, 0x06, 0x59, 0x4B, 0x74, 0x0F, 0x3C, 0x40, 0x75, 0x0B, 0x3A,
+            0x06, 0x5A, 0x4B, 0x75, 0x03, 0x0A, 0xC0, 0xCB, 0x3A, 0xC0, 0xCB,
+        ],
+        segments: &[],
+    },
+    Site {
+        offset: 0x1913E,
+        original: &[0xA0, 0xCC, 0xD2, 0x3A, 0x06, 0x59, 0x4B],
+        patched: &[0x9A, 0x0C, 0x04, 0x55, 0x1C, 0x90, 0x90],
+        segments: &[3],
+    },
+];
+
+const PATCHES: [Patch; 18] = [
     Patch {
         game: "keen1",
         version: "1.31",
         sites: KEEN1,
+        mods_own: false,
     },
     Patch {
         game: "keen1",
         version: "1.32",
         sites: KEEN1_132,
+        mods_own: false,
     },
     Patch {
         game: "keen1",
         version: "1.34",
         sites: KEEN1_134,
+        mods_own: false,
     },
     Patch {
         game: "keen2",
         version: "1.31",
         sites: KEEN2,
+        mods_own: false,
     },
     Patch {
         game: "keen2",
         version: "1.32",
         sites: KEEN2_132,
+        mods_own: false,
     },
     Patch {
         game: "keen3",
         version: "1.31",
         sites: KEEN3,
+        mods_own: false,
     },
     Patch {
         game: "keen3",
         version: "1.32",
         sites: KEEN3_132,
+        mods_own: false,
     },
     Patch {
         game: "keen4",
         version: "1.4",
         sites: KEEN4,
+        mods_own: false,
     },
     Patch {
         game: "keen4",
         version: "1.4",
         sites: KEEN4_GT,
+        mods_own: false,
     },
     // Source mods play as the game they're built from. No patch file runs
     // on them, so the version is never asked for.
@@ -1643,41 +1722,55 @@ const PATCHES: [Patch; 17] = [
         game: "keen4",
         version: "1.4",
         sites: SHADOWLANDS,
+        mods_own: false,
     },
     Patch {
         game: "keen4",
         version: "1.4",
         sites: ATROXIAN_REALM,
+        mods_own: false,
+    },
+    Patch {
+        game: "keen4",
+        version: "1.4",
+        sites: FORAY,
+        mods_own: true,
     },
     Patch {
         game: "keen5",
         version: "1.4",
         sites: KEEN5,
+        mods_own: false,
     },
     Patch {
         game: "keen5",
         version: "1.4",
         sites: KEEN5_GT,
+        mods_own: false,
     },
     Patch {
         game: "keen6",
         version: "1.4",
         sites: KEEN6,
+        mods_own: false,
     },
     Patch {
         game: "keen6",
         version: "1.5",
         sites: KEEN6_15,
+        mods_own: false,
     },
     Patch {
         game: "kdreams",
         version: "1.93",
         sites: KDREAMS,
+        mods_own: false,
     },
     Patch {
         game: "kdreams",
         version: "1.13",
         sites: KDREAMS_113,
+        mods_own: false,
     },
 ];
 
@@ -2078,70 +2171,93 @@ pub mod tests {
         use std::io::Read;
 
         let cache = Path::new(env!("CARGO_MANIFEST_DIR")).join("../.local/mods/index-cache");
-        for (game, sha256, exe) in [
+        // The archive, the program the recipe runs, the ones patched, and
+        // how they stand with the patch then.
+        let foray: &[&str] = &["FITF-X.EXE", "FITF-C.EXE"];
+        for (sha256, program, patched, after) in [
             (
-                "keen4",
                 "b09318ee02e4a3200005a6f67ad95f3f8fd498e681aaf7ea5bff3829b0d9bb8b",
                 "RTTS.EXE",
+                &["RTTS.EXE"][..],
+                QuickSave::BuiltIn,
             ),
             (
-                "keen4",
                 "b806be54748e8719b4e81ec34e4118dd5215659445cc5170cbeff5690300d5c0",
                 "AREALM.EXE",
+                &["AREALM.EXE"],
+                QuickSave::BuiltIn,
+            ),
+            // v2.0a and v2.0
+            (
+                "f3b22297d1723a27f357e0e27dbf7de4cff851723aaf42ae94a88ac634dc9649",
+                "FITF.EXE",
+                foray,
+                QuickSave::ModsOwn,
+            ),
+            (
+                "8b494d04881768e984eace5439a65d945eb0dc7bb2428b01442622ca8092a27d",
+                "FITF.EXE",
+                foray,
+                QuickSave::ModsOwn,
             ),
         ] {
-            let game = catalog::game(game).unwrap();
+            let game = catalog::game("keen4").unwrap();
             let tmp = tempfile::tempdir().unwrap();
             let dir = tmp.path();
-            let archive = fs::File::open(cache.join(format!("{sha256}.zip"))).expect(exe);
+            let archive = fs::File::open(cache.join(format!("{sha256}.zip"))).expect(program);
             let mut archive = zip::ZipArchive::new(archive).unwrap();
-            let at = (0..archive.len())
-                .find(|&i| {
-                    let file = archive.by_index(i).unwrap();
-                    String::from_utf8_lossy(file.name_raw()).rsplit('/').next() == Some(exe)
-                })
-                .expect(exe);
-            let mut shipped = Vec::new();
-            archive
-                .by_index(at)
-                .unwrap()
-                .read_to_end(&mut shipped)
-                .unwrap();
-            fs::write(dir.join(exe), &shipped).unwrap();
-            let image = keen_graphics::load_image(&shipped).unwrap();
+            for i in 0..archive.len() {
+                let mut file = archive.by_index(i).unwrap();
+                let name = String::from_utf8_lossy(file.name_raw()).into_owned();
+                let name = name.rsplit('/').next().unwrap();
+                if name.to_ascii_uppercase().ends_with(".EXE") {
+                    let mut exe = Vec::new();
+                    file.read_to_end(&mut exe).unwrap();
+                    fs::write(dir.join(name), exe).unwrap();
+                }
+            }
+            let read = |name: &str| fs::read(dir.join(name)).expect(name);
+            let starter = read(program);
+            let shipped: Vec<Vec<u8>> = patched.iter().map(|n| read(n)).collect();
             let recipe = Recipe::Program {
-                program: exe.into(),
+                program: program.into(),
                 args: Vec::new(),
             };
             assert_eq!(
                 status(game, &recipe, &[dir]),
                 Some(QuickSave::Patchable),
-                "{exe}"
+                "{program}"
             );
             apply(game, &recipe, dir).unwrap();
-            assert_eq!(status(game, &recipe, &[dir]), Some(QuickSave::BuiltIn));
+            assert_eq!(status(game, &recipe, &[dir]), Some(after), "{program}");
+            if !patched.contains(&program) {
+                assert!(read(program) == starter, "{program} stays as it is");
+            }
 
-            // Only the patch's places changed, and its far calls relocate.
-            let patched = fs::read(dir.join(exe)).unwrap();
-            let sites = patch_for(game, &image).sites;
-            let mut expected = image.clone();
-            let mut relocs: Vec<usize> = relocations(&shipped);
-            for s in sites {
-                let end = s.offset + s.patched.len();
-                expected[s.offset..end].copy_from_slice(s.patched);
-                relocs.retain(|&at| at + 1 < s.offset || at >= end);
+            for (exe, shipped) in patched.iter().zip(&shipped) {
+                // Only the patch's places changed, and its far calls relocate.
+                let patched = read(exe);
+                let image = keen_graphics::load_image(shipped).unwrap();
+                let sites = patch_for(game, &image).sites;
+                let mut expected = image.clone();
+                let mut relocs: Vec<usize> = relocations(shipped);
+                for s in sites {
+                    let end = s.offset + s.patched.len();
+                    expected[s.offset..end].copy_from_slice(s.patched);
+                    relocs.retain(|&at| at + 1 < s.offset || at >= end);
+                }
+                for s in sites {
+                    relocs.extend(s.segments.iter().map(|at| s.offset + at));
+                }
+                assert!(
+                    keen_graphics::load_image(&patched).unwrap() == expected,
+                    "{exe}"
+                );
+                let mut got = relocations(&patched);
+                got.sort_unstable();
+                relocs.sort_unstable();
+                assert_eq!(got, relocs, "{exe}");
             }
-            for s in sites {
-                relocs.extend(s.segments.iter().map(|at| s.offset + at));
-            }
-            assert!(
-                keen_graphics::load_image(&patched).unwrap() == expected,
-                "{exe}"
-            );
-            let mut got = relocations(&patched);
-            got.sort_unstable();
-            relocs.sort_unstable();
-            assert_eq!(got, relocs, "{exe}");
         }
     }
 

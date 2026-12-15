@@ -548,7 +548,7 @@ function QuickSaveNote({ profileId, mod }: { profileId: string; mod: boolean }) 
     queryFn: () => unwrap(commands.profileQuicksave(profileId)),
   });
   const s = status.data;
-  if (!s || s === "patchable" || s === "builtIn") return null;
+  if (!s || s === "patchable" || s === "builtIn" || s === "modsOwn") return null;
   return (
     <p className="flex items-start gap-1.5 text-sm text-muted">
       <SaveOff className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -557,7 +557,7 @@ function QuickSaveNote({ profileId, mod }: { profileId: string; mod: boolean }) 
   );
 }
 
-function quickSaveNote(s: Exclude<QuickSave, "patchable" | "builtIn">, mod: boolean) {
+function quickSaveNote(s: Exclude<QuickSave, "patchable" | "builtIn" | "modsOwn">, mod: boolean) {
   switch (s) {
     case "otherVersion":
       return mod ? "profile.quicksave.otherVersionMod" : "profile.quicksave.otherVersionGame";

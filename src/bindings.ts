@@ -1513,6 +1513,11 @@ export type QuickSave =
 "patchable" | 
 /**  The patch is already in. */
 "builtIn" | 
+/**
+ *  The mod has QuickSave and QuickLoad of its own, with its own slots
+ *  and rules, and the patch that puts F6 on its QuickSave is in.
+ */
+"modsOwn" | 
 /**  The game's executable is a release there's no patch for. */
 "otherVersion" | 
 /**  What runs is an executable of the mod's own, or one it changed. */

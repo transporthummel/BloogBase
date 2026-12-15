@@ -188,6 +188,12 @@ pub struct Watch {
 }
 
 impl Watch {
+    /// Whether F9 loads the QUICK slot, so it has nothing to load without
+    /// one. A mod's own QuickLoad takes the slot used last, or asks.
+    fn loads_quick_slot(&self) -> bool {
+        self.quicksave != Some(QuickSave::ModsOwn)
+    }
+
     /// What F6 and F9 say where QuickSave isn't available.
     fn unavailable(&self) -> Option<Notice> {
         let available = self.quicksave.is_none_or(QuickSave::available);
@@ -249,6 +255,7 @@ mod windows {
     ) {
         let texts = texts(&watch.language);
         let unavailable = watch.unavailable();
+        let loads_quick_slot = watch.loads_quick_slot();
         tauri::async_runtime::spawn(async move {
             let Watch {
                 pid,
@@ -287,7 +294,8 @@ mod windows {
                     if f6_pressed || f9_pressed {
                         play(&window, pid, notice, &mut started, &mut until);
                     }
-                } else if f9_pressed && !has_quick_save(&saves_in(game, &state)) {
+                } else if f9_pressed && loads_quick_slot && !has_quick_save(&saves_in(game, &state))
+                {
                     play(
                         &window,
                         pid,
@@ -512,6 +520,11 @@ mod tests {
         };
         assert_eq!(watch(true, Some(QuickSave::BuiltIn)).unavailable(), None);
         assert_eq!(watch(false, None).unavailable(), None);
+        // A mod's own QuickLoad doesn't need the QUICK slot.
+        let own = watch(true, Some(QuickSave::ModsOwn));
+        assert_eq!(own.unavailable(), None);
+        assert!(!own.loads_quick_slot());
+        assert!(watch(true, Some(QuickSave::BuiltIn)).loads_quick_slot());
         assert_eq!(
             watch(true, Some(QuickSave::ModPatches)).unavailable(),
             Some(Notice::NoQuickSaveMod)
