@@ -265,9 +265,15 @@ fn judge(
     files: &Files,
     rw: bool,
 ) -> (Option<&'static Patch>, QuickSave) {
+    // Several patches may share a version; its image is read once.
+    let mut images: Vec<(&str, Option<Vec<u8>>)> = Vec::new();
     for p in patches(&game.id) {
-        let Some(q) = target_image(game, target, files, p.version).and_then(|i| p.classify(&i))
-        else {
+        let at = images.iter().position(|(v, _)| *v == p.version);
+        let at = at.unwrap_or_else(|| {
+            images.push((p.version, target_image(game, target, files, p.version)));
+            images.len() - 1
+        });
+        let Some(q) = images[at].1.as_ref().and_then(|i| p.classify(i)) else {
             continue;
         };
         if q == QuickSave::Patchable && matches!(target, Target::Patch(_)) && p.relocates() && !rw {
