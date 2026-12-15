@@ -1,0 +1,45 @@
+id: generic-mod-iii
+name: "Generic Mod III"
+game: keen3
+requires: [keen3-1.31]
+authors: ["Levellord"]
+authorLinks:
+  "Levellord": https://keenwiki.shikadi.net/wiki/Levellord
+released: 2005-03-28
+added: 2026-12-15
+type: episode
+description: "Keen has been captured, so Xky Rauh misses his own birthday party to save him and the universe from an ice palace. One big level and a boss fight."
+translations:
+  de:
+    description: "Keen wurde gefangen genommen, also verpasst Xky Rauh seine eigene Geburtstagsfeier, um ihn und das Universum vor einem Eispalast zu retten. Ein großes Level und ein Bosskampf."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Generic_Mod_III
+  keenmodding: https://keenmodding.org/viewtopic.php?t=527
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen3/m.levellord.generic_mod_iii.k3.2005-03-28.zip
+    sha256: 3fba68f3abb9c92622dd0574eaed57127413ac07f3cdbfab6713f133bc7b5e22
+    size: 106450
+    fingerprint:
+      sha256: d022302f21032617260b680b48e924d55b1d182f0a5318c67ccbfd53b62303a7
+      files:
+        [
+          "--------.---",
+          Ck3patch.exe,
+          EGAHEAD.CK3,
+          EGALATCH.CK3,
+          EGASPRIT.CK3,
+          FINALE.CK3,
+          Generic3.BAT,
+          LEVEL01.CK3,
+          LEVEL16.CK3,
+          LEVEL80.CK3,
+          LEVEL81.CK3,
+          LEVEL90.CK3,
+          rauh.tli,
+          xky.PAT,
+        ]
+# The patch names no version; its offsets are those of v1.31.
+recipe:
+  type: patch
+  patcher: Ck3patch.exe
+  patch: xky.PAT

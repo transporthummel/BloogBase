@@ -1,0 +1,45 @@
+id: generic-mod-ii
+name: "Generic Mod II"
+game: keen2
+requires: [keen2-1.31]
+authors: ["Levellord"]
+authorLinks:
+  "Levellord": https://keenwiki.shikadi.net/wiki/Levellord
+released: 2005-03-15
+added: 2026-12-15
+type: episode
+description: "Jetboy takes on the alien fleet around Earth, with a jetpack in place of the pogo stick. A small level to practise in and a huge one to fly through."
+translations:
+  de:
+    description: "Jetboy nimmt es mit der Alienflotte rund um die Erde auf, mit einem Jetpack statt des Pogo-Sticks. Ein kleines Level zum Üben und ein riesiges zum Durchfliegen."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Generic_Mod_II
+  keenmodding: https://keenmodding.org/viewtopic.php?t=516
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen2/m.levellord.generic_mod_ii.k2.2005-03-15.zip
+    sha256: 2a8a14fa2665c46716b9d30f8ae068d923ef0b9159720981c0900b2ff9039fd7
+    size: 95514
+    fingerprint:
+      sha256: 2f4411254f8771e91b877b12864f8a800aeef239276fcf24abf7f3db1a4dbb40
+      files:
+        [
+          "--------.---",
+          CK2PATCH.EXE,
+          EGAHEAD.CK2,
+          EGALATCH.CK2,
+          EGASPRIT.CK2,
+          FINALE.CK2,
+          gen.CK2,
+          "Generic 2.BAT",
+          LEVEL10.CK2,
+          LEVEL16.CK2,
+          LEVEL80.CK2,
+          LEVEL81.CK2,
+          LEVEL90.CK2,
+          schwein.tli,
+        ]
+# The patch names no version; its offsets are those of v1.31.
+recipe:
+  type: patch
+  patcher: CK2PATCH.EXE
+  patch: gen.CK2

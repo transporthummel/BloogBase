@@ -1,0 +1,52 @@
+id: generic-mod-i
+name: "Generic Mod I: The Planet"
+game: keen1
+authors: ["Levellord"]
+authorLinks:
+  "Levellord": https://keenwiki.shikadi.net/wiki/Levellord
+released: 2005-03-14
+added: 2026-12-15
+type: episode
+description: "Aliens are out to destroy Earth with their Machine of Doom, and Keen lands right on top of it. One huge level on a strange planet, with new graphics and sounds."
+translations:
+  de:
+    description: "Aliens wollen die Erde mit ihrer Weltuntergangsmaschine zerstören, und Keen landet genau darauf. Ein einziges riesiges Level auf einem fremden Planeten, mit neuen Grafiken und Sounds."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Generic_Mod_I
+  keenmodding: https://keenmodding.org/viewtopic.php?t=515
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen1/m.levellord.generic_mod_i.k1.2005-03-14.zip
+    sha256: ce410ee569498baf585fd87b2a59f8d4ab9638d7b1f07c3f3bee6018647c4f44
+    size: 164748
+    fingerprint:
+      sha256: ad6da28962b09f6fb78ba680b8a368bd14dd05b5fed6de386edc749676954e1f
+      files:
+        [
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          gen.ck1,
+          Generic.BAT,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          LEVEL02.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          set.pat,
+          set.tli,
+          SOUNDS.CK1,
+          STORYTXT.CK1,
+        ]
+# Generic.BAT runs `ck1patch gen.ck1`; set.pat only holds the tiles gen.ck1
+# loads too. The mod brings its own KEEN1.EXE (v1.31), so it plays on any copy.
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: gen.ck1
