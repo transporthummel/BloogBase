@@ -369,6 +369,14 @@ New far calls into another segment need their segment word relocated:
 - **An executable run directly** is written unpacked with a new relocation
   table: entries inside the patched places go, the new segment words are
   added.
+- **A patch file made at every start** isn't there yet when the folder is
+  composed: Keen 1 Randomiser's `RANDKEEN.EXE` writes `RNDKEEN1.PAT`, then
+  its batch file runs the patcher. If a batch file runs a program of the mod
+  before the patcher and the patch file is missing, the patch goes into the
+  episode's executable instead, which the patcher then loads. Worlds kept
+  from before get it too. BloogBase can't tell what such a program will
+  write; the Randomiser's source and its patch files for several seeds stay
+  clear of the patch. Only for patches without far calls (Keen 1-3).
 
 ## Custom patches
 

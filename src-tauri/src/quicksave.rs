@@ -295,6 +295,11 @@ fn why_not(game: &Game, target: &Target, files: &Files) -> QuickSave {
 /// may also run the game's patcher, which needs the executable as shipped.
 fn runs(game: &Game, recipe: &Recipe, files: &Files) -> Vec<Target> {
     let targets = targets(game, recipe, files);
+    if targets.is_empty()
+        && let Some(exe) = below_generated_patch(game, recipe, files)
+    {
+        return vec![Target::Exe(exe)];
+    }
     let [Target::Exe(starter)] = targets.as_slice() else {
         return targets;
     };
@@ -317,6 +322,36 @@ fn runs(game: &Game, recipe: &Recipe, files: &Files) -> Vec<Target> {
         .map(Target::Exe)
         .collect();
     if started.is_empty() { targets } else { started }
+}
+
+/// The executable below a patch file that a batch file has a program of the
+/// mod's write before it runs the patcher, as Keen 1 Randomiser's
+/// `RANDKEEN.EXE` writes `RNDKEEN1.PAT`: there is nothing to add the patch to
+/// yet, so it goes into the executable the patcher loads. What the program
+/// will write can't be told; the Randomiser's stays clear of the patch. Only
+/// patches without segment words, which leave the relocation table alone:
+/// CKPatch takes the executable with those.
+fn below_generated_patch(game: &Game, recipe: &Recipe, files: &Files) -> Option<PathBuf> {
+    let Recipe::Batch { file } = recipe else {
+        return None;
+    };
+    let text = fs::read(files.find(file)?).ok()?;
+    let mut generator = false;
+    for cmd in recipe::batch_commands(&String::from_utf8_lossy(&text)) {
+        let Some(program) = files.find_with(&cmd[0], &["EXE", "COM"]) else {
+            continue;
+        };
+        if !recipe::is_patcher_at(&program) {
+            generator = true;
+        } else if generator && cmd.len() > 1 {
+            let exe = files.episode_exe(game)?;
+            let image = crate::patchfile::image(&exe)?;
+            return patches(&game.id)
+                .any(|p| !p.relocates() && p.classify(&image).is_some())
+                .then_some(exe);
+        }
+    }
+    None
 }
 
 /// Whether the patch exists for the game at all.
@@ -3146,7 +3181,7 @@ pub mod tests {
         let recipe = Recipe::Batch {
             file: "Shadow.BAT".into(),
         };
-        mod_outside_the_index(&recipe, "Shad.pat");
+        keen1_mod(&recipe, "Shad.pat");
     }
 
     /// Keen -6 takes Keen 1's patch: its `KEEN-6.EXE` runs `ck1patch
@@ -3161,11 +3196,83 @@ pub mod tests {
             program: "KEEN-6.EXE".into(),
             args: Vec::new(),
         };
-        mod_outside_the_index(&recipe, "KEEN1.ZAT");
+        keen1_mod(&recipe, "KEEN1.ZAT");
     }
 
-    /// The Keen 1 mod in `KEEN_MOD` takes the patch, in `patch_file` alone.
-    fn mod_outside_the_index(recipe: &Recipe, patch_file: &str) {
+    /// Keen 1 Randomiser writes its patch file at every start, so Keen 1's
+    /// patch goes into the executable. `KEEN_MOD` is a folder with its
+    /// files; `KEEN_OUT`, another, gets the patched mod.
+    ///
+    /// `KEEN_MOD=<folder> cargo test quicksave::tests::keen_1_randomiser -- --ignored`
+    #[test]
+    #[ignore = "needs the mod's files"]
+    fn keen_1_randomiser() {
+        let recipe = Recipe::Batch {
+            file: "RNDKEEN1.BAT".into(),
+        };
+        keen1_mod(&recipe, "KEEN1.EXE");
+    }
+
+    #[test]
+    fn a_patch_file_made_at_start_leaves_the_executable() {
+        let mut image = vec![0u8; 0x7000];
+        for site in KEEN1 {
+            image[site.offset..][..site.original.len()].copy_from_slice(site.original);
+        }
+        let mut keen1 = vec![0u8; 0x20];
+        keen1[..2].copy_from_slice(b"MZ");
+        let size = 0x20 + image.len();
+        keen1[2..4].copy_from_slice(&((size % 512) as u16).to_le_bytes());
+        keen1[4..6].copy_from_slice(&(size.div_ceil(512) as u16).to_le_bytes());
+        keen1[8] = 2; // header paragraphs
+        keen1[0x18] = 0x1C;
+        keen1.extend(image);
+
+        let game = catalog::game("keen1").unwrap();
+        let recipe = Recipe::Batch {
+            file: "GO.BAT".into(),
+        };
+        let judged = |batch: &str, more: &[(&str, &[u8])]| {
+            let tmp = tempfile::tempdir().unwrap();
+            let dir = tmp.path();
+            let mut files: Vec<(&str, &[u8])> = vec![
+                ("GO.BAT", batch.as_bytes()),
+                ("KEEN1.EXE", &keen1),
+                ("CK1PATCH.EXE", b"MZ"),
+                ("MAKE.EXE", b"MZ"),
+            ];
+            files.extend(more);
+            write_folder(dir, &files);
+            let before = status(game, &recipe, &[dir]);
+            apply(game, &recipe, dir).unwrap();
+            (
+                before,
+                status(game, &recipe, &[dir]),
+                fs::read(dir.join("KEEN1.EXE")).unwrap() != keen1,
+            )
+        };
+        let (patchable, built_in, unknown) = (
+            Some(QuickSave::Patchable),
+            Some(QuickSave::BuiltIn),
+            Some(QuickSave::Unknown),
+        );
+        let made = "MAKE %1\r\nCK1PATCH MADE.PAT\r\n";
+        assert_eq!(judged(made, &[]), (patchable, built_in, true));
+        // With the patch file there, the patch goes into it.
+        let pat: &[u8] = b"%ext ck1\n%version 1.31\n%end\n";
+        assert_eq!(
+            judged(made, &[("MADE.PAT", pat)]),
+            (patchable, built_in, false)
+        );
+        // Nothing makes it: it's only missing.
+        assert_eq!(
+            judged("CK1PATCH MADE.PAT\r\n", &[]),
+            (unknown, unknown, false)
+        );
+    }
+
+    /// The Keen 1 mod in `KEEN_MOD` takes the patch, in `changed` alone.
+    fn keen1_mod(recipe: &Recipe, changed: &str) {
         let Some(shipped) = std::env::var_os("KEEN_MOD").map(PathBuf::from) else {
             eprintln!("no KEEN_MOD, nothing checked");
             return;
@@ -3183,11 +3290,11 @@ pub mod tests {
         assert_eq!(status(game, recipe, &[dir]), Some(QuickSave::Patchable));
         apply(game, recipe, dir).unwrap();
         assert_eq!(status(game, recipe, &[dir]), Some(QuickSave::BuiltIn));
-        // Only the patch file changes.
+        // Only that file changes.
         for file in fs::read_dir(&shipped).unwrap() {
             let name = file.unwrap().file_name();
             let same = fs::read(shipped.join(&name)).unwrap() == fs::read(dir.join(&name)).unwrap();
-            assert_eq!(same, !name.eq_ignore_ascii_case(patch_file), "{name:?}");
+            assert_eq!(same, !name.eq_ignore_ascii_case(changed), "{name:?}");
         }
         if let Some(out) = std::env::var_os("KEEN_OUT") {
             copy(dir, Path::new(&out));
