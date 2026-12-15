@@ -116,9 +116,12 @@ made for. Up to 0.9, a plain `%patch` value over `$FF` wrote just its low
 byte; 0.10 stops with "Invalid numeric format" unless the value says `W` or
 `L` (Robot Rebellion has `%patch $81D6 $1000`). So when the bundled patcher
 is used, its patch files are rewritten: such values become their low byte,
-as the older versions wrote them. Lines with quoted text, comments and
-everything outside `%patch` stay as they are, and files are handled byte
-for byte, since comments may be in any code page.
+as the older versions wrote them. The Rapid Pack's file, made for 0.5.1,
+has two more things 0.10 stops at: quoted strings that go on over a line
+(the line break becomes `\n`, the byte 0.5.1 wrote for it) and a second
+`%ext` (left out). Other lines with quoted text, comments and everything
+outside `%patch` stay as they are, and files are handled byte for byte,
+since comments may be in any code page.
 
 ## A DPMI host
 
@@ -361,10 +364,8 @@ New far calls into another segment need their segment word relocated:
   KDrPatch 0.9.0, each mod that ships one checked in DOSBox against its own
   patcher), the composed folder gets the bundled patcher under the old
   one's name, and the patch file is adapted to it as for a missing patcher
-  (`ckpatch::as_older_versions`). Not where a quoted string in the patch
-  file goes on over a line, which CKPatch 0.10 stops at ("Terminating
-  double quote missing") and 0.5.1 took. Any other patcher is left alone
-  with its patch file, and QuickSave counts as not available.
+  (`ckpatch::as_older_versions`). Any other patcher is left alone with its
+  patch file, and QuickSave counts as not available.
 - **An executable run directly** is written unpacked with a new relocation
   table: entries inside the patched places go, the new segment words are
   added.

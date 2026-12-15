@@ -91,6 +91,7 @@ cargo test --lib quicksave::tests::revival_of_bliss -- --ignored   # Keen and Cr
 KEEN_GAMES=… cargo test --lib quicksave::tests::composite -- --ignored   # the Composite CGA Editions take QuickSave; downloads cached by pnpm index:check
 KEEN_GAMES=… cargo test --lib quicksave::tests::prisoners -- --ignored   # The Prisoner's Dilemma takes QuickSave as Keen and as Rick; downloads cached by pnpm index:check
 KEEN_MOD=<its files> cargo test --lib quicksave::tests::keen_minus_6 -- --ignored   # Keen -6 takes QuickSave; not in the index
+KEEN_GAMES=<test games> KEEN_MOD=<its files> cargo test --lib quicksave::tests::rapid_pack -- --ignored   # The Rapid Pack takes QuickSave with the bundled patcher; not in the index
 KEEN_MOD=<its files> cargo test --lib quicksave::tests::shadow_jack -- --ignored   # Shadow Jack takes QuickSave; not in the index
 cargo test --lib quicksave::tests::quillsheep -- --ignored   # Save the Quillsheep takes QuickSave; its archive in .local/mods
 cargo test --lib quicksave::tests::skater_squirrel -- --ignored   # Skater Squirrel takes QuickSave; downloads cached by pnpm index:check

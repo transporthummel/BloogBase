@@ -168,7 +168,7 @@ const READS_RW: [&str; 13] = [
 /// Patchers that can't take `RW` values, by SHA-256, whose mods start the
 /// same with the one BloogBase brings (each mod shipping one checked in
 /// DOSBox, docs/patching.md): QuickSave puts that one in their place.
-const STANDS_IN_FOR: [&str; 7] = [
+const STANDS_IN_FOR: [&str; 8] = [
     // CK4PATCH: 0.9.0, 0.5.1, one of unknown version
     "9663e367b07f61bd64165fb3f30150636181b9e64eb224695071efbdabc1b2ed",
     "b4d43f9b93eb8feccc4ff7a4e326c723f5e1e5888fd0d138ece04c0fc587d3ae",
@@ -176,8 +176,8 @@ const STANDS_IN_FOR: [&str; 7] = [
     // CK5PATCH: 0.5.1, 0.9.0
     "04c237229342756a99e561a0fe44fb1e728b5caffc344a942e40c00a1d8070c0",
     "357bab3b279710dc482e8a4c161de15818f863b6c6199c31558fe0b9a85b7ab6",
-    // CK6PATCH: 0.9.0 (0.5.1 only in The Rapid Pack, whose patch file has
-    // a string over two lines)
+    // CK6PATCH: 0.5.1, 0.9.0
+    "4d0b202efb4423c07c013fc892b6c6939b61fd34574ac003a3e7a2e58cd6cb19",
     "95bb1bf33765d04af6724c08a573ebf232c8b4da34cea73b7994cde5181bb897",
     // KDRPATCH: MultiMania's 0.9.0
     "286d680e167810653fec050509e32d82fc32db7b54921fedbddf4cf675c0b894",
@@ -215,25 +215,11 @@ fn patcher(game: &Game, recipe: &Recipe, files: &Files) -> Patcher {
         ),
     };
     let hash = exe.map(|e| detect::sha256_hex(&e));
-    let read_the_same = || {
-        targets(game, recipe, files).iter().all(|t| match t {
-            Target::Patch(p) => fs::read(p).is_ok_and(|text| no_string_over_lines(&text)),
-            Target::Exe(_) => true,
-        })
-    };
     match (hash.as_deref(), path) {
         (Some(h), _) if READS_RW.contains(&h) => Patcher::ReadsRw,
-        (Some(h), Some(path)) if stands_in_for(h) && read_the_same() => Patcher::StandIn(path),
+        (Some(h), Some(path)) if stands_in_for(h) => Patcher::StandIn(path),
         _ => Patcher::Old,
     }
-}
-
-/// Whether every quoted string of a patch file ends on its line: CKPatch
-/// 0.10 stops at one that goes on ("Terminating double quote missing"),
-/// 0.5.1 took it (The Rapid Pack).
-fn no_string_over_lines(text: &[u8]) -> bool {
-    text.split(|&b| b == b'\n')
-        .all(|line| line.iter().filter(|&&b| b == b'"').count() % 2 == 0)
 }
 
 /// Whether the one BloogBase brings takes the place of the patcher with
@@ -3110,6 +3096,45 @@ pub mod tests {
         }
     }
 
+    /// The Rapid Pack takes Keen 6's patch, with the patcher BloogBase
+    /// brings in place of its CK6PATCH 0.5.1 and its patch file rewritten.
+    /// Not in the index, so `KEEN_MOD` is a folder with its files;
+    /// `KEEN_OUT`, another, gets the patched mod.
+    ///
+    /// `KEEN_GAMES=… KEEN_MOD=<folder> cargo test quicksave::tests::rapid_pack -- --ignored`
+    #[test]
+    #[ignore = "needs the mod's files"]
+    fn rapid_pack() {
+        let Some(shipped) = std::env::var_os("KEEN_MOD").map(PathBuf::from) else {
+            eprintln!("no KEEN_MOD, nothing checked");
+            return;
+        };
+        let games = PathBuf::from(std::env::var("KEEN_GAMES").expect("KEEN_GAMES"));
+        let game = catalog::game("keen6").unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        for from in [games.join("versions/Commander Keen 6 v1.4"), shipped] {
+            for file in fs::read_dir(from).unwrap() {
+                let file = file.unwrap();
+                fs::copy(file.path(), dir.join(file.file_name())).unwrap();
+            }
+        }
+        let recipe = Recipe::Batch {
+            file: "GO6.BAT".into(),
+        };
+        assert_eq!(status(game, &recipe, &[dir]), Some(QuickSave::Patchable));
+        apply(game, &recipe, dir).unwrap();
+        assert_eq!(status(game, &recipe, &[dir]), Some(QuickSave::BuiltIn));
+        let bundled = ckpatch::bundled("keen6").unwrap().1;
+        assert!(fs::read(dir.join("CK6PATCH.EXE")).unwrap() == *bundled);
+        if let Some(out) = std::env::var_os("KEEN_OUT") {
+            for file in fs::read_dir(dir).unwrap() {
+                let file = file.unwrap();
+                fs::copy(file.path(), Path::new(&out).join(file.file_name())).unwrap();
+            }
+        }
+    }
+
     /// Shadow Jack takes Keen 1's patch: its `%patchfile` lines write only
     /// parts of a big file. Not in the index, so `KEEN_MOD` is a folder with
     /// its files; `KEEN_OUT`, another, gets the patched mod.
@@ -3200,7 +3225,7 @@ pub mod tests {
     }
 
     #[test]
-    fn an_old_patcher_stays_for_strings_over_lines() {
+    fn strings_over_lines_are_rewritten_for_the_stand_in() {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path();
         let text = "%ext ck4\n%version 1.4\n%patch $10 \"two\nlines\" $00\n%end\n";
@@ -3213,12 +3238,12 @@ pub mod tests {
             ],
         );
         let recipe = patch("plain.pat");
-        assert_eq!(
-            status(keen4(), &recipe, &[dir]),
-            Some(QuickSave::OldPatcher)
-        );
+        assert_eq!(status(keen4(), &recipe, &[dir]), Some(QuickSave::Patchable));
         apply(keen4(), &recipe, dir).unwrap();
-        assert_eq!(fs::read(dir.join("CK4PATCH.EXE")).unwrap(), OLD_PATCHER);
+        assert!(fs::read(dir.join("CK4PATCH.EXE")).unwrap() != OLD_PATCHER);
+        let text = fs::read_to_string(dir.join("plain.pat")).unwrap();
+        assert!(text.contains("%patch $10 \"two\\nlines\" $00\n"), "{text}");
+        assert_eq!(status(keen4(), &recipe, &[dir]), Some(QuickSave::BuiltIn));
     }
 
     #[test]

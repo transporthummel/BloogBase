@@ -86,17 +86,24 @@ pub fn is_patch_for(game_id: &str, name: &str, text: &str) -> bool {
 /// that differs: those wrote just the low byte of a `%patch` value over
 /// $FF, where 0.10 stops with "Invalid numeric format" unless it has a
 /// `W` or `L` for a word or long. Robot Rebellion (2004) has
-/// `%patch $81D6 $1000`.
+/// `%patch $81D6 $1000`. They also took a string over several lines and
+/// `%ext` more than once, both as in The Rapid Pack.
 pub fn as_older_versions(text: &str) -> Option<String> {
+    let joined = strings_on_one_line(text);
     let mut values = false;
-    let mut changed = false;
-    let mut out = String::with_capacity(text.len());
-    for line in text.split_inclusive('\n') {
+    let mut changed = joined != text;
+    let mut ext = false;
+    let mut out = String::with_capacity(joined.len());
+    for line in joined.split_inclusive('\n') {
         let (code, comment) = line.split_at(line.find('#').unwrap_or(line.len()));
         let mut words = code.split_whitespace();
         let first = words.next();
         if let Some(directive) = first.filter(|w| w.starts_with('%')) {
             values = directive.eq_ignore_ascii_case("%patch");
+            if directive.eq_ignore_ascii_case("%ext") && std::mem::replace(&mut ext, true) {
+                changed = true;
+                continue;
+            }
         }
         // Quoted strings are left as they are, and so is their line.
         if !values || code.contains('"') {
@@ -131,6 +138,53 @@ pub fn as_older_versions(text: &str) -> Option<String> {
         out.push_str(comment);
     }
     changed.then_some(out)
+}
+
+/// `text` with each quoted string of a `%patch` on one line: a line break
+/// in it becomes `\n`, the one byte CKPatch 0.5.1 wrote for it, a CR before
+/// it or not. A string without an end stays as it is.
+fn strings_on_one_line(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut lines = text.split_inclusive('\n');
+    let mut values = false;
+    while let Some(line) = lines.next() {
+        let first = line.split_whitespace().next();
+        if let Some(directive) = first.filter(|w| w.starts_with('%')) {
+            values = directive.eq_ignore_ascii_case("%patch");
+        }
+        if !values || !opens_string(line) {
+            out.push_str(line);
+            continue;
+        }
+        let mut joined = line.to_string();
+        let mut rest = lines.clone();
+        let closed = rest.by_ref().any(|next| {
+            joined.truncate(joined.trim_end_matches(['\r', '\n']).len());
+            joined.push_str("\\n");
+            joined.push_str(next);
+            next.contains('"') && !opens_string(&joined)
+        });
+        if closed {
+            out.push_str(&joined);
+            lines = rest;
+        } else {
+            out.push_str(line);
+        }
+    }
+    out
+}
+
+/// Whether a quoted string is still open at the end of `line`.
+fn opens_string(line: &str) -> bool {
+    let mut quoted = false;
+    for c in line.chars() {
+        match c {
+            '"' => quoted = !quoted,
+            '#' if !quoted => break,
+            _ => {}
+        }
+    }
+    quoted
 }
 
 /// `$XX` for a plain value over $FF.
@@ -201,5 +255,26 @@ mod tests {
             %end\r\n"
         );
         assert_eq!(as_older_versions("%patch $81D6 $10 $0002\n"), None);
+    }
+
+    #[test]
+    fn strings_over_lines_go_on_one() {
+        // As The Rapid Pack, its second `%ext` included.
+        let text = "%ext ck6\r\n\
+            %patch $1F1F2 \"Keen finds a fair\ntrade in \r\ncenter\" $00\r\n\
+            %ext ck6\r\n\
+            %patch $1F130 \"keen # \" $0A # the \"future\r\n   \"idea\" $00\r\n\
+            %end\r\n";
+        assert_eq!(
+            as_older_versions(text).unwrap(),
+            "%ext ck6\r\n\
+            %patch $1F1F2 \"Keen finds a fair\\ntrade in \\ncenter\" $00\r\n\
+            %patch $1F130 \"keen # \" $0A # the \"future\r\n   \"idea\" $00\r\n\
+            %end\r\n"
+        );
+        // Free text may hold a quote, and a string may never end.
+        let hint = "%ext ck1\n%level.hint 2\nSay \"hi\nto them\"\n%end\n";
+        assert_eq!(as_older_versions(hint), None);
+        assert_eq!(as_older_versions("%patch $1 \"a\nb\n%end\n"), None);
     }
 }
