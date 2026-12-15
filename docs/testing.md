@@ -88,6 +88,7 @@ KEEN_MODS=<unpacked mods, one folder each> KEEN_GAMES=… KEEN_OUT=<folder> \
   cargo test --lib covers::tests::mods -- --ignored
 KEEN_MODS=… cargo test --lib covers::tests::revival_of_bliss -- --ignored   # cover from CRAIG/
 cargo test --lib quicksave::tests::revival_of_bliss -- --ignored   # Keen and Craig take QuickSave; downloads cached by pnpm index:check
+KEEN_GAMES=… cargo test --lib quicksave::tests::composite -- --ignored   # the Composite CGA Editions take QuickSave; downloads cached by pnpm index:check
 cargo test --lib quicksave::tests::quillsheep -- --ignored   # Save the Quillsheep takes QuickSave; its archive in .local/mods
 cargo test --lib quicksave::tests::skater_squirrel -- --ignored   # Skater Squirrel takes QuickSave; downloads cached by pnpm index:check
 cargo test --lib quicksave::tests::source_mods -- --ignored   # source mods take QuickSave; downloads cached by pnpm index:check
