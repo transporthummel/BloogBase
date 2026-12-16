@@ -317,9 +317,14 @@ fullscreen, slides in from the right and lifts as it fades out. F9 with
 no QUICK save says "No quicksave available" there, as the patch then
 does nothing, also where the game couldn't load anyway, such as its
 menus: the app looks at the key every 25 ms while a window of DOSBox
-has the keyboard (`GetAsyncKeyState`, so a controller's F9 would go
-unseen). The same window says "Screenshot saved" for a new PNG in the
-capture folder ([captures.md](captures.md)), "Video recording started" for
+has the keyboard (`GetAsyncKeyState`). DOSBox presses a controller's F6
+and F9 inside the game only, so the app reads View, LB and RB itself
+(`pad_buttons.rs`): Xbox controllers through XInput, PlayStation ones
+through Raw Input, both also in the background. In Keen 4-6 and Keen
+Dreams, where View+LB held types letters, only a press under 400 ms
+counts, so naming the first save doesn't bring the notice up. The same
+window says "Screenshot saved" for a new PNG in the capture folder
+([captures.md](captures.md)), "Video recording started" for
 a new AVI there and "Video saved" once DOSBox has filled in its header,
 which holds zeros while it records (a new file because the picture's size
 changed doesn't count), and, for 7 seconds, that a
@@ -330,8 +335,8 @@ call the app. The settings page can turn all notices off
 (`games.notices`, on by default; offered on Windows only), from the next
 start of a game: then there's no window and nothing is watched.
 
-Where the patch can't go in, F6 and F9 say "QuickSave isn't available in
-this mod" (or "in this version") there instead, and the profile page says
+Where the patch can't go in, F6 and F9 (and View+RB and View+LB) say
+"QuickSave isn't available in this mod" (or "in this version") there instead, and the profile page says
 why (`profile_quicksave`, `QuickSaveNote`). `quicksave::status` tells the
 reasons apart:
 

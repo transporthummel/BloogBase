@@ -32,6 +32,7 @@ mod mods;
 mod new_levels;
 mod notice;
 mod overlay_view;
+mod pad_buttons;
 mod patchfile;
 mod paths;
 mod profiles;

@@ -150,10 +150,7 @@ fn xinput() -> bool {
 /// Whether Raw Input lists a PlayStation controller.
 #[cfg(windows)]
 fn playstation() -> bool {
-    use windows_sys::Win32::UI::Input::{
-        GetRawInputDeviceInfoW, GetRawInputDeviceList, RAWINPUTDEVICELIST, RID_DEVICE_INFO,
-        RIDI_DEVICEINFO, RIM_TYPEHID,
-    };
+    use windows_sys::Win32::UI::Input::{GetRawInputDeviceList, RAWINPUTDEVICELIST, RIM_TYPEHID};
 
     let entry = size_of::<RAWINPUTDEVICELIST>() as u32;
     let mut count = 0u32;
@@ -171,28 +168,39 @@ fn playstation() -> bool {
     }
     devices.truncate(found as usize);
 
-    devices.iter().filter(|d| d.dwType == RIM_TYPEHID).any(|d| {
-        let mut info = RID_DEVICE_INFO {
-            cbSize: size_of::<RID_DEVICE_INFO>() as u32,
-            ..Default::default()
-        };
-        let mut size = info.cbSize;
-        // SAFETY: `info` is as large as `size` says, with cbSize set.
-        let read = unsafe {
-            GetRawInputDeviceInfoW(
-                d.hDevice,
-                RIDI_DEVICEINFO,
-                (&mut info as *mut RID_DEVICE_INFO).cast(),
-                &mut size,
-            )
-        };
-        if read == u32::MAX || info.dwType != RIM_TYPEHID {
-            return false;
-        }
-        // SAFETY: a HID device's info fills the `hid` variant.
-        let hid = unsafe { info.Anonymous.hid };
-        hid.dwVendorId == SONY && PLAYSTATION.contains(&hid.dwProductId)
-    })
+    devices
+        .iter()
+        .filter(|d| d.dwType == RIM_TYPEHID)
+        .any(|d| playstation_product(d.hDevice).is_some())
+}
+
+/// The USB product ID of a Raw Input device that is a PlayStation controller.
+#[cfg(windows)]
+pub(crate) fn playstation_product(device: windows_sys::Win32::Foundation::HANDLE) -> Option<u32> {
+    use windows_sys::Win32::UI::Input::{
+        GetRawInputDeviceInfoW, RID_DEVICE_INFO, RIDI_DEVICEINFO, RIM_TYPEHID,
+    };
+
+    let mut info = RID_DEVICE_INFO {
+        cbSize: size_of::<RID_DEVICE_INFO>() as u32,
+        ..Default::default()
+    };
+    let mut size = info.cbSize;
+    // SAFETY: `info` is as large as `size` says, with cbSize set.
+    let read = unsafe {
+        GetRawInputDeviceInfoW(
+            device,
+            RIDI_DEVICEINFO,
+            (&mut info as *mut RID_DEVICE_INFO).cast(),
+            &mut size,
+        )
+    };
+    if read == u32::MAX || info.dwType != RIM_TYPEHID {
+        return None;
+    }
+    // SAFETY: a HID device's info fills the `hid` variant.
+    let hid = unsafe { info.Anonymous.hid };
+    (hid.dwVendorId == SONY && PLAYSTATION.contains(&hid.dwProductId)).then_some(hid.dwProductId)
 }
 
 #[cfg(test)]

@@ -320,6 +320,9 @@ mod windows {
     use tokio::sync::mpsc::UnboundedReceiver;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_F6, VK_F9};
 
+    use crate::catalog::Engine;
+    use crate::pad_buttons::{Pads, Taps};
+
     use super::{Notice, Videos, Watch, has_quick_save, saved, saves_in, screenshots_in, texts};
 
     /// How often to look at F6 and F9: often enough not to miss a tap.
@@ -335,8 +338,8 @@ mod windows {
 
     /// While the game runs, until `done`, shows what happens: saves,
     /// screenshots and videos as they're written, F9 in the game's window with no
-    /// QUICK save, F6 and F9 where QuickSave isn't available, and what the
-    /// app is `told`.
+    /// QUICK save, F6 and F9 where QuickSave isn't available (View+RB and
+    /// View+LB on the controller alike), and what the app is `told`.
     pub fn follow(
         app: AppHandle,
         watch: Watch,
@@ -368,6 +371,8 @@ mod windows {
             let mut started: HashMap<Notice, Instant> = HashMap::new();
             let mut until: Option<Instant> = None;
             let (mut f6_was_down, mut f9_was_down) = (false, false);
+            let mut pads = Pads::open();
+            let mut taps = Taps::new(game.engine != Engine::Vorticons);
             let mut tick = 0u32;
             while !done.load(Ordering::Relaxed) {
                 tokio::time::sleep(TICK).await;
@@ -381,6 +386,10 @@ mod windows {
                 let front = (f6 || f9) && in_front(pid);
                 let (f6_pressed, f9_pressed) =
                     (f6 && front && !f6_was_down, f9 && front && !f9_was_down);
+                let (save, load) = taps.look(pads.held(), Instant::now());
+                let pad_front = (save || load) && in_front(pid);
+                let f6_pressed = f6_pressed || (save && pad_front);
+                let f9_pressed = f9_pressed || (load && pad_front);
                 if let Some(notice) = unavailable {
                     if f6_pressed || f9_pressed {
                         play(&window, pid, notice, &mut started, &mut until);
