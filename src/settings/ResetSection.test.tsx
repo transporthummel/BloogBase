@@ -34,7 +34,7 @@ test("resets the settings and the dialogs not to show again, not the language, D
   localStorage.setItem("bloogbase.lastVersion", "1.0.0");
   const onReset = renderSection();
 
-  await userEvent.click(screen.getByRole("button", { name: "Reset settings" }));
+  await userEvent.click(screen.getByRole("button", { name: "Reset settings…" }));
   const dosbox = screen.getByRole("checkbox", { name: /DOSBox settings/ });
   const patches = screen.getByRole("checkbox", { name: /custom patches/ });
   expect(dosbox).not.toBeChecked();
@@ -53,7 +53,7 @@ test("resets the settings and the dialogs not to show again, not the language, D
 
 test("resets the DOSBox settings and custom patches when ticked", async () => {
   renderSection();
-  await userEvent.click(screen.getByRole("button", { name: "Reset settings" }));
+  await userEvent.click(screen.getByRole("button", { name: "Reset settings…" }));
   await userEvent.click(screen.getByRole("checkbox", { name: /DOSBox settings/ }));
   await userEvent.click(screen.getByRole("checkbox", { name: /custom patches/ }));
   await userEvent.click(screen.getByRole("button", { name: "Reset" }));
@@ -63,7 +63,7 @@ test("resets the DOSBox settings and custom patches when ticked", async () => {
 test("cancel changes nothing", async () => {
   localStorage.setItem("bloogbase.theme", "light");
   renderSection();
-  await userEvent.click(screen.getByRole("button", { name: "Reset settings" }));
+  await userEvent.click(screen.getByRole("button", { name: "Reset settings…" }));
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(commands.resetSettings).not.toHaveBeenCalled();
   expect(localStorage.getItem("bloogbase.theme")).toBe("light");
