@@ -4,6 +4,7 @@ import {
   CircleCheck,
   DoorOpen,
   Flag,
+  Gamepad2,
   type LucideIcon,
   MapPin,
   Sparkles,
@@ -25,7 +26,7 @@ function levelList(t: TFunction, levels: number[]) {
 
 /**
  * What a run of only a Keen 1-3 level pack's new levels does: the levels
- * it replaces, the others marked done, where Keen starts if not where the
+ * it replaces, the others marked done, that it takes a new game, where Keen starts if not where the
  * map says, the pogo where he gets it, and the ending, a line each with
  * its icon. Before it starts, with `onStart`; else only to read again.
  */
@@ -48,6 +49,7 @@ export function NewLevelsDialog({
       t("newLevels.replaces", { count: newLevels.levels.length, levels: list(newLevels.levels) }),
     ],
     [CircleCheck, t("newLevels.done")],
+    [Gamepad2, t("newLevels.newGame")],
   ];
   if (newLevels.start != null) {
     lines.push([MapPin, t("newLevels.start", { level: newLevels.start })]);

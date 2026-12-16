@@ -24,6 +24,7 @@
 - Keen Dreams mods without their own patcher get KDrPatch from CKPatch 0.11.3 instead of 0.9.0, which stopped at most of their patch files.
 - The page of a series describes it and links its KeenWiki page, if it has one.
 - A save the game couldn't write completely, as on a full disk, is noticed and its last complete version put back.
+- Keen 1-3: The dialog on playing only the new levels says to choose "New Game" in the game.
 
 ### Bug Fixes
 

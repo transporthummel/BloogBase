@@ -1445,6 +1445,7 @@
     "replaces_one": "Neu in diesem Paket: Level {{levels}}.",
     "replaces_other": "Neu in diesem Paket: Level {{levels}}.",
     "done": "Alle anderen sind auf der Weltkarte schon geschafft.",
+    "newGame": "Wähle im Menü des Spiels „New Game“. Später lädst du dort wie gewohnt deinen Spielstand.",
     "secretExits_one": "Auch Level {{levels}} bleibt offen: Sein Geheimausgang führt zu einem neuen Level.",
     "secretExits_other": "Auch Level {{levels}} bleiben offen: Ihre Geheimausgänge führen zu den neuen.",
     "start": "Keen startet gleich neben Level {{level}}.",
