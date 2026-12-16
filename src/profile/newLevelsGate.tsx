@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { LevelStart, Profile } from "../bindings";
-import { getLastLevel, getNewLevelsShown, setLastLevel, setNewLevelsShown } from "../preferences";
+import { getLastLevel, getNewLevelsShown, setLastLevel } from "../preferences";
 import { NewLevelsDialog } from "./NewLevelsDialog";
 import { PickLevelDialog } from "./PickLevelDialog";
 
@@ -10,10 +10,12 @@ import { PickLevelDialog } from "./PickLevelDialog";
  * 4-6 ask each time which level to play, and how hard. `onlyNew` false
  * starts as usual. Comes before the controls sheet: `follows` says whether
  * that's still to come, so the button says "Continue" rather than "Play".
- * Render `dialog` somewhere on the page.
+ * `go` gets the level pack (mod id) not to explain again, for
+ * `setNewLevelsShown` once the game really starts: the controls sheet may
+ * still be cancelled. Render `dialog` somewhere on the page.
  */
 export function useNewLevelsGate(
-  go: (profile: Profile, level: LevelStart | null) => void,
+  go: (profile: Profile, level: LevelStart | null, explained: string | null) => void,
   follows: (profile: Profile) => Promise<boolean>,
 ) {
   const [asking, setAsking] = useState<Profile | null>(null);
@@ -25,7 +27,7 @@ export function useNewLevelsGate(
     return !!newLevels && (!!newLevels.oneLevel || !shown);
   }
   async function play(profile: Profile, onlyNew: boolean) {
-    if (!asks(profile, onlyNew)) return go(profile, null);
+    if (!asks(profile, onlyNew)) return go(profile, null, null);
     setMore(await follows(profile));
     setAsking(profile);
   }
@@ -42,7 +44,7 @@ export function useNewLevelsGate(
         onPlay={(level) => {
           if (asking.modId !== null) setLastLevel(asking.modId, level);
           setAsking(null);
-          go(asking, level);
+          go(asking, level, null);
         }}
       />
     ) : (
@@ -51,9 +53,8 @@ export function useNewLevelsGate(
         more={more}
         onClose={() => setAsking(null)}
         onStart={(remember) => {
-          if (remember && asking.modId !== null) setNewLevelsShown(asking.modId);
           setAsking(null);
-          go(asking, null);
+          go(asking, null, remember ? asking.modId : null);
         }}
       />
     ));

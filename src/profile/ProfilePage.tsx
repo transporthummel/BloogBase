@@ -17,6 +17,7 @@ import { unwrap } from "../ipc";
 import { gameVersionLabels, useGameVersions } from "../library/gameVersions";
 import { scroller } from "../library/scroll";
 import { useProfiles } from "../library/queries";
+import { setNewLevelsShown } from "../preferences";
 import { useRuntimeStatus } from "../runtime/queries";
 import { Notice } from "../ui/Notice";
 import { Tabs, type TabItem } from "../ui/Tabs";
@@ -143,6 +144,8 @@ export function ProfileDetail({
   const variant = useRef<string | null>(null);
   const onlyNew = useRef(false);
   const level = useRef<LevelStart | null>(null);
+  // The level pack whose new levels needn't be explained again after this start.
+  const explained = useRef<string | null>(null);
 
   const profile = profiles.data?.find((p) => p.id === profileId);
   const game = games.data?.find((g) => g.id === profile?.gameId);
@@ -152,20 +155,22 @@ export function ProfileDetail({
   const versions = group && group.versions.length > 1 ? group : undefined;
   const versionLabels = versions && gameVersionLabels(versions.versions, game, t, i18n.language);
   // The first start of a series shows its keys first.
-  const gate = useControlsGate((id) =>
+  const gate = useControlsGate((id) => {
+    if (explained.current !== null) setNewLevelsShown(explained.current);
     launch.mutate({
       id,
       world: world.current,
       variant: variant.current,
       onlyNew: onlyNew.current,
       level: level.current,
-    }),
-  );
+    });
+  });
   // Only a level pack's new levels: what that does or which level, before
   // the controls.
   const newLevelsGate = useNewLevelsGate(
-    (p, picked) => {
+    (p, picked, shown) => {
       level.current = picked;
+      explained.current = shown;
       gate.play(p, game);
     },
     () => gate.asks(game),
@@ -204,6 +209,7 @@ export function ProfileDetail({
     variant.current = null;
     onlyNew.current = false;
     level.current = null;
+    explained.current = null;
     gate.play(other, game);
   }
 

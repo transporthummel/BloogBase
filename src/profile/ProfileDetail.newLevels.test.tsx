@@ -181,4 +181,19 @@ test("the dialog says Continue while the controls still follow", async () => {
   expect(commands.launchProfile).not.toHaveBeenCalled();
   await userEvent.click(within(controls).getByRole("button", { name: "Play" }));
   await vi.waitFor(() => expect(commands.launchProfile).toHaveBeenCalledOnce());
+  expect(getNewLevelsShown()).toEqual(["pack"]);
+});
+
+test("a start cancelled at the controls explains the new levels again", async () => {
+  localStorage.removeItem("bloogbase.controlsShown");
+  withPack({ levels: [2], secretExits: [], pogo: false });
+  renderDetail();
+  await userEvent.click(await screen.findByRole("button", { name: "New levels" }));
+  const dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Continue" }));
+  const controls = await screen.findByRole("dialog", { name: /Keen 4/ });
+  await userEvent.click(within(controls).getByRole("button", { name: "Cancel" }));
+  expect(getNewLevelsShown()).toEqual([]);
+  await userEvent.click(screen.getByRole("button", { name: "New levels" }));
+  expect(await screen.findByRole("dialog", { name: "Only the new levels" })).toBeInTheDocument();
 });

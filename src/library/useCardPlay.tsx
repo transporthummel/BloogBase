@@ -10,6 +10,7 @@ import {
   type WorldStart,
 } from "../bindings";
 import { unwrap } from "../ipc";
+import { setNewLevelsShown } from "../preferences";
 import { useControlsGate } from "../profile/controlsGate";
 import { useNewLevelsGate } from "../profile/newLevelsGate";
 import { useVariantGate } from "../profile/variantGate";
@@ -60,22 +61,26 @@ export function useCardPlay(games: Game[] | undefined) {
   const variant = useRef<string | null>(null);
   const onlyNew = useRef(false);
   const level = useRef<LevelStart | null>(null);
+  // The level pack whose new levels needn't be explained again after this start.
+  const explained = useRef<string | null>(null);
   // The first start of a series shows its keys first.
-  const gate = useControlsGate((profileId) =>
+  const gate = useControlsGate((profileId) => {
+    if (explained.current !== null) setNewLevelsShown(explained.current);
     launch.mutate({
       profileId,
       world: world.current,
       variant: variant.current,
       onlyNew: onlyNew.current,
       level: level.current,
-    }),
-  );
+    });
+  });
   // Only a level pack's new levels: what that does or which level, before
   // the controls.
   const gameOf = (profile: Profile) => games?.find((g) => g.id === profile.gameId);
   const newLevels = useNewLevelsGate(
-    (profile, picked) => {
+    (profile, picked, shown) => {
       level.current = picked;
+      explained.current = shown;
       gate.play(profile, gameOf(profile));
     },
     (profile) => gate.asks(gameOf(profile)),
