@@ -713,13 +713,16 @@
       "otherVersionMod": "Schießen mit einer Taste gibt es nur für <v>Version 1.31</v> des Spiels, und diese Mod läuft mit einer anderen."
     },
     "quicksave": {
-      "otherVersionGame": "F6 und F9 (Schnellspeichern und -laden) funktionieren in dieser Spielversion nicht. Speichere über das Menü des Spiels.",
-      "otherVersionMod": "F6 und F9 (Schnellspeichern und -laden) funktionieren in dieser Mod nicht: Sie läuft mit einer Spielversion, für die es sie nicht gibt. Speichere über das Menü des Spiels.",
-      "ownExeGame": "F6 und F9 (Schnellspeichern und -laden) funktionieren mit dieser Kopie des Spiels nicht: Ihr Spielprogramm ist verändert. Speichere über das Menü des Spiels.",
-      "ownExeMod": "F6 und F9 (Schnellspeichern und -laden) funktionieren in dieser Mod nicht: Sie bringt ein eigenes Spielprogramm mit. Speichere über das Menü des Spiels.",
-      "modPatches": "F6 und F9 (Schnellspeichern und -laden) funktionieren in dieser Mod nicht: Sie ändert das Spiel genau dort, wo sie eingebaut würden. Speichere über das Menü des Spiels.",
-      "oldPatcher": "F6 und F9 (Schnellspeichern und -laden) funktionieren in dieser Mod nicht: Ihr Patcher ist zu alt dafür. Speichere über das Menü des Spiels.",
-      "unknown": "F6 und F9 (Schnellspeichern und -laden) funktionieren in dieser Mod nicht: BloogBase kann nicht erkennen, welches Spielprogramm sie startet. Speichere über das Menü des Spiels."
+      "otherVersionGame": "F6 und F9 (Schnellspeichern und -laden) gehen in dieser Version nicht. Speichere über das Menü des Spiels.",
+      "notInMod": "F6 und F9 (Schnellspeichern und -laden) gehen in dieser Mod nicht. Speichere über das Menü des Spiels.",
+      "notInCopy": "F6 und F9 (Schnellspeichern und -laden) gehen mit dieser Kopie des Spiels nicht. Speichere über das Menü des Spiels.",
+      "why": "Warum?",
+      "whyOtherVersion": "Die Mod läuft mit einer Spielversion, für die BloogBase die beiden Tasten nicht hat.",
+      "whyOwnExeGame": "Das Programm dieser Kopie ist verändert. BloogBase baut die Tasten nur in Programme ein, die es kennt.",
+      "whyOwnExeMod": "Die Mod bringt ein eigenes Spielprogramm mit. BloogBase baut die Tasten nur in Programme ein, die es kennt.",
+      "whyModPatches": "Die Mod braucht für ihre eigenen Änderungen genau die Stelle im Spiel, an die BloogBase die Tasten setzen würde.",
+      "whyOldPatcher": "Die Mod startet das Spiel mit einem älteren Hilfsprogramm, das die Tasten nicht einbauen kann.",
+      "whyUnknown": "BloogBase erkennt nicht, welches Programm die Mod startet, und lässt sie deshalb unverändert."
     },
     "machine": {
       "compositeCga": "Diese Mod ist für einen CGA-Composite-Monitor gemacht: DOSBox läuft dafür als CGA-Karte mit Composite-Farben.",

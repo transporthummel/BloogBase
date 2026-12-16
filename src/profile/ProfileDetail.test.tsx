@@ -682,7 +682,7 @@ test("says why F6 and F9 don't save and load where they don't", async () => {
   renderDetail();
   expect(
     await screen.findByText(
-      "F6 and F9 (QuickSave and QuickLoad) don’t work in this version of the game. Save through the game’s menu.",
+      "F6 and F9 (QuickSave and QuickLoad) don’t work in this version. Save through the game’s menu.",
     ),
   ).toBeInTheDocument();
   cleanup();
@@ -694,10 +694,12 @@ test("says why F6 and F9 don't save and load where they don't", async () => {
   vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("modPatches"));
   renderDetail();
   expect(
-    await screen.findByText(
-      "F6 and F9 (QuickSave and QuickLoad) don’t work in this mod: it changes the game where they would go in. Save through the game’s menu.",
-    ),
+    await screen.findByText(/F6 and F9 \(QuickSave and QuickLoad\) don’t work in this mod\./),
   ).toBeInTheDocument();
+  const reason = screen.getByText(/The mod’s own changes need the very place/);
+  expect(reason).not.toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Why?" }));
+  expect(reason).toBeVisible();
 });
 
 test("says how Keen 1-3 shoot where the setting or the mod changes it", async () => {

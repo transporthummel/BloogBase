@@ -15,7 +15,7 @@ import {
   SaveOff,
   Trash2,
 } from "lucide-react";
-import { type ReactElement, type ReactNode, useState } from "react";
+import { type ReactElement, type ReactNode, useId, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import {
   commands,
@@ -551,35 +551,68 @@ function FiringNote({
   );
 }
 
-/** Why F6 and F9 don't save and load here, where they don't. */
+/** That F6 and F9 don't save and load here, where they don't; why, on asking. */
 function QuickSaveNote({ profileId, mod }: { profileId: string; mod: boolean }) {
   const { t } = useTranslation();
+  const [why, setWhy] = useState(false);
+  const reasonId = useId();
   const status = useQuery({
     queryKey: profileQuickSaveKey(profileId),
     queryFn: () => unwrap(commands.profileQuicksave(profileId)),
   });
   const s = status.data;
   if (!s || quickSaveAvailable(s)) return null;
+  const { note, reason } = quickSaveNote(s, mod);
   return (
-    <p className="flex items-start gap-1.5 text-sm text-muted">
+    <div className="flex items-start gap-1.5 text-sm text-muted">
       <SaveOff className="mt-0.5 size-4 shrink-0" aria-hidden />
-      {t(quickSaveNote(s, mod))}
-    </p>
+      <div>
+        <p>
+          {t(note)}
+          {reason && (
+            <>
+              {" "}
+              <button
+                type="button"
+                aria-expanded={why}
+                aria-controls={reasonId}
+                className="cursor-pointer text-ink underline underline-offset-2"
+                onClick={() => setWhy(!why)}
+              >
+                {t("profile.quicksave.why")}
+              </button>
+            </>
+          )}
+        </p>
+        {reason && (
+          <p id={reasonId} hidden={!why} className="mt-1">
+            {t(reason)}
+          </p>
+        )}
+      </div>
+    </div>
   );
 }
 
 function quickSaveNote(s: Exclude<QuickSave, "patchable" | "builtIn" | "modsOwn">, mod: boolean) {
+  const note = mod ? "profile.quicksave.notInMod" : "profile.quicksave.notInCopy";
   switch (s) {
     case "otherVersion":
-      return mod ? "profile.quicksave.otherVersionMod" : "profile.quicksave.otherVersionGame";
+      return mod
+        ? ({ note, reason: "profile.quicksave.whyOtherVersion" } as const)
+        : // The version is the reason.
+          ({ note: "profile.quicksave.otherVersionGame", reason: null } as const);
     case "ownExe":
-      return mod ? "profile.quicksave.ownExeMod" : "profile.quicksave.ownExeGame";
+      return {
+        note,
+        reason: mod ? "profile.quicksave.whyOwnExeMod" : "profile.quicksave.whyOwnExeGame",
+      } as const;
     case "modPatches":
-      return "profile.quicksave.modPatches";
+      return { note, reason: "profile.quicksave.whyModPatches" } as const;
     case "oldPatcher":
-      return "profile.quicksave.oldPatcher";
+      return { note, reason: "profile.quicksave.whyOldPatcher" } as const;
     case "unknown":
-      return "profile.quicksave.unknown";
+      return { note, reason: "profile.quicksave.whyUnknown" } as const;
   }
 }
 
