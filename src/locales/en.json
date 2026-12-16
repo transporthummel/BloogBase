@@ -420,7 +420,7 @@
     "replaceOtherGame": "{{name}} is a mod for {{game}}, but this one is for {{files}}, so it can’t replace it.",
     "addHint": "Or choose a game or mod you have yourself: a ZIP file or an unpacked folder. BloogBase finds out what it is and how to start it.",
     "addGameTitle": "Add {{game}}",
-    "addGameHint": "Choose your copy of {{game}}: a ZIP file or an unpacked folder. BloogBase finds out which version it is and how to start it.",
+    "addGameHint": "Choose your copy of {{game}}: a ZIP file or an unpacked folder. BloogBase finds out which version it is. If the mod needs another one, yours still goes into the library, and the mod keeps waiting.",
     "fromList": "Pick from the mod list",
     "fromListHint": "Mods recommended by BloogBase and the community, tested and installed with one click.",
     "fromListAll": "You have every mod from the list. New ones are added by themselves.",

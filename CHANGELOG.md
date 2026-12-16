@@ -26,6 +26,7 @@
 - A save the game couldn't write completely, as on a full disk, is noticed and its last complete version put back.
 - Keen 1-3: The dialog on playing only the new levels says to choose "New Game" in the game.
 - The sidebar and the search fields name their keyboard shortcuts on hover.
+- Adding the game a mod waits for says what happens with a copy of another version.
 
 ### Bug Fixes
 
