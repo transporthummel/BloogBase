@@ -270,7 +270,7 @@ test("after setup, the library points to all the mods in Discover", async () => 
   vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [profile] });
   vi.mocked(commands.indexMods).mockResolvedValue({
     status: "ok",
-    data: [indexed("Beta", "beta"), indexed("Done", "complete")],
+    data: [{ ...indexed("Beta", "beta"), modId: null }, indexed("Done", "complete")],
   });
   localStorage.setItem("bloogbase.discoverHint", "true");
   renderLibrary();
@@ -281,6 +281,21 @@ test("after setup, the library points to all the mods in Discover", async () => 
   renderLibrary();
   await screen.findByRole("link", { name: profile.label });
   expect(screen.queryByText("Many more mods")).toBeNull();
+});
+
+test("with every mod of the list installed, the library doesn't point to more", async () => {
+  const done = { ...profile, id: "done", modId: "Done", label: "Done" };
+  vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [done] });
+  vi.mocked(commands.indexMods).mockResolvedValue({
+    status: "ok",
+    data: [{ ...indexed("Done", "abandoned"), modId: "Done" }],
+  });
+  localStorage.setItem("bloogbase.discoverHint", "true");
+  renderLibrary();
+  // The badge comes from the mod list, so it's there.
+  expect(await screen.findByText("Abandoned")).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Go to Discover" })).toBeNull();
+  localStorage.removeItem("bloogbase.discoverHint");
 });
 
 test("a mod played over another one names it with its game", async () => {

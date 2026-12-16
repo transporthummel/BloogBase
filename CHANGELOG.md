@@ -36,9 +36,10 @@
 - Searching the library lists the parts of a series together, in their order, as Discover does.
 - The Prisoner's Dilemma: Rick's saves are listed and backed up as saves too.
 - On a series' page, a level pack's button says "New levels" rather than "Continue".
-- Screen readers read a level pack's "New levels" button as that, not as Play.
+- Screen readers read a level pack's "New levels" button and a waiting mod's "Add game" button as they're labelled.
 - In German, Cancel and Play stand side by side in the dialog on playing only the new levels.
 - Mods waiting for Keen 6 no longer offer to look for it on Steam and GOG, which don't sell it.
+- The library no longer points to more mods in Discover when all of them are installed.
 
 ### Misc
 

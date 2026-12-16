@@ -94,6 +94,8 @@ export function Library() {
   const [collapsed, setCollapsed] = useState(getCollapsedGroups);
   // Read once: going to Discover clears it, and leaves the page anyway.
   const [discoverHint] = useState(getDiscoverHint);
+  // Nothing more to find once every mod of the list is installed.
+  const moreMods = indexMods?.some((m) => m.modId === null);
   function saveCollapsed(next: Set<string>) {
     setCollapsed(next);
     setCollapsedGroups(next);
@@ -501,12 +503,14 @@ export function Library() {
           );
         })}
       </div>
-      {discoverHint && !needle && profiles.data && profiles.data.length > 0 && indexMods && (
+      {discoverHint && !needle && profiles.data && profiles.data.length > 0 && moreMods && (
         <Card className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 p-5">
           <div className="grid min-w-60 flex-1 gap-1">
             <h2 className="font-semibold">{t("library.moreMods")}</h2>
             <p className="max-w-2xl text-sm text-muted">
-              {t("library.moreModsText", { n: formatNumber(i18n.language, indexMods.length) })}
+              {t("library.moreModsText", {
+                n: formatNumber(i18n.language, indexMods?.length ?? 0),
+              })}
             </p>
           </div>
           <Link to="/discover" className={buttonClass("secondary")}>
