@@ -145,6 +145,52 @@ fn galaxy_or_source_mod(
     galaxy(signature, extra_words, data)
 }
 
+/// How the saves of one executable are laid out. Their signature doesn't
+/// tell: Operation Station Infiltration signs like Keen 5, but has a longer
+/// game state.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SaveLayout {
+    /// Keen 1-3: the 92-byte record.
+    Vorticons,
+    /// Keen 4-6 and Keen Dreams: the level and its objects from `at` on,
+    /// after the header and the game state.
+    Levels { at: usize },
+}
+
+/// The size of an object (`objtype`) and where its `next` pointer is.
+const OBJECT_SIZE: usize = 76;
+const OBJECT_NEXT: usize = 72;
+
+/// Whether `data` is a save the game wrote to its end. Bytes after the end
+/// are fine: Keen 4-6 don't shorten a longer file they write over. New data
+/// in front of old may pass.
+pub fn is_complete(layout: SaveLayout, data: &[u8]) -> bool {
+    match layout {
+        SaveLayout::Vorticons => data.len() == VORTICONS_SIZE,
+        SaveLayout::Levels { at } => levels_complete(data, at).is_some(),
+    }
+}
+
+/// Walks the three planes, each a length and that many bytes, and the
+/// objects up to the one without a next. There are at least two, the player
+/// and the score. `None` if the data ends before that.
+fn levels_complete(data: &[u8], at: usize) -> Option<()> {
+    let word = |at: usize| Some(u16::from_le_bytes([*data.get(at)?, *data.get(at + 1)?]));
+    let mut at = at;
+    for _ in 0..3 {
+        at += 2 + usize::from(word(at)?);
+    }
+    let mut objects = 0;
+    loop {
+        let object = data.get(at..at + OBJECT_SIZE)?;
+        objects += 1;
+        if object[OBJECT_NEXT..OBJECT_NEXT + 2] == [0, 0] {
+            return (objects > 1).then_some(());
+        }
+        at += OBJECT_SIZE;
+    }
+}
+
 struct Reader<'a>(&'a [u8]);
 
 impl Reader<'_> {

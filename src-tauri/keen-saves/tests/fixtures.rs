@@ -1,7 +1,7 @@
 //! Real saves made by playing. The Keen 4-6 and Keen Dreams fixtures are cut
 //! after the game state: the rest of those files is level data.
 
-use keen_saves::{Difficulty, Episode, ParseError, SaveInfo, parse};
+use keen_saves::{Difficulty, Episode, ParseError, SaveInfo, SaveLayout, is_complete, parse};
 
 fn fixture(name: &str) -> Vec<u8> {
     std::fs::read(format!(
@@ -388,4 +388,80 @@ fn keen_dreams_gold_edition() {
         Err(ParseError::Implausible("levels"))
     );
     assert_eq!(parse(Episode::Keen5, &data), Err(ParseError::BadSignature));
+}
+
+/// The fixture up to where the levels start, with hand-made planes and
+/// `objects` objects behind it: the fixtures hold no level data.
+fn whole(name: &str, at: usize, objects: usize) -> Vec<u8> {
+    let mut data = fixture(name);
+    data.resize(at, 0);
+    for words in [3u16, 50, 2] {
+        data.extend((words * 2).to_le_bytes());
+        data.extend((0..words).flat_map(|w| (w + 1).to_le_bytes()));
+    }
+    for left in (0..objects).rev() {
+        let mut object = [1u8; 76];
+        object[72..74].copy_from_slice(&(left as u16).to_le_bytes());
+        data.extend(object);
+    }
+    data
+}
+
+const LEVELS: [(&str, usize); 4] = [
+    ("SAVEGAM0.CK4", 128),
+    ("SAVEGAM0.CK5", 130),
+    ("SAVEGAM0.CK6", 132),
+    ("SAVEGM0.KDR", 100),
+];
+
+#[test]
+fn whole_saves_are_complete() {
+    for name in ["SAVED1.CK1", "SAVED1.CK2", "SAVED1.CK3"] {
+        assert!(is_complete(SaveLayout::Vorticons, &fixture(name)), "{name}");
+    }
+    for (name, at) in LEVELS {
+        for objects in [2, 5] {
+            let data = whole(name, at, objects);
+            assert!(is_complete(SaveLayout::Levels { at }, &data), "{name}");
+        }
+    }
+}
+
+#[test]
+fn every_cut_is_incomplete() {
+    let k1 = fixture("SAVED1.CK1");
+    assert!((0..k1.len()).all(|n| !is_complete(SaveLayout::Vorticons, &k1[..n])));
+    for (name, at) in LEVELS {
+        let data = whole(name, at, 4);
+        for n in 0..data.len() {
+            assert!(
+                !is_complete(SaveLayout::Levels { at }, &data[..n]),
+                "{name} cut at {n}"
+            );
+        }
+    }
+}
+
+#[test]
+fn old_bytes_after_the_end_are_fine() {
+    for (name, at) in LEVELS {
+        let mut data = whole(name, at, 3);
+        data.extend([0xFF; 500]);
+        assert!(is_complete(SaveLayout::Levels { at }, &data), "{name}");
+    }
+}
+
+#[test]
+fn a_wrong_layout_is_incomplete() {
+    let data = whole("SAVEGAM0.CK5", 130, 3);
+    assert!(!is_complete(SaveLayout::Levels { at: 144 }, &data));
+}
+
+#[test]
+fn odd_lengths_dont_panic() {
+    let layout = SaveLayout::Levels { at: 4 };
+    for data in [&[][..], &[1], &[0xFF; 6], &[0xFF; 300]] {
+        assert!(!is_complete(layout, data));
+        assert!(!is_complete(SaveLayout::Vorticons, data));
+    }
 }
