@@ -1158,6 +1158,7 @@
     "changed": "Geändert",
     "changedHint": "In den Einstellungen von BloogBase geändert",
     "quicksaveNote": "Schnellspeichern überschreibt immer den letzten Platz im Speichermenü.",
+    "quicksaveOnMap": "Wie das Speichermenü geht es nur auf der Weltkarte, auch das Schnellladen.",
     "spaceOffer": "Lieber nur mit der Leertaste schießen?",
     "spaceOfferLink": "Das geht in den Einstellungen.",
     "cheats": "Cheatcodes",

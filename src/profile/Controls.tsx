@@ -247,7 +247,10 @@ export function ControlsSheet({
   const quicksave = quickSaveAvailable(quicksaveStatus.data);
   // The patch always saves in the last slot; a mod's own QuickSave has its rules.
   const quicksaveNote = quicksave && quicksaveStatus.data !== "modsOwn" && (
-    <p className="text-xs text-muted">{t("controls.quicksaveNote")}</p>
+    <p className="text-xs text-muted">
+      {t("controls.quicksaveNote")}
+      {game.engine === "vorticons" && <> {t("controls.quicksaveOnMap")}</>}
+    </p>
   );
   const space = spaceFires(enabled.data, firing.data);
   const keys = keysInEffect(settings.data?.keys ?? noKeys, game, profile.versionId, enabled.data);

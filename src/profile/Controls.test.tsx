@@ -260,6 +260,12 @@ test("both views say which slot QuickSave writes over", async () => {
   expect(screen.getByText(LAST_SLOT)).toBeInTheDocument();
 });
 
+test("in Keen 1-3, the note says QuickSave needs the world map", async () => {
+  await renderSheet(game("keen1", "vorticons"));
+  expect(screen.getByText(/only works on the world map/)).toBeInTheDocument();
+  expect(screen.getByText(/writes over the last slot/)).toBeInTheDocument();
+});
+
 test("a mod's own QuickSave picks its slot itself", async () => {
   vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("modsOwn"));
   await renderSheet(game("keen4", "galaxy"), profile("foray"));
