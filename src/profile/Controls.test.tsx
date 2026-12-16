@@ -251,6 +251,21 @@ test("a mod with QuickSave of its own shows it on both", async () => {
   expect(keysFor("Quickload")).toBe("F9");
 });
 
+const LAST_SLOT = "Quicksave always writes over the last slot in the save menu.";
+
+test("both views say which slot QuickSave writes over", async () => {
+  await renderSheet(game("keen4", "galaxy"));
+  expect(screen.getByText(LAST_SLOT)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Controller" }));
+  expect(screen.getByText(LAST_SLOT)).toBeInTheDocument();
+});
+
+test("a mod's own QuickSave picks its slot itself", async () => {
+  vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("modsOwn"));
+  await renderSheet(game("keen4", "galaxy"), profile("foray"));
+  expect(screen.queryByText(LAST_SLOT)).toBeNull();
+});
+
 test("without QuickSave, neither shows it", async () => {
   vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("otherVersion"));
   await renderSheet(game("keen4", "galaxy"), profile(), "controller");

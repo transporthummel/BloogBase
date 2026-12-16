@@ -245,6 +245,10 @@ export function ControlsSheet({
     queryFn: () => unwrap(commands.profileQuicksave(profile.id)),
   });
   const quicksave = quickSaveAvailable(quicksaveStatus.data);
+  // The patch always saves in the last slot; a mod's own QuickSave has its rules.
+  const quicksaveNote = quicksave && quicksaveStatus.data !== "modsOwn" && (
+    <p className="text-xs text-muted">{t("controls.quicksaveNote")}</p>
+  );
   const space = spaceFires(enabled.data, firing.data);
   const keys = keysInEffect(settings.data?.keys ?? noKeys, game, profile.versionId, enabled.data);
   const sheet = sheetFor(game, space, keys, quicksave);
@@ -259,7 +263,10 @@ export function ControlsSheet({
   const windowGroup = (
     <Group title={t("controls.window")} heading={heading}>
       {view === "controller" ? (
-        <PadBindings layout={layout} />
+        <>
+          <PadBindings layout={layout} />
+          {quicksaveNote}
+        </>
       ) : (
         <Bindings items={sheet.window} prefix="action" />
       )}
@@ -325,7 +332,7 @@ export function ControlsSheet({
         </ControllerSheet>
       )}
       {ready && view === "keyboard" && (
-        <KeyboardSheet sheet={sheet} heading={heading} offerSpace={offerSpace}>
+        <KeyboardSheet sheet={sheet} heading={heading} offerSpace={offerSpace} note={quicksaveNote}>
           {windowGroup}
         </KeyboardSheet>
       )}
@@ -337,11 +344,14 @@ function KeyboardSheet({
   sheet,
   heading,
   offerSpace,
+  note,
   children,
 }: {
   sheet: Sheet;
   heading: HeadingTag;
   offerSpace: boolean;
+  /** On QuickSave, below the keys in the game. */
+  note: ReactNode;
   /** The window keys. */
   children: ReactNode;
 }) {
@@ -368,6 +378,7 @@ function KeyboardSheet({
         </Group>
         <Group title={t("controls.inGame")} heading={heading}>
           <Bindings items={sheet.game} prefix="action" />
+          {note}
         </Group>
         {children}
       </div>

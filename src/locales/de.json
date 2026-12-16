@@ -1157,6 +1157,7 @@
     },
     "changed": "Geändert",
     "changedHint": "In den Einstellungen von BloogBase geändert",
+    "quicksaveNote": "Schnellspeichern überschreibt immer den letzten Platz im Speichermenü.",
     "spaceOffer": "Lieber nur mit der Leertaste schießen?",
     "spaceOfferLink": "Das geht in den Einstellungen.",
     "cheats": "Cheatcodes",

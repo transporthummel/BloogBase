@@ -1157,6 +1157,7 @@
     },
     "changed": "Changed",
     "changedHint": "Changed in BloogBase’s settings",
+    "quicksaveNote": "Quicksave always writes over the last slot in the save menu.",
     "spaceOffer": "Rather shoot with Space alone?",
     "spaceOfferLink": "Turn it on in Settings.",
     "cheats": "Cheat codes",
