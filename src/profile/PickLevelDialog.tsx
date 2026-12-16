@@ -88,9 +88,9 @@ export function PickLevelDialog({
             </>
           )}
         </p>
-        <div role="radiogroup" aria-label={t("newLevels.pickLevel")} className="grid gap-2">
+        <div role="radiogroup" aria-label={t("newLevels.pickLevel")} className="grid gap-1.5">
           {newLevels.levels.map((n, i) => (
-            <label key={n} className={`${choiceClass(n === level)} gap-3 px-3 py-2`}>
+            <label key={n} className={`${choiceClass(n === level)} gap-3 px-3 py-1.5`}>
               <input
                 type="radio"
                 name="level"
@@ -116,15 +116,20 @@ export function PickLevelDialog({
             </label>
           ))}
         </div>
-        <div className="grid gap-2">
+        {/* Its label beside it: with eight levels, it all fits an 800x600 window. */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <span id={difficultyId} className="text-sm font-semibold">
             {t("newLevels.difficulty")}
           </span>
-          <div role="radiogroup" aria-labelledby={difficultyId} className="grid grid-cols-3 gap-2">
+          <div
+            role="radiogroup"
+            aria-labelledby={difficultyId}
+            className="grid flex-1 grid-cols-3 gap-2"
+          >
             {DIFFICULTIES.map((d) => (
               <label
                 key={d}
-                className={`${choiceClass(d === difficulty)} justify-center px-3 py-2`}
+                className={`${choiceClass(d === difficulty)} justify-center px-3 py-1.5`}
               >
                 <input
                   type="radio"
