@@ -386,7 +386,9 @@ test("a mod that keeps worlds is marked and its card says what Play does", async
   vi.mocked(commands.listProfiles).mockResolvedValue({ status: "ok", data: [randomiser] });
   renderLibrary();
   expect(await screen.findByText("Random worlds")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Play Randomiser" })).toHaveTextContent("Continue");
+  expect(screen.getByRole("button", { name: "Randomiser: Continue" })).toHaveTextContent(
+    "Continue",
+  );
 });
 
 test("the arrow beside Continue world starts another world or a new one", async () => {

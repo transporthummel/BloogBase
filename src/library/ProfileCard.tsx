@@ -295,7 +295,11 @@ export const ProfileCard = memo(function ProfileCard({
               className="flex-1"
               onClick={() => play(null)}
               disabled={!canPlay || stats.running || updating}
-              aria-label={t("library.playGame", { game: name })}
+              aria-label={
+                lead
+                  ? t("library.actionFor", { game: name, action: t(`series.${lead}`) })
+                  : t("library.playGame", { game: name })
+              }
             >
               {updating
                 ? t("library.updating")
@@ -355,6 +359,18 @@ function CardChoices({
     play: (p) => onPlay(p, null),
   };
   const choices = usePlayChoices(profile, play, { short: true, versions: others });
+  // A world's Continue or New world says it already, and a level pack's new
+  // levels don't go on with the last save.
+  const splitLabel =
+    choices.split && lead && choices.split.kind !== "worlds" && choices.split.kind !== "newLevels"
+      ? t(`series.${lead}`)
+      : choices.split?.label;
+  const label = profile.worlds ? choices.newLabel : t(lead ? `series.${lead}` : "library.play");
+  // For screen readers: the button as it reads, and what it's for.
+  const named = (action: string) =>
+    action === t("library.play")
+      ? t("library.playGame", { game: name })
+      : t("library.actionFor", { game: name, action });
   return (
     <>
       {choices.split && !running && !updating ? (
@@ -365,19 +381,15 @@ function CardChoices({
           className="min-w-0 flex-1 px-2! whitespace-nowrap"
           onClick={choices.split.play}
           disabled={!canPlay}
-          // Says what the button does, as its text does.
-          aria-label={t(
-            choices.split.kind === "newLevels" ? "library.playNewLevels" : "library.playGame",
-            { game: name },
-          )}
+          aria-label={
+            choices.split.kind === "newLevels"
+              ? t("library.playNewLevels", { game: name })
+              : named(splitLabel ?? label)
+          }
           menuLabel={t(`library.${choices.split.kind}More`, { game: name })}
           items={choices.split.items}
         >
-          {/* A world's Continue or New world says it already, and a level
-              pack's new levels don't go on with the last save. */}
-          {lead && choices.split.kind !== "worlds" && choices.split.kind !== "newLevels"
-            ? t(`series.${lead}`)
-            : choices.split.label}
+          {splitLabel}
         </SplitButton>
       ) : (
         <PlayButton
@@ -385,17 +397,9 @@ function CardChoices({
           className="flex-1"
           onClick={() => (profile.worlds ? choices.newWorld() : play(null))}
           disabled={!canPlay || running || updating}
-          aria-label={t("library.playGame", { game: name })}
+          aria-label={named(label)}
         >
-          {updating
-            ? t("library.updating")
-            : running
-              ? t("library.running")
-              : profile.worlds
-                ? choices.newLabel
-                : lead
-                  ? t(`series.${lead}`)
-                  : t("library.play")}
+          {updating ? t("library.updating") : running ? t("library.running") : label}
         </PlayButton>
       )}
       {/* Out of the card, whose containment would clip a fixed dialog. */}

@@ -53,6 +53,7 @@
     "next": "Continue",
     "playGame": "Play {{game}}",
     "playNewLevels": "Play new levels of {{game}}",
+    "actionFor": "{{game}}: {{action}}",
     "addGameFor": "Add game for {{game}}",
     "gameVersionsMore": "Other versions of {{game}}",
     "variantsMore": "Other variants of {{game}}",

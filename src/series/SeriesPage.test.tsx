@@ -118,7 +118,9 @@ test("lists the episodes in order and the bonus parts, each to install or open",
     "/profiles/keys-mod",
   );
   // None started yet: the first part begins, the one green Play.
-  const first = await within(items[0]).findByRole("button", { name: "Play The Keys of Krodacia" });
+  const first = await within(items[0]).findByRole("button", {
+    name: /^The Keys of Krodacia: (Start|Continue)$/,
+  });
   expect(first).toBeEnabled();
   expect(first).toHaveTextContent("Start");
   // Not installed: install it here.
@@ -151,7 +153,7 @@ test("original games open their copy or say how to get them", async () => {
     "/profiles/keen4-a",
   );
   expect(
-    within(keen4).getByRole("button", { name: "Play Secret of the Oracle" }),
+    within(keen4).getByRole("button", { name: /^Secret of the Oracle: (Start|Continue)$/ }),
   ).toBeInTheDocument();
   expect(within(keen5).getByText("Not in your library yet.")).toBeInTheDocument();
   expect(within(keen5).getByRole("link", { name: "Add game" })).toHaveAttribute("href", "/");
@@ -174,11 +176,13 @@ test("the part played last goes on, with the one green Play", async () => {
     ],
   });
   renderPage("keen-4-6");
-  const keen4 = await screen.findByRole("button", { name: "Play Secret of the Oracle" });
+  const keen4 = await screen.findByRole("button", {
+    name: /^Secret of the Oracle: (Start|Continue)$/,
+  });
   expect(keen4).toHaveTextContent("Continue");
   renderPage("toast");
   expect(
-    await screen.findByRole("button", { name: "Play The Keys of Krodacia" }),
+    await screen.findByRole("button", { name: /^The Keys of Krodacia: (Start|Continue)$/ }),
   ).toHaveTextContent("Continue");
 });
 

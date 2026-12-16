@@ -53,6 +53,7 @@
 - The hint above a mod's readme names its Play button as it reads, such as "New levels".
 - The dialog on playing only the new levels shows again if the start was cancelled at the controls.
 - The hint above the readme of a mod that waits for its game no longer names a Play button that isn't there.
+- Screen readers read the cards' "Continue", "Start" and "New world" buttons as they're labelled.
 
 ### Misc
 
