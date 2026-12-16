@@ -159,7 +159,7 @@
     "resetTitle": "Alle Einstellungen zurücksetzen?",
     "resetText": "Farbschema, Bild, Ton, Tasten und Controller bekommen wieder ihren Standard, und Dialoge, die du nicht mehr sehen wolltest, erscheinen wieder. Deine Spiele, Mods, Spielstände und Sicherungen bleiben.",
     "resetDosbox": "Auch die DOSBox-Einstellungen für alle Spiele und für einzelne Spiele zurücksetzen",
-    "resetPatches": "Auch die eigenen Patches aller Spiele löschen",
+    "resetPatches": "Auch die eigenen Patches aller Spiele endgültig löschen",
     "resetConfirm": "Zurücksetzen",
     "resetDone": "Zurückgesetzt.",
     "app": "BloogBase",
