@@ -37,6 +37,7 @@ test("Play starts the new levels, after saying what that does", async () => {
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "New levels" }));
   const dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
+  expect(within(dialog).getByText("Choose “New Game” in the game's menu.")).toBeInTheDocument();
   // A line each.
   expect(
     within(dialog)
@@ -45,7 +46,6 @@ test("Play starts the new levels, after saying what that does", async () => {
   ).toEqual([
     "New in this pack: levels 2, 3 and 7.",
     "All the others are already done on the world map.",
-    "Choose “New Game” in the game's menu. Later, load your save there as usual.",
     "Keen starts right next to level 2.",
     "Level 13 stays open too: its secret exit takes you to a new level.",
     "Keen's pogo stick is already packed.",

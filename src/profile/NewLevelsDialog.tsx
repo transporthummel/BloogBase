@@ -4,7 +4,6 @@ import {
   CircleCheck,
   DoorOpen,
   Flag,
-  Gamepad2,
   type LucideIcon,
   MapPin,
   Sparkles,
@@ -25,10 +24,10 @@ function levelList(t: TFunction, levels: number[]) {
 }
 
 /**
- * What a run of only a Keen 1-3 level pack's new levels does: the levels
- * it replaces, the others marked done, that it takes a new game, where Keen
- * starts if not where the map says, the pogo where he gets it, and the
- * ending, a line each with its icon. Before it starts, with `onStart`; else only to read again.
+ * What a run of only a Keen 1-3 level pack's new levels does: first that it
+ * takes a new game, then a line each with its icon: the levels it replaces,
+ * the others marked done, where Keen starts if not where the map says, the
+ * pogo where he gets it, and the ending. Before it starts, with `onStart`; else only to read again.
  */
 export function NewLevelsDialog({
   newLevels,
@@ -52,7 +51,6 @@ export function NewLevelsDialog({
       t("newLevels.replaces", { count: newLevels.levels.length, levels: list(newLevels.levels) }),
     ],
     [CircleCheck, t("newLevels.done")],
-    [Gamepad2, t("newLevels.newGame")],
   ];
   if (newLevels.start != null) {
     lines.push([MapPin, t("newLevels.start", { level: newLevels.start })]);
@@ -70,6 +68,11 @@ export function NewLevelsDialog({
   lines.push([Flag, t("newLevels.ending")]);
   return (
     <Dialog title={t("newLevels.dialogTitle")} onClose={onClose}>
+      {/* First, and by itself: all the player has to do. */}
+      <p className="text-sm">
+        <strong className="font-semibold">{t("newLevels.newGame")}</strong>{" "}
+        {t("newLevels.loadLater")}
+      </p>
       <ul className="grid gap-2 text-sm">
         {lines.map(([Icon, text]) => (
           <li key={text} className="flex items-start gap-2">
