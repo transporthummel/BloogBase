@@ -59,7 +59,7 @@ list. It doesn't ship in the app.
 `package.json` lists exact versions. `pnpm-workspace.yaml` sets
 `minimumReleaseAge` to 7 days: pnpm doesn't install a release younger than
 that. The frontend runs on React, TanStack Router and Query, i18next,
-CodeMirror (DOSBox settings editor), Motion and the `@tauri-apps/*`
+CodeMirror (DOSBox settings editor) and the `@tauri-apps/*`
 packages. Build tools (Vite, TypeScript, ESLint, Vitest, Tailwind, the Tauri
 CLI) are dev dependencies and don't ship.
 
