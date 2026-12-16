@@ -44,7 +44,9 @@ games) and `keen-graphics` (title screens for the covers). The main crates:
   compile that code. Dependabot ignores `windows-core` from 0.63 on; raise it
   together with `webview2-com` and drop the rule then.
 - Linux only: `gdk`, for the keyboard layout. Keep it at the version Tauri
-  uses (`cargo tree -i gdk`), so it isn't built twice.
+  uses (`cargo tree -i gdk`). When a new Tauri moves to a newer one,
+  `cargo update` silently leaves Tauri where it is until `gdk` in
+  `Cargo.toml` follows.
 
 `cargo tree` in `src-tauri/` shows the full tree, `cargo tree -d` the crates
 that are in it in more than one version.
@@ -66,7 +68,9 @@ template (`src-tauri/windows/installer.nsi`), changed to update an older
 version in place. When `@tauri-apps/cli` moves, take the template of the new
 version (the link at the top of the file, with the new version) and redo the
 change marked "BloogBase"; `installer.test.ts` fails until the version at the
-top matches.
+top matches. The files the template includes (`pages\reinstall.nsh`, …) come
+from the CLI; the change only wraps the reinstall page and uses the variables
+and functions of that file, so check it there too.
 
 The `@tauri-apps/*` packages belong to the Rust crates of the same name
 (`@tauri-apps/api` to `tauri`, `@tauri-apps/plugin-dialog` to
@@ -129,6 +133,10 @@ All commands from the repository root unless noted.
    cargo outdated --root-deps-only --manifest-path index/tool/Cargo.toml
    ```
 
+   `cargo outdated` fails while `rusqlite_migration` doesn't support the
+   newest `rusqlite` yet; `cargo upgrade --dry-run --incompatible --verbose`
+   in `src-tauri/` lists the same.
+
 2. **Toolchains.** `rustup update` (CI always uses the latest stable, so
    local should too). Node: stay on the version in the workflows
    (`node-version: 24`) and change it everywhere at once. pnpm:
@@ -136,11 +144,11 @@ All commands from the repository root unless noted.
    and the lockfile (Node 25 and later come without Corepack). Pick the
    newest release at least 7 days old (`npm view pnpm time`).
 
-3. **Minor and patch updates**, within the versions `Cargo.toml` and
-   `package.json` allow:
+3. **Minor and patch updates.** `package.json` pins exact versions, so name
+   the packages whose major stays the same:
 
    ```sh
-   pnpm update
+   pnpm update --latest <package> …
    cd src-tauri && cargo update && cd ..
    cd index/tool && cargo update && cd ../..
    ```

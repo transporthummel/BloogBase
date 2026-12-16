@@ -66,7 +66,7 @@ libc = "0.2"
 
 # The keyboard layout's letters (`keymap::host`); the GDK Tauri runs on.
 [target.'cfg(target_os = "linux")'.dependencies]
-gdk = "0.18"
+gdk = "0.19"
 
 
 # Unpacking executables and searching them is slow unoptimized; debug builds
