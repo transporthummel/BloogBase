@@ -18,7 +18,7 @@ use crate::launcher::{
 use crate::notice;
 use crate::paths::AppPaths;
 use crate::runtime;
-use crate::save_guard::{Guard, Seen};
+use crate::save_guard::{Guard, Outcome, Seen};
 use crate::saves;
 use crate::session::{self, Started};
 
@@ -183,7 +183,9 @@ fn follow(
     tauri::async_runtime::spawn(async move {
         let stop = asked_to_stop(stop);
         tokio::pin!(stop);
-        let mut cleaned_up = guard.as_ref().is_some_and(|g| !g.repaired().is_empty());
+        let mut cleaned_up = guard
+            .as_ref()
+            .is_some_and(|g| g.repaired().iter().any(|r| r.outcome != Outcome::Failed));
         let mut look = tokio::time::interval(LOOK_AT_SAVES);
         look.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         let (status, quitting) = loop {

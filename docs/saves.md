@@ -281,15 +281,19 @@ game. `save_guard.rs` takes care of such files:
 - **Before the start,** before the automatic backup: the game may have gone
   on after BloogBase was closed. The last complete version comes from the
   backups of the same world and variant.
-- **While the game runs,** every 250 ms. Each complete save is kept in
-  memory. An incomplete one counts once a second look finds it unchanged.
+- **While the game runs,** every 250 ms. A save counts as finished once it
+  stayed the same for a second, as the game may pause between two parts. Then
+  a complete one is kept in memory and an incomplete one repaired, on Windows
+  only if DOSBox no longer has it open.
 - **After the end,** before the saves are compared with the backup.
 
 The last complete version is written back in place, as a full disk may have
-no room for a second file. Without one, the file moves to
-`profiles/<id>/incomplete/`, over an older one of its name. If that fails,
-the next look tries again. Where notices are on, the game's window says so
-(Windows), and a dialog after the game lists the files on every system.
+no room for a second file. Without one, the file moves away. Either way, what
+the game wrote goes to `profiles/<id>/incomplete/`, over an older one of its
+name, should the verdict be wrong (after writing back only if there's room).
+If a repair fails, the next look tries again. Where notices are on, the
+game's window says so (Windows), and a dialog after the game lists the files
+on every system, also those that couldn't be repaired.
 
 `keen_saves::is_complete` judges a save: Keen 1-3's has 92 bytes; the others
 have three level planes after the game state, each with its length, then

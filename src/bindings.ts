@@ -1343,6 +1343,15 @@ export type OptionKind =
 /**  Passed as `arg n`. */
 "number";
 
+/**  What became of an incomplete save. */
+export type Outcome = 
+/**  Its last complete version is back. */
+"restored" | 
+/**  There was none, so it was moved away. */
+"removed" | 
+/**  Neither worked; it's still there. */
+"failed";
+
 /**  What a mod's KeenWiki page says about it. */
 export type PageDetail = "authors" | "description" | "released" | "homepage" | "pckf" | "keenmodding" | "status";
 
@@ -1631,8 +1640,7 @@ export type RecipeOption = {
 export type Repair = {
 	/**  Its path from the drive root. */
 	file: string,
-	/**  Its last complete version is back; else it was moved away. */
-	restored: boolean,
+	outcome: Outcome,
 };
 
 export type Runtime = {

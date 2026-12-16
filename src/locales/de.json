@@ -1088,6 +1088,7 @@
     "saveTitle": "{{name}} konnte nicht vollständig speichern",
     "saveRestored": "{{file}}: Die letzte vollständige Fassung ist wieder da.",
     "saveRemoved": "{{file}} war unvollständig und wurde entfernt.",
+    "saveFailed": "{{file}} ist unvollständig und ließ sich nicht reparieren.",
     "saveHint": "Prüfe, ob der Datenträger voll ist."
   },
   "modReport": {

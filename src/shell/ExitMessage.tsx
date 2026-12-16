@@ -17,6 +17,13 @@ type Ended = {
   repaired: Repair[];
 };
 
+/** What to say about an incomplete save, by what became of it. */
+const SAVE_TEXT = {
+  restored: "exitMessage.saveRestored",
+  removed: "exitMessage.saveRemoved",
+  failed: "exitMessage.saveFailed",
+} as const;
+
 /**
  * Shows what a game printed on the DOS screen when it ended, e.g. a
  * patcher's error: DOSBox closes right away, so nobody could read it. When a
@@ -70,10 +77,8 @@ export function ExitMessage() {
   const saves = first.repaired.length > 0 && (
     <div className="text-sm">
       <ul className="select-text">
-        {first.repaired.map(({ file, restored }) => (
-          <li key={file}>
-            {t(restored ? "exitMessage.saveRestored" : "exitMessage.saveRemoved", { file })}
-          </li>
+        {first.repaired.map(({ file, outcome }) => (
+          <li key={file}>{t(SAVE_TEXT[outcome], { file })}</li>
         ))}
       </ul>
       <p className="mt-2">{t("exitMessage.saveHint")}</p>

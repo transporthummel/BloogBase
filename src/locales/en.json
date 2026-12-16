@@ -1088,6 +1088,7 @@
     "saveTitle": "{{name}} couldn’t save completely",
     "saveRestored": "{{file}}: the last complete version is back.",
     "saveRemoved": "{{file}} was incomplete and was removed.",
+    "saveFailed": "{{file}} is incomplete and couldn’t be repaired.",
     "saveHint": "Check whether the disk is full."
   },
   "modReport": {

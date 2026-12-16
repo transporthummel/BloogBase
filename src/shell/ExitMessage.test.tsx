@@ -3,7 +3,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import { commands, events, type PlaySessionEnded } from "../bindings";
+import { commands, events, type PlaySessionEnded, type Repair } from "../bindings";
 import { ExitMessage } from "./ExitMessage";
 
 type Listener = (e: { payload: PlaySessionEnded }) => void;
@@ -35,7 +35,7 @@ function ended(
   message: string | null,
   startProblem = false,
   noWorld = false,
-  repaired: PlaySessionEnded["repaired"] = [],
+  repaired: readonly Repair[] = [],
 ) {
   act(() =>
     listener!({
@@ -46,7 +46,7 @@ function ended(
         message,
         startProblem,
         noWorld,
-        repaired,
+        repaired: [...repaired],
       },
     }),
   );
@@ -122,9 +122,10 @@ test("a new world the mod didn't make is mentioned, also after a quick end", asy
 });
 
 const REPAIRED = [
-  { file: "SAVEGAM5.CK4", restored: true },
-  { file: "SAVEGAM1.CK4", restored: false },
-];
+  { file: "SAVEGAM5.CK4", outcome: "restored" },
+  { file: "SAVEGAM1.CK4", outcome: "removed" },
+  { file: "SAVEGAM2.CK4", outcome: "failed" },
+] as const;
 
 test("lists the saves the game couldn't write completely", async () => {
   renderIt();
@@ -134,6 +135,7 @@ test("lists the saves the game couldn't write completely", async () => {
   });
   expect(dialog).toHaveTextContent("SAVEGAM5.CK4: the last complete version is back.");
   expect(dialog).toHaveTextContent("SAVEGAM1.CK4 was incomplete and was removed.");
+  expect(dialog).toHaveTextContent("SAVEGAM2.CK4 is incomplete and couldn’t be repaired.");
   expect(dialog).toHaveTextContent("Check whether the disk is full.");
   await userEvent.setup().click(screen.getByRole("button", { name: "Close" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

@@ -2,6 +2,8 @@
 //! what is recorded and told afterwards. The Tauri side (events, the lock
 //! on the profile, waiting for DOSBox) stays in `commands/play.rs`.
 
+use std::time::Duration;
+
 use tokio::process::Child;
 
 use crate::backups;
@@ -99,6 +101,10 @@ pub fn start(
     })
 }
 
+/// How long an incomplete save has to stay as it is before the start: a game
+/// that went on after BloogBase was closed may be writing it.
+const STILL_WRITING: Duration = Duration::from_secs(1);
+
 /// A guard for the profile's saves, with the incomplete ones there are taken
 /// care of: the game may have gone on after BloogBase was closed. Problems
 /// are logged and keep no one from playing.
@@ -116,7 +122,7 @@ fn check_saves(paths: &AppPaths, db: &Db, profile_id: &str) -> Option<Guard> {
     let layout = quicksave::save_layout(game, layers.mod_layer.as_ref(), &layers.sources());
     let incomplete = paths.profile(profile_id).incomplete;
     let mut guard = Guard::new(game, layout, layers.upper, incomplete);
-    guard.settle(|file| {
+    guard.settle(STILL_WRITING, |file| {
         backups::last_complete(db, profile_id, file, layout?).unwrap_or_else(|e| {
             tracing::warn!("can't look for {file} in the backups of {profile_id}: {e}");
             None
@@ -190,7 +196,7 @@ pub fn end(
     });
     // Before the saves are compared with the backup.
     let repaired = guard.map_or_else(Vec::new, |mut guard| {
-        guard.settle(|_| None);
+        guard.settle(Duration::ZERO, |_| None);
         guard.repaired().to_vec()
     });
     merge_settings(paths, db, profile_id);
@@ -233,6 +239,7 @@ mod tests {
 
     use super::*;
     use crate::library::{self, now};
+    use crate::save_guard::Outcome;
     use crate::save_guard::tests::whole_at;
     use crate::source::testutil::*;
 
@@ -298,9 +305,9 @@ mod tests {
         state
     }
 
-    fn back(file: &str, restored: bool) -> crate::save_guard::Repair {
+    fn back(file: &str, outcome: Outcome) -> Repair {
         let file = file.into();
-        crate::save_guard::Repair { file, restored }
+        Repair { file, outcome }
     }
 
     #[test]
@@ -317,7 +324,10 @@ mod tests {
         let guard = check_saves(&paths, &db, "keen4-1").unwrap();
         assert_eq!(
             guard.repaired(),
-            [back("SAVEGAM0.CK4", false), back(SLOT, true)]
+            [
+                back("SAVEGAM0.CK4", Outcome::Removed),
+                back(SLOT, Outcome::Restored)
+            ]
         );
         assert_eq!(std::fs::read(state.join(SLOT)).unwrap(), whole);
         assert!(!state.join("SAVEGAM0.CK4").exists());
@@ -369,7 +379,7 @@ mod tests {
             Some(0),
             true,
         );
-        assert_eq!(ended.repaired, [back(SLOT, true)]);
+        assert_eq!(ended.repaired, [back(SLOT, Outcome::Restored)]);
         assert_eq!(std::fs::read(state.join(SLOT)).unwrap(), whole);
         assert!(backups::list(&db, "keen4-1").unwrap().is_empty());
     }
