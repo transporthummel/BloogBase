@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { commands, type NewLevels } from "../bindings";
@@ -21,9 +21,9 @@ beforeEach(() => {
 });
 
 /** A level pack whose new levels can be played alone. */
-function withPack(newLevels: NewLevels) {
+function withPack(newLevels: NewLevels, saveCount = 0) {
   vi.mocked(commands.listProfiles).mockResolvedValue(
-    ok([{ ...profile, modId: "pack", label: "The Pack", levelPack: true, newLevels }]),
+    ok([{ ...profile, modId: "pack", label: "The Pack", levelPack: true, newLevels, saveCount }]),
   );
 }
 
@@ -167,6 +167,24 @@ test("a Keen 4-6 pack asks which level and how hard on every start", async () =>
   expect(within(dialog).getByRole("radio", { name: "Hard" })).toBeChecked();
   await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
   expect(commands.launchProfile).toHaveBeenCalledTimes(1);
+});
+
+test("the level picker says how to go on with a save, if there is one", async () => {
+  const pack = { levels: [3], secretExits: [], pogo: false, oneLevel: true };
+  withPack(pack, 1);
+  renderDetail();
+  await userEvent.click(await screen.findByRole("button", { name: "New levels" }));
+  expect(await screen.findByRole("dialog", { name: "Play a new level" })).toHaveTextContent(
+    "To go on with a save, choose “All levels” from the arrow beside “New levels”",
+  );
+  cleanup();
+
+  withPack(pack);
+  renderDetail();
+  await userEvent.click(await screen.findByRole("button", { name: "New levels" }));
+  expect(await screen.findByRole("dialog", { name: "Play a new level" })).not.toHaveTextContent(
+    "go on with a save",
+  );
 });
 
 test("the hint at the readme names the button as it reads", async () => {

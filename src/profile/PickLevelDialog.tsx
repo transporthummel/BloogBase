@@ -28,6 +28,7 @@ export function PickLevelDialog({
   newLevels,
   last,
   more,
+  hasSaves,
   onPlay,
   onClose,
 }: {
@@ -36,6 +37,8 @@ export function PickLevelDialog({
   last?: LevelStart;
   /** Another dialog comes before the start. */
   more: boolean;
+  /** Says how to go on with a save, which a level on its own doesn't. */
+  hasSaves: boolean;
   onPlay: (start: LevelStart) => void;
   onClose: () => void;
 }) {
@@ -66,6 +69,15 @@ export function PickLevelDialog({
       <div className="grid gap-4">
         <p className="text-sm text-muted">
           {t("newLevels.pickIntro", { count: newLevels.levels.length })}
+          {hasSaves && (
+            <>
+              {" "}
+              {t("newLevels.pickSaves", {
+                all: t("newLevels.allLevels"),
+                button: t("newLevels.play"),
+              })}
+            </>
+          )}
         </p>
         <div role="radiogroup" aria-label={t("newLevels.pickLevel")} className="grid gap-2">
           {newLevels.levels.map((n, i) => (

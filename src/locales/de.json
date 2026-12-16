@@ -1461,6 +1461,7 @@
     "pickTitle": "Ein neues Level spielen",
     "pickIntro_one": "Dieses Level-Paket ändert ein Level. Es startet für sich; ist es geschafft, endet das Spiel.",
     "pickIntro_other": "Dieses Level-Paket ändert {{count}} Levels. Das gewählte startet für sich; ist es geschafft, endet das Spiel.",
+    "pickSaves": "Einen Spielstand setzt du mit „{{all}}“ fort, beim Pfeil neben „{{button}}“: Lade ihn dann im Menü des Spiels.",
     "pickLevel": "Level",
     "level": "Level {{level}}",
     "hidden": "Nicht auf der Weltkarte",

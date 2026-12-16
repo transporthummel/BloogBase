@@ -39,6 +39,7 @@ export function useNewLevelsGate(
       <PickLevelDialog
         newLevels={newLevels}
         more={more}
+        hasSaves={asking.saveCount > 0}
         last={asking.modId !== null ? getLastLevel(asking.modId) : undefined}
         onClose={() => setAsking(null)}
         onPlay={(level) => {

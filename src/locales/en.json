@@ -1461,6 +1461,7 @@
     "pickTitle": "Play a new level",
     "pickIntro_one": "This level pack changes one level. It starts on its own; when it's done, the game ends.",
     "pickIntro_other": "This level pack changes {{count}} levels. The one you pick starts on its own; when it's done, the game ends.",
+    "pickSaves": "To go on with a save, choose “{{all}}” from the arrow beside “{{button}}” and load it in the game's menu.",
     "pickLevel": "Level",
     "level": "Level {{level}}",
     "hidden": "Not on the world map",
