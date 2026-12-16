@@ -92,7 +92,7 @@ open. There's no save to load.
   The high score is entered on "Quit to Title" anyway.
 
 The first start shows a dialog: which levels are new, that the others are
-done, which stay open for a secret exit, where Keen starts, and whether he
+done, that it takes "New Game" in the game, which stay open for a secret exit, where Keen starts, and whether he
 has the pogo. A "Don't show this again" box, ticked by default, is kept per
 pack on this device (`bloogbase.newLevelsShown`).
 
