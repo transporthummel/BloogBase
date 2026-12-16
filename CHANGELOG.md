@@ -32,6 +32,7 @@
 - The page of a mod that waits for its game starts with the way to the game instead of a button that does nothing.
 - Keen 4-6: Playing a level pack's new level starts with the level and difficulty picked last.
 - When several dialogs come before a game starts, only the last one's button says "Play".
+- The controls shown before a first start keep their Play button in sight, however small the window.
 
 ### Bug Fixes
 

@@ -609,25 +609,28 @@ export function ControlsDialog({
       title={t("controls.dialogTitle", { series: t(`controls.series.${game.engine}`) })}
       onClose={onClose}
       wide
+      // The sheet is taller than a small window: Play stays in sight.
+      footer={
+        <div className="flex w-full flex-wrap items-center justify-end gap-x-4 gap-y-3">
+          <label className="mr-auto flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+            />
+            {t("controls.dontShow")}
+          </label>
+          <Button variant="secondary" onClick={onClose}>
+            {t("common.cancel")}
+          </Button>
+          <PlayButton data-autofocus onClick={() => onStart(remember)}>
+            {t("library.play")}
+          </PlayButton>
+        </div>
+      }
     >
       <p className="text-sm text-muted">{t("controls.dialogIntro")}</p>
       <ControlsSheet profile={profile} game={game} heading="h3" view={view} />
-      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-3">
-        <label className="mr-auto flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
-          />
-          {t("controls.dontShow")}
-        </label>
-        <Button variant="secondary" onClick={onClose}>
-          {t("common.cancel")}
-        </Button>
-        <PlayButton data-autofocus onClick={() => onStart(remember)}>
-          {t("library.play")}
-        </PlayButton>
-      </div>
     </Dialog>
   );
 }
