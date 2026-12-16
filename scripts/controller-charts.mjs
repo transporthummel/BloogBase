@@ -11,11 +11,12 @@
 // Edge (CHROME=<path> picks one); without a browser the PNGs are skipped.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const OUT = process.argv[2] ?? join(ROOT, "docs/controller");
+// Absolute, as Chrome takes a relative path from a folder of its own.
+const OUT = resolve(process.argv[2] ?? join(ROOT, "docs/controller"));
 const LANG = process.argv[3] ?? "en";
 const L = (de, en) => (LANG === "en" ? en : de);
 mkdirSync(OUT, { recursive: true });
@@ -63,8 +64,8 @@ const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, 
 
 const anchors = {
   lt: { side: "left", y: 38, line: "233,38 286,38 303,47" },
-  lb: { side: "left", y: 66, line: "233,66 270,90" },
-  view: { side: "left", y: 96, line: "233,96 395,96 409,124" },
+  lb: { side: "left", y: 63, line: "233,63 270,90" },
+  view: { side: "left", y: 102, line: "233,102 397,102 409,124" },
   ls: { side: "left", y: 140, line: "233,140 294,140" },
   dpad: { side: "left", y: 215, line: "233,215 372,215" },
   rt: { side: "right", y: 38, line: "667,38 614,38 597,47" },
@@ -78,7 +79,7 @@ const anchors = {
 };
 const psAnchors = {
   ...anchors,
-  view: { side: "left", y: 96, line: "233,96 377,96" },
+  view: { side: "left", y: 102, line: "233,102 377,102" },
   dpad: { side: "left", y: 140, line: "233,140 307,140" },
   ls: { side: "left", y: 215, line: "233,215 362,215" },
   menu: { side: "right", y: 96, line: "667,96 523,96" },
@@ -233,6 +234,10 @@ function games(layout) {
     `${n.lb} + links: Leertaste, ${n.lb} + drücken: Rücktaste`,
     `${n.lb} + left: space, ${n.lb} + press: backspace`,
   );
+  const quick = {
+    rb: [L("Schnellspeichern (F6)", "Quicksave (F6)")],
+    lb: [L("Schnellladen (F9)", "Quickload (F9)")],
+  };
   const notes = [
     L(
       "Schließ den Controller an, bevor du das Spiel startest. Später findet DOSBox ihn nicht mehr.",
@@ -272,8 +277,8 @@ function games(layout) {
             ...answers,
             b: [L("Zum Titelbild (T)", "To the title screen (T)")],
             menu: [L("Zu DOS beenden (D)", "Quit to DOS (D)")],
-            rb: [L("Speichern (F5)", "Save (F5)")],
-            lb: [L("Sound an und aus (F2)", "Sound on and off (F2)")],
+            ...quick,
+            ls: [L("Drücken: Speichern (F5)", "Press: save (F5)")],
             ...full,
             rs: [
               L("Spielstand 1 2 3 4", "Save slot 1 2 3 4"),
@@ -314,7 +319,8 @@ function games(layout) {
           callouts: {
             ...answers,
             b: [L("Zurück (Esc)", "Back (Esc)")],
-            lb: [L("Halten: weitere Buchstaben", "Hold: more letters")],
+            ...quick,
+            lb: [...quick.lb, L("Halten: weitere Buchstaben", "Hold: more letters")],
             ...full,
             ...letters,
             ...hold,
@@ -350,7 +356,8 @@ function games(layout) {
           callouts: {
             ...answers,
             b: [L("Zurück (Esc)", "Back (Esc)")],
-            lb: [L("Halten: weitere Buchstaben", "Hold: more letters")],
+            ...quick,
+            lb: [...quick.lb, L("Halten: weitere Buchstaben", "Hold: more letters")],
             ...full,
             ...letters,
             ...hold,

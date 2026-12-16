@@ -18,8 +18,8 @@ type Anchor = { side: "left" | "right"; y: number; line: string };
  */
 const anchors: Record<PadInput, Anchor> = {
   lt: { side: "left", y: 38, line: "233,38 286,38 303,47" },
-  lb: { side: "left", y: 66, line: "233,66 270,90" },
-  view: { side: "left", y: 96, line: "233,96 395,96 409,124" },
+  lb: { side: "left", y: 63, line: "233,63 270,90" },
+  view: { side: "left", y: 102, line: "233,102 397,102 409,124" },
   ls: { side: "left", y: 140, line: "233,140 294,140" },
   dpad: { side: "left", y: 215, line: "233,215 372,215" },
   rt: { side: "right", y: 38, line: "667,38 614,38 597,47" },
@@ -38,7 +38,7 @@ const anchors: Record<PadInput, Anchor> = {
  */
 const psAnchors: Record<PadInput, Anchor> = {
   ...anchors,
-  view: { side: "left", y: 96, line: "233,96 377,96" },
+  view: { side: "left", y: 102, line: "233,102 377,102" },
   dpad: { side: "left", y: 140, line: "233,140 307,140" },
   ls: { side: "left", y: 215, line: "233,215 362,215" },
   menu: { side: "right", y: 96, line: "667,96 523,96" },
