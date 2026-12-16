@@ -699,7 +699,7 @@ test("says why F6 and F9 don't save and load where they don't", async () => {
   renderDetail();
   expect(
     await screen.findByText(
-      "F6 and F9 (QuickSave and QuickLoad) don’t work in this version. Save through the game’s menu.",
+      "F6 and F9 (quicksave and quickload) don’t work in this version. Save through the game’s menu.",
     ),
   ).toBeInTheDocument();
   cleanup();
@@ -711,7 +711,7 @@ test("says why F6 and F9 don't save and load where they don't", async () => {
   vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("modPatches"));
   renderDetail();
   expect(
-    await screen.findByText(/F6 and F9 \(QuickSave and QuickLoad\) don’t work in this mod\./),
+    await screen.findByText(/F6 and F9 \(quicksave and quickload\) don’t work in this mod\./),
   ).toBeInTheDocument();
   const reason = screen.getByText(/The mod’s own changes need the very place/);
   expect(reason).not.toBeVisible();

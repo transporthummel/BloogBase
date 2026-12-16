@@ -714,10 +714,10 @@
       "otherVersionMod": "One-button firing is only available for <v>version 1.31</v> of the game, and this mod runs on another version."
     },
     "quicksave": {
-      "otherVersionGame": "F6 and F9 (QuickSave and QuickLoad) don’t work in this version. Save through the game’s menu.",
+      "otherVersionGame": "F6 and F9 (quicksave and quickload) don’t work in this version. Save through the game’s menu.",
       "worksIn": "They work in <v>{{version}}</v>.",
-      "notInMod": "F6 and F9 (QuickSave and QuickLoad) don’t work in this mod. Save through the game’s menu.",
-      "notInCopy": "F6 and F9 (QuickSave and QuickLoad) don’t work with this copy of the game. Save through the game’s menu.",
+      "notInMod": "F6 and F9 (quicksave and quickload) don’t work in this mod. Save through the game’s menu.",
+      "notInCopy": "F6 and F9 (quicksave and quickload) don’t work with this copy of the game. Save through the game’s menu.",
       "why": "Why?",
       "whyOtherVersion": "The mod runs on a version of the game BloogBase doesn’t have the two keys for.",
       "whyOwnExeGame": "This copy’s program has been changed. BloogBase only adds the keys to programs it knows.",
