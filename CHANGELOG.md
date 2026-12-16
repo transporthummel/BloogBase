@@ -10,6 +10,7 @@
 - Episode 58 - The Ruin of Roib, Commander Keen 14: Secret of the Sorcerer, The Grand Intelligence Gold, Skater Squirrel's Cherry Cake Caper, Save the Quillsheep, The Prisoner's Dilemma, Keen -6, Shadow Jack, The Rapid Pack and Keen 1 Randomiser: F6 and F9 also work.
 - Revival of Bliss: F6 and F9 also work as Keen and as Craig, but not in the epilogue.
 - Foray in the Forest: F6 does the same as the mod's own QuickSave key F5, and F9 no longer says QuickSave isn't available.
+- Controller: View+RB saves with QuickSave and View+LB loads (Share+R1/L1 on PlayStation). In Keen 1-3, the save menu is now on View+L3, and the sound menu only on F2.
 - The page of a game version or mod without QuickSave says why, and on Windows F6 and F9 say so over the game.
 - The settings can reset all settings and the dialogs not to show again; the DOSBox settings and custom patches too, if ticked.
 - On Windows, the settings can turn off all notices over the game.

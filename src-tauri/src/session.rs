@@ -107,7 +107,8 @@ fn write_mapper(
         );
         game_settings::ActionKeys::defaults(spec.engine)
     });
-    let controls = keymap::controls(spec.engine, &keys, spec.one_button);
+    let quicksave = spec.quicksave.is_some_and(|q| q.available());
+    let controls = keymap::controls(spec.engine, &keys, spec.one_button, quicksave);
     let pad = crate::controller::for_game(db);
     keymap::ensure(paths, profile_id, spec.engine, &controls, pad, letters)
 }

@@ -88,15 +88,16 @@ They differ between the engines.
 
 Keen 1-3:
 
-| With View held                    | Key                        |
-| --------------------------------- | -------------------------- |
-| A / B                             | Enter / `T` (title screen) |
-| X / Y                             | `N` / `Y`                  |
-| Menu                              | `D` (quit to DOS)          |
-| RB / LB                           | F5 (save) / F2 (sound)     |
-| Right stick up, right, down, left | save slots 1-4             |
-| D-pad up, right, down, left       | save slots 5-8             |
-| Right stick click                 | save slot 9                |
+| With View held                    | Key                             |
+| --------------------------------- | ------------------------------- |
+| A / B                             | Enter / `T` (title screen)      |
+| X / Y                             | `N` / `Y`                       |
+| Menu                              | `D` (quit to DOS)               |
+| RB / LB                           | F6 / F9 (QuickSave / QuickLoad) |
+| Left stick click                  | F5 (save)                       |
+| Right stick up, right, down, left | save slots 1-4                  |
+| D-pad up, right, down, left       | save slots 5-8                  |
+| Right stick click                 | save slot 9                     |
 
 Keen 4-6 and Keen Dreams:
 
@@ -104,13 +105,21 @@ Keen 4-6 and Keen Dreams:
 | ---------------------------------------- | --------------------------------------------- |
 | A / B                                    | Enter / Esc                                   |
 | X / Y                                    | `N` / `Y`                                     |
+| RB / LB                                  | F6 / F9 (QuickSave / QuickLoad)               |
 | D-pad up, right, down, left              | `A`-`D`                                       |
 | Right stick up, right, down, left, click | `E`-`I`                                       |
 | Left stick up, right, down, left, click  | `J`-`N`                                       |
 | … with LB held too                       | `O`-`R`, `S`-`W`, `X` `Y` `Z` Space Backspace |
 
 LB pressed with View held is DOSBox's first modifier (`mod_1`), a second
-layer of letters for save names, and doesn't pogo. In every engine,
+layer of letters for save names, and doesn't pogo. It presses F9 as well:
+naming a save ignores that key, and the patch reads it only while playing.
+A cheat with a letter of the second layer (the T of B-A-T) loads, though.
+
+F6 and F9 are bound only where the profile has QuickSave
+([patching.md](patching.md#quicksave-and-quickload)). Without it, F9 would
+be Keen 4-6's boss key and F6 the control panel. Keen 1-3's sound menu (F2)
+is on the keyboard only. In every engine,
 View+RT toggles window and full screen (DOSBox's `hand_fullscr`, as
 Alt+Enter) and View+LT starts or stops a video (`hand_video`, as Ctrl+F7).
 Pressing the right stick takes a screenshot (`hand_scrshot`, as Ctrl+F5)

@@ -297,9 +297,9 @@ const MENU_VORTICONS: Pad = {
         ("key_y", &[(Y, V)]),
         // View+Menu: quit to DOS.
         ("key_d", &[(Menu, V)]),
-        // View+RB: save; View+LB: sound.
-        ("key_f5", &[(Rb, V)]),
-        ("key_f2", &[(Lb, V)]),
+        // View+left stick click: save. The stick's directions would open it by
+        // accident when View is pressed while running.
+        ("key_f5", &[(LsClick, V)]),
         // Save slots. View+right stick up, right, down, left: 1-4; View+D-pad:
         // 5-8; View+right stick click: 9.
         ("key_1", &[(RsUp, V)]),
@@ -362,6 +362,16 @@ const MENU_GALAXY: Pad = {
     ]
 };
 
+/// QuickSave and QuickLoad, in every engine: View+RB F6, View+LB F9. In
+/// Keen 4-6 and Keen Dreams LB is the second layer of letters too: naming a
+/// save ignores F9, and the patch reads it only while playing. Bound only
+/// where the game has QuickSave; elsewhere F9 is Keen 4-6's boss key and F6
+/// opens the control panel.
+const QUICKSAVE: Pad = {
+    use Input::*;
+    &[("key_f6", &[(Rb, V)]), ("key_f9", &[(Lb, V)])]
+};
+
 /// The emulated key of each DOS scancode a game can be set to. The arrows
 /// are the gray ones, the other keys of the number pad its own.
 #[rustfmt::skip]
@@ -399,7 +409,8 @@ fn event(scancode: u8) -> Option<String> {
 const SPACE: u8 = 0x39;
 const ENTER: u8 = 0x1C;
 
-/// What the controller presses while playing, as DOS scancodes.
+/// What the controller presses while playing, as DOS scancodes, and whether
+/// it has QuickSave.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Controls {
     pub up: u8,
@@ -411,11 +422,19 @@ pub struct Controls {
     /// Pressed in this order.
     pub fire: Vec<u8>,
     pub status: u8,
+    /// Whether F6 and F9 save and load (`QuickSave::available`).
+    pub quicksave: bool,
 }
 
 /// The controls of a game playing with `keys`. `firing`: Keen 1-3's fire
-/// key, where one-button firing is on or built in.
-pub fn controls(engine: Engine, keys: &ActionKeys, firing: Option<u8>) -> Controls {
+/// key, where one-button firing is on or built in. `quicksave`: whether F6 and
+/// F9 save and load.
+pub fn controls(
+    engine: Engine,
+    keys: &ActionKeys,
+    firing: Option<u8>,
+    quicksave: bool,
+) -> Controls {
     let (fire, status) = match engine {
         // Without one-button firing, Jump and Pogo together shoot, and Space
         // opens the status window.
@@ -436,6 +455,7 @@ pub fn controls(engine: Engine, keys: &ActionKeys, firing: Option<u8>) -> Contro
         pogo: keys.pogo,
         fire,
         status,
+        quicksave,
     }
 }
 
@@ -551,8 +571,10 @@ pub fn mapper(
     let playing = play(engine, controls)
         .into_iter()
         .map(|(event, inputs)| (event, inputs.into_iter().map(|i| (i, "")).collect()));
+    let quicksave = if controls.quicksave { QUICKSAVE } else { &[] };
     let menu = menu(engine)
         .iter()
+        .chain(quicksave)
         .chain(HOTKEYS)
         .map(|(event, binds)| (event.to_string(), binds.to_vec()));
     for (event, binds) in playing.chain(menu) {
@@ -602,7 +624,7 @@ mod tests {
     /// firing.
     fn default(engine: Engine) -> Controls {
         let firing = (engine == Engine::Vorticons).then_some(SPACE);
-        controls(engine, &ActionKeys::defaults(engine), firing)
+        controls(engine, &ActionKeys::defaults(engine), firing, true)
     }
 
     /// An event's first binding, its host key.
@@ -741,7 +763,10 @@ mod tests {
             up: 0x11,
             ..ActionKeys::defaults(Engine::Galaxy)
         };
-        let lines = playing(Engine::Galaxy, &controls(Engine::Galaxy, &keys, None));
+        let lines = playing(
+            Engine::Galaxy,
+            &controls(Engine::Galaxy, &keys, None, false),
+        );
         assert_eq!(lines[0], "key_a \"stick_0 button 0\"");
         assert_eq!(lines[2], "key_w \"stick_0 hat 0 1\" \"stick_0 axis 1 0\"");
         assert!(lines.contains(&format!("key_x {FIRE}")));
@@ -754,7 +779,7 @@ mod tests {
             pogo: Some(0x1F),
             ..ActionKeys::defaults(Engine::Vorticons)
         };
-        let c = controls(Engine::Vorticons, &keys, None);
+        let c = controls(Engine::Vorticons, &keys, None, false);
         assert_eq!(c.fire, [0x1D, 0x1F]);
         let lines = playing(Engine::Vorticons, &c);
         let fire: Vec<&String> = lines.iter().filter(|l| l.ends_with(FIRE)).collect();
@@ -768,7 +793,7 @@ mod tests {
     #[test]
     fn keen_1_3_fires_with_the_one_button_key() {
         let keys = ActionKeys::defaults(Engine::Vorticons);
-        let c = controls(Engine::Vorticons, &keys, Some(0x2D));
+        let c = controls(Engine::Vorticons, &keys, Some(0x2D), false);
         assert_eq!((c.fire, c.status), (vec![0x2D], ENTER));
     }
 
@@ -877,6 +902,73 @@ mod tests {
         assert!(!map.contains("hat"), "no hat on a PlayStation controller");
     }
 
+    /// The lines that bind `input` with View held, by event.
+    fn with_view(map: &str, input: &str) -> Vec<String> {
+        map.lines()
+            .filter(|l| l.contains(&format!("\"{input} mod3\"")))
+            .map(|l| l.split(' ').next().unwrap().to_string())
+            .collect()
+    }
+
+    #[test]
+    fn view_and_the_bumpers_save_and_load() {
+        for (pad, numbering, lb, rb) in [
+            (Controller::Xbox, Numbering::Windows, 4, 5),
+            (Controller::Playstation, Numbering::Windows, 9, 10),
+            (Controller::Xbox, Numbering::Linux, 4, 5),
+            (Controller::Playstation, Numbering::Linux, 4, 5),
+        ] {
+            for engine in [Engine::Vorticons, Engine::Galaxy, Engine::Dreams] {
+                let map = mapper(&[], engine, &default(engine), pad, numbering);
+                assert_eq!(with_view(&map, &format!("stick_0 button {rb}")), ["key_f6"]);
+                // In Keen 4-6 and Dreams, LB is the second layer of letters too.
+                let load: &[&str] = match engine {
+                    Engine::Vorticons => &["key_f9"],
+                    _ => &["mod_1", "key_f9"],
+                };
+                assert_eq!(with_view(&map, &format!("stick_0 button {lb}")), load);
+            }
+        }
+    }
+
+    #[test]
+    fn without_quicksave_the_bumpers_leave_f6_and_f9_alone() {
+        for engine in [Engine::Vorticons, Engine::Galaxy, Engine::Dreams] {
+            let c = Controls {
+                quicksave: false,
+                ..default(engine)
+            };
+            let map = mapper(&[], engine, &c, Controller::Xbox, Numbering::Windows);
+            let pressed = |key: &str| {
+                map.lines()
+                    .any(|l| l.starts_with(&format!("{key} ")) && l.contains("stick_0"))
+            };
+            assert!(!pressed("key_f6") && !pressed("key_f9"), "{engine:?}");
+        }
+    }
+
+    #[test]
+    fn keen_1_3_open_the_save_menu_with_view_and_l3() {
+        for quicksave in [true, false] {
+            let c = Controls {
+                quicksave,
+                ..default(Engine::Vorticons)
+            };
+            let map = mapper(
+                &[],
+                Engine::Vorticons,
+                &c,
+                Controller::Xbox,
+                Numbering::Windows,
+            );
+            assert_eq!(with_view(&map, "stick_0 button 8"), ["key_f5"]);
+            assert!(
+                !map.lines()
+                    .any(|l| l.starts_with("key_f2 ") && l.contains("stick_0"))
+            );
+        }
+    }
+
     #[test]
     fn keys_dosbox_has_no_event_for_fall_back() {
         let keys = ActionKeys {
@@ -884,7 +976,10 @@ mod tests {
             fire: None,
             ..ActionKeys::defaults(Engine::Galaxy)
         };
-        let lines = playing(Engine::Galaxy, &controls(Engine::Galaxy, &keys, None));
+        let lines = playing(
+            Engine::Galaxy,
+            &controls(Engine::Galaxy, &keys, None, false),
+        );
         assert_eq!(lines[0], "key_lctrl \"stick_0 button 0\"");
         assert!(
             lines.contains(&format!("key_space {FIRE}")),
