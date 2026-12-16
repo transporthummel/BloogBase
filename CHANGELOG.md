@@ -41,6 +41,7 @@
 - In German, Cancel and Play stand side by side in the dialog on playing only the new levels.
 - Mods waiting for Keen 6 no longer offer to look for it on Steam and GOG, which don't sell it.
 - The library no longer points to more mods in Discover when all of them are installed.
+- The hint above a mod's readme names its Play button as it reads, such as "New levels".
 
 ### Misc
 

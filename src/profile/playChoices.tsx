@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { Play } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,6 +22,18 @@ export type OtherVersions = {
   game: Game | undefined;
   play: (profile: Profile) => void;
 };
+
+/** Whether Play starts a level pack's new levels alone: once it's clear which variant plays. */
+function startsNewLevels(profile: Profile) {
+  return profile.newLevels !== null && (profile.variantCount === 0 || profile.variantChosen);
+}
+
+/** What the page's Play button says, for texts that name it. */
+export function playLabel(t: TFunction, profile: Profile): string {
+  if (startsNewLevels(profile)) return t("newLevels.play");
+  if (!profile.worlds) return t("library.play");
+  return t(profile.activeWorld !== null ? "worlds.continue" : "worlds.new");
+}
 
 /**
  * What Play does for a mod with variants or worlds, or a Keen 1-3 level
@@ -99,12 +112,9 @@ export function usePlayChoices(
     };
   });
 
-  // A level pack's new levels alone, once it's clear which variant plays:
-  // the arrow starts all of them, or another variant.
-  const newLevels =
-    profile.newLevels !== null && (profile.variantCount === 0 || profile.variantChosen);
-
-  const split = newLevels
+  // A level pack's new levels alone: the arrow starts all of them, or
+  // another variant.
+  const split = startsNewLevels(profile)
     ? {
         kind: "newLevels" as const,
         label: t("newLevels.play"),

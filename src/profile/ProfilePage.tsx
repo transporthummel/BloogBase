@@ -25,6 +25,7 @@ import { ControlsSheet } from "./Controls";
 import { GameVersionsPanel } from "./GameVersionsPanel";
 import { useControlsGate } from "./controlsGate";
 import { useNewLevelsGate } from "./newLevelsGate";
+import { playLabel } from "./playChoices";
 import { Hero } from "./Hero";
 import { ReadmePanel } from "./ReadmePanel";
 import { useReadmes } from "./readme";
@@ -311,7 +312,9 @@ export function ProfileDetail({
                 {/* Readmes tell players of their time to run batch files and set up DOSBox. */}
                 <p className="mb-3 flex items-start gap-2 text-sm text-muted">
                   <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  {t(profile.modId ? "readme.handled" : "readme.handledGame")}
+                  {t(profile.modId ? "readme.handled" : "readme.handledGame", {
+                    button: playLabel(t, profile),
+                  })}
                 </p>
                 {profile.modId ? (
                   <ReadmePanel key={profile.id} modId={profile.modId} readmes={readmes.data} />
