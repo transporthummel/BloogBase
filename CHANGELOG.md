@@ -30,6 +30,7 @@
 - The export dialog names the DOSBox config file it can add and says what it's for.
 - A level pack's page says "New levels" on its button, as its card does, so "Options" stays beside it.
 - The page of a mod that waits for its game starts with the way to the game instead of a button that does nothing.
+- Keen 4-6: Playing a level pack's new level starts with the level and difficulty picked last.
 
 ### Bug Fixes
 

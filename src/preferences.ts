@@ -1,7 +1,7 @@
 // Per-device UI preferences. Kept in localStorage for now; they move to the
 // settings table once a settings screen needs to share them with the backend.
 
-import { commands } from "./bindings";
+import { commands, type LevelStart } from "./bindings";
 import { librarySorts, type LibrarySort } from "./library/sort";
 
 export type Theme = "dark" | "light" | "system";
@@ -184,11 +184,33 @@ export function setNewLevelsShown(modId: string) {
   if (!shown.includes(modId)) write(NEW_LEVELS_SHOWN_KEY, JSON.stringify([...shown, modId]));
 }
 
+const LAST_LEVELS_KEY = "bloogbase.lastLevels";
+
+function lastLevels(): Record<string, LevelStart> {
+  try {
+    const value: unknown = JSON.parse(read(LAST_LEVELS_KEY) ?? "{}");
+    return typeof value === "object" && value !== null && !Array.isArray(value)
+      ? (value as Record<string, LevelStart>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+/** The new level of a Keen 4-6 level pack (mod id) played last on its own, and how hard. */
+export function getLastLevel(modId: string): LevelStart | undefined {
+  return lastLevels()[modId];
+}
+
+export function setLastLevel(modId: string, start: LevelStart) {
+  write(LAST_LEVELS_KEY, JSON.stringify({ ...lastLevels(), [modId]: start }));
+}
+
 /**
  * Puts the settings kept here back to their defaults, and shows the dialogs
  * again whose "Don't show this again" was ticked. The language stays, as
  * does what the device only remembers (fun facts seen, the last version,
- * the export folder).
+ * the export folder, the level packs' levels played last).
  */
 export function resetPreferences() {
   for (const key of [

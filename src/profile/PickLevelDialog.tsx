@@ -22,20 +22,28 @@ function choiceClass(checked: boolean) {
 /**
  * Which of a Keen 4-6 level pack's new levels to play, and how hard: the
  * level starts on its own and the game ends after it. Comes on every start,
- * with the first level and Normal picked.
+ * with the last choice picked, at first the first level and Normal.
  */
 export function PickLevelDialog({
   newLevels,
+  last,
   onPlay,
   onClose,
 }: {
   newLevels: NewLevels;
+  /** What was picked the last time. */
+  last?: LevelStart;
   onPlay: (start: LevelStart) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [level, setLevel] = useState(newLevels.levels[0]);
-  const [difficulty, setDifficulty] = useState<LevelDifficulty>("normal");
+  const [level, setLevel] = useState(
+    // An update of the pack may have dropped it.
+    last && newLevels.levels.includes(last.level) ? last.level : newLevels.levels[0],
+  );
+  const [difficulty, setDifficulty] = useState<LevelDifficulty>(
+    last && DIFFICULTIES.includes(last.difficulty) ? last.difficulty : "normal",
+  );
   const names = newLevels.names ?? [];
   const hidden = newLevels.hidden ?? [];
   const difficultyId = useId();

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { LevelStart, Profile } from "../bindings";
-import { getNewLevelsShown, setNewLevelsShown } from "../preferences";
+import { getLastLevel, getNewLevelsShown, setLastLevel, setNewLevelsShown } from "../preferences";
 import { NewLevelsDialog } from "./NewLevelsDialog";
 import { PickLevelDialog } from "./PickLevelDialog";
 
@@ -26,8 +26,10 @@ export function useNewLevelsGate(go: (profile: Profile, level: LevelStart | null
     (newLevels.oneLevel ? (
       <PickLevelDialog
         newLevels={newLevels}
+        last={asking.modId !== null ? getLastLevel(asking.modId) : undefined}
         onClose={() => setAsking(null)}
         onPlay={(level) => {
+          if (asking.modId !== null) setLastLevel(asking.modId, level);
           setAsking(null);
           go(asking, level);
         }}

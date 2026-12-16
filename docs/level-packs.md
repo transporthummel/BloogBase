@@ -120,8 +120,10 @@ Keen 4-6 keep done levels and items outside the world map, so a map
 written like Keen 1-3's wouldn't do. Instead one new level starts on its
 own: the game's `/TEDLEVEL n` and a difficulty (`easy`, `normal`, `hard`)
 follow the command. Every start opens a dialog to pick the level, by number
-and the name the game shows, and the difficulty (Normal when it opens).
-Levels without an entrance on the world map are marked so.
+and the name the game shows, and the difficulty, with the pack's last
+choice picked (at first its first level and Normal; kept on this device,
+`bloogbase.lastLevels`). Levels without an entrance on the world map are
+marked so.
 
 `/TEDLEVEL` was made for TED5, the level editor: after the level the game
 runs `TED5.EXE` and hangs. The run patches the game:

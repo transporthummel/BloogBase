@@ -15,6 +15,7 @@ vi.mock("../bindings", async () => (await import("./ProfileDetail.mocks")).bindi
 beforeEach(() => {
   stubDetail();
   localStorage.removeItem("bloogbase.newLevelsShown");
+  localStorage.removeItem("bloogbase.lastLevels");
   setControlsShown("galaxy");
   vi.mocked(commands.launchProfile).mockResolvedValue(ok(null));
 });
@@ -150,11 +151,11 @@ test("a Keen 4-6 pack asks which level and how hard on every start", async () =>
     ),
   );
 
-  // Asked again, with the first level and Normal; Cancel starts nothing.
+  // Asked again, with the last choice; Cancel starts nothing.
   await userEvent.click(screen.getByRole("button", { name: "New levels" }));
   dialog = await screen.findByRole("dialog", { name: "Play a new level" });
-  expect(within(dialog).getByRole("radio", { name: /The Perilous Pit/ })).toBeChecked();
-  expect(within(dialog).getByRole("radio", { name: "Normal" })).toBeChecked();
+  expect(within(dialog).getByRole("radio", { name: /^Level 9/ })).toBeChecked();
+  expect(within(dialog).getByRole("radio", { name: "Hard" })).toBeChecked();
   await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
   expect(commands.launchProfile).toHaveBeenCalledTimes(1);
 });
