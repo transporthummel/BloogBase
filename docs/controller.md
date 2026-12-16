@@ -118,16 +118,16 @@ A cheat with a letter of the second layer (the T of B-A-T) loads, though.
 
 F6 and F9 are bound only where the profile has QuickSave
 ([patching.md](patching.md#quicksave-and-quickload)). Without it, F9 would
-be Keen 4-6's boss key and F6 the control panel. On Windows, BloogBase
-reads View, LB and RB itself while a game runs, for the notices over it
-(`pad_buttons.rs`). Keen 1-3's sound menu (F2)
-is on the keyboard only. In every engine,
-View+RT toggles window and full screen (DOSBox's `hand_fullscr`, as
-Alt+Enter) and View+LT starts or stops a video (`hand_video`, as Ctrl+F7).
-Pressing the right stick takes a screenshot (`hand_scrshot`, as Ctrl+F5)
-without View; Keen doesn't use it while playing, and with View held it
-types its menu key instead. A stray press only costs a picture, so it needs
-no modifier; a stray recording would run on unnoticed, so it does.
+be Keen 4-6's boss key and F6 the control panel. On Windows, BloogBase reads
+View, LB and RB itself while a game runs, for the notices over it
+(`pad_buttons.rs`). Keen 1-3's sound menu (F2) is on the keyboard only. In
+every engine, View+RT toggles window and full screen (DOSBox's
+`hand_fullscr`, as Alt+Enter) and View+LT starts or stops a video
+(`hand_video`, as Ctrl+F7). Pressing the right stick takes a screenshot
+(`hand_scrshot`, as Ctrl+F5) without View; Keen doesn't use it while
+playing, and with View held it types its menu key instead. A stray press
+only costs a picture, so it needs no modifier; a stray recording would run
+on unnoticed, so it does.
 
 ### The mapper file
 

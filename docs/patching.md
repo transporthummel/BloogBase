@@ -336,9 +336,9 @@ call the app. The settings page can turn all notices off
 start of a game: then there's no window and nothing is watched.
 
 Where the patch can't go in, F6 and F9 (and View+RB and View+LB) say
-"QuickSave isn't available in this mod" (or "in this version") there instead, and the profile page says
-why (`profile_quicksave`, `QuickSaveNote`). `quicksave::status` tells the
-reasons apart:
+"QuickSave isn't available in this mod" (or "in this version") there
+instead, and the profile page says why (`profile_quicksave`,
+`QuickSaveNote`). `quicksave::status` tells the reasons apart:
 
 - **`otherVersion`:** the game's executable is a release, but one there's
   no patch for (`original-images.json`).

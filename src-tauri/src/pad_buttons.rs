@@ -16,6 +16,16 @@ pub struct Held {
     pub rb: bool,
 }
 
+impl Held {
+    fn or(self, other: Held) -> Held {
+        Held {
+            view: self.view || other.view,
+            lb: self.lb || other.lb,
+            rb: self.rb || other.rb,
+        }
+    }
+}
+
 /// The buttons in an input report of a PlayStation controller, its ID in
 /// byte 0; `None` for reports without them. Layouts as in Linux's
 /// `hid-playstation.c`. `product`: its USB product ID (`controller.rs`).
@@ -25,7 +35,7 @@ pub fn playstation(product: u32, report: &[u8]) -> Option<Held> {
         // By cable; over Bluetooth the same ID has the DualShock 4's layout.
         (true, 0x01) if report.len() == 64 => 9,
         (_, 0x01) => 6,
-        // Over Bluetooth, once SDL has opened the controller.
+        // Over Bluetooth, once a program has switched on the long reports.
         (false, 0x11) => 8,
         (true, 0x31) => 10,
         _ => return None,
@@ -108,11 +118,9 @@ mod windows {
     use super::{Held, playstation};
     use crate::controller::playstation_product;
 
-    /// How often to look for Xbox controllers in empty slots, which is slow.
+    /// How often to look for Xbox controllers in empty slots, which is slow,
+    /// and for PlayStation controllers that are gone.
     const LOOK_FOR_PADS: Duration = Duration::from_secs(2);
-    /// PlayStation controllers report many times a second; one silent for
-    /// this long is gone.
-    const SILENT: Duration = Duration::from_millis(500);
 
     /// All connected controllers together, also while another window has the
     /// keyboard.
@@ -143,11 +151,7 @@ mod windows {
                 self.looked = Some(now);
             }
             let mut all = Held::default();
-            let mut add = |held: Held| {
-                all.view |= held.view;
-                all.lb |= held.lb;
-                all.rb |= held.rb;
-            };
+            let mut add = |held: Held| all = all.or(held);
             // A press is one controller's: View of one and LB of another
             // together hardly ever happen.
             for (slot, connected) in (0..).zip(&mut self.slots) {
@@ -157,13 +161,27 @@ mod windows {
                     add(held.unwrap_or_default());
                 }
             }
-            for (held, at) in lock(&shared().reports).values() {
-                if now.saturating_duration_since(*at) < SILENT {
-                    add(*held);
-                }
-            }
+            add(reported(&mut lock(&shared().reports), look, |device| {
+                playstation_product(device as _).is_some()
+            }));
             all
         }
+    }
+
+    /// What the PlayStation controllers hold by their last reports. Some
+    /// report only when something changes, so silence means nothing; with
+    /// `look`, those no longer `connected` go.
+    pub(super) fn reported(
+        reports: &mut HashMap<usize, Held>,
+        look: bool,
+        connected: impl Fn(usize) -> bool,
+    ) -> Held {
+        if look {
+            reports.retain(|device, _| connected(*device));
+        }
+        reports
+            .values()
+            .fold(Held::default(), |all, held| all.or(*held))
     }
 
     impl Drop for Pads {
@@ -198,7 +216,7 @@ mod windows {
     }
 
     /// The last report of each PlayStation controller, by device handle.
-    type Reports = Arc<Mutex<HashMap<usize, (Held, Instant)>>>;
+    type Reports = Arc<Mutex<HashMap<usize, Held>>>;
 
     /// Windows keeps one Raw Input registration per kind of device and
     /// process, so all running games share one thread.
@@ -355,7 +373,7 @@ mod windows {
             .get(at..at + each)
             .and_then(|report| playstation(product, report))
         {
-            lock(reports).insert(device as usize, (held, Instant::now()));
+            lock(reports).insert(device as usize, held);
         }
     }
 }
@@ -404,6 +422,17 @@ mod tests {
             .iter()
             .map(|&(ms, h)| taps.look(h, start + Duration::from_millis(ms)))
             .collect()
+    }
+
+    /// Some pads report only when something changes: a button held stays held
+    /// until the pad says otherwise or is gone.
+    #[cfg(windows)]
+    #[test]
+    fn a_silent_pad_keeps_its_buttons_until_its_gone() {
+        let mut reports = std::collections::HashMap::from([(1, LOAD)]);
+        assert_eq!(windows::reported(&mut reports, false, |_| true), LOAD);
+        assert_eq!(windows::reported(&mut reports, true, |_| true), LOAD);
+        assert_eq!(windows::reported(&mut reports, true, |_| false), NONE);
     }
 
     #[test]
