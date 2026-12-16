@@ -67,7 +67,7 @@ test("a game's versions are a tab after the saves, this page's first, each leadi
   // The count leads there.
   await userEvent.click(screen.getByText("3 versions"));
   expect(tab).toHaveAttribute("aria-selected", "true");
-  const rows = screen.getAllByRole("listitem");
+  const rows = within(screen.getByRole("tabpanel")).getAllByRole("listitem");
   // This page's, the one played last (and recommended: ranked first in the
   // catalog's list), then the rest; what each is to the player in a line.
   expect(rows.map((r) => within(r).getByRole("heading").textContent)).toEqual([
@@ -115,7 +115,7 @@ test("the Versions tab marks shareware only beside a full version", async () => 
   vi.mocked(commands.listGames).mockResolvedValue([shareware(false)]);
   renderDetail();
   await userEvent.click(await screen.findByRole("tab", { name: /Versions/ }));
-  const rows = screen.getAllByRole("listitem");
+  const rows = within(screen.getByRole("tabpanel")).getAllByRole("listitem");
   expect(within(rows[0]).getByText("Shareware")).toBeInTheDocument();
   expect(within(rows[1]).queryByText("Shareware")).not.toBeInTheDocument();
 });

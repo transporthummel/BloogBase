@@ -420,6 +420,34 @@ test("a game's page credits id Software, with the version's release date and tex
   expect(screen.queryByText(/the Shikadi plan to destroy the galaxy/)).toBeNull();
 });
 
+test("a game's page links to KeenWiki and its manual, a demo's only to KeenWiki", async () => {
+  const version = { id: "keen6-1.4", label: "v1.4", files: {}, shareware: false };
+  const demo = { ...version, id: "keen6-demo", label: "Demo", kind: "demo" as const };
+  const keen6 = { ...keen4, id: "keen6", versions: [version, demo] };
+  vi.mocked(commands.listGames).mockResolvedValue([keen6, keen4]);
+  const show = (gameId: string, versionId: string | null) => {
+    cleanup();
+    vi.mocked(commands.listProfiles).mockResolvedValue(ok([{ ...profile, gameId, versionId }]));
+    renderDetail();
+  };
+  show("keen6", "keen6-1.4");
+  await userEvent.click(await screen.findByRole("button", { name: "KeenWiki" }));
+  expect(openUrl).toHaveBeenCalledWith("https://keenwiki.shikadi.net/wiki/Keen_6");
+  await userEvent.click(screen.getByRole("button", { name: "Manual (PDF)" }));
+  expect(openUrl).toHaveBeenCalledWith(
+    "https://files.shikadi.net/keenwiki/documents/keen6_manual.pdf",
+  );
+
+  for (const [gameId, versionId] of [
+    ["keen6", "keen6-demo"],
+    ["keen4", null],
+  ] as const) {
+    show(gameId, versionId);
+    expect(await screen.findByRole("button", { name: "KeenWiki" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Manual (PDF)" })).toBeNull();
+  }
+});
+
 test("a game's page opens the folder with its files", async () => {
   vi.mocked(commands.openGameFolder).mockResolvedValue(ok(null));
   renderDetail();

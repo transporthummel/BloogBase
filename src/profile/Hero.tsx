@@ -8,8 +8,10 @@ import { type Game, type IndexEntry, type Mod, type Profile, type WorldStart } f
 import { useIndexMods } from "../discover/queries";
 import { StatusBadge } from "../discover/StatusBadge";
 import { formatDate, formatPlayTime, looseDateText } from "../format";
+import { GAME_MANUALS, GAME_PAGES } from "../gameLinks";
 import { Cover } from "../library/Cover";
 import { useCover } from "../library/covers";
+import { isPrerelease } from "../library/gameVersions";
 import { useMods } from "../library/queries";
 import { Authors } from "../mods/Authors";
 import { RunsOn } from "../mods/RunsOn";
@@ -286,7 +288,7 @@ function Credits({
 }) {
   const { t, i18n } = useTranslation();
   const version = game?.versions.find((v) => v.id === profile.versionId);
-  const links = modLinks(t, mod, entry);
+  const links = profile.modId === null ? gameLinks(t, profile, game) : modLinks(t, mod, entry);
   const released = profile.modId === null ? version?.released : mod?.released;
   const runsOn =
     profile.missingGame !== null ? (
@@ -532,6 +534,20 @@ function Stats({
       </p>
     </div>
   );
+}
+
+/** The game's KeenWiki page and, except for demos and betas, its manual. */
+function gameLinks(
+  t: (key: string) => string,
+  profile: Profile,
+  game: Game | undefined,
+): [string, string][] {
+  if (!game) return [];
+  const all: [string, string | undefined][] = [
+    ["KeenWiki", GAME_PAGES[game.id]],
+    [t("profile.manual"), isPrerelease(game, profile) ? undefined : GAME_MANUALS[game.id]],
+  ];
+  return all.filter((l): l is [string, string] => !!l[1]);
 }
 
 function modLinks(

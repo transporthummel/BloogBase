@@ -15,6 +15,7 @@
 - The settings can reset all settings and the dialogs not to show again; the DOSBox settings and custom patches too, if ticked.
 - On Windows, the settings can turn off all notices over the game.
 - Mods that aren't from the mod list can be renamed from their Options menu, and keep their name when replaced or updated.
+- The pages of games link to KeenWiki, and those of Keen 6 and Keen Dreams to a scan of the printed manual.
 
 ### Improvements
 
