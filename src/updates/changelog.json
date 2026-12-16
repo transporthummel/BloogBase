@@ -1,42 +1,22 @@
 {
   "unreleased": {
     "en": [
-      "Games sound a little roomier; the settings can turn it off.",
-      "Keen 1-6 and Keen Dreams: F6 saves the game at once in the last slot, F9 loads it again (Keen 1-3 on the world map).",
-      "F6 and F9 also work in Return to the Shadowlands, Atroxian Realm, Keen Dreams Gold Edition, Operation Station Infiltration and DarkAle’s New Keen 5 Levelpack.",
-      "F6 and F9 also work in Episode 58 - The Ruin of Roib, Commander Keen 14: Secret of the Sorcerer, The Grand Intelligence Gold, Skater Squirrel’s Cherry Cake Caper, The Prisoner’s Dilemma and Keen 1 Randomiser.",
-      "Revival of Bliss: F6 and F9 also work, except in the epilogue.",
-      "Foray in the Forest: F6 also works as the mod’s own quicksave key.",
+      "Keen 1-6, Keen Dreams and some mods: F6 saves the game at once in the last slot, F9 loads it again (Keen 1-3 on the world map).",
       "Controller: View+RB saves at once, View+LB loads; Keen 1–3’s save menu is now on View+L3.",
-      "Where F6 and F9 don’t work, the page of the game or mod says why.",
-      "Windows: “Game saved” shows over the game after every save; F9 without a quicksave says so.",
-      "Windows: new screenshots, video recordings and a late controller are announced over the game.",
-      "Windows: the settings can turn off all notices over the game.",
-      "The settings can put all settings back to their defaults.",
-      "Mods that aren’t from the mod list can be renamed.",
-      "The pages of games link to KeenWiki, for Keen 6 and Keen Dreams also to the manual.",
-      "The pages of series say what they are about.",
+      "Windows: saves, screenshots and video recordings are announced over the game; the settings can turn it off.",
       "Incomplete saves, as on a full disk, are noticed and repaired.",
-      "The Prisoner’s Dilemma: Rick’s saves show up in the list of saves too."
+      "Games sound a little roomier; the settings can turn it off.",
+      "Mods that aren’t from the mod list can be renamed, and all settings reset.",
+      "The pages of games link to KeenWiki, those of series say what they are about."
     ],
     "de": [
-      "Spiele klingen etwas räumlicher; abschalten lässt sich das in den Einstellungen.",
-      "Keen 1-6 und Keen Dreams: F6 speichert sofort im letzten Slot, F9 lädt den Spielstand wieder (Keen 1-3 auf der Weltkarte).",
-      "F6 und F9 funktionieren auch in Return to the Shadowlands, Atroxian Realm, Keen Dreams Gold Edition, Operation Station Infiltration und DarkAle’s New Keen 5 Levelpack.",
-      "F6 und F9 funktionieren auch in Episode 58 - The Ruin of Roib, Commander Keen 14: Secret of the Sorcerer, The Grand Intelligence Gold, Skater Squirrel’s Cherry Cake Caper, The Prisoner’s Dilemma und Keen 1 Randomiser.",
-      "Revival of Bliss: F6 und F9 funktionieren auch, außer im Epilog.",
-      "Foray in the Forest: F6 geht jetzt auch als Taste fürs Schnellspeichern der Mod.",
-      "Controller: View+RB speichert sofort, View+LB lädt; das Speichern-Menü von Keen 1–3 liegt jetzt auf View+L3.",
-      "Wo F6 und F9 nicht funktionieren, sagt die Seite des Spiels oder der Mod, warum.",
-      "Windows: Nach jedem Speichern steht kurz „Spiel gespeichert“ über dem Spiel, F9 ohne Schnellspeicherstand sagt Bescheid.",
-      "Windows: Neue Screenshots, Videoaufnahmen und ein zu spät angeschlossener Controller werden über dem Spiel gemeldet.",
-      "Windows: Alle Meldungen über dem Spiel lassen sich in den Einstellungen abschalten.",
-      "Alle Einstellungen lassen sich in den Einstellungen auf ihren Standard zurücksetzen.",
-      "Mods, die nicht aus der Mod-Liste stammen, lassen sich umbenennen.",
-      "Die Seiten der Spiele verlinken aufs KeenWiki, bei Keen 6 und Keen Dreams auch aufs Handbuch.",
-      "Die Seiten der Serien sagen, worum es darin geht.",
+      "Keen 1-6, Keen Dreams und einige Mods: F6 speichert sofort im letzten Platz, F9 lädt den Spielstand wieder (Keen 1-3 auf der Weltkarte).",
+      "Controller: View+RB speichert sofort, View+LB lädt; das Speichermenü von Keen 1–3 liegt jetzt auf View+L3.",
+      "Windows: Gespeicherte Spielstände, Screenshots und Videoaufnahmen werden über dem Spiel gemeldet; abschalten lässt sich das in den Einstellungen.",
       "Unvollständige Spielstände, etwa bei voller Festplatte, werden erkannt und repariert.",
-      "The Prisoner’s Dilemma: Auch Ricks Spielstände stehen jetzt in der Liste."
+      "Spiele klingen etwas räumlicher; abschalten lässt sich das in den Einstellungen.",
+      "Mods, die nicht aus der Mod-Liste stammen, lassen sich umbenennen, und alle Einstellungen zurücksetzen.",
+      "Die Seiten der Spiele verlinken aufs KeenWiki, die der Serien sagen, worum es darin geht."
     ]
   },
   "releases": [

@@ -22,7 +22,8 @@ them:
   step with the README).
 - `src/updates/changelog.json`: what players should hear about, in English and
   German (`unreleased.en`, `unreleased.de`), one short line per change ("Search
-  field in the library."). The app shows it once after updating ("What's new");
+  field in the library."). Changes that belong together share a line; aim for
+  about seven before a release. The app shows it once after updating ("What's new");
   the update card before updating shows no notes.
 
 `src/updates/changelog.test.ts` checks the layout the release relies on with
