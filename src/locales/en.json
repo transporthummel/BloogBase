@@ -52,7 +52,7 @@
     "play": "Play",
     "playGame": "Play {{game}}",
     "playNewLevels": "Play new levels of {{game}}",
-    "addGameFor": "Add the game for {{game}}",
+    "addGameFor": "Add game for {{game}}",
     "gameVersionsMore": "Other versions of {{game}}",
     "variantsMore": "Other variants of {{game}}",
     "worldsMore": "More ways to start {{game}}",

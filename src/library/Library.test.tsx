@@ -689,7 +689,7 @@ test("a mod waiting for its game offers to add it instead of Play", async () => 
   renderLibrary();
   expect(await screen.findByText("Needs Commander Keen 5 (v1.4 EGA)")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Play Galactic" })).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Add the game for Galactic" }));
+  await userEvent.click(screen.getByRole("button", { name: "Add game for Galactic" }));
   expect(screen.getByText("offers the store search")).toBeInTheDocument();
 });
 
@@ -700,7 +700,7 @@ test("a mod waiting for a shareware episode leads to it in Discover", async () =
     data: [{ gameId: "keen5", versionId: "keen5-1.4-ega" }],
   } as never);
   renderLibrary();
-  const link = await screen.findByRole("link", { name: "Add the game for Galactic" });
+  const link = await screen.findByRole("link", { name: "Add game for Galactic" });
   expect(link).toHaveAttribute("href", "/discover");
   expect(link).toHaveTextContent("Add game");
 });
