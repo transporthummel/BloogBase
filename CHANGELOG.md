@@ -36,6 +36,7 @@
 - A mod that waits for a shareware episode names it on the button that gets it, as in "Get Keen 1 (free)".
 - Keen 1-3: The dialog before playing only the new levels says how many there are; their numbers, which the game never shows, are in "Details".
 - Keen 4-6: The dialog for picking a new level says how to go on with a save.
+- Keen 4-6: Enter starts the new level picked.
 
 ### Bug Fixes
 

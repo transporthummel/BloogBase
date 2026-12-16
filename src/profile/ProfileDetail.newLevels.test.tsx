@@ -169,6 +169,26 @@ test("a Keen 4-6 pack asks which level and how hard on every start", async () =>
   expect(commands.launchProfile).toHaveBeenCalledTimes(1);
 });
 
+test("Enter starts the level picked", async () => {
+  withPack({ levels: [3, 9], secretExits: [], pogo: false, oneLevel: true });
+  renderDetail();
+  await userEvent.click(await screen.findByRole("button", { name: "New levels" }));
+  const dialog = await screen.findByRole("dialog", { name: "Play a new level" });
+  expect(within(dialog).getByRole("radio", { name: "Level 3" })).toHaveFocus();
+  await userEvent.keyboard("{ArrowDown}{Enter}");
+  await vi.waitFor(() =>
+    expect(commands.launchProfile).toHaveBeenCalledWith(
+      "keen4-1",
+      null,
+      null,
+      true,
+      { level: 9, difficulty: "normal" },
+      "en",
+    ),
+  );
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
 test("the level picker says how to go on with a save, if there is one", async () => {
   const pack = { levels: [3], secretExits: [], pogo: false, oneLevel: true };
   withPack(pack, 1);

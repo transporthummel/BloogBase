@@ -66,7 +66,16 @@ export function PickLevelDialog({
         </div>
       }
     >
-      <div className="grid gap-4">
+      <div
+        className="grid gap-4"
+        // Enter on a choice starts, as in a form. Not the Enter still held
+        // down from opening the dialog.
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" || e.repeat) return;
+          e.preventDefault();
+          onPlay({ level, difficulty });
+        }}
+      >
         <p className="text-sm text-muted">
           {t("newLevels.pickIntro", { count: newLevels.levels.length })}
           {hasSaves && (
