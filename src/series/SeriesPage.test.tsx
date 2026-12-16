@@ -182,6 +182,23 @@ test("the part played last goes on, with the one green Play", async () => {
   ).toHaveTextContent("Continue");
 });
 
+test("a level pack played last offers its new levels, which don't go on with a save", async () => {
+  vi.mocked(commands.listProfiles).mockResolvedValue({
+    status: "ok",
+    data: [
+      profile("keys-mod", {
+        modId: "keys-mod",
+        lastPlayedAt: 100,
+        levelPack: true,
+        newLevels: { levels: [1, 2], secretExits: [], pogo: false, oneLevel: true },
+      }),
+    ],
+  });
+  renderPage("toast");
+  const play = await screen.findByText("New levels", { selector: "button" });
+  expect(play).not.toHaveTextContent("Continue");
+});
+
 test("goes back to where it was opened from, named, else to Discover", async () => {
   // Not seen (after a reload): just "Back".
   const { unmount } = renderPage("toast");

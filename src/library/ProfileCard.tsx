@@ -369,8 +369,11 @@ function CardChoices({
           menuLabel={t(`library.${choices.split.kind}More`, { game: name })}
           items={choices.split.items}
         >
-          {/* A world's Continue or New world says it already. */}
-          {lead && choices.split.kind !== "worlds" ? t(`series.${lead}`) : choices.split.label}
+          {/* A world's Continue or New world says it already, and a level
+              pack's new levels don't go on with the last save. */}
+          {lead && choices.split.kind !== "worlds" && choices.split.kind !== "newLevels"
+            ? t(`series.${lead}`)
+            : choices.split.label}
         </SplitButton>
       ) : (
         <PlayButton
