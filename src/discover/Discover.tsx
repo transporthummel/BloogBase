@@ -7,6 +7,7 @@ import { useGames } from "../catalog";
 import { errorMessage } from "../errors";
 import { setDiscoverHint } from "../preferences";
 import { useInstalls } from "../library/queries";
+import { shortcut } from "../shell/shortcuts";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { Notice } from "../ui/Notice";
@@ -99,6 +100,7 @@ export function Discover() {
 
 function Mods({ games, sort: linkedSort }: { games: Game[]; sort?: Sort }) {
   const { t, i18n } = useTranslation();
+  const searchKeys = shortcut(t, "F");
   const status = useIndexStatus();
   const mods = useIndexMods();
   const installs = useInstalls();
@@ -247,6 +249,8 @@ function Mods({ games, sort: linkedSort }: { games: Game[]; sort?: Sort }) {
             />
             <input
               type="search"
+              title={`${t("discover.search")} (${searchKeys.label})`}
+              aria-keyshortcuts={searchKeys.aria}
               autoComplete="off"
               className={`${field} w-full pl-9`}
               placeholder={t("discover.search")}

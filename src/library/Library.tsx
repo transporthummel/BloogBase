@@ -47,6 +47,7 @@ import { startupTrivia, triviaText } from "./trivia";
 import { useRuntimeStatus } from "../runtime/queries";
 import { useSetupStatus } from "../setup/queries";
 import { Bloog } from "../ui/Bloog";
+import { shortcut } from "../shell/shortcuts";
 import { Button } from "../ui/Button";
 import { buttonClass } from "../ui/buttonClass";
 import { Card } from "../ui/Card";
@@ -173,6 +174,7 @@ export function Library() {
       })
       .map((p) => p.gameId),
   );
+  const searchKeys = shortcut(t, "F");
   const ownsAllSold = SOLD_GAMES.every((id) => owned.has(id));
   const error = launch.error ?? profiles.error;
   const empty = profiles.data?.length === 0;
@@ -319,6 +321,8 @@ export function Library() {
             />
             <input
               type="search"
+              title={`${t("library.search")} (${searchKeys.label})`}
+              aria-keyshortcuts={searchKeys.aria}
               autoComplete="off"
               className="w-full rounded-lg border border-border bg-surface-raised py-2 pr-3 pl-9 text-sm"
               placeholder={t("library.search")}

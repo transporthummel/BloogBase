@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { sendKey } from "../gamepad/actions";
-import { handleShortcut } from "./shortcuts";
+import { handleShortcut, shortcut } from "./shortcuts";
+import type { TFunction } from "i18next";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -93,4 +94,11 @@ test("Backspace with a modifier, held or from the controller is no shortcut", ()
   button.addEventListener("keydown", (ev) => handleShortcut(ev, actions), { once: true });
   sendKey(button, "Backspace");
   expect(actions.goBack).not.toHaveBeenCalled();
+});
+
+test("a shortcut reads as on the keyboard, and as ARIA names it", () => {
+  const t = (() => "Strg") as unknown as TFunction;
+  expect(shortcut(t, "1")).toEqual({ label: "Strg+1", aria: "Control+1" });
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh)");
+  expect(shortcut(t, "F")).toEqual({ label: "⌘F", aria: "Meta+F" });
 });

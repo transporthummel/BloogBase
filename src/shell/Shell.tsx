@@ -29,7 +29,7 @@ import { WhatsNew } from "../updates/WhatsNew";
 import { PageFooterContext } from "./pageFooterContext";
 import { ArchiveWarning } from "./ArchiveWarning";
 import { QuitGuard } from "./QuitGuard";
-import { type ShortcutPage, useShortcuts } from "./shortcuts";
+import { shortcut, type ShortcutPage, useShortcuts } from "./shortcuts";
 import { scroller } from "../library/scroll";
 import { Snow } from "./Snow";
 import { buttonClass } from "../ui/buttonClass";
@@ -148,17 +148,19 @@ export function Shell() {
           also={section === "/" ? "/series/" : undefined}
           icon={LibraryBig}
           label={t("nav.library")}
+          shortcutKey="1"
         />
         <NavItem
           to="/discover"
           also={section === "/discover" ? "/series/" : undefined}
           icon={Compass}
           label={t("nav.discover")}
+          shortcutKey="2"
         />
         <div className="mt-auto grid gap-1">
           <JobsPanel />
           <FullscreenButton />
-          <NavItem to="/settings" icon={Settings} label={t("nav.settings")} />
+          <NavItem to="/settings" icon={Settings} label={t("nav.settings")} shortcutKey="," />
           <NavItem to="/about" icon={Info} label={t("nav.about")} />
           <QuitButton />
         </div>
@@ -197,19 +199,25 @@ function NavItem({
   also,
   icon: Icon,
   label,
+  shortcutKey,
 }: {
   to: "/" | "/discover" | "/settings" | "/about";
   /** Pages below this path count as this one's too. */
   also?: string;
   icon: LucideIcon;
   label: string;
+  /** With Ctrl, opens it (`PAGES` in shortcuts.ts). */
+  shortcutKey?: string;
 }) {
+  const { t } = useTranslation();
+  const keys = shortcutKey === undefined ? undefined : shortcut(t, shortcutKey);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const below = also !== undefined && path.startsWith(also);
   return (
     <Link
       to={to}
-      title={label}
+      title={keys ? `${label} (${keys.label})` : label}
+      aria-keyshortcuts={keys?.aria}
       className={below ? `${navItemClass} ${activeNavItem.className}` : navItemClass}
       aria-current={below ? "page" : undefined}
       activeProps={activeNavItem}

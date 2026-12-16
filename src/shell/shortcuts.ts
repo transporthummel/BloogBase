@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useEffect } from "react";
 import { isEditable, isPadKey } from "../gamepad/actions";
 import { writeField } from "../gamepad/keyboard/edit";
@@ -12,6 +13,16 @@ function overlayOpen(doc: Document) {
 export type ShortcutPage = "/" | "/discover" | "/settings";
 
 const PAGES: Record<string, ShortcutPage> = { "1": "/", "2": "/discover", ",": "/settings" };
+
+/**
+ * How a shortcut with Ctrl (⌘ on macOS) reads, and as `aria-keyshortcuts`:
+ * "Strg+1" and "Control+1". `key` is the digit, letter or sign.
+ */
+export function shortcut(t: TFunction, key: string): { label: string; aria: string } {
+  return isMac()
+    ? { label: `⌘${key}`, aria: `Meta+${key}` }
+    : { label: `${t("controls.key.ctrl")}+${key}`, aria: `Control+${key}` };
+}
 
 export interface ShortcutActions {
   /** A page back, as the controller's B. */
