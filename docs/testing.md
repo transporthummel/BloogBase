@@ -87,6 +87,7 @@ KEEN_GAMES=… cargo test --lib covers::tests::dreams_map_titles -- --ignored
 KEEN_MODS=<unpacked mods, one folder each> KEEN_GAMES=… KEEN_OUT=<folder> \
   cargo test --lib covers::tests::mods -- --ignored
 KEEN_MODS=… cargo test --lib covers::tests::revival_of_bliss -- --ignored   # cover from CRAIG/
+KEEN_SAVES=<folder> cargo test --lib quicksave::tests::saves_at_hand -- --ignored --nocapture   # which saves in it don't read as complete
 cargo test --lib quicksave::tests::revival_of_bliss -- --ignored   # Keen and Craig take QuickSave; downloads cached by pnpm index:check
 KEEN_GAMES=… cargo test --lib quicksave::tests::composite -- --ignored   # the Composite CGA Editions take QuickSave; downloads cached by pnpm index:check
 KEEN_GAMES=… cargo test --lib quicksave::tests::prisoners -- --ignored   # The Prisoner's Dilemma takes QuickSave as Keen and as Rick; downloads cached by pnpm index:check

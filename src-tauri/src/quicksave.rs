@@ -22,6 +22,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use keen_saves::SaveLayout;
 use serde::Serialize;
 use specta::Type;
 
@@ -90,6 +91,20 @@ struct Patch {
     sites: &'static [Site],
     /// The mod has QuickSave of its own; the patch only puts F6 on it.
     mods_own: bool,
+    /// How the executable's saves are laid out; `None` for a source mod,
+    /// whose build may save more than the game's.
+    saves: Option<SaveLayout>,
+}
+
+/// How the saves of the patched versions of a game are laid out.
+const fn layout_of(game: &str) -> SaveLayout {
+    match game.as_bytes() {
+        b"keen4" => SaveLayout::Levels { at: 128 },
+        b"keen5" => SaveLayout::Levels { at: 130 },
+        b"keen6" => SaveLayout::Levels { at: 132 },
+        b"kdreams" => SaveLayout::Levels { at: 100 },
+        _ => SaveLayout::Vorticons,
+    }
 }
 
 /// The most values the patcher takes in one `%patch` line; CKPatch stops at
@@ -103,6 +118,19 @@ impl Patch {
             version,
             sites,
             mods_own: false,
+            saves: Some(layout_of(game)),
+        }
+    }
+
+    /// The patch for a source mod's own build.
+    const fn source_mod(
+        game: &'static str,
+        version: &'static str,
+        sites: &'static [Site],
+    ) -> Patch {
+        Patch {
+            saves: None,
+            ..Patch::new(game, version, sites)
         }
     }
 
@@ -429,6 +457,43 @@ pub fn profile_status(game: &Game, layer: Option<&ModLayer>, dirs: &[&Path]) -> 
         })
         .collect::<Option<_>>()?;
     Some(together(&judged))
+}
+
+/// How the saves of what a profile runs are laid out, `dirs` as for
+/// [`profile_status`]: only where all of it matches a patch, so its code is
+/// known. `None` where that can't be told; nothing may judge the saves then.
+pub fn save_layout(game: &Game, layer: Option<&ModLayer>, dirs: &[&Path]) -> Option<SaveLayout> {
+    let layout = |recipe: &Recipe, dirs: &[&Path]| {
+        let files = Files(dirs);
+        let rw = patcher_reads_rw(game, recipe, &files);
+        let layouts = runs(game, recipe, &files)
+            .iter()
+            .map(|t| judge(game, t, &files, rw).0?.saves)
+            .collect::<Option<Vec<_>>>()?;
+        same(&layouts)
+    };
+    let Some(layer) = layer else {
+        return layout(&Recipe::Episode, dirs);
+    };
+    let parts = parts(game, layer, dirs);
+    if parts.is_empty() {
+        return layout(&layer.recipe, dirs);
+    }
+    let layouts = parts
+        .iter()
+        .map(|(part, recipe)| {
+            let inside: Vec<PathBuf> = dirs.iter().map(|d| d.join(part)).collect();
+            let inside: Vec<&Path> = inside.iter().map(PathBuf::as_path).collect();
+            layout(recipe, &inside)
+        })
+        .collect::<Option<Vec<_>>>()?;
+    same(&layouts)
+}
+
+/// The layout all of `layouts` share, if they do.
+fn same(layouts: &[SaveLayout]) -> Option<SaveLayout> {
+    let first = *layouts.first()?;
+    layouts.iter().all(|l| *l == first).then_some(first)
 }
 
 /// Applies the patch to a profile's files in `dir`, as [`apply`], in each of

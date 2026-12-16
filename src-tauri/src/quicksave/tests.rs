@@ -986,3 +986,114 @@ fn patch_for(game: &Game, shipped: &[u8]) -> &'static Patch {
         .find(|p| p.classify(shipped) == Some(QuickSave::Patchable))
         .unwrap()
 }
+
+/// The patches' layouts: the games' own, none for source mods.
+#[test]
+fn the_games_name_their_layout() {
+    use super::patches as p;
+    let source_mods = [
+        p::SHADOWLANDS.as_ptr(),
+        p::ATROXIAN_REALM.as_ptr(),
+        p::DREAMS_GOLD.as_ptr(),
+        p::FORAY.as_ptr(),
+        p::STATION_INFILTRATION.as_ptr(),
+        p::DARKALE_LEVELPACK.as_ptr(),
+    ];
+    let mut without = 0;
+    for patch in &PATCHES {
+        let layout = if source_mods.contains(&patch.sites.as_ptr()) {
+            without += 1;
+            None
+        } else {
+            Some(match patch.game {
+                "keen4" => SaveLayout::Levels { at: 128 },
+                "keen5" => SaveLayout::Levels { at: 130 },
+                "keen6" => SaveLayout::Levels { at: 132 },
+                "kdreams" => SaveLayout::Levels { at: 100 },
+                _ => SaveLayout::Vorticons,
+            })
+        };
+        assert_eq!(patch.saves, layout, "{} {}", patch.game, patch.version);
+    }
+    assert_eq!(without, source_mods.len());
+}
+
+#[test]
+fn a_games_own_exe_has_a_layout() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    write_folder(dir, &[("KEEN4E.EXE", &exe())]);
+    let layout = || save_layout(keen4(), None, &[dir]);
+    assert_eq!(layout(), Some(SaveLayout::Levels { at: 128 }));
+    apply(keen4(), &Recipe::Episode, dir).unwrap();
+    assert_eq!(layout(), Some(SaveLayout::Levels { at: 128 }));
+}
+
+#[test]
+fn an_unknown_exe_has_no_layout() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    assert_eq!(save_layout(keen4(), None, &[dir]), None);
+    let other = unpacked_exe(&[], &vec![0u8; 0x1E000]);
+    write_folder(dir, &[("KEEN4E.EXE", &other)]);
+    assert_eq!(save_layout(keen4(), None, &[dir]), None);
+}
+
+#[test]
+fn games_in_folders_share_a_layout_or_have_none() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let bat = b"@echo off\r\nKEEN4E.EXE\r\n";
+    write_folder(dir, &[("play.bat", b"MKLAUNCH.EXE /b a.bat b.bat\r\n")]);
+    for part in ["KEEN", "CRAIG"] {
+        write_folder(
+            &dir.join(part),
+            &[("KEEN4E.EXE", &exe()), ("file.bat", bat)],
+        );
+    }
+    let layer = mod_with_parts(dir);
+    let layout = || save_layout(keen4(), Some(&layer), &[dir]);
+    assert_eq!(layout(), Some(SaveLayout::Levels { at: 128 }));
+    let other = unpacked_exe(&[], &vec![0u8; 0x1E000]);
+    fs::write(dir.join("CRAIG/KEEN4E.EXE"), other).unwrap();
+    assert_eq!(layout(), None);
+}
+
+/// Prints the saves in `$KEEN_SAVES` and its folders that don't read as
+/// complete with their game's own layout. Source mods and other versions
+/// may well be among them.
+///
+/// `KEEN_SAVES=<absolute path> cargo test quicksave::tests::saves_at_hand -- --ignored --nocapture`
+#[test]
+#[ignore]
+fn saves_at_hand() {
+    let root = PathBuf::from(std::env::var_os("KEEN_SAVES").expect("KEEN_SAVES"));
+    let (mut dirs, mut whole, mut not) = (vec![root], 0, 0);
+    while let Some(dir) = dirs.pop() {
+        for entry in fs::read_dir(dir).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                dirs.push(path);
+                continue;
+            }
+            let name = entry.file_name().to_string_lossy().to_ascii_uppercase();
+            let Some(game) = [
+                "keen1", "keen2", "keen3", "keen4", "keen5", "keen6", "kdreams",
+            ]
+            .into_iter()
+            .filter_map(catalog::game)
+            .find(|g| crate::saves::is_save(g, &name)) else {
+                continue;
+            };
+            let layout = patches(&game.id).next().unwrap().saves.unwrap();
+            if keen_saves::is_complete(layout, &fs::read(&path).unwrap()) {
+                whole += 1;
+            } else {
+                not += 1;
+                println!("not complete: {}", path.display());
+            }
+        }
+    }
+    println!("{whole} complete, {not} not");
+    assert!(whole > 0);
+}

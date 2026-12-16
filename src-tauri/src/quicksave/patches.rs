@@ -1259,7 +1259,7 @@ const KEEN6_15: &[Site] = &[
 /// Its source has no `IN_LatchButtons`, so the second half of the code is in
 /// `VW_DrawSprite`, which it never calls.
 /// Source: `k456*.asm /dEP=4 /dRTTS=1`.
-const SHADOWLANDS: &[Site] = &[
+pub(super) const SHADOWLANDS: &[Site] = &[
     Site {
         offset: 0x1A9DC,
         original: &[
@@ -1340,7 +1340,7 @@ const SHADOWLANDS: &[Site] = &[
 /// It's built on the Keen Dreams source, with Keen 4's engine parts. Its
 /// checkpoints are in the saves already, as its own save code puts them there.
 /// Source: `k456*.asm /dEP=4 /dAREALM=1`.
-const ATROXIAN_REALM: &[Site] = &[
+pub(super) const ATROXIAN_REALM: &[Site] = &[
     Site {
         offset: 0x1A92D,
         original: &[
@@ -1424,7 +1424,7 @@ const ATROXIAN_REALM: &[Site] = &[
 /// asks the code in `VW_DrawSprite`, which the mod never calls, whether a
 /// QuickSave key is pressed.
 /// Source: `fitf.asm`, with and without `/dVW=1`.
-const FORAY: &[Site] = &[
+pub(super) const FORAY: &[Site] = &[
     Site {
         offset: 0x1C95C,
         original: &[
@@ -1449,7 +1449,7 @@ const FORAY: &[Site] = &[
 /// check lets only Esc into the control panel, so only that compare is
 /// replaced, and F9 is the boss key there, which the third site skips.
 /// Source: `k456*.asm /dEP=4 /dKDGOLD=1`.
-const DREAMS_GOLD: &[Site] = &[
+pub(super) const DREAMS_GOLD: &[Site] = &[
     Site {
         offset: 0x1DC2C,
         original: &[
@@ -1529,7 +1529,7 @@ const DREAMS_GOLD: &[Site] = &[
 /// for the source mods above. Its save header holds Keen 5's `PrintX` address,
 /// not its own.
 /// Source: `k456*.asm /dEP=5 /dOSI=1`.
-const STATION_INFILTRATION: &[Site] = &[
+pub(super) const STATION_INFILTRATION: &[Site] = &[
     Site {
         offset: 0x1D9AF,
         original: &[
@@ -1928,7 +1928,7 @@ const KEEN6_15_CGA: &[Site] = &[
 /// DarkAle's New Keen 5 Levelpack v1.1 (its `RCK5.EXE`): Keen 5's patch at
 /// the addresses its debug information gives.
 /// Source: `k456*.asm /dEP=5 /dDARKALE=1`.
-const DARKALE_LEVELPACK: &[Site] = &[
+pub(super) const DARKALE_LEVELPACK: &[Site] = &[
     Site {
         offset: 0x1B48C,
         original: &[
@@ -2020,18 +2020,18 @@ pub(super) const PATCHES: [Patch; 28] = [
     Patch::new("keen4", "1.4", KEEN4_GT),
     // Source mods play as the game they're built from. No patch file runs
     // on them, so the version is never asked for.
-    Patch::new("keen4", "1.4", SHADOWLANDS),
-    Patch::new("keen4", "1.4", ATROXIAN_REALM),
-    Patch::new("keen4", "1.4", DREAMS_GOLD),
+    Patch::source_mod("keen4", "1.4", SHADOWLANDS),
+    Patch::source_mod("keen4", "1.4", ATROXIAN_REALM),
+    Patch::source_mod("keen4", "1.4", DREAMS_GOLD),
     Patch {
         mods_own: true,
-        ..Patch::new("keen4", "1.4", FORAY)
+        ..Patch::source_mod("keen4", "1.4", FORAY)
     },
     Patch::new("keen5", "1.4", KEEN5),
     Patch::new("keen5", "1.4", KEEN5_GT),
     Patch::new("keen5", "cga-1.4", KEEN5_CGA),
-    Patch::new("keen5", "1.4", STATION_INFILTRATION),
-    Patch::new("keen5", "1.4", DARKALE_LEVELPACK),
+    Patch::source_mod("keen5", "1.4", STATION_INFILTRATION),
+    Patch::source_mod("keen5", "1.4", DARKALE_LEVELPACK),
     Patch::new("keen6", "1.4", KEEN6),
     Patch::new("keen6", "1.5", KEEN6_15),
     Patch::new("keen6", "cga-1.4", KEEN6_CGA),
