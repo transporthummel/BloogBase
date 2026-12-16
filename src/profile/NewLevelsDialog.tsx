@@ -76,8 +76,9 @@ export function NewLevelsDialog({
         ))}
       </ul>
       {onStart ? (
-        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-3">
-          <label className="mr-auto flex items-center gap-2 text-sm">
+        // The tick on a line of its own: beside it, Play dropped below Cancel.
+        <div className="grid gap-4">
+          <label className="flex items-center gap-2 justify-self-start text-sm">
             <input
               type="checkbox"
               checked={remember}
@@ -85,12 +86,14 @@ export function NewLevelsDialog({
             />
             {t("controls.dontShow")}
           </label>
-          <Button variant="secondary" onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
-          <PlayButton data-autofocus onClick={() => onStart(remember)}>
-            {t("library.play")}
-          </PlayButton>
+          <div className="flex justify-end gap-3">
+            <Button variant="secondary" onClick={onClose}>
+              {t("common.cancel")}
+            </Button>
+            <PlayButton data-autofocus onClick={() => onStart(remember)}>
+              {t("library.play")}
+            </PlayButton>
+          </div>
         </div>
       ) : (
         <div className="flex justify-end">
