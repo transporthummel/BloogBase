@@ -43,8 +43,12 @@ if (only) {
 let app = null;
 
 function startApp() {
+  // --bypass-lock: Vite refuses a second server for the project otherwise.
   const config = JSON.stringify({
-    build: { devUrl: `http://localhost:${PORT}`, beforeDevCommand: `pnpm dev --port ${PORT}` },
+    build: {
+      devUrl: `http://localhost:${PORT}`,
+      beforeDevCommand: `pnpm dev --port ${PORT} --bypass-lock`,
+    },
   });
   const env = {
     ...process.env,
