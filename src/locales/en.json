@@ -216,7 +216,7 @@
     "scoreBox": "Show score box",
     "scoreBoxHint": "For Keen 4–6.",
     "gameNotices": "Show notices over the game",
-    "gameNoticesHint": "A short message when a save, screenshot or video is written, when F6 or F9 can’t do anything, and when a controller is connected too late.",
+    "gameNoticesHint": "A short message when a save, screenshot or video is written, when saving fails, when F6 or F9 can’t do anything, and when a controller is connected too late.",
     "controls": "Controls",
     "oneButtonFiring": "One-button firing in Keen 1–3",
     "oneButtonFiringHint": "The key set for Fire, otherwise Space, shoots instead of Ctrl and Alt together, and Enter opens the status window. Shooting with a joystick may stop working. Mods that already do this stay as they are, except for the key; mods that change the controls differently aren’t touched.",
