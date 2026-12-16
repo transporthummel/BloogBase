@@ -194,7 +194,10 @@ impl Notice {
     /// How long it stays, its fade-out included: long enough to read.
     fn shown_for(self) -> Duration {
         match self {
-            Notice::ControllerTooLate => Duration::from_secs(7),
+            // What the player has to do something about, or lost a save by.
+            Notice::ControllerTooLate | Notice::SaveFailed | Notice::SaveCleanedUp => {
+                Duration::from_secs(7)
+            }
             _ => Duration::from_secs(3),
         }
     }
@@ -585,6 +588,12 @@ mod tests {
         for name in ["SAVED8.CK1", "SAVEGAM0.CK4", "KDGOLD0.SAV", "CONFIG.CK4"] {
             assert!(!is_quick_slot(name), "{name}");
         }
+    }
+
+    #[test]
+    fn a_save_that_failed_stays_longer_than_one_that_worked() {
+        assert!(Notice::SaveFailed.shown_for() > Notice::Saved.shown_for());
+        assert!(Notice::SaveCleanedUp.shown_for() > Notice::Saved.shown_for());
     }
 
     #[test]
