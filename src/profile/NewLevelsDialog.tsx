@@ -14,7 +14,7 @@ import { useTranslation } from "react-i18next";
 import type { NewLevels } from "../bindings";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
-import { PlayButton } from "../ui/PlayButton";
+import { StartButton } from "./StartButton";
 
 /** Level numbers as a sentence lists them: "2, 3 and 7". */
 function levelList(t: TFunction, levels: number[]) {
@@ -26,16 +26,19 @@ function levelList(t: TFunction, levels: number[]) {
 
 /**
  * What a run of only a Keen 1-3 level pack's new levels does: the levels
- * it replaces, the others marked done, that it takes a new game, where Keen starts if not where the
- * map says, the pogo where he gets it, and the ending, a line each with
- * its icon. Before it starts, with `onStart`; else only to read again.
+ * it replaces, the others marked done, that it takes a new game, where Keen
+ * starts if not where the map says, the pogo where he gets it, and the
+ * ending, a line each with its icon. Before it starts, with `onStart`; else only to read again.
  */
 export function NewLevelsDialog({
   newLevels,
+  more = false,
   onStart,
   onClose,
 }: {
   newLevels: NewLevels;
+  /** Another dialog comes before the start. */
+  more?: boolean;
   /** `remember`: don't show it again for this level pack. */
   onStart?: (remember: boolean) => void;
   onClose: () => void;
@@ -90,9 +93,7 @@ export function NewLevelsDialog({
             <Button variant="secondary" onClick={onClose}>
               {t("common.cancel")}
             </Button>
-            <PlayButton data-autofocus onClick={() => onStart(remember)}>
-              {t("library.play")}
-            </PlayButton>
+            <StartButton more={more} data-autofocus onClick={() => onStart(remember)} />
           </div>
         </div>
       ) : (

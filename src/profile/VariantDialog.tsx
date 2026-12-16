@@ -13,10 +13,13 @@ import { useVariants, variantDescription, variantName } from "./variants";
 /** "Which variant?": a card per variant to pick, then Play. */
 export function VariantDialog({
   profile,
+  more,
   onPlay,
   onClose,
 }: {
   profile: Profile;
+  /** Another dialog comes before the start. */
+  more: boolean;
   onPlay: (variant: string) => void;
   onClose: () => void;
 }) {
@@ -41,7 +44,7 @@ export function VariantDialog({
             {t("common.cancel")}
           </Button>
           <Button disabled={!selected} onClick={() => selected && onPlay(selected)}>
-            {t("variants.play")}
+            {t(more ? "library.next" : "variants.play")}
           </Button>
         </div>
       }

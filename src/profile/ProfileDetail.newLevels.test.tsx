@@ -168,3 +168,17 @@ test("the hint at the readme names the button as it reads", async () => {
   renderDetail();
   expect(await screen.findByText(/just press “New levels”/)).toBeInTheDocument();
 });
+
+test("the dialog says Continue while the controls still follow", async () => {
+  localStorage.removeItem("bloogbase.controlsShown");
+  withPack({ levels: [2], secretExits: [], pogo: false });
+  renderDetail();
+  await userEvent.click(await screen.findByRole("button", { name: "New levels" }));
+  const dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
+  expect(within(dialog).queryByRole("button", { name: "Play" })).toBeNull();
+  await userEvent.click(within(dialog).getByRole("button", { name: "Continue" }));
+  const controls = await screen.findByRole("dialog", { name: /Keen 4/ });
+  expect(commands.launchProfile).not.toHaveBeenCalled();
+  await userEvent.click(within(controls).getByRole("button", { name: "Play" }));
+  await vi.waitFor(() => expect(commands.launchProfile).toHaveBeenCalledOnce());
+});

@@ -163,15 +163,21 @@ export function ProfileDetail({
   );
   // Only a level pack's new levels: what that does or which level, before
   // the controls.
-  const newLevelsGate = useNewLevelsGate((p, picked) => {
-    level.current = picked;
-    gate.play(p, game);
-  });
+  const newLevelsGate = useNewLevelsGate(
+    (p, picked) => {
+      level.current = picked;
+      gate.play(p, game);
+    },
+    () => gate.asks(game),
+  );
   // A mod with variants asks which one until the player has chosen (§9.7).
-  const variantGate = useVariantGate((p, picked) => {
-    variant.current = picked;
-    newLevelsGate.play(p, onlyNew.current);
-  });
+  const variantGate = useVariantGate(
+    (p, picked) => {
+      variant.current = picked;
+      newLevelsGate.play(p, onlyNew.current);
+    },
+    async (p) => newLevelsGate.asks(p, onlyNew.current) || (await gate.asks(game)),
+  );
   const readmes = useReadmes(profile);
   const saves = useSaves(profileId);
   // A game's versions keep their own captures; its page shows them together.

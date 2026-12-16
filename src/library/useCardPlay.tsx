@@ -72,18 +72,23 @@ export function useCardPlay(games: Game[] | undefined) {
   );
   // Only a level pack's new levels: what that does or which level, before
   // the controls.
-  const newLevels = useNewLevelsGate((profile, picked) => {
-    level.current = picked;
-    gate.play(
-      profile,
-      games?.find((g) => g.id === profile.gameId),
-    );
-  });
+  const gameOf = (profile: Profile) => games?.find((g) => g.id === profile.gameId);
+  const newLevels = useNewLevelsGate(
+    (profile, picked) => {
+      level.current = picked;
+      gate.play(profile, gameOf(profile));
+    },
+    (profile) => gate.asks(gameOf(profile)),
+  );
   // A mod with variants asks which one until the player has chosen (§9.7).
-  const variants = useVariantGate((profile, picked) => {
-    variant.current = picked;
-    newLevels.play(profile, onlyNew.current);
-  });
+  const variants = useVariantGate(
+    (profile, picked) => {
+      variant.current = picked;
+      newLevels.play(profile, onlyNew.current);
+    },
+    async (profile) =>
+      newLevels.asks(profile, onlyNew.current) || (await gate.asks(gameOf(profile))),
+  );
   // The same function on every render, so typing in the library's search
   // doesn't redraw every card: the cards' memo only holds with it.
   const playLatest = useRef(

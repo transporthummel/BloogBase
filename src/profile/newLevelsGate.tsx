@@ -8,16 +8,26 @@ import { PickLevelDialog } from "./PickLevelDialog";
  * Starts a level pack's new levels only. Keen 1-3 first say what that
  * does, unless the player said not to for this pack on this device; Keen
  * 4-6 ask each time which level to play, and how hard. `onlyNew` false
- * starts as usual. Comes before the controls sheet. Render `dialog`
- * somewhere on the page.
+ * starts as usual. Comes before the controls sheet: `follows` says whether
+ * that's still to come, so the button says "Continue" rather than "Play".
+ * Render `dialog` somewhere on the page.
  */
-export function useNewLevelsGate(go: (profile: Profile, level: LevelStart | null) => void) {
+export function useNewLevelsGate(
+  go: (profile: Profile, level: LevelStart | null) => void,
+  follows: (profile: Profile) => Promise<boolean>,
+) {
   const [asking, setAsking] = useState<Profile | null>(null);
-  function play(profile: Profile, onlyNew: boolean) {
+  const [more, setMore] = useState(false);
+  /** Whether `play` would ask first. */
+  function asks(profile: Profile, onlyNew: boolean) {
     const newLevels = onlyNew ? profile.newLevels : null;
     const shown = profile.modId !== null && getNewLevelsShown().includes(profile.modId);
-    if (newLevels && (newLevels.oneLevel || !shown)) setAsking(profile);
-    else go(profile, null);
+    return !!newLevels && (!!newLevels.oneLevel || !shown);
+  }
+  async function play(profile: Profile, onlyNew: boolean) {
+    if (!asks(profile, onlyNew)) return go(profile, null);
+    setMore(await follows(profile));
+    setAsking(profile);
   }
   const newLevels = asking?.newLevels;
   const dialog =
@@ -26,6 +36,7 @@ export function useNewLevelsGate(go: (profile: Profile, level: LevelStart | null
     (newLevels.oneLevel ? (
       <PickLevelDialog
         newLevels={newLevels}
+        more={more}
         last={asking.modId !== null ? getLastLevel(asking.modId) : undefined}
         onClose={() => setAsking(null)}
         onPlay={(level) => {
@@ -37,6 +48,7 @@ export function useNewLevelsGate(go: (profile: Profile, level: LevelStart | null
     ) : (
       <NewLevelsDialog
         newLevels={newLevels}
+        more={more}
         onClose={() => setAsking(null)}
         onStart={(remember) => {
           if (remember && asking.modId !== null) setNewLevelsShown(asking.modId);
@@ -45,5 +57,5 @@ export function useNewLevelsGate(go: (profile: Profile, level: LevelStart | null
         }}
       />
     ));
-  return { play, dialog };
+  return { play, asks, dialog };
 }

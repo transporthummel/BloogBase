@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { LevelDifficulty, LevelStart, NewLevels } from "../bindings";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
-import { PlayButton } from "../ui/PlayButton";
+import { StartButton } from "./StartButton";
 
 const DIFFICULTIES: LevelDifficulty[] = ["easy", "normal", "hard"];
 
@@ -27,12 +27,15 @@ function choiceClass(checked: boolean) {
 export function PickLevelDialog({
   newLevels,
   last,
+  more,
   onPlay,
   onClose,
 }: {
   newLevels: NewLevels;
   /** What was picked the last time. */
   last?: LevelStart;
+  /** Another dialog comes before the start. */
+  more: boolean;
   onPlay: (start: LevelStart) => void;
   onClose: () => void;
 }) {
@@ -56,7 +59,7 @@ export function PickLevelDialog({
           <Button variant="ghost" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <PlayButton onClick={() => onPlay({ level, difficulty })}>{t("library.play")}</PlayButton>
+          <StartButton more={more} onClick={() => onPlay({ level, difficulty })} />
         </div>
       }
     >

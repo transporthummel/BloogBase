@@ -50,6 +50,7 @@
     "imported_other": "{{count}} Spiele importiert.",
     "unknownVersion": "Unbekannte Version",
     "play": "Spielen",
+    "next": "Weiter",
     "playGame": "{{game}} spielen",
     "playNewLevels": "Neue Levels von {{game}} spielen",
     "addGameFor": "Spiel hinzufügen für {{game}}",
