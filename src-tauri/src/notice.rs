@@ -239,9 +239,9 @@ impl Notice {
             }
             (Notice::NothingToLoad, false) => "No quicksave available",
             (Notice::NothingToLoad, true) => "Kein Schnellspeicherstand vorhanden",
-            (Notice::NoQuickSaveMod, false) => "QuickSave isn’t available in this mod",
+            (Notice::NoQuickSaveMod, false) => "Quicksave isn’t available in this mod",
             (Notice::NoQuickSaveMod, true) => "Schnellspeichern ist in dieser Mod nicht verfügbar",
-            (Notice::NoQuickSaveGame, false) => "QuickSave isn’t available in this version",
+            (Notice::NoQuickSaveGame, false) => "Quicksave isn’t available in this version",
             (Notice::NoQuickSaveGame, true) => {
                 "Schnellspeichern ist in dieser Version nicht verfügbar"
             }
