@@ -1,5 +1,6 @@
 // The notices over the game's window (notice.html, src-tauri/src/notice.rs).
-// The app gives their texts by name in `window.__NOTICES__` and calls
+// The app gives their texts by name in `window.__NOTICES__`, with the
+// language as `lang`, and calls
 // `playNotice` with a name and how long it stays (ms, its fade-out
 // included) just before it shows the window.
 import "@fontsource-variable/inter";
@@ -10,6 +11,8 @@ declare global {
     playNotice?: (name: string, ms: number) => void;
   }
 }
+
+document.documentElement.lang = window.__NOTICES__?.lang ?? "en";
 
 const notice = document.getElementById("notice");
 if (notice) {

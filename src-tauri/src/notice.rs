@@ -261,12 +261,14 @@ impl Notice {
     }
 }
 
-/// The notices' texts in the app's `language`, as a JSON object by name.
+/// The notices' texts in the app's `language`, as a JSON object by name,
+/// and the page's language as `lang`.
 fn texts(language: &str) -> String {
     let german = language.starts_with("de");
     let texts: serde_json::Map<String, serde_json::Value> = Notice::ALL
         .iter()
         .map(|n| (n.name().to_string(), n.text(german).into()))
+        .chain([("lang".to_string(), if german { "de" } else { "en" }.into())])
         .collect();
     serde_json::Value::Object(texts).to_string()
 }
@@ -647,9 +649,11 @@ mod tests {
     #[test]
     fn the_page_gets_every_notice_in_the_language() {
         let de: serde_json::Value = serde_json::from_str(&texts("de")).unwrap();
+        assert_eq!(de["lang"], "de");
         assert_eq!(de["saved"], "Spiel gespeichert");
         assert_eq!(de["nothingToLoad"], "Kein Schnellspeicherstand vorhanden");
         let en: serde_json::Value = serde_json::from_str(&texts("en")).unwrap();
+        assert_eq!(en["lang"], "en");
         assert_eq!(en["saved"], "Game saved");
         assert_eq!(en["nothingToLoad"], "No quicksave available");
         assert_eq!(en["screenshot"], "Screenshot saved");
