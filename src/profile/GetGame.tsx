@@ -51,10 +51,12 @@ export function GetGame({
         <Link
           to="/discover"
           search={{ tab: "games" }}
-          className={buttonClass(variant, className)}
+          // The long label on the page: without an icon and with less padding,
+          // "Options" still fits beside it in German.
+          className={buttonClass(variant, short ? className : `${className ?? ""} px-3.5!`)}
           aria-label={ariaLabel}
         >
-          <Download className="size-4" aria-hidden />
+          {short && <Download className="size-4" aria-hidden />}
           {short
             ? t("mods.addGame")
             : t("mods.getFreeGame", { game: game?.shortTitle ?? profile.missingGame })}
