@@ -293,7 +293,8 @@ the game wrote goes to `profiles/<id>/incomplete/`, over an older one of its
 name, should the verdict be wrong (after writing back only if there's room).
 If a repair fails, the next look tries again. Where notices are on, the
 game's window says so (Windows), and a dialog after the game lists the files
-on every system, also those that couldn't be repaired.
+on every system, also those that couldn't be repaired, and leads to the
+profile's saves.
 
 `keen_saves::is_complete` judges a save: Keen 1-3's has 92 bytes; the others
 have three level planes after the game state, each with its length, then

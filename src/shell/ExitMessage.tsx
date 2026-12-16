@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { Bug } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,10 +30,12 @@ const SAVE_TEXT = {
  * patcher's error: DOSBox closes right away, so nobody could read it. When a
  * mod's first session with its setup ended like that, or after only a few
  * seconds, it offers to report that the mod doesn't start. Also lists the
- * saves the game couldn't write completely and what became of them.
+ * saves the game couldn't write completely and what became of them, and
+ * leads to the profile's saves.
  */
 export function ExitMessage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [ended, setEnded] = useState<Ended[]>([]);
   const [reporting, setReporting] = useState<{ profileId: string; name: string } | null>(null);
   const profiles = useProfiles();
@@ -88,6 +91,21 @@ export function ExitMessage() {
       <p className="mt-2">{t("exitMessage.saveHint")}</p>
     </div>
   );
+  const toSaves = first.repaired.length > 0 && (
+    <Button
+      variant="secondary"
+      onClick={() => {
+        close();
+        navigate({
+          to: "/profiles/$profileId",
+          params: { profileId: first.profileId },
+          search: { show: "saves" },
+        });
+      }}
+    >
+      {t("exitMessage.toSaves")}
+    </Button>
+  );
 
   if (!first.message && !first.startProblem) {
     const title = first.noWorld ? "exitMessage.noWorldTitle" : "exitMessage.saveTitle";
@@ -95,7 +113,8 @@ export function ExitMessage() {
       <Dialog title={t(title, { name })} onClose={close}>
         {first.noWorld && <p className="text-sm">{t("exitMessage.noWorldText")}</p>}
         {saves}
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-2">
+          {toSaves}
           <Button data-autofocus onClick={close}>
             {t("common.close")}
           </Button>
@@ -111,6 +130,7 @@ export function ExitMessage() {
         <p className="text-sm">{t("exitMessage.shortText")}</p>
         <div className="flex flex-wrap justify-end gap-2">
           {report}
+          {toSaves}
           <Button data-autofocus onClick={close}>
             {t("exitMessage.fine")}
           </Button>
@@ -128,6 +148,7 @@ export function ExitMessage() {
       {saves}
       <div className="flex flex-wrap justify-end gap-2">
         {report}
+        {toSaves}
         <Button data-autofocus onClick={close}>
           {t("common.close")}
         </Button>

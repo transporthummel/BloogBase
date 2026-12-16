@@ -1,5 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams, useRouter, useSearch } from "@tanstack/react-router";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useRouter,
+  useRouterState,
+  useSearch,
+} from "@tanstack/react-router";
 import { ArrowLeft, Info } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -50,9 +57,11 @@ type Tab =
 export function ProfileRoute() {
   const { profileId } = useParams({ from: "/profiles/$profileId" });
   const { show } = useSearch({ from: "/profiles/$profileId" });
+  const entry = useRouterState({ select: (s) => s.location.state.__TSR_index });
   // Keyed, so going from one profile straight to another (a mod played over
-  // another links to it) starts on its first tab again.
-  return <ProfileDetail key={profileId} profileId={profileId} show={show} />;
+  // another links to it) starts on its first tab again, and going to the
+  // Saves tab from the dialog after a game works on that profile's own page.
+  return <ProfileDetail key={`${profileId} ${entry}`} profileId={profileId} show={show} />;
 }
 
 /** One game or mod: play it, read about it, manage saves, screenshots, videos and settings (§8.3). */

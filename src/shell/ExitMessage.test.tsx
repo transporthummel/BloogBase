@@ -9,6 +9,8 @@ import { ExitMessage } from "./ExitMessage";
 type Listener = (e: { payload: PlaySessionEnded }) => void;
 let listener: Listener | null = null;
 
+const navigate = vi.fn();
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 
 vi.mock("../bindings", () => ({
@@ -134,10 +136,30 @@ test("lists the saves the game couldn't write completely", async () => {
     name: "Pak Een couldn’t save completely",
   });
   expect(dialog).toHaveTextContent("Slot 6 (SAVEGAM5.CK4): the last complete version is back.");
-  expect(dialog).toHaveTextContent("Slot 2 (SAVEGAM1.CK4) was incomplete and was removed.");
+  expect(dialog).toHaveTextContent(
+    "Slot 2 (SAVEGAM1.CK4) was incomplete. BloogBase put the file aside",
+  );
   expect(dialog).toHaveTextContent("OWN.SAV is incomplete and couldn’t be repaired.");
-  expect(dialog).toHaveTextContent("Check whether the disk is full.");
+  expect(dialog).toHaveTextContent("check whether the disk is full.");
   await userEvent.setup().click(screen.getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("leads to the saves after a repair, not otherwise", async () => {
+  const user = userEvent.setup();
+  renderIt();
+  ended("Bye");
+  await screen.findByRole("dialog");
+  expect(screen.queryByRole("button", { name: "Show saves" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Close" }));
+
+  ended(null, false, false, REPAIRED);
+  await user.click(await screen.findByRole("button", { name: "Show saves" }));
+  expect(navigate).toHaveBeenCalledWith({
+    to: "/profiles/$profileId",
+    params: { profileId: "pak-een" },
+    search: { show: "saves" },
+  });
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 

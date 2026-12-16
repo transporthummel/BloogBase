@@ -1087,9 +1087,10 @@
     "noWorldText": "Die Mod hat nicht alle Dateien einer neuen Welt erzeugt, daher wurde keine behalten.",
     "saveTitle": "{{name}} konnte nicht vollständig speichern",
     "saveRestored": "{{save}}: Die letzte vollständige Fassung ist wieder da.",
-    "saveRemoved": "{{save}} war unvollständig und wurde entfernt.",
-    "saveFailed": "{{save}} ist unvollständig und ließ sich nicht reparieren.",
-    "saveHint": "Prüfe, ob der Datenträger voll ist."
+    "saveRemoved": "{{save}} war unvollständig. BloogBase hat die Datei beiseitegelegt, eine frühere Fassung gab es nicht.",
+    "saveFailed": "{{save}} ist unvollständig und ließ sich nicht reparieren. Lade diesen Spielstand nicht, sondern speichere neu.",
+    "saveHint": "Prüfe vor dem nächsten Spielen, ob der Datenträger voll ist.",
+    "toSaves": "Spielstände ansehen"
   },
   "modReport": {
     "button": "Mod startet nicht?",

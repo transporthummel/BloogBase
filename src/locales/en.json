@@ -1087,9 +1087,10 @@
     "noWorldText": "The mod didn’t make all of a new world’s files, so none was kept.",
     "saveTitle": "{{name}} couldn’t save completely",
     "saveRestored": "{{save}}: the last complete version is back.",
-    "saveRemoved": "{{save}} was incomplete and was removed.",
-    "saveFailed": "{{save}} is incomplete and couldn’t be repaired.",
-    "saveHint": "Check whether the disk is full."
+    "saveRemoved": "{{save}} was incomplete. BloogBase put the file aside, as there was no earlier version.",
+    "saveFailed": "{{save}} is incomplete and couldn’t be repaired. Don’t load this save, but save again.",
+    "saveHint": "Before you play again, check whether the disk is full.",
+    "toSaves": "Show saves"
   },
   "modReport": {
     "button": "Mod won’t start?",
