@@ -659,7 +659,7 @@ test("a mod waiting for a shareware episode leads to the free download", async (
     ok([{ gameId: "keen4", versionId: "keen4-v14e-sw", setup: true, size: 1, installed: false }]),
   );
   renderDetail();
-  expect(await screen.findByText("Download for free")).toBeInTheDocument();
+  expect(await screen.findByText("Get Keen 4 (free)")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Add game" })).toBeNull();
 });
 
@@ -671,7 +671,7 @@ test("a mod waiting for any other game opens the add dialog", async () => {
   expect(
     screen.getByRole("dialog", { name: "Add Commander Keen 4 (v1.4 EGA)" }),
   ).toBeInTheDocument();
-  expect(screen.queryByText("Download for free")).toBeNull();
+  expect(screen.queryByText(/\(free\)/)).toBeNull();
   expect(screen.getByRole("button", { name: FIND_OWNED })).toBeInTheDocument();
 });
 

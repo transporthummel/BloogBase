@@ -359,7 +359,7 @@ function GamePartCard({ state, game }: { state: PartState; game?: Game }) {
           {free ? (
             <Link to="/discover" search={{ tab: "games" }} className={buttonClass("card")}>
               <Download className="size-4" aria-hidden />
-              {t("mods.getFreeGame")}
+              {t("mods.getFreeGame", { game: game?.shortTitle ?? state.title })}
             </Link>
           ) : (
             <Link to="/" className={buttonClass("card")}>

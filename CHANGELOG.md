@@ -33,6 +33,7 @@
 - Keen 4-6: Playing a level pack's new level starts with the level and difficulty picked last.
 - When several dialogs come before a game starts, only the last one's button says "Play".
 - The controls shown before a first start keep their Play button in sight, however small the window.
+- A mod that waits for a shareware episode names it on the button that gets it, as in "Get Keen 1 (free)".
 
 ### Bug Fixes
 

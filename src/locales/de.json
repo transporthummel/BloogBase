@@ -519,7 +519,7 @@
       "free": "Die Version, die diese Mod braucht, gibt es kostenlos: unter Entdecken bei Spiele."
     },
     "addGame": "Spiel hinzufügen",
-    "getFreeGame": "Kostenlos herunterladen",
+    "getFreeGame": "{{game}} holen (kostenlos)",
     "changeGameHint": "Spielstände bleiben bei der Mod, lassen sich in einer anderen Spielversion aber eventuell nicht laden.",
     "alreadyHave": "Du hast diese Mod schon",
     "replaceOld": "{{name}} ersetzen",

@@ -519,7 +519,7 @@
       "free": "The version this mod needs is free: you’ll find it in Discover under Games."
     },
     "addGame": "Add game",
-    "getFreeGame": "Download for free",
+    "getFreeGame": "Get {{game}} (free)",
     "changeGameHint": "Saved games stay with the mod, but may not load in another version of the game.",
     "alreadyHave": "You already have this mod",
     "replaceOld": "Replace {{name}}",

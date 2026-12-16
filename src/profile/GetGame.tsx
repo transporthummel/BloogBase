@@ -55,7 +55,9 @@ export function GetGame({
           aria-label={ariaLabel}
         >
           <Download className="size-4" aria-hidden />
-          {t(short ? "mods.addGame" : "mods.getFreeGame")}
+          {short
+            ? t("mods.addGame")
+            : t("mods.getFreeGame", { game: game?.shortTitle ?? profile.missingGame })}
         </Link>
       ) : (
         <Button

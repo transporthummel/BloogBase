@@ -156,7 +156,7 @@ test("original games open their copy or say how to get them", async () => {
   expect(within(keen5).getByText("Not in your library yet.")).toBeInTheDocument();
   expect(within(keen5).getByRole("link", { name: "Add game" })).toHaveAttribute("href", "/");
   expect(within(keen6).getByRole("heading")).toHaveTextContent("Commander Keen 6");
-  expect(await within(keen6).findByRole("link", { name: "Download for free" })).toHaveAttribute(
+  expect(await within(keen6).findByRole("link", { name: "Get Keen 6 (free)" })).toHaveAttribute(
     "href",
     "/discover?tab=games",
   );
