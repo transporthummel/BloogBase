@@ -57,11 +57,12 @@ type Tab =
 export function ProfileRoute() {
   const { profileId } = useParams({ from: "/profiles/$profileId" });
   const { show } = useSearch({ from: "/profiles/$profileId" });
-  const entry = useRouterState({ select: (s) => s.location.state.__TSR_index });
+  const entry = useRouterState({ select: (s) => s.location.state.__TSR_key });
   // Keyed, so going from one profile straight to another (a mod played over
   // another links to it) starts on its first tab again, and going to the
   // Saves tab from the dialog after a game works on that profile's own page.
-  return <ProfileDetail key={`${profileId} ${entry}`} profileId={profileId} show={show} />;
+  // `show` too, as it can follow the history entry a moment later.
+  return <ProfileDetail key={`${profileId} ${entry} ${show}`} profileId={profileId} show={show} />;
 }
 
 /** One game or mod: play it, read about it, manage saves, screenshots, videos and settings (§8.3). */

@@ -79,7 +79,7 @@ export function ExitMessage() {
 
   const saves = first.repaired.length > 0 && (
     <div className="text-sm">
-      <ul className="select-text">
+      <ul className="grid gap-2 select-text">
         {first.repaired.map(({ file, slot, outcome }) => (
           <li key={file}>
             {t(SAVE_TEXT[outcome], {
@@ -100,6 +100,8 @@ export function ExitMessage() {
           to: "/profiles/$profileId",
           params: { profileId: first.profileId },
           search: { show: "saves" },
+          // Opens the tab again if that's the page already, on another tab.
+          state: { asked: Date.now() },
         });
       }}
     >

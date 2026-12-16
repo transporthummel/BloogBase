@@ -159,6 +159,7 @@ test("leads to the saves after a repair, not otherwise", async () => {
     to: "/profiles/$profileId",
     params: { profileId: "pak-een" },
     search: { show: "saves" },
+    state: { asked: expect.any(Number) },
   });
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });

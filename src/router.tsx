@@ -80,6 +80,10 @@ export const router = createRouter({
 });
 
 declare module "@tanstack/react-router" {
+  interface HistoryState {
+    /** When a link asked for the page: going to the one shown counts, too. */
+    asked?: number;
+  }
   interface Register {
     router: typeof router;
   }
