@@ -12,7 +12,7 @@ import {
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Install, type Profile } from "../bindings";
-import { useGames } from "../catalog";
+import { SOLD_GAMES, useGames } from "../catalog";
 import { errorMessage } from "../errors";
 import { InstallRuntimeButton } from "../runtime/InstallRuntimeButton";
 import { AddedDialog, type Outcome } from "./AddedDialog";
@@ -54,9 +54,6 @@ import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
-
-/** The games sold on Steam and GOG. */
-const SOLD_GAMES = ["keen1", "keen2", "keen3", "keen4", "keen5", "kdreams"];
 
 /** The search, kept across pages until the app closes. */
 let lastQuery = "";

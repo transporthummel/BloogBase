@@ -55,3 +55,6 @@ export function bestFit<T extends Pick<Install, "versionId">>(
   }
   return best;
 }
+
+/** The games sold on Steam and GOG: all but Keen 6. */
+export const SOLD_GAMES = ["keen1", "keen2", "keen3", "keen4", "keen5", "kdreams"];

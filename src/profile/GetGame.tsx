@@ -5,6 +5,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Game, Profile } from "../bindings";
+import { SOLD_GAMES } from "../catalog";
 import { useFreeGames } from "../discover/queries";
 import { FindOwnedDialog } from "../library/FindOwnedDialog";
 import { profilesKey } from "../library/queries";
@@ -82,10 +83,15 @@ export function GetGame({
             }}
             // The mod's profile takes the game as soon as the list is fetched again.
             onGamesImported={() => setAdding(false)}
-            onFindOwned={() => {
-              setAdding(false);
-              setFinding(true);
-            }}
+            // Nothing to find there for Keen 6.
+            onFindOwned={
+              SOLD_GAMES.includes(profile.gameId)
+                ? () => {
+                    setAdding(false);
+                    setFinding(true);
+                  }
+                : undefined
+            }
           />,
           document.body,
         )}

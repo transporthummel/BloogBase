@@ -638,6 +638,8 @@ test("a mod waiting for its game says which one and can't be played", async () =
   expect(dialog).not.toHaveTextContent("The game itself stays");
 });
 
+const FIND_OWNED = "Find my games on Steam and GOG";
+
 const waiting: Profile = {
   ...profile,
   installId: null,
@@ -668,6 +670,21 @@ test("a mod waiting for any other game opens the add dialog", async () => {
     screen.getByRole("dialog", { name: "Add Commander Keen 4 (v1.4 EGA)" }),
   ).toBeInTheDocument();
   expect(screen.queryByText("Download for free")).toBeNull();
+  expect(screen.getByRole("button", { name: FIND_OWNED })).toBeInTheDocument();
+});
+
+test("a mod waiting for Keen 6, which isn't sold, isn't sent to Steam and GOG", async () => {
+  vi.mocked(commands.listGames).mockResolvedValue([{ ...keen4, id: "keen6" }]);
+  vi.mocked(commands.listProfiles).mockResolvedValue(
+    ok([{ ...waiting, gameId: "keen6", missingGame: "Commander Keen 6 (v1.4 EGA)" }]),
+  );
+  vi.mocked(commands.listMods).mockResolvedValue(ok([aurora]));
+  renderDetail();
+  await userEvent.click(await screen.findByRole("button", { name: "Add game" }));
+  expect(
+    screen.getByRole("dialog", { name: "Add Commander Keen 6 (v1.4 EGA)" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: FIND_OWNED })).toBeNull();
 });
 
 test("says why F6 and F9 don't save and load where they don't", async () => {

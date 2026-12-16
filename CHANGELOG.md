@@ -35,6 +35,7 @@
 - On a series' page, a level pack's button says "New levels" rather than "Continue".
 - Screen readers read a level pack's "New levels" button as that, not as Play.
 - In German, Cancel and Play stand side by side in the dialog on playing only the new levels.
+- Mods waiting for Keen 6 no longer offer to look for it on Steam and GOG, which don't sell it.
 
 ### Misc
 
