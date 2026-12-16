@@ -23,6 +23,7 @@
 - Ctrl+F9 no longer quits DOSBox and Ctrl+F6 and Ctrl+Alt+F6 no longer record audio or MIDI, so F9 and F6 still load and save while jumping.
 - Keen Dreams mods without their own patcher get KDrPatch from CKPatch 0.11.3 instead of 0.9.0, which stopped at most of their patch files.
 - The page of a series describes it and links its KeenWiki page, if it has one.
+- A save the game couldn't write completely, as on a full disk, is noticed and its last complete version put back.
 
 ### Bug Fixes
 

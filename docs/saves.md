@@ -272,6 +272,39 @@ last one, named QUICK. A session that overwrites a QUICK save from before
 keeps it in that backup; QuickSaves within one session keep no
 intermediate ones.
 
+### Incomplete saves
+
+When writing fails, as on a full disk, Keen 1-3 and QuickSave leave the part
+written before and say nothing; in Keen 4-6, loading it ends the running
+game. `save_guard.rs` takes care of such files:
+
+- **Before the start,** before the automatic backup: the game may have gone
+  on after BloogBase was closed. The last complete version comes from the
+  backups of the same world and variant.
+- **While the game runs,** every 250 ms. Each complete save is kept in
+  memory. An incomplete one counts once a second look finds it unchanged.
+- **After the end,** before the saves are compared with the backup.
+
+The last complete version is written back in place, as a full disk may have
+no room for a second file. Without one, the file moves to
+`profiles/<id>/incomplete/`, over an older one of its name. If that fails,
+the next look tries again. Where notices are on, the game's window says so
+(Windows), and a dialog after the game lists the files on every system.
+
+`keen_saves::is_complete` judges a save: Keen 1-3's has 92 bytes; the others
+have three level planes after the game state, each with its length, then
+objects of 76 bytes up to one without a next. Bytes after that are fine, as
+the games don't shorten a file they write over. Where the planes start comes
+from the executable (`quicksave::save_layout`), not from the signature:
+Operation Station Infiltration signs like Keen 5 but saves more. Source mods
+and versions without QuickSave have no known layout, so their saves are never
+touched.
+
+Not noticed: a save that can't be opened at all, and one whose new data
+stands before old data of the same file (some of these pass the check). A
+full disk shouldn't leave such a mixture, as writing over a file needs no
+new space (`save_guard::tests::a_full_disk`).
+
 ### Earlier versions of a save
 
 Every save in the save list says how many other versions of it the backups

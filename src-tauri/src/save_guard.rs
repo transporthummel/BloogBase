@@ -448,6 +448,57 @@ pub mod tests {
         assert_eq!(p.guard.repaired(), [repaired]);
     }
 
+    /// On a really full disk, a save stops at a clean cut and is taken care
+    /// of all the same. Fills the drive of `$KEEN_FULL_DISK`, a folder on a
+    /// small one of its own (docs/testing.md), and empties it again.
+    ///
+    /// `KEEN_FULL_DISK=<folder> cargo test save_guard::tests::a_full_disk -- --ignored`
+    #[test]
+    #[ignore = "fills a drive"]
+    fn a_full_disk() {
+        let root = PathBuf::from(std::env::var_os("KEEN_FULL_DISK").expect("KEEN_FULL_DISK"));
+        let free = crate::storage::free_space(&root).unwrap();
+        assert!(free < 100 << 20, "{free} bytes free: not a small drive");
+        let tmp = tempfile::tempdir_in(&root).unwrap();
+        let state = tmp.path().join("state");
+        fs::create_dir(&state).unwrap();
+        let (old, new) = (whole_at(9000, 1), whole_at(60_000, 2));
+        fs::write(state.join(SLOT), &old).unwrap();
+        let layout = Some(SaveLayout::Levels { at: 9000 });
+        let mut guard = Guard::new(
+            catalog::game("keen4").unwrap(),
+            layout,
+            state.clone(),
+            tmp.path().join("incomplete"),
+        );
+
+        let mut filler = fs::File::create(tmp.path().join("filler")).unwrap();
+        for size in [1 << 20, 4096, 1] {
+            while filler.write_all(&vec![0; size]).is_ok() {}
+        }
+        filler.sync_all().unwrap();
+
+        for file in [SLOT, "SAVEGAM0.CK4"] {
+            // As the games open it: made if it's missing, never emptied.
+            let mut save = fs::File::options()
+                .create(true)
+                .truncate(false)
+                .write(true)
+                .open(state.join(file))
+                .unwrap();
+            assert!(save.write_all(&new).is_err(), "{file}: the disk isn't full");
+            drop(save);
+            let cut = fs::read(state.join(file)).unwrap();
+            println!("{file}: {} of {} bytes", cut.len(), new.len());
+            assert!(new.starts_with(&cut), "{file}: new data before old");
+        }
+        guard.look();
+        assert_eq!(guard.look().len(), 2);
+        assert_eq!(fs::read(state.join(SLOT)).unwrap(), old);
+        assert!(!state.join("SAVEGAM0.CK4").exists());
+        assert!(tmp.path().join("incomplete/SAVEGAM0.CK4").is_file());
+    }
+
     #[test]
     fn a_save_in_a_folder_keeps_its_folder() {
         let tmp = tempfile::tempdir().unwrap();

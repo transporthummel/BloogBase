@@ -87,6 +87,7 @@ KEEN_GAMES=… cargo test --lib covers::tests::dreams_map_titles -- --ignored
 KEEN_MODS=<unpacked mods, one folder each> KEEN_GAMES=… KEEN_OUT=<folder> \
   cargo test --lib covers::tests::mods -- --ignored
 KEEN_MODS=… cargo test --lib covers::tests::revival_of_bliss -- --ignored   # cover from CRAIG/
+KEEN_FULL_DISK=<folder on a small drive> cargo test --lib save_guard::tests::a_full_disk -- --ignored --nocapture   # fills the drive; see below
 KEEN_SAVES=<folder> cargo test --lib quicksave::tests::saves_at_hand -- --ignored --nocapture   # which saves in it don't read as complete
 cargo test --lib quicksave::tests::revival_of_bliss -- --ignored   # Keen and Craig take QuickSave; downloads cached by pnpm index:check
 KEEN_GAMES=… cargo test --lib quicksave::tests::composite -- --ignored   # the Composite CGA Editions take QuickSave; downloads cached by pnpm index:check
@@ -99,6 +100,12 @@ cargo test --lib quicksave::tests::quillsheep -- --ignored   # Save the Quillshe
 cargo test --lib quicksave::tests::skater_squirrel -- --ignored   # Skater Squirrel takes QuickSave; downloads cached by pnpm index:check
 cargo test --lib quicksave::tests::source_mods -- --ignored   # source mods take QuickSave; downloads cached by pnpm index:check
 ```
+
+For `a_full_disk`, make a small drive of its own in an elevated prompt:
+`diskpart`, then `create vdisk file=C:\full.vhdx maximum=64`,
+`attach vdisk`, `create partition primary`, `format quick fs=ntfs`,
+`assign letter=V`. Afterwards `select vdisk file=C:\full.vhdx`,
+`detach vdisk`, and delete the file.
 
 - **Versions:** every folder in `versions/` (one per catalog version, named
   after it; `KEEN_VERSIONS.md` next to them lists what the owner has) must be recognized as that version, and every catalog version

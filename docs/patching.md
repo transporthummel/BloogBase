@@ -305,8 +305,9 @@ DOSBox Staging has no save states, so this is the way there.
   the mod loads the slot used last or opens its own menu.
 
 On Windows, "Game saved" shows for 3 seconds over DOSBox's picture
-whenever the game writes a save, by QuickSave or from its own menu
-(`notice.rs`), as DOSBox Staging draws nothing it's told to. The app
+whenever the game writes a save, by QuickSave or from its own menu,
+and "Saving failed" when it's incomplete ([saves.md](saves.md#incomplete-saves);
+`notice.rs`), as DOSBox Staging draws nothing it's told to. The app
 looks at the profile's saves in `state/` four times a second, in the
 root and the mod's save folders, under the names the profile's game
 uses (`saves::profile_game`). The notice is a window of its own
