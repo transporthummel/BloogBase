@@ -48,7 +48,7 @@ async function renderSheet(g: Game, p = profile(), view?: ControlsView) {
       <ControlsSheet profile={p} game={g} view={view} />
     </QueryClientProvider>,
   );
-  await screen.findByText("Window and recordings");
+  await screen.findByText(/window and recordings/i);
 }
 
 function setFiring(enabled: boolean, firing: Firing | null) {
@@ -264,6 +264,15 @@ test("in Keen 1-3, the note says QuickSave needs the world map", async () => {
   await renderSheet(game("keen1", "vorticons"));
   expect(screen.getByText(/only works on the world map/)).toBeInTheDocument();
   expect(screen.getByText(/writes over the last slot/)).toBeInTheDocument();
+});
+
+test("the controller view shows QuickSave without switching to its menus", async () => {
+  await renderSheet(game("keen4", "galaxy"), profile(), "controller");
+  expect(
+    screen.getByRole("heading", { name: "Quicksave, window and recordings" }),
+  ).toBeInTheDocument();
+  expect(keysFor("Quicksave")).toBe("View+RB");
+  expect(keysFor("Quickload")).toBe("View+LB");
 });
 
 test("a mod's own QuickSave picks its slot itself", async () => {

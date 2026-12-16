@@ -1137,6 +1137,7 @@
     "actions": "Actions",
     "inGame": "In the game",
     "window": "Window and recordings",
+    "quickWindow": "Quicksave, window and recordings",
     "move": {
       "vorticons": "Run left and right.",
       "galaxy": "Run, look up and down, go through doors and climb poles.",

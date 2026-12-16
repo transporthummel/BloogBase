@@ -305,3 +305,9 @@ export const padWindow: { buttons: NamedButton[]; action: string }[] = [
   { buttons: ["r3"], action: "screenshot" },
   { buttons: ["view", "lt"], action: "video" },
 ];
+
+/** QuickSave and QuickLoad on the controller, the same in every series (`QUICKSAVE` there). */
+export const padQuick: { buttons: NamedButton[]; action: string }[] = [
+  { buttons: ["view", "rb"], action: "quicksave" },
+  { buttons: ["view", "lb"], action: "quickload" },
+];

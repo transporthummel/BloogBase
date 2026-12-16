@@ -27,6 +27,7 @@ import {
   type PadKeys,
   type PadSheet,
   padFor,
+  padQuick,
   padWindow,
   type Sheet,
   sheetFor,
@@ -87,12 +88,12 @@ function Bindings({ items, prefix }: { items: Binding[]; prefix: "action" | "che
   );
 }
 
-/** DOSBox's hotkeys as the controller's buttons, named for its layout. */
-function PadBindings({ layout }: { layout: Controller }) {
+/** QuickSave and DOSBox's hotkeys as the controller's buttons, named for its layout. */
+function PadBindings({ layout, quicksave }: { layout: Controller; quicksave: boolean }) {
   const { t } = useTranslation();
   return (
     <ul className="grid grid-cols-[max-content_1fr] items-center gap-x-3 gap-y-2.5">
-      {padWindow.map((b) => (
+      {[...(quicksave ? padQuick : []), ...padWindow].map((b) => (
         <li key={b.action} className="contents">
           <span className="flex shrink-0 items-center gap-1">
             {b.buttons.map((button, i) => (
@@ -264,10 +265,13 @@ export function ControlsSheet({
     !chosenLayout.isPending &&
     !quicksaveStatus.isPending;
   const windowGroup = (
-    <Group title={t("controls.window")} heading={heading}>
+    <Group
+      title={t(view === "controller" && quicksave ? "controls.quickWindow" : "controls.window")}
+      heading={heading}
+    >
       {view === "controller" ? (
         <>
-          <PadBindings layout={layout} />
+          <PadBindings layout={layout} quicksave={quicksave} />
           {quicksaveNote}
         </>
       ) : (

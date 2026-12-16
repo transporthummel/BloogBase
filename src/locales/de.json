@@ -1137,6 +1137,7 @@
     "actions": "Aktionen",
     "inGame": "Im Spiel",
     "window": "Fenster und Aufnahmen",
+    "quickWindow": "Schnellspeichern, Fenster und Aufnahmen",
     "move": {
       "vorticons": "Nach links und rechts laufen.",
       "galaxy": "Laufen, hoch- und runterschauen, durch Türen gehen, an Stangen klettern.",
