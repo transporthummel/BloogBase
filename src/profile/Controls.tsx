@@ -620,7 +620,7 @@ export function ControlsDialog({
             />
             {t("controls.dontShow")}
           </label>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             {t("common.cancel")}
           </Button>
           <PlayButton data-autofocus onClick={() => onStart(remember)}>

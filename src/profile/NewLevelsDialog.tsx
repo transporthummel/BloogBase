@@ -90,7 +90,7 @@ export function NewLevelsDialog({
             {t("controls.dontShow")}
           </label>
           <div className="flex justify-end gap-3">
-            <Button variant="secondary" onClick={onClose}>
+            <Button variant="ghost" onClick={onClose}>
               {t("common.cancel")}
             </Button>
             <StartButton more={more} data-autofocus onClick={() => onStart(remember)} />
