@@ -233,7 +233,7 @@ export function ProfileActions({
             disabled={!canPlay}
             // min-w-40: with its menu half and "Options" beside it, the row
             // fits the hero's text column from 1024 px up.
-            className="min-w-40 px-8 py-3 text-base"
+            className="min-w-40 px-6 py-3 text-base"
             menuLabel={t(`${choices.split.kind}.more`)}
             items={choices.split.items}
           >
