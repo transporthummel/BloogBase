@@ -18,7 +18,7 @@ use crate::launcher::{
 use crate::notice;
 use crate::paths::AppPaths;
 use crate::runtime;
-use crate::save_guard::{Guard, Outcome, Seen};
+use crate::save_guard::{Guard, Seen};
 use crate::saves;
 use crate::session::{self, Started};
 
@@ -183,9 +183,9 @@ fn follow(
     tauri::async_runtime::spawn(async move {
         let stop = asked_to_stop(stop);
         tokio::pin!(stop);
-        let mut cleaned_up = guard
+        let mut repaired_before = guard
             .as_ref()
-            .is_some_and(|g| g.repaired().iter().any(|r| r.outcome != Outcome::Failed));
+            .and_then(|g| notice::Notice::of_repairs(g.repaired()));
         let mut look = tokio::time::interval(LOOK_AT_SAVES);
         look.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         let (status, quitting) = loop {
@@ -200,9 +200,10 @@ fn follow(
                 _ = look.tick() => {}
             }
             // No one listens where the notices are off.
-            if cleaned_up && shown.load(Ordering::Relaxed) {
-                cleaned_up = false;
-                let _ = tell.send(notice::Notice::SaveCleanedUp);
+            if shown.load(Ordering::Relaxed)
+                && let Some(notice) = repaired_before.take()
+            {
+                let _ = tell.send(notice);
             }
             for seen in guard.as_mut().map(Guard::look).unwrap_or_default() {
                 let _ = tell.send(match seen {

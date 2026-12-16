@@ -22,6 +22,7 @@ use crate::catalog::Game;
 use crate::db::Db;
 use crate::error::Result;
 use crate::quicksave::QuickSave;
+use crate::save_guard::{Outcome, Repair};
 use crate::settings;
 
 pub(crate) const SETTING_KEY: &str = "games.notices";
@@ -142,8 +143,12 @@ pub enum Notice {
     Saved,
     /// The game couldn't write a save completely (`save_guard.rs`).
     SaveFailed,
-    /// Such a save was found before the start.
-    SaveCleanedUp,
+    /// Such a save was found before the start; its last complete version is
+    /// back.
+    SaveRestored,
+    /// Such a save was found before the start, with no complete version to
+    /// put back.
+    SaveSetAside,
     /// F9 with no QUICK save to load.
     NothingToLoad,
     /// F6 or F9 in a mod QuickSave can't go into.
@@ -162,10 +167,22 @@ pub enum Notice {
 }
 
 impl Notice {
-    const ALL: [Notice; 10] = [
+    /// What to say about the saves repaired before the start: one the player
+    /// has to write again counts most, and one still broken says nothing here.
+    pub fn of_repairs(repairs: &[Repair]) -> Option<Notice> {
+        let any = |outcome| repairs.iter().any(|r| r.outcome == outcome);
+        if any(Outcome::Removed) {
+            Some(Notice::SaveSetAside)
+        } else {
+            any(Outcome::Restored).then_some(Notice::SaveRestored)
+        }
+    }
+
+    const ALL: [Notice; 11] = [
         Notice::Saved,
         Notice::SaveFailed,
-        Notice::SaveCleanedUp,
+        Notice::SaveRestored,
+        Notice::SaveSetAside,
         Notice::NothingToLoad,
         Notice::NoQuickSaveMod,
         Notice::NoQuickSaveGame,
@@ -180,7 +197,8 @@ impl Notice {
         match self {
             Notice::Saved => "saved",
             Notice::SaveFailed => "saveFailed",
-            Notice::SaveCleanedUp => "saveCleanedUp",
+            Notice::SaveRestored => "saveRestored",
+            Notice::SaveSetAside => "saveSetAside",
             Notice::NothingToLoad => "nothingToLoad",
             Notice::NoQuickSaveMod => "noQuickSaveMod",
             Notice::NoQuickSaveGame => "noQuickSaveGame",
@@ -195,9 +213,10 @@ impl Notice {
     fn shown_for(self) -> Duration {
         match self {
             // What the player has to do something about, or lost a save by.
-            Notice::ControllerTooLate | Notice::SaveFailed | Notice::SaveCleanedUp => {
-                Duration::from_secs(7)
-            }
+            Notice::ControllerTooLate
+            | Notice::SaveFailed
+            | Notice::SaveRestored
+            | Notice::SaveSetAside => Duration::from_secs(7),
             _ => Duration::from_secs(3),
         }
     }
@@ -208,8 +227,16 @@ impl Notice {
             (Notice::Saved, true) => "Spiel gespeichert",
             (Notice::SaveFailed, false) => "Saving failed",
             (Notice::SaveFailed, true) => "Speichern fehlgeschlagen",
-            (Notice::SaveCleanedUp, false) => "An incomplete save was cleaned up",
-            (Notice::SaveCleanedUp, true) => "Ein unvollständiger Spielstand wurde bereinigt",
+            (Notice::SaveRestored, false) => {
+                "A save was incomplete. Its last complete version is back."
+            }
+            (Notice::SaveRestored, true) => {
+                "Ein Spielstand war unvollständig. Die letzte vollständige Fassung ist wieder da."
+            }
+            (Notice::SaveSetAside, false) => "An incomplete save was put aside. Please save again.",
+            (Notice::SaveSetAside, true) => {
+                "Ein unvollständiger Spielstand wurde beiseitegelegt. Bitte speichere neu."
+            }
             (Notice::NothingToLoad, false) => "No quicksave available",
             (Notice::NothingToLoad, true) => "Kein Schnellspeicherstand vorhanden",
             (Notice::NoQuickSaveMod, false) => "QuickSave isn’t available in this mod",
@@ -591,9 +618,30 @@ mod tests {
     }
 
     #[test]
+    fn repairs_before_the_start_say_whether_to_save_again() {
+        let repair = |outcome| Repair {
+            file: "SAVEGAM5.CK4".into(),
+            slot: Some(6),
+            outcome,
+        };
+        let (restored, removed) = (repair(Outcome::Restored), repair(Outcome::Removed));
+        assert_eq!(Notice::of_repairs(&[]), None);
+        assert_eq!(Notice::of_repairs(&[repair(Outcome::Failed)]), None);
+        assert_eq!(
+            Notice::of_repairs(std::slice::from_ref(&restored)),
+            Some(Notice::SaveRestored)
+        );
+        assert_eq!(
+            Notice::of_repairs(&[restored, removed]),
+            Some(Notice::SaveSetAside)
+        );
+    }
+
+    #[test]
     fn a_save_that_failed_stays_longer_than_one_that_worked() {
         assert!(Notice::SaveFailed.shown_for() > Notice::Saved.shown_for());
-        assert!(Notice::SaveCleanedUp.shown_for() > Notice::Saved.shown_for());
+        assert!(Notice::SaveRestored.shown_for() > Notice::Saved.shown_for());
+        assert!(Notice::SaveSetAside.shown_for() > Notice::Saved.shown_for());
     }
 
     #[test]
@@ -607,10 +655,13 @@ mod tests {
         assert_eq!(en["screenshot"], "Screenshot saved");
         assert_eq!(en["saveFailed"], "Saving failed");
         assert_eq!(de["saveFailed"], "Speichern fehlgeschlagen");
-        assert_eq!(en["saveCleanedUp"], "An incomplete save was cleaned up");
         assert_eq!(
-            de["saveCleanedUp"],
-            "Ein unvollständiger Spielstand wurde bereinigt"
+            en["saveSetAside"],
+            "An incomplete save was put aside. Please save again."
+        );
+        assert_eq!(
+            de["saveRestored"],
+            "Ein Spielstand war unvollständig. Die letzte vollständige Fassung ist wieder da."
         );
         assert_eq!(
             de["controllerTooLate"],
