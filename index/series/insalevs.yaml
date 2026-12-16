@@ -3,7 +3,7 @@ description: "Tricky levels by the Keen community, built from only a handful of 
 translations:
   de:
     name: "InsaLevs"
-    description: "Knifflige Level aus der Keen-Community, gebaut aus nur einer Handvoll verschiedener Kacheln. Keen hat unendlich viele Leben, und die braucht er auch."
+    description: "Knifflige Levels aus der Keen-Community, gebaut aus nur einer Handvoll verschiedener Kacheln. Keen hat unendlich viele Leben, und die braucht er auch."
 episodes:
   - mod: insalevs
   - mod: insalevs-ii

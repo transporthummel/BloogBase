@@ -112,7 +112,7 @@ variants:
     translations:
       de:
         name: "Schwer"
-        description: "Schwerere Level; ein 5000-Punkte-Gegenstand ist nichts wert."
+        description: "Schwerere Levels; ein 5000-Punkte-Gegenstand ist nichts wert."
     recipe: { type: patch, patcher: CK1PATCH.EXE, patch: Hard.pat }
     fingerprint:
       sha256: ccd88614c9266d57fb78cd6f745dbf81f2d7fc24e8c768c80a2a99ed1e417d29

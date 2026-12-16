@@ -12,7 +12,7 @@ type: episode
 description: "Keen wanders a hazy Blue Mars whose levels are generated anew at every start; if one can't be finished, restart for a new set."
 translations:
   de:
-    description: "Keen irrt über einen dunstigen blauen Mars, dessen Level bei jedem Start neu entstehen; ist eines nicht zu schaffen, hilft ein Neustart."
+    description: "Keen irrt über einen dunstigen blauen Mars, dessen Levels bei jedem Start neu entstehen; ist eines nicht zu schaffen, hilft ein Neustart."
 links:
   keenwiki: https://keenwiki.shikadi.net/wiki/Simulator_Keen
 downloads:

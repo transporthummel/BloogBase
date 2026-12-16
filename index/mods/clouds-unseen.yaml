@@ -11,7 +11,7 @@ type: episode
 description: 'A funny black-and-white mod without a trace of Keen: "Character" hunts for four souvenirs of his crazy journey over 11 levels, one of them a secret level in colour.'
 translations:
   de:
-    description: 'Eine witzige Schwarz-Weiß-Mod ganz ohne Keen: "Character" sucht in 11 Leveln vier Andenken an seine verrückte Reise, darunter ein geheimes Level in Farbe.'
+    description: 'Eine witzige Schwarz-Weiß-Mod ganz ohne Keen: "Character" sucht in 11 Levels vier Andenken an seine verrückte Reise, darunter ein geheimes Level in Farbe.'
 links:
   keenwiki: https://keenwiki.shikadi.net/wiki/Clouds_Unseen
 downloads:
@@ -111,7 +111,7 @@ variants:
     translations:
       de:
         name: "Leicht"
-        description: "Leichtere Level."
+        description: "Leichtere Levels."
     root: EASY
     fingerprint:
       sha256: 7c67a157c593ac614c04162e33ec10c68621b4156dcfecdc5b8dbfe308af21fa

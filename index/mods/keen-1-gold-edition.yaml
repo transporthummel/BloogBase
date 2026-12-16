@@ -125,7 +125,7 @@ variants:
     translations:
       de:
         name: "Teil B"
-        description: "Sechzehn neue Level."
+        description: "Sechzehn neue Levels."
     root: "CK1GoldB"
     fingerprint:
       sha256: e0e513a7acf8393be580c8e7bed0f892f4af5e17f7f2ddc3fb2b25bb0a656c33
