@@ -1433,8 +1433,7 @@
     "gameMissing": "Not in your library yet."
   },
   "newLevels": {
-    "play": "Play new levels",
-    "playShort": "New levels",
+    "play": "New levels",
     "more": "More ways to start",
     "allLevels": "All levels",
     "hint_one": "“{{button}}” plays only the pack's new level, the others count as done.",

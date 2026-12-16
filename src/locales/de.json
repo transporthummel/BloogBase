@@ -1433,8 +1433,7 @@
     "gameMissing": "Noch nicht in deiner Bibliothek."
   },
   "newLevels": {
-    "play": "Neue Levels spielen",
-    "playShort": "Neue Levels",
+    "play": "Neue Levels",
     "more": "Weitere Startmöglichkeiten",
     "allLevels": "Alle Levels",
     "hint_one": "„{{button}}“ spielt nur das neue Level des Pakets, die anderen zählen als geschafft.",

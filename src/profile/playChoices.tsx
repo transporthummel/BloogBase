@@ -27,8 +27,8 @@ export type OtherVersions = {
  * pack that can start only its new levels, and the other ways to start it
  * for the arrow beside it (§9.6, §9.7); for a game, its other versions.
  * The page's and the library card's. `split` is null where there is
- * nothing to offer beside Play. `short` names Continue without "world"
- * and the new levels without "Play", for the narrow library card. Render
+ * nothing to offer beside Play. `short` names Continue without "world",
+ * for the narrow library card. Render
  * `dialog` somewhere on the page.
  */
 export function usePlayChoices(
@@ -107,7 +107,7 @@ export function usePlayChoices(
   const split = newLevels
     ? {
         kind: "newLevels" as const,
-        label: t(short ? "newLevels.playShort" : "newLevels.play"),
+        label: t("newLevels.play"),
         play: () => onPlay(null, undefined, true),
         items: [
           {

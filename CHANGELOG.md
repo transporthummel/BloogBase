@@ -28,6 +28,7 @@
 - The sidebar and the search fields name their keyboard shortcuts on hover.
 - Adding the game a mod waits for says what happens with a copy of another version.
 - The export dialog names the DOSBox config file it can add and says what it's for.
+- A level pack's page says "New levels" on its button, as its card does, so "Options" stays beside it.
 
 ### Bug Fixes
 

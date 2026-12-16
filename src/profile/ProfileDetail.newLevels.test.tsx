@@ -31,10 +31,10 @@ test("Play starts the new levels, after saying what that does", async () => {
   renderDetail();
   expect(
     await screen.findByText(
-      /“Play new levels” plays only the pack's 3 new levels, the others count as done/,
+      /“New levels” plays only the pack's 3 new levels, the others count as done/,
     ),
   ).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Play new levels" }));
+  await userEvent.click(screen.getByRole("button", { name: "New levels" }));
   const dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
   // A line each.
   expect(
@@ -58,7 +58,7 @@ test("Play starts the new levels, after saying what that does", async () => {
   expect(getNewLevelsShown()).toEqual(["pack"]);
 
   // Remembered for this pack: the next start goes right ahead.
-  await userEvent.click(screen.getByRole("button", { name: "Play new levels" }));
+  await userEvent.click(screen.getByRole("button", { name: "New levels" }));
   await vi.waitFor(() => expect(commands.launchProfile).toHaveBeenCalledTimes(2));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
@@ -66,7 +66,7 @@ test("Play starts the new levels, after saying what that does", async () => {
 test("the dialog comes again unless ticked, and Cancel starts nothing", async () => {
   withPack({ levels: [2], secretExits: [], pogo: false });
   renderDetail();
-  await userEvent.click(await screen.findByRole("button", { name: "Play new levels" }));
+  await userEvent.click(await screen.findByRole("button", { name: "New levels" }));
   let dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
   expect(dialog).toHaveTextContent("New in this pack: level 2.");
   expect(dialog).not.toHaveTextContent("pogo");
@@ -74,7 +74,7 @@ test("the dialog comes again unless ticked, and Cancel starts nothing", async ()
   await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
   expect(commands.launchProfile).not.toHaveBeenCalled();
 
-  await userEvent.click(screen.getByRole("button", { name: "Play new levels" }));
+  await userEvent.click(screen.getByRole("button", { name: "New levels" }));
   dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
   await userEvent.click(within(dialog).getByRole("checkbox", { name: "Don't show this again" }));
   await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
@@ -87,7 +87,7 @@ test("Details shows what the new levels do again, without starting", async () =>
   setNewLevelsShown("pack");
   renderDetail();
   expect(
-    await screen.findByText(/“Play new levels” plays only the pack's new level, the others/),
+    await screen.findByText(/“New levels” plays only the pack's new level, the others/),
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Details" }));
   const dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
@@ -123,12 +123,12 @@ test("a Keen 4-6 pack asks which level and how hard on every start", async () =>
   setNewLevelsShown("pack");
   renderDetail();
   expect(
-    await screen.findByText("“Play new levels” starts one of the pack's 2 new levels on its own."),
+    await screen.findByText("“New levels” starts one of the pack's 2 new levels on its own."),
   ).toBeInTheDocument();
   expect(screen.queryByText(/count as done/)).not.toBeInTheDocument();
   // The dialog says it all on every start.
   expect(screen.queryByRole("button", { name: "Details" })).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Play new levels" }));
+  await userEvent.click(screen.getByRole("button", { name: "New levels" }));
   let dialog = await screen.findByRole("dialog", { name: "Play a new level" });
   expect(dialog).toHaveTextContent("This level pack changes 2 levels.");
   expect(within(dialog).getByRole("radio", { name: /The Perilous Pit/ })).toBeChecked();
@@ -151,7 +151,7 @@ test("a Keen 4-6 pack asks which level and how hard on every start", async () =>
   );
 
   // Asked again, with the first level and Normal; Cancel starts nothing.
-  await userEvent.click(screen.getByRole("button", { name: "Play new levels" }));
+  await userEvent.click(screen.getByRole("button", { name: "New levels" }));
   dialog = await screen.findByRole("dialog", { name: "Play a new level" });
   expect(within(dialog).getByRole("radio", { name: /The Perilous Pit/ })).toBeChecked();
   expect(within(dialog).getByRole("radio", { name: "Normal" })).toBeChecked();

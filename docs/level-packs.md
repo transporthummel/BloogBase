@@ -3,7 +3,7 @@
 A level pack is a mod that brings new levels and little else. BloogBase
 labels them on their library card and page, groups them under "Level packs"
 when the library is grouped by type, and for Keen 1-6 can start only their
-new levels ("Play new levels").
+new levels ("New levels").
 
 ## Telling a level pack
 
@@ -45,10 +45,10 @@ goes up. Installed mods without it are classified in the background after
 the app starts. `docs/testing.md` has the checks over all installed mods
 and over the index.
 
-## Play new levels
+## New levels
 
 A level pack for Keen 1-6 that passes the checks below gets Play as a split
-button, on its page and its library card. Play's main half, "Play new
+button, on its page and its library card. Play's main half, "New
 levels", starts only the new levels; the arrow offers "All levels" (the
 usual start) and the mod's other variants. A line under the play row says
 what it does. When the start can't be planned any more (the pack or the
@@ -154,7 +154,7 @@ patcher or the episode itself, or through a batch file that runs one of
 them: in the launch's copy, `%1 %2 %3` go after the patch file or episode
 on those lines, before any `-nowait`, at which the game stops looking for
 `/TEDLEVEL` (`galaxy::batch_with_args`). A menu program can't pass them on,
-so a mod started by one gets no "Play new levels".
+so a mod started by one gets no "New levels".
 
 Keen Dreams has none: v1.0 ignores `/TEDLEVEL`, and 1.13 starts through a
 menu that doesn't pass arguments on.

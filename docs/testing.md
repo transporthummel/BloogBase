@@ -216,7 +216,7 @@ cargo test --lib new_levels::galaxy -- --ignored
 ```
 
 The first lists, for every Keen 1-6 level pack in `.local/dev-data`, what
-"Play new levels" offers (`src-tauri/src/new_levels/`). Keen 1-3: the pack's
+"New levels" offers (`src-tauri/src/new_levels/`). Keen 1-3: the pack's
 levels Keen reaches on the world map, Keen 1 levels left open for their
 secret exit, whether Keen gets the pogo, and the level he starts by. Keen
 4-6: the changed levels that aren't copies of another level, by the names
