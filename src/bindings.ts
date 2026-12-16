@@ -1640,6 +1640,8 @@ export type RecipeOption = {
 export type Repair = {
 	/**  Its path from the drive root. */
 	file: string,
+	/**  The slot as the game numbers it. */
+	slot: number | null,
 	outcome: Outcome,
 };
 

@@ -77,8 +77,12 @@ export function ExitMessage() {
   const saves = first.repaired.length > 0 && (
     <div className="text-sm">
       <ul className="select-text">
-        {first.repaired.map(({ file, outcome }) => (
-          <li key={file}>{t(SAVE_TEXT[outcome], { file })}</li>
+        {first.repaired.map(({ file, slot, outcome }) => (
+          <li key={file}>
+            {t(SAVE_TEXT[outcome], {
+              save: slot === null ? file : t("saves.slotFile", { slot, file }),
+            })}
+          </li>
         ))}
       </ul>
       <p className="mt-2">{t("exitMessage.saveHint")}</p>

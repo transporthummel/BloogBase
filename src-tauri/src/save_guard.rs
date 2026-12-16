@@ -26,6 +26,8 @@ use crate::saves;
 pub struct Repair {
     /// Its path from the drive root.
     pub file: String,
+    /// The slot as the game numbers it.
+    pub slot: Option<u32>,
     pub outcome: Outcome,
 }
 
@@ -274,6 +276,7 @@ impl Guard {
     fn note(&mut self, file: &str, outcome: Outcome) -> Repair {
         let repair = Repair {
             file: file.to_string(),
+            slot: saves::slot(self.game, file),
             outcome,
         };
         self.repaired.retain(|r| r.file != file);
@@ -400,7 +403,11 @@ pub mod tests {
 
     fn repair(outcome: Outcome) -> Repair {
         let file = SLOT.into();
-        Repair { file, outcome }
+        Repair {
+            file,
+            slot: Some(6),
+            outcome,
+        }
     }
 
     fn failed(outcome: Outcome) -> Seen {

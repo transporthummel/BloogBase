@@ -122,9 +122,9 @@ test("a new world the mod didn't make is mentioned, also after a quick end", asy
 });
 
 const REPAIRED = [
-  { file: "SAVEGAM5.CK4", outcome: "restored" },
-  { file: "SAVEGAM1.CK4", outcome: "removed" },
-  { file: "SAVEGAM2.CK4", outcome: "failed" },
+  { file: "SAVEGAM5.CK4", slot: 6, outcome: "restored" },
+  { file: "SAVEGAM1.CK4", slot: 2, outcome: "removed" },
+  { file: "OWN.SAV", slot: null, outcome: "failed" },
 ] as const;
 
 test("lists the saves the game couldn't write completely", async () => {
@@ -133,9 +133,9 @@ test("lists the saves the game couldn't write completely", async () => {
   const dialog = await screen.findByRole("dialog", {
     name: "Pak Een couldn’t save completely",
   });
-  expect(dialog).toHaveTextContent("SAVEGAM5.CK4: the last complete version is back.");
-  expect(dialog).toHaveTextContent("SAVEGAM1.CK4 was incomplete and was removed.");
-  expect(dialog).toHaveTextContent("SAVEGAM2.CK4 is incomplete and couldn’t be repaired.");
+  expect(dialog).toHaveTextContent("Slot 6 (SAVEGAM5.CK4): the last complete version is back.");
+  expect(dialog).toHaveTextContent("Slot 2 (SAVEGAM1.CK4) was incomplete and was removed.");
+  expect(dialog).toHaveTextContent("OWN.SAV is incomplete and couldn’t be repaired.");
   expect(dialog).toHaveTextContent("Check whether the disk is full.");
   await userEvent.setup().click(screen.getByRole("button", { name: "Close" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

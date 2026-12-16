@@ -305,9 +305,13 @@ mod tests {
         state
     }
 
-    fn back(file: &str, outcome: Outcome) -> Repair {
+    fn back(file: &str, slot: u32, outcome: Outcome) -> Repair {
         let file = file.into();
-        Repair { file, outcome }
+        Repair {
+            file,
+            slot: Some(slot),
+            outcome,
+        }
     }
 
     #[test]
@@ -325,8 +329,8 @@ mod tests {
         assert_eq!(
             guard.repaired(),
             [
-                back("SAVEGAM0.CK4", Outcome::Removed),
-                back(SLOT, Outcome::Restored)
+                back("SAVEGAM0.CK4", 1, Outcome::Removed),
+                back(SLOT, 6, Outcome::Restored)
             ]
         );
         assert_eq!(std::fs::read(state.join(SLOT)).unwrap(), whole);
@@ -379,7 +383,7 @@ mod tests {
             Some(0),
             true,
         );
-        assert_eq!(ended.repaired, [back(SLOT, Outcome::Restored)]);
+        assert_eq!(ended.repaired, [back(SLOT, 6, Outcome::Restored)]);
         assert_eq!(std::fs::read(state.join(SLOT)).unwrap(), whole);
         assert!(backups::list(&db, "keen4-1").unwrap().is_empty());
     }

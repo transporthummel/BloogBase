@@ -77,7 +77,7 @@ pub fn written_in(game: &Game, state: &Path) -> HashMap<String, SystemTime> {
 /// The slot number the game shows for a save file name: Keen 1-3 count from
 /// the digit in the name, the others number slots from 1 for file 0. Each
 /// folder numbers its own.
-fn slot(game: &Game, name: &str) -> Option<u32> {
+pub(crate) fn slot(game: &Game, name: &str) -> Option<u32> {
     let name = name.rsplit('/').next().unwrap_or(name);
     let pattern = game.saves.iter().find(|p| glob_match(p, name))?;
     let at = pattern.find('?')?;
