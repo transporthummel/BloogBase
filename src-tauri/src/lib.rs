@@ -40,6 +40,7 @@ mod quicksave;
 mod readme;
 mod recipe;
 mod runtime;
+mod save_guard;
 mod saves;
 mod session;
 mod settings;

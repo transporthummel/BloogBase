@@ -107,6 +107,9 @@ pub struct ProfileDirs {
     pub capture: PathBuf,
     /// First frames of the videos in `capture`.
     pub video_thumbs: PathBuf,
+    /// Saves the game couldn't write completely, moved out of its way
+    /// (`save_guard.rs`).
+    pub incomplete: PathBuf,
 }
 
 impl AppPaths {
@@ -153,6 +156,7 @@ impl AppPaths {
             exit_screen: root.join("generated").join("exit"),
             capture: root.join("capture"),
             video_thumbs: root.join("generated").join("video-thumbs"),
+            incomplete: root.join("incomplete"),
             config,
         }
     }

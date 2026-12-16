@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
+use std::time::SystemTime;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -41,6 +42,36 @@ pub struct SaveFile {
 pub fn is_save(game: &Game, name: &str) -> bool {
     game.in_save_dir(name)
         .is_some_and(|name| game.saves.iter().any(|p| glob_match(p, name)))
+}
+
+/// The saves of `game` in `state`, by path from the drive root, with when
+/// each last changed: in the root and in the folders the game keeps its
+/// saves in, under the names a mod may have given them.
+pub fn written_in(game: &Game, state: &Path) -> HashMap<String, SystemTime> {
+    let mut out = HashMap::new();
+    let dirs = std::iter::once("").chain(game.save_dirs.iter().map(String::as_str));
+    for dir in dirs {
+        let Ok(entries) = fs::read_dir(state.join(dir)) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let Ok(name) = entry.file_name().into_string() else {
+                continue;
+            };
+            let path = if dir.is_empty() {
+                name
+            } else {
+                format!("{dir}/{name}")
+            };
+            if !is_save(game, &path) {
+                continue;
+            }
+            if let Some(at) = entry.metadata().ok().and_then(|m| m.modified().ok()) {
+                out.insert(path, at);
+            }
+        }
+    }
+    out
 }
 
 /// The slot number the game shows for a save file name: Keen 1-3 count from

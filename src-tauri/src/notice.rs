@@ -49,36 +49,6 @@ fn is_quick_slot(name: &str) -> bool {
         .any(|slot| slot.eq_ignore_ascii_case(stem))
 }
 
-/// The saves of `game` in `state`, by path from the drive root, with when
-/// each last changed: in the root and in the folders the game keeps its
-/// saves in, under the names a mod may have given them.
-fn saves_in(game: &Game, state: &Path) -> HashMap<String, SystemTime> {
-    let mut out = HashMap::new();
-    let dirs = std::iter::once("").chain(game.save_dirs.iter().map(String::as_str));
-    for dir in dirs {
-        let Ok(entries) = fs::read_dir(state.join(dir)) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let Ok(name) = entry.file_name().into_string() else {
-                continue;
-            };
-            let path = if dir.is_empty() {
-                name
-            } else {
-                format!("{dir}/{name}")
-            };
-            if !saves::is_save(game, &path) {
-                continue;
-            }
-            if let Some(at) = entry.metadata().ok().and_then(|m| m.modified().ok()) {
-                out.insert(path, at);
-            }
-        }
-    }
-    out
-}
-
 /// The screenshots DOSBox took in `capture`, with when each last changed.
 fn screenshots_in(capture: &Path) -> HashMap<String, SystemTime> {
     let Ok(entries) = fs::read_dir(capture) else {
@@ -323,7 +293,8 @@ mod windows {
     use crate::catalog::Engine;
     use crate::pad_buttons::{Pads, Taps};
 
-    use super::{Notice, Videos, Watch, has_quick_save, saved, saves_in, screenshots_in, texts};
+    use super::{Notice, Videos, Watch, has_quick_save, saved, screenshots_in, texts};
+    use crate::saves;
 
     /// How often to look at F6 and F9: often enough not to miss a tap.
     const TICK: Duration = Duration::from_millis(25);
@@ -364,7 +335,7 @@ mod windows {
                     return;
                 }
             };
-            let mut saves = saves_in(game, &state);
+            let mut saves = saves::written_in(game, &state);
             let mut shots = screenshots_in(&capture);
             let mut videos = Videos::new(&capture);
             // When each notice last started, and when the one showing goes.
@@ -394,7 +365,9 @@ mod windows {
                     if f6_pressed || f9_pressed {
                         play(&window, pid, notice, &mut started, &mut until);
                     }
-                } else if f9_pressed && loads_quick_slot && !has_quick_save(&saves_in(game, &state))
+                } else if f9_pressed
+                    && loads_quick_slot
+                    && !has_quick_save(&saves::written_in(game, &state))
                 {
                     play(
                         &window,
@@ -407,7 +380,7 @@ mod windows {
                 (f6_was_down, f9_was_down) = (f6 && front, f9 && front);
 
                 if tick.is_multiple_of(FILES_EVERY) {
-                    let now = saves_in(game, &state);
+                    let now = saves::written_in(game, &state);
                     if saved(&saves, &now) && !just(&started, Notice::Saved) {
                         play(&window, pid, Notice::Saved, &mut started, &mut until);
                     }
@@ -657,17 +630,17 @@ mod tests {
     #[test]
     fn any_new_or_changed_save_is_a_save() {
         let tmp = tempfile::tempdir().unwrap();
-        let before = saves_in(keen4(), tmp.path());
+        let before = saves::written_in(keen4(), tmp.path());
         fs::write(tmp.path().join("CONFIG.CK4"), b"settings").unwrap();
-        let now = saves_in(keen4(), tmp.path());
+        let now = saves::written_in(keen4(), tmp.path());
         assert!(!saved(&before, &now), "settings aren't a save");
         fs::write(tmp.path().join("SAVEGAM0.CK4"), b"slot 1").unwrap();
-        let now = saves_in(keen4(), tmp.path());
+        let now = saves::written_in(keen4(), tmp.path());
         assert!(saved(&before, &now));
-        assert!(!saved(&now, &saves_in(keen4(), tmp.path())));
+        assert!(!saved(&now, &saves::written_in(keen4(), tmp.path())));
         assert!(!has_quick_save(&now));
         fs::write(tmp.path().join("SAVEGAM5.CK4"), b"quick").unwrap();
-        assert!(has_quick_save(&saves_in(keen4(), tmp.path())));
+        assert!(has_quick_save(&saves::written_in(keen4(), tmp.path())));
     }
 
     #[test]
@@ -715,7 +688,7 @@ mod tests {
         game.save_dirs = vec!["MOD".into()];
         fs::create_dir(tmp.path().join("MOD")).unwrap();
         fs::write(tmp.path().join("MOD/SAVEGAM5.CK4"), b"quick").unwrap();
-        let saves = saves_in(&game, tmp.path());
+        let saves = saves::written_in(&game, tmp.path());
         assert!(saves.contains_key("MOD/SAVEGAM5.CK4"));
         assert!(has_quick_save(&saves));
     }

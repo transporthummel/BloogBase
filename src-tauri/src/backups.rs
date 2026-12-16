@@ -7,6 +7,7 @@ use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
+use keen_saves::SaveLayout;
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -1421,6 +1422,37 @@ pub fn save_versions(db: &Db, profile_id: &str, file: &str) -> Result<Vec<SaveVe
     Ok(out)
 }
 
+/// The newest version of a save in the profile's backups that the game wrote
+/// completely. Only backups of the world and variant played: in others, the
+/// file is another game's.
+pub fn last_complete(
+    db: &Db,
+    profile_id: &str,
+    file: &str,
+    layout: SaveLayout,
+) -> Result<Option<Vec<u8>>> {
+    let world = crate::worlds::active_world(db, profile_id)?;
+    let variant = crate::variants::active_variant(db, profile_id)?;
+    for (id, path, _) in distinct_versions(backed_up(db, profile_id, file)?, None) {
+        let (backup, archive) = get_with_archive(db, id)?;
+        if backup.world != world || backup.variant != variant {
+            continue;
+        }
+        let files = match read_zip(Path::new(&archive)) {
+            Ok((files, _)) => files,
+            Err(e) => {
+                tracing::warn!("can't look for {file} in backup {id}: {e}");
+                continue;
+            }
+        };
+        let found = files.into_iter().find(|(name, _)| *name == path);
+        if let Some((_, data)) = found.filter(|(_, d)| keen_saves::is_complete(layout, d)) {
+            return Ok(Some(data));
+        }
+    }
+    Ok(None)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1737,6 +1769,45 @@ mod tests {
             names(&list(&db, "keen4-1").unwrap()),
             [Some(Reason::BeforeOverwrite); 2]
         );
+    }
+
+    #[test]
+    fn finds_the_last_complete_version() {
+        let (_tmp, paths, db) = setup();
+        let file = state(&paths).join("SAVEGAM0.CK4");
+        let backup = |data: &[u8]| {
+            fs::write(&file, data).unwrap();
+            create(&paths, &db, "keen4-1", Contents::State, Origin::User(None))
+                .unwrap()
+                .unwrap()
+                .id
+        };
+        // The 92 bytes of Keen 1-3 are the simplest layout.
+        let layout = SaveLayout::Vorticons;
+        let last = |name| last_complete(&db, "keen4-1", name, layout).unwrap();
+        assert_eq!(last("SAVEGAM0.CK4"), None);
+        backup(&[1; 92]);
+        backup(&[2; 92]);
+        backup(&[3; 50]);
+        assert_eq!(last("savegam0.ck4"), Some(vec![2; 92]));
+        assert_eq!(last("SAVEGAM1.CK4"), None);
+
+        // One of another world or variant isn't this save.
+        let other = backup(&[4; 92]);
+        assert_eq!(last("SAVEGAM0.CK4"), Some(vec![4; 92]));
+        for column in [
+            "world_id = 7, variant = NULL",
+            "world_id = NULL, variant = 'b'",
+        ] {
+            let sql = format!("UPDATE save_backups SET {column} WHERE id = ?1");
+            db.conn().execute(&sql, [other]).unwrap();
+            assert_eq!(last("SAVEGAM0.CK4"), Some(vec![2; 92]), "{column}");
+        }
+
+        // An archive that's gone is passed over.
+        let gone = backup(&[5; 92]);
+        fs::remove_file(get_with_archive(&db, gone).unwrap().1).unwrap();
+        assert_eq!(last("SAVEGAM0.CK4"), Some(vec![2; 92]));
     }
 
     #[test]
