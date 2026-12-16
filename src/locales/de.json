@@ -714,6 +714,8 @@
       "otherVersionMod": "Schießen mit einer Taste gibt es nur für <v>Version 1.31</v> des Spiels, und diese Mod läuft mit einer anderen."
     },
     "quicksave": {
+      "works": "F6 speichert sofort, F9 lädt diesen Stand wieder.",
+      "worksOnMap": "Auf der Weltkarte speichert F6 sofort, und F9 lädt diesen Stand wieder.",
       "otherVersionGame": "F6 und F9 (Schnellspeichern und -laden) gehen in dieser Version nicht. Speichere über das Menü des Spiels.",
       "worksIn": "In <v>{{version}}</v> gehen sie.",
       "notInMod": "F6 und F9 (Schnellspeichern und -laden) gehen in dieser Mod nicht. Speichere über das Menü des Spiels.",

@@ -714,6 +714,8 @@
       "otherVersionMod": "One-button firing is only available for <v>version 1.31</v> of the game, and this mod runs on another version."
     },
     "quicksave": {
+      "works": "F6 saves at once, F9 loads that save.",
+      "worksOnMap": "On the world map, F6 saves at once and F9 loads that save.",
       "otherVersionGame": "F6 and F9 (quicksave and quickload) don’t work in this version. Save through the game’s menu.",
       "worksIn": "They work in <v>{{version}}</v>.",
       "notInMod": "F6 and F9 (quicksave and quickload) don’t work in this mod. Save through the game’s menu.",

@@ -12,6 +12,7 @@ import {
   MonitorCog,
   Pencil,
   RefreshCw,
+  Save,
   SaveOff,
   Trash2,
 } from "lucide-react";
@@ -335,12 +336,15 @@ export function ProfileActions({
           ) : undefined
         }
       />
-      <QuickSaveNote
-        profileId={profile.id}
-        mod={profile.modId !== null}
-        game={game}
-        versions={versions}
-      />
+      {/* Nothing to press yet while the game is missing. */}
+      {profile.missingGame === null && (
+        <QuickSaveNote
+          profileId={profile.id}
+          mod={profile.modId !== null}
+          game={game}
+          versions={versions}
+        />
+      )}
       <MachineNote profileId={profile.id} />
       {openFolder.error && <Notice tone="error">{errorMessage(t, openFolder.error)}</Notice>}
 
@@ -566,7 +570,7 @@ function FiringNote({
 }
 
 /**
- * That F6 and F9 don't save and load here, where they don't; why, on asking.
+ * That F6 and F9 save and load here, or that they don't; why, on asking.
  * For a version of a game, the way to one where they do, if the library has it.
  */
 function QuickSaveNote({
@@ -600,7 +604,17 @@ function QuickSaveNote({
       enabled: s === "otherVersion" && !mod,
     })),
   });
-  if (!s || quickSaveAvailable(s)) return null;
+  if (!s) return null;
+  if (quickSaveAvailable(s)) {
+    // A mod's own QuickSave has its own rules on where it works.
+    const onMap = game?.engine === "vorticons" && s !== "modsOwn";
+    return (
+      <p className="flex items-start gap-1.5 text-sm text-muted">
+        <Save className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>{t(onMap ? "profile.quicksave.worksOnMap" : "profile.quicksave.works")}</span>
+      </p>
+    );
+  }
   // Waits for those before it, so the link doesn't change under the player.
   const at = statuses.findIndex((q) => q.isPending || quickSaveAvailable(q.data));
   const working = quickSaveAvailable(statuses[at]?.data) ? others[at] : undefined;

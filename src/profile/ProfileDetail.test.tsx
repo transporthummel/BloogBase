@@ -689,12 +689,11 @@ test("a mod waiting for Keen 6, which isn't sold, isn't sent to Steam and GOG", 
   expect(screen.queryByRole("button", { name: FIND_OWNED })).toBeNull();
 });
 
-test("says why F6 and F9 don't save and load where they don't", async () => {
+test("says that F6 and F9 save and load, or why they don't", async () => {
   vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("patchable"));
   renderDetail();
-  await screen.findByRole("heading", { name: keen4.title });
+  expect(await screen.findByText("F6 saves at once, F9 loads that save.")).toBeInTheDocument();
   expect(commands.profileQuicksave).toHaveBeenCalledWith("keen4-1");
-  expect(screen.queryByText(/QuickSave/)).toBeNull();
   cleanup();
 
   vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("otherVersion"));
