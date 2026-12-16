@@ -32,6 +32,7 @@
 - Searching the library lists the parts of a series together, in their order, as Discover does.
 - The Prisoner's Dilemma: Rick's saves are listed and backed up as saves too.
 - On a series' page, a level pack's button says "New levels" rather than "Continue".
+- Screen readers read a level pack's "New levels" button as that, not as Play.
 
 ### Misc
 

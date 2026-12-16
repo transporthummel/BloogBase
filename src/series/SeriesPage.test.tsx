@@ -195,8 +195,8 @@ test("a level pack played last offers its new levels, which don't go on with a s
     ],
   });
   renderPage("toast");
-  const play = await screen.findByText("New levels", { selector: "button" });
-  expect(play).not.toHaveTextContent("Continue");
+  const play = await screen.findByRole("button", { name: /^Play new levels of / });
+  expect(play).toHaveTextContent("New levels");
 });
 
 test("goes back to where it was opened from, named, else to Discover", async () => {

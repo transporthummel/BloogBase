@@ -365,7 +365,11 @@ function CardChoices({
           className="min-w-0 flex-1 px-2! whitespace-nowrap"
           onClick={choices.split.play}
           disabled={!canPlay}
-          aria-label={t("library.playGame", { game: name })}
+          // Says what the button does, as its text does.
+          aria-label={t(
+            choices.split.kind === "newLevels" ? "library.playNewLevels" : "library.playGame",
+            { game: name },
+          )}
           menuLabel={t(`library.${choices.split.kind}More`, { game: name })}
           items={choices.split.items}
         >

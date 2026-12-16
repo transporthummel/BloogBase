@@ -1203,7 +1203,7 @@ test("a level pack's card starts its new levels, the arrow all of them", async (
   localStorage.setItem("bloogbase.controlsShown", JSON.stringify(["galaxy"]));
   localStorage.setItem("bloogbase.newLevelsShown", JSON.stringify(["pack"]));
   renderLibrary();
-  const play = await screen.findByRole("button", { name: "Play The Pack" });
+  const play = await screen.findByRole("button", { name: "Play new levels of The Pack" });
   expect(play).toHaveTextContent("New levels");
   await userEvent.click(play);
   await vi.waitFor(() =>
