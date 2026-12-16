@@ -11,6 +11,7 @@ import { useJob } from "../jobs/queries";
 import { shortGameTitle, useGames } from "../catalog";
 import { profilesKey, useInstalls } from "../library/queries";
 import { getExportFolder, setExportFolder } from "../preferences";
+import { Check } from "../settings/parts";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Notice } from "../ui/Notice";
@@ -193,9 +194,9 @@ export function ExportDialog({
                 <span className="select-text break-all">{options.zip ? p.zip : p.folder}</span>
               </p>
             )}
-            <Option
+            <Check
               checked={options.zip}
-              onChange={set("zip")}
+              onChange={(e) => set("zip")(e.target.checked)}
               label={t("export.zip")}
               disabled={run.isPending}
             />
@@ -205,23 +206,23 @@ export function ExportDialog({
             {/* As the list of what always goes along has its line. */}
             <legend className="mb-2 text-sm text-muted">{t("export.optional")}</legend>
             {p.canIncludeGame && (
-              <Option
+              <Check
                 checked={chosen.withGame}
-                onChange={set("withGame")}
+                onChange={(e) => set("withGame")(e.target.checked)}
                 label={t("export.withGame", { game: gameName, size: fmt(p.sizes.game) })}
               />
             )}
             {p.baseMod !== null && (
-              <Option
+              <Check
                 checked={chosen.withBaseMod}
-                onChange={set("withBaseMod")}
+                onChange={(e) => set("withBaseMod")(e.target.checked)}
                 label={t("export.withBaseMod", { name: p.baseMod, size: fmt(p.sizes.baseMod) })}
               />
             )}
             {p.screenshots + p.videos > 0 && (
-              <Option
+              <Check
                 checked={chosen.captures}
-                onChange={set("captures")}
+                onChange={(e) => set("captures")(e.target.checked)}
                 label={t("export.captures", {
                   count: p.screenshots + p.videos,
                   size: fmt(p.sizes.captures),
@@ -229,16 +230,16 @@ export function ExportDialog({
               />
             )}
             {p.backups > 0 && (
-              <Option
+              <Check
                 checked={chosen.backups}
-                onChange={set("backups")}
+                onChange={(e) => set("backups")(e.target.checked)}
                 label={t("export.backups", { count: p.backups, size: fmt(p.sizes.backups) })}
               />
             )}
             {p.autoBackups > 0 && (
-              <Option
+              <Check
                 checked={chosen.autoBackups}
-                onChange={set("autoBackups")}
+                onChange={(e) => set("autoBackups")(e.target.checked)}
                 label={t("export.autoBackups", {
                   count: p.autoBackups,
                   size: fmt(p.sizes.autoBackups),
@@ -246,16 +247,17 @@ export function ExportDialog({
               />
             )}
             {p.archives > 0 && (
-              <Option
+              <Check
                 checked={chosen.archive}
-                onChange={set("archive")}
+                onChange={(e) => set("archive")(e.target.checked)}
                 label={t("export.archive", { size: fmt(p.sizes.archive) })}
               />
             )}
-            <Option
+            <Check
               checked={chosen.dosboxConf}
-              onChange={set("dosboxConf")}
+              onChange={(e) => set("dosboxConf")(e.target.checked)}
               label={t("export.dosboxConf")}
+              hint={t("export.dosboxConfHint")}
             />
           </fieldset>
           <p className="text-sm text-muted">
@@ -303,29 +305,5 @@ function Contents({ preview }: { preview: ExportPreview }) {
         ))}
       </ul>
     </div>
-  );
-}
-
-function Option({
-  checked,
-  onChange,
-  label,
-  disabled,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  label: string;
-  disabled?: boolean;
-}) {
-  return (
-    <label className="flex items-center gap-2 text-sm">
-      <input
-        type="checkbox"
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-      {label}
-    </label>
   );
 }
