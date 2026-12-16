@@ -506,7 +506,6 @@
     "keepSavesAndBackups_other": "Die {{count}} Spielstände samt Sicherungen behalten",
     "installAnyway": "Trotzdem installieren",
     "waitsFor": "Braucht {{game}}",
-    "gameMissing": "Spiel fehlt",
     "waitingHint": "Füge {{game}} deiner Bibliothek hinzu, um diese Mod zu spielen.",
     "waitingHint_otherVersion": "Diese Mod braucht {{game}}, du hast {{yours}}. Füge diese Version deiner Bibliothek hinzu, um die Mod zu spielen.",
     "yourCopy": "Du hast {{versions}}.",

@@ -219,7 +219,15 @@ export function ProfileActions({
     <div className="grid gap-3">
       {/* Wraps in a narrow hero (800 px window, split button) rather than clip "Options". */}
       <div className="flex flex-wrap items-stretch gap-2">
-        {choices.split && !blocked && !profile.running && !updating ? (
+        {profile.missingGame !== null ? (
+          // What to do about it, rather than a Play that can't, as on the card.
+          <GetGame
+            profile={profile}
+            game={game}
+            variant="primary"
+            className="min-w-44 px-8 py-3 text-base"
+          />
+        ) : choices.split && !blocked && !profile.running && !updating ? (
           <SplitButton
             onClick={choices.split.play}
             disabled={!canPlay}
@@ -239,17 +247,15 @@ export function ProfileActions({
             variant={blocked ? "danger" : "primary"}
             className={`min-w-44 px-8 py-3 text-base ${blocked ? "disabled:opacity-100" : ""}`}
           >
-            {profile.missingGame !== null
-              ? t("mods.gameMissing")
-              : noDosbox
-                ? t("runtime.missing")
-                : updating
-                  ? t("library.updating")
-                  : profile.running
-                    ? t("library.running")
-                    : profile.worlds
-                      ? choices.newLabel
-                      : t("library.play")}
+            {noDosbox
+              ? t("runtime.missing")
+              : updating
+                ? t("library.updating")
+                : profile.running
+                  ? t("library.running")
+                  : profile.worlds
+                    ? choices.newLabel
+                    : t("library.play")}
           </PlayButton>
         )}
         <Menu
@@ -445,22 +451,19 @@ function MissingGame({
   const requires = profile.missingVersions;
   const yours = useOwnedVersions(profile.gameId, game);
   return (
-    <div className="grid justify-items-start gap-2">
-      <Missing>
-        {t("mods.waitingHint", {
-          game: missingGame,
-          yours,
-          context: yours && requires.length > 0 ? "otherVersion" : undefined,
-        })}
-        {yours && requires.length > 0 && (
-          <>
-            {" "}
-            <WhyExactVersion requires={requires} />
-          </>
-        )}
-      </Missing>
-      <GetGame profile={profile} game={game} />
-    </div>
+    <Missing>
+      {t("mods.waitingHint", {
+        game: missingGame,
+        yours,
+        context: yours && requires.length > 0 ? "otherVersion" : undefined,
+      })}
+      {yours && requires.length > 0 && (
+        <>
+          {" "}
+          <WhyExactVersion requires={requires} />
+        </>
+      )}
+    </Missing>
   );
 }
 

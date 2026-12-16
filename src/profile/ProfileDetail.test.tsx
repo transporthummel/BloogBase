@@ -625,7 +625,9 @@ test("a mod waiting for its game says which one and can't be played", async () =
   expect(
     screen.getByText("Add Commander Keen 4 (v1.4 EGA) to your library to play this mod."),
   ).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Game missing" })).toBeDisabled();
+  // The way to the game stands where Play would.
+  expect(screen.getByRole("button", { name: "Add game" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
   expect(screen.queryByText(/^Runs on/)).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Options" }));
   // The mod's own entry, not also the one for a game.

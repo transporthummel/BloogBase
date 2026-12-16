@@ -162,7 +162,7 @@ test("a Keen 4-6 pack asks which level and how hard on every start", async () =>
 test("the hint at the readme names the button as it reads", async () => {
   withPack({ levels: [2], secretExits: [], pogo: false });
   vi.mocked(commands.modReadmes).mockResolvedValue(
-    ok([{ name: "README.TXT", text: "Run START.BAT", truncated: false }]) as never,
+    ok([{ file: "README.TXT", text: "Run START.BAT", html: false, pdf: false, word: false }]),
   );
   renderDetail();
   expect(await screen.findByText(/just press “New levels”/)).toBeInTheDocument();

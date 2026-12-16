@@ -506,7 +506,6 @@
     "keepSavesAndBackups_other": "Keep the {{count}} saved games and the backups",
     "installAnyway": "Install anyway",
     "waitsFor": "Needs {{game}}",
-    "gameMissing": "Game missing",
     "waitingHint": "Add {{game}} to your library to play this mod.",
     "waitingHint_otherVersion": "This mod needs {{game}}; you have {{yours}}. Add that version to your library to play it.",
     "yourCopy": "You have {{versions}}.",
