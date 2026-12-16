@@ -158,7 +158,7 @@
     "resetHint": "Puts all of BloogBase’s settings back to their defaults, except the language and how many backups it keeps, and shows the dialogs again you chose not to see again. Your games, mods and saves stay as they are.",
     "resetOpen": "Reset settings…",
     "resetTitle": "Reset all settings?",
-    "resetText": "Theme, display, sound, keys and controller go back to their defaults, and dialogs you chose not to see again show up again. Your games, mods, saves and backups stay.",
+    "resetText": "Theme, display, sound, keys, controller and the library’s sorting go back to their defaults, and dialogs you chose not to see again show up again. The language and how many backups BloogBase keeps stay, as do your games, mods, saves and backups.",
     "resetDosbox": "Also reset the DOSBox settings for all games and for each game",
     "resetPatches": "Also delete the custom patches of every game for good",
     "resetConfirm": "Reset",

@@ -158,7 +158,7 @@
     "resetHint": "Setzt alle Einstellungen von BloogBase auf ihren Standard zurück, außer der Sprache und wie viele Sicherungen es behält, und zeigt die Dialoge wieder, die du nicht mehr sehen wolltest. Deine Spiele, Mods und Spielstände bleiben, wie sie sind.",
     "resetOpen": "Einstellungen zurücksetzen…",
     "resetTitle": "Alle Einstellungen zurücksetzen?",
-    "resetText": "Farbschema, Bild, Ton, Tasten und Controller bekommen wieder ihren Standard, und Dialoge, die du nicht mehr sehen wolltest, erscheinen wieder. Deine Spiele, Mods, Spielstände und Sicherungen bleiben.",
+    "resetText": "Farbschema, Bild, Ton, Tasten, Controller und die Sortierung der Bibliothek bekommen wieder ihren Standard, und Dialoge, die du nicht mehr sehen wolltest, erscheinen wieder. Die Sprache und wie viele Sicherungen BloogBase behält, bleiben, ebenso deine Spiele, Mods, Spielstände und Sicherungen.",
     "resetDosbox": "Auch die DOSBox-Einstellungen für alle Spiele und für einzelne Spiele zurücksetzen",
     "resetPatches": "Auch die eigenen Patches aller Spiele endgültig löschen",
     "resetConfirm": "Zurücksetzen",
