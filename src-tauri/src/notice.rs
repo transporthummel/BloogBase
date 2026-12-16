@@ -9,6 +9,9 @@
 //! `src/notice.ts`). Windows only so far; the settings page can turn them
 //! all off.
 
+// Elsewhere `follow` does nothing, so what it uses on Windows is unused.
+#![cfg_attr(not(windows), allow(dead_code))]
+
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::Read;
