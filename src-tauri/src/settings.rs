@@ -42,7 +42,6 @@ pub fn set(db: &Db, key: &str, value: &str) -> Result<()> {
 const PREFERENCES: &[&str] = &[
     crate::app_window::START_FULLSCREEN,
     crate::backups::AUTO_KEY,
-    crate::backups::KEEP_KEY,
     crate::controller::CHOSEN,
     crate::dosconf::FULLSCREEN_KEY,
     crate::dosconf::CRT_KEY,
@@ -55,7 +54,8 @@ const PREFERENCES: &[&str] = &[
     crate::notice::SETTING_KEY,
 ];
 
-/// Puts every choice on the settings page back to its default.
+/// Puts every choice on the settings page back to its default, except how many
+/// backups to keep: a lower number would delete backups at the next one.
 pub fn reset_preferences(db: &Db) -> Result<()> {
     for key in PREFERENCES {
         delete(db, key)?;
@@ -202,7 +202,7 @@ mod tests {
             &db,
             &crate::backups::BackupSettings {
                 auto: false,
-                keep: 3,
+                keep: 30,
             },
         )
         .unwrap();
@@ -226,7 +226,8 @@ mod tests {
         );
         let backups = crate::backups::get_settings(&db).unwrap();
         assert!(backups.auto);
-        assert_eq!(backups.keep, crate::backups::DEFAULT_KEEP);
+        // A lower number would cost the player backups.
+        assert_eq!(backups.keep, 30);
         assert_eq!(
             crate::game_settings::get(&db).unwrap(),
             crate::game_settings::GameSettings::default()
