@@ -209,6 +209,16 @@ export function AddModDialog({
             </div>
           }
         >
+          {/* For a mod waiting for its game: where to get it, before the files. */}
+          {forGame && onFindOwned && (
+            <div className="grid justify-items-start gap-3 border-b border-border pb-4">
+              <p className="text-sm text-muted">{t("mods.ownedHintFor")}</p>
+              <Button variant="secondary" onClick={onFindOwned}>
+                <Search className="size-4" aria-hidden />
+                {t("library.findOwned")}
+              </Button>
+            </div>
+          )}
           <p className="text-sm text-muted">
             {replacing
               ? t("mods.replaceIntro")
@@ -231,7 +241,7 @@ export function AddModDialog({
           {inspect.error && <Notice tone="error">{errorMessage(t, inspect.error)}</Notice>}
           {!replacing && !forGame && <p className="text-sm text-muted">{t("mods.addMore")}</p>}
           {/* Bought later: the store search instead of finding the folder by hand. */}
-          {!replacing && onFindOwned && (
+          {!replacing && !forGame && onFindOwned && (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border pt-3 text-sm text-muted">
               {t("mods.ownedHint")}
               <Button variant="secondary" onClick={onFindOwned}>

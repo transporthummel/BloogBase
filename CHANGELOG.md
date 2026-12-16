@@ -37,6 +37,7 @@
 - Keen 1-3: The dialog before playing only the new levels says how many there are; their numbers, which the game never shows, are in "Details".
 - Keen 4-6: The dialog for picking a new level says how to go on with a save.
 - Keen 4-6: Enter starts the new level picked.
+- Adding the game a mod waits for starts with looking for it on Steam and GOG, and says that it's sold there.
 
 ### Bug Fixes
 

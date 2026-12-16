@@ -426,6 +426,7 @@
     "fromListHint": "Mods, die BloogBase und die Community empfehlen, getestet und mit einem Klick installiert.",
     "fromListAll": "Du hast alle Mods aus der Liste. Neue kommen von selbst dazu.",
     "browseList": "Mods ansehen",
+    "ownedHintFor": "Das Spiel gibt es bei GOG und Steam zu kaufen. Ist es von dort installiert, findet BloogBase es selbst:",
     "ownedHint": "Keen bei Steam oder GOG gekauft? BloogBase findet die Spiele selbst:",
     "addMore": "Du kannst auch mehrere auf einmal wählen oder Ordner und ZIP-Dateien einfach auf das Fenster ziehen.",
     "chooseZip": "ZIP-Datei wählen…",
