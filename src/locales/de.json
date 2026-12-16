@@ -714,6 +714,7 @@
     },
     "quicksave": {
       "otherVersionGame": "F6 und F9 (Schnellspeichern und -laden) gehen in dieser Version nicht. Speichere über das Menü des Spiels.",
+      "worksIn": "In <v>{{version}}</v> gehen sie.",
       "notInMod": "F6 und F9 (Schnellspeichern und -laden) gehen in dieser Mod nicht. Speichere über das Menü des Spiels.",
       "notInCopy": "F6 und F9 (Schnellspeichern und -laden) gehen mit dieser Kopie des Spiels nicht. Speichere über das Menü des Spiels.",
       "why": "Warum?",

@@ -293,3 +293,25 @@ test("removing a version names it and goes on to the version current then", asyn
     }),
   );
 });
+
+test("a version without QuickSave leads to one that has it, never to a demo", async () => {
+  withVersions();
+  vi.mocked(commands.profileQuicksave).mockImplementation((id) =>
+    Promise.resolve(ok(id === v14.id ? "otherVersion" : "patchable")),
+  );
+  renderDetail();
+  const link = await screen.findByText("v1.0 EGA", { selector: "p a" });
+  expect(link.closest("p")).toHaveTextContent(
+    "don’t work in this version. Save through the game’s menu. They work in v1.0 EGA.",
+  );
+  expect(commands.profileQuicksave).not.toHaveBeenCalledWith(demo.id);
+});
+
+test("without another version that has QuickSave, the note leads nowhere", async () => {
+  withVersions();
+  vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("otherVersion"));
+  renderDetail();
+  await vi.waitFor(() => expect(commands.profileQuicksave).toHaveBeenCalledWith(v10.id));
+  expect(await screen.findByText(/don’t work in this version/)).toBeInTheDocument();
+  expect(screen.queryByText(/They work in/)).toBeNull();
+});

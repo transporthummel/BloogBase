@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
@@ -56,7 +56,13 @@ import { GetGame } from "./GetGame";
 import { NewLevelsDialog } from "./NewLevelsDialog";
 import { RemoveGameDialog } from "./RemoveGameDialog";
 import { type OtherVersions, usePlayChoices } from "./playChoices";
-import { byVersion, currentGameVersion, versionsInTurn } from "../library/gameVersions";
+import {
+  byVersion,
+  currentGameVersion,
+  isPrerelease,
+  recommendedVersion,
+  versionsInTurn,
+} from "../library/gameVersions";
 
 /** A game's versions on its page: all of them, this one too. */
 export type PageVersions = OtherVersions & { current: Profile };
@@ -323,7 +329,12 @@ export function ProfileActions({
           ) : undefined
         }
       />
-      <QuickSaveNote profileId={profile.id} mod={profile.modId !== null} />
+      <QuickSaveNote
+        profileId={profile.id}
+        mod={profile.modId !== null}
+        game={game}
+        versions={versions}
+      />
       <MachineNote profileId={profile.id} />
       {openFolder.error && <Notice tone="error">{errorMessage(t, openFolder.error)}</Notice>}
 
@@ -551,8 +562,21 @@ function FiringNote({
   );
 }
 
-/** That F6 and F9 don't save and load here, where they don't; why, on asking. */
-function QuickSaveNote({ profileId, mod }: { profileId: string; mod: boolean }) {
+/**
+ * That F6 and F9 don't save and load here, where they don't; why, on asking.
+ * For a version of a game, the way to one where they do, if the library has it.
+ */
+function QuickSaveNote({
+  profileId,
+  mod,
+  game,
+  versions,
+}: {
+  profileId: string;
+  mod: boolean;
+  game?: Game;
+  versions?: PageVersions;
+}) {
   const { t } = useTranslation();
   const [why, setWhy] = useState(false);
   const reasonId = useId();
@@ -561,7 +585,23 @@ function QuickSaveNote({ profileId, mod }: { profileId: string; mod: boolean }) 
     queryFn: () => unwrap(commands.profileQuicksave(profileId)),
   });
   const s = status.data;
+  // Releases in the order they're recommended in; asked only where it helps.
+  const best = versions && recommendedVersion(versions.profiles, game);
+  const others = (versions?.profiles ?? [])
+    .filter((p) => p.id !== profileId && !isPrerelease(game, p))
+    .sort((a, b) => Number(b === best) - Number(a === best));
+  const statuses = useQueries({
+    queries: others.map((p) => ({
+      queryKey: profileQuickSaveKey(p.id),
+      queryFn: () => unwrap(commands.profileQuicksave(p.id)),
+      enabled: s === "otherVersion" && !mod,
+    })),
+  });
   if (!s || quickSaveAvailable(s)) return null;
+  // Waits for those before it, so the link doesn't change under the player.
+  const at = statuses.findIndex((q) => q.isPending || quickSaveAvailable(q.data));
+  const working = quickSaveAvailable(statuses[at]?.data) ? others[at] : undefined;
+  const label = working && versions?.labels.get(working.id);
   const { note, reason } = quickSaveNote(s, mod);
   return (
     <div className="flex items-start gap-1.5 text-sm text-muted">
@@ -569,6 +609,24 @@ function QuickSaveNote({ profileId, mod }: { profileId: string; mod: boolean }) 
       <div>
         <p>
           {t(note)}
+          {working && label && (
+            <>
+              {" "}
+              <Trans
+                i18nKey="profile.quicksave.worksIn"
+                values={{ version: label }}
+                components={{
+                  v: (
+                    <Link
+                      to="/profiles/$profileId"
+                      params={{ profileId: working.id }}
+                      className="text-ink underline underline-offset-2"
+                    />
+                  ),
+                }}
+              />
+            </>
+          )}
           {reason && (
             <>
               {" "}

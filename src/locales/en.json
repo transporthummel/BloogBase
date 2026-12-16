@@ -714,6 +714,7 @@
     },
     "quicksave": {
       "otherVersionGame": "F6 and F9 (QuickSave and QuickLoad) don’t work in this version. Save through the game’s menu.",
+      "worksIn": "They work in <v>{{version}}</v>.",
       "notInMod": "F6 and F9 (QuickSave and QuickLoad) don’t work in this mod. Save through the game’s menu.",
       "notInCopy": "F6 and F9 (QuickSave and QuickLoad) don’t work with this copy of the game. Save through the game’s menu.",
       "why": "Why?",
