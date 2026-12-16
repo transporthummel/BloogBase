@@ -48,7 +48,7 @@ export function Field({
   return (
     <div className="grid gap-1">
       {field}
-      <p id={hintId} className="max-w-prose text-xs text-muted">
+      <p id={hintId} className="max-w-[60ch] text-xs text-muted">
         {hint}
       </p>
     </div>
@@ -69,7 +69,7 @@ export function Check({
         {label}
       </label>
       {hint && (
-        <p id={hintId} className="ml-6 max-w-prose text-xs text-muted">
+        <p id={hintId} className="ml-6 max-w-[60ch] text-xs text-muted">
           {hint}
         </p>
       )}
