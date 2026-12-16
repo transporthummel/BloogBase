@@ -31,7 +31,12 @@ beforeEach(() => {
   } as never);
 });
 
-function ended(message: string | null, startProblem = false, noWorld = false) {
+function ended(
+  message: string | null,
+  startProblem = false,
+  noWorld = false,
+  repaired: PlaySessionEnded["repaired"] = [],
+) {
   act(() =>
     listener!({
       payload: {
@@ -41,6 +46,7 @@ function ended(message: string | null, startProblem = false, noWorld = false) {
         message,
         startProblem,
         noWorld,
+        repaired,
       },
     }),
   );
@@ -113,4 +119,39 @@ test("a new world the mod didn't make is mentioned, also after a quick end", asy
   ended(null, true, true);
   const quick = await screen.findByRole("dialog", { name: "Pak Een ended right away" });
   expect(quick).toHaveTextContent("so none was kept");
+});
+
+const REPAIRED = [
+  { file: "SAVEGAM5.CK4", restored: true },
+  { file: "SAVEGAM1.CK4", restored: false },
+];
+
+test("lists the saves the game couldn't write completely", async () => {
+  renderIt();
+  ended(null, false, false, REPAIRED);
+  const dialog = await screen.findByRole("dialog", {
+    name: "Pak Een couldn’t save completely",
+  });
+  expect(dialog).toHaveTextContent("SAVEGAM5.CK4: the last complete version is back.");
+  expect(dialog).toHaveTextContent("SAVEGAM1.CK4 was incomplete and was removed.");
+  expect(dialog).toHaveTextContent("Check whether the disk is full.");
+  await userEvent.setup().click(screen.getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("repaired saves stand in the same dialog as everything else", async () => {
+  renderIt();
+  ended("Disk full", false, false, REPAIRED);
+  const message = await screen.findByRole("dialog", { name: "Pak Een ended with a message" });
+  expect(message).toHaveTextContent("the last complete version is back");
+  await userEvent.setup().click(screen.getByRole("button", { name: "Close" }));
+
+  ended(null, true, true, REPAIRED);
+  const quick = await screen.findByRole("dialog", { name: "Pak Een ended right away" });
+  expect(quick).toHaveTextContent("the last complete version is back");
+  await userEvent.setup().click(screen.getByRole("button", { name: "All fine" }));
+
+  ended(null, false, true, REPAIRED);
+  const world = await screen.findByRole("dialog", { name: "Pak Een made no world" });
+  expect(world).toHaveTextContent("the last complete version is back");
 });

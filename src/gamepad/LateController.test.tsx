@@ -57,6 +57,7 @@ test("a controller connected during a game asks for a restart, until the game en
         message: null,
         startProblem: false,
         noWorld: false,
+        repaired: [],
       },
     }),
   );

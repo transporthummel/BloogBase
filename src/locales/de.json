@@ -1084,7 +1084,11 @@
     "shortText": "Wenn die Mod nicht richtig gestartet ist, kannst du das auf GitHub melden. BloogBase stellt zusammen, was zum Finden des Problems nötig ist.",
     "fine": "Alles in Ordnung",
     "noWorldTitle": "{{name}} hat keine Welt erzeugt",
-    "noWorldText": "Die Mod hat nicht alle Dateien einer neuen Welt erzeugt, daher wurde keine behalten."
+    "noWorldText": "Die Mod hat nicht alle Dateien einer neuen Welt erzeugt, daher wurde keine behalten.",
+    "saveTitle": "{{name}} konnte nicht vollständig speichern",
+    "saveRestored": "{{file}}: Die letzte vollständige Fassung ist wieder da.",
+    "saveRemoved": "{{file}} war unvollständig und wurde entfernt.",
+    "saveHint": "Prüfe, ob der Datenträger voll ist."
   },
   "modReport": {
     "button": "Mod startet nicht?",

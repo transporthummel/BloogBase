@@ -1,7 +1,7 @@
 import { Bug } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { events } from "../bindings";
+import { events, type Repair } from "../bindings";
 import { useProfiles } from "../library/queries";
 import { ModReportDialog } from "../mods/ModReport";
 import { Button } from "../ui/Button";
@@ -13,13 +13,16 @@ type Ended = {
   startProblem: boolean;
   /** A new world was to begin, but the mod generated none (§9.6). */
   noWorld: boolean;
+  /** Saves the game couldn't write completely. */
+  repaired: Repair[];
 };
 
 /**
  * Shows what a game printed on the DOS screen when it ended, e.g. a
  * patcher's error: DOSBox closes right away, so nobody could read it. When a
  * mod's first session with its setup ended like that, or after only a few
- * seconds, it offers to report that the mod doesn't start.
+ * seconds, it offers to report that the mod doesn't start. Also lists the
+ * saves the game couldn't write completely and what became of them.
  */
 export function ExitMessage() {
   const { t } = useTranslation();
@@ -29,9 +32,9 @@ export function ExitMessage() {
 
   useEffect(() => {
     const unlisten = events.playSessionEnded.listen(({ payload }) => {
-      const { profileId, message, startProblem, noWorld } = payload;
-      if (message || startProblem || noWorld)
-        setEnded((e) => [...e, { profileId, message, startProblem, noWorld }]);
+      const { profileId, message, startProblem, noWorld, repaired } = payload;
+      if (message || startProblem || noWorld || repaired.length > 0)
+        setEnded((e) => [...e, { profileId, message, startProblem, noWorld, repaired }]);
     });
     return () => {
       unlisten.then((f) => f());
@@ -64,10 +67,25 @@ export function ExitMessage() {
     </Button>
   );
 
+  const saves = first.repaired.length > 0 && (
+    <div className="text-sm">
+      <ul className="select-text">
+        {first.repaired.map(({ file, restored }) => (
+          <li key={file}>
+            {t(restored ? "exitMessage.saveRestored" : "exitMessage.saveRemoved", { file })}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2">{t("exitMessage.saveHint")}</p>
+    </div>
+  );
+
   if (!first.message && !first.startProblem) {
+    const title = first.noWorld ? "exitMessage.noWorldTitle" : "exitMessage.saveTitle";
     return (
-      <Dialog title={t("exitMessage.noWorldTitle", { name })} onClose={close}>
-        <p className="text-sm">{t("exitMessage.noWorldText")}</p>
+      <Dialog title={t(title, { name })} onClose={close}>
+        {first.noWorld && <p className="text-sm">{t("exitMessage.noWorldText")}</p>}
+        {saves}
         <div className="flex justify-end">
           <Button data-autofocus onClick={close}>
             {t("common.close")}
@@ -80,6 +98,7 @@ export function ExitMessage() {
     return (
       <Dialog title={t("exitMessage.shortTitle", { name })} onClose={close}>
         {first.noWorld && <p className="text-sm">{t("exitMessage.noWorldText")}</p>}
+        {saves}
         <p className="text-sm">{t("exitMessage.shortText")}</p>
         <div className="flex flex-wrap justify-end gap-2">
           {report}
@@ -97,6 +116,7 @@ export function ExitMessage() {
       <pre className="max-h-[50vh] overflow-auto rounded-lg bg-black p-3 font-mono text-sm whitespace-pre-wrap text-[#aaa] select-text">
         {first.message}
       </pre>
+      {saves}
       <div className="flex flex-wrap justify-end gap-2">
         {report}
         <Button data-autofocus onClick={close}>

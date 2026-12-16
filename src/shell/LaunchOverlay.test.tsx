@@ -166,6 +166,7 @@ test("goes when the game fails or ends before, or on a click", async () => {
         message: null,
         startProblem: false,
         noWorld: false,
+        repaired: [],
       },
     }),
   );
