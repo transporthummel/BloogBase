@@ -47,6 +47,7 @@
 - The library no longer points to more mods in Discover when all of them are installed.
 - The hint above a mod's readme names its Play button as it reads, such as "New levels".
 - The dialog on playing only the new levels shows again if the start was cancelled at the controls.
+- The hint above the readme of a mod that waits for its game no longer names a Play button that isn't there.
 
 ### Misc
 

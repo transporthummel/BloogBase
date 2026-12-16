@@ -184,3 +184,24 @@ test("a mod's README tab never shows its game's documents", async () => {
   expect(await screen.findByRole("tab", { name: /^Saves/ })).toBeInTheDocument();
   expect(commands.gameReadmes).not.toHaveBeenCalled();
 });
+
+test("a mod still waiting for its game names no button to press above its README", async () => {
+  vi.mocked(commands.listProfiles).mockResolvedValue(
+    ok([
+      {
+        ...profile,
+        modId: "aurora-bliss",
+        label: "Aurora Bliss",
+        installId: null,
+        missingGame: "Commander Keen 4 (v1.4 EGA)",
+      },
+    ]),
+  );
+  vi.mocked(commands.listMods).mockResolvedValue(ok([aurora]));
+  vi.mocked(commands.modReadmes).mockResolvedValue(
+    ok([{ file: "README.TXT", text: "Run START.BAT", html: false, pdf: false, word: false }]),
+  );
+  renderDetail();
+  expect(await screen.findByText(/Run START.BAT/)).toBeInTheDocument();
+  expect(screen.queryByText(/just press/)).toBeNull();
+});

@@ -322,12 +322,15 @@ export function ProfileDetail({
             {readmes.data && tab === "readme" && (
               <>
                 {/* Readmes tell players of their time to run batch files and set up DOSBox. */}
-                <p className="mb-3 flex items-start gap-2 text-sm text-muted">
-                  <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  {t(profile.modId ? "readme.handled" : "readme.handledGame", {
-                    button: playLabel(t, profile),
-                  })}
-                </p>
+                {/* Not while the game is missing: there's no button to press yet. */}
+                {profile.missingGame === null && (
+                  <p className="mb-3 flex items-start gap-2 text-sm text-muted">
+                    <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    {t(profile.modId ? "readme.handled" : "readme.handledGame", {
+                      button: playLabel(t, profile),
+                    })}
+                  </p>
+                )}
                 {profile.modId ? (
                   <ReadmePanel key={profile.id} modId={profile.modId} readmes={readmes.data} />
                 ) : (
