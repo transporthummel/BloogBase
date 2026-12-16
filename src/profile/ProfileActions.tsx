@@ -50,7 +50,7 @@ import { Notice } from "../ui/Notice";
 import { PlayButton } from "../ui/PlayButton";
 import { SplitButton } from "../ui/SplitButton";
 import { oneButtonFiringKey, profileFiringKey } from "./firing";
-import { profileQuickSaveKey } from "./quicksave";
+import { profileQuickSaveKey, quickSaveAvailable } from "./quicksave";
 import { ExportDialog } from "./ExportDialog";
 import { GetGame } from "./GetGame";
 import { NewLevelsDialog } from "./NewLevelsDialog";
@@ -559,7 +559,7 @@ function QuickSaveNote({ profileId, mod }: { profileId: string; mod: boolean }) 
     queryFn: () => unwrap(commands.profileQuicksave(profileId)),
   });
   const s = status.data;
-  if (!s || s === "patchable" || s === "builtIn" || s === "modsOwn") return null;
+  if (!s || quickSaveAvailable(s)) return null;
   return (
     <p className="flex items-start gap-1.5 text-sm text-muted">
       <SaveOff className="mt-0.5 size-4 shrink-0" aria-hidden />

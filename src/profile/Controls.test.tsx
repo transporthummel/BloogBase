@@ -13,6 +13,7 @@ vi.mock("../bindings", () => ({
   commands: {
     oneButtonFiring: vi.fn(),
     profileFiring: vi.fn(),
+    profileQuicksave: vi.fn(),
     controllerConnected: vi.fn(),
     controllerLayout: vi.fn(),
     gameSettings: vi.fn(),
@@ -63,6 +64,7 @@ function keysFor(action: string) {
 
 beforeEach(() => {
   setFiring(false, null);
+  vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("patchable"));
   vi.mocked(commands.controllerConnected).mockResolvedValue(null);
   vi.mocked(commands.controllerLayout).mockResolvedValue(ok(null));
   vi.mocked(commands.gameSettings).mockResolvedValue(
@@ -236,4 +238,32 @@ test("on a Mac, the controller's texts name its keys", async () => {
   expect(padSays("A")).toEqual(["A: Confirm (↩ return)"]);
   expect(padSays("Left stick").join()).toContain("space, ⌫ delete");
   vi.restoreAllMocks();
+});
+
+test("a mod with QuickSave of its own shows it on both", async () => {
+  vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("modsOwn"));
+  await renderSheet(game("keen4", "galaxy"), profile("foray"), "controller");
+  await userEvent.click(screen.getByRole("button", { name: "Menus (hold View)" }));
+  expect(padSays("RB")).toEqual(["RB: Quicksave (F6)"]);
+  expect(padSays("LB")).toEqual(["LB: Quickload (F9), Hold: more letters"]);
+  await userEvent.click(screen.getByRole("button", { name: "Keyboard" }));
+  expect(keysFor("Quicksave")).toBe("F6");
+  expect(keysFor("Quickload")).toBe("F9");
+});
+
+test("without QuickSave, neither shows it", async () => {
+  vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("otherVersion"));
+  await renderSheet(game("keen4", "galaxy"), profile(), "controller");
+  await userEvent.click(screen.getByRole("button", { name: "Menus (hold View)" }));
+  expect(padSays("RB")).toEqual([]);
+  expect(padSays("LB")).toEqual(["LB: Hold: more letters"]);
+  await userEvent.click(screen.getByRole("button", { name: "Keyboard" }));
+  expect(screen.queryByText(/Quicksave|Quickload/)).toBeNull();
+});
+
+test("a QuickSave status that can't be told shows the rest", async () => {
+  vi.mocked(commands.profileQuicksave).mockRejectedValue(new Error("no profile"));
+  await renderSheet(game("keen4", "galaxy"));
+  expect(keysFor("Shoot")).toBe("Space");
+  expect(screen.queryByText("Quicksave")).toBeNull();
 });

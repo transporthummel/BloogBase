@@ -40,6 +40,7 @@ import {
 } from "./controller";
 import { oneButtonFiringKey, profileFiringKey } from "./firing";
 import { Keycap } from "./Keycap";
+import { profileQuickSaveKey, quickSaveAvailable } from "./quicksave";
 import { isMac, keysContext } from "../platform";
 import { keyLabel } from "./keyLabel";
 import { type Callout, PadDrawing } from "./PadDrawing";
@@ -239,14 +240,22 @@ export function ControlsSheet({
     queryKey: gameSettingsKey,
     queryFn: () => unwrap(commands.gameSettings()),
   });
+  const quicksaveStatus = useQuery({
+    queryKey: profileQuickSaveKey(profile.id),
+    queryFn: () => unwrap(commands.profileQuicksave(profile.id)),
+  });
+  const quicksave = quickSaveAvailable(quicksaveStatus.data);
   const space = spaceFires(enabled.data, firing.data);
   const keys = keysInEffect(settings.data?.keys ?? noKeys, game, profile.versionId, enabled.data);
-  const sheet = sheetFor(game, space, keys);
+  const sheet = sheetFor(game, space, keys, quicksave);
   // A copy the patch fits, with the setting off: worth a pointer.
   const offerSpace = firing.data === "patchable" && enabled.data === false;
 
   // Waits for the answer (at most a moment), so the view doesn't switch.
-  const ready = (chosen !== undefined || !connected.isPending) && !chosenLayout.isPending;
+  const ready =
+    (chosen !== undefined || !connected.isPending) &&
+    !chosenLayout.isPending &&
+    !quicksaveStatus.isPending;
   const windowGroup = (
     <Group title={t("controls.window")} heading={heading}>
       {view === "controller" ? (
@@ -307,7 +316,11 @@ export function ControlsSheet({
       {choosingKeys && <KeysDialog onClose={() => setChoosingKeys(false)} />}
 
       {ready && view === "controller" && (
-        <ControllerSheet pad={padFor(game.engine, space)} layout={layout} heading={heading}>
+        <ControllerSheet
+          pad={padFor(game.engine, space, quicksave)}
+          layout={layout}
+          heading={heading}
+        >
           {windowGroup}
         </ControllerSheet>
       )}

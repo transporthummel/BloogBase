@@ -53,9 +53,15 @@ export function keysInEffect(
 /**
  * The keys from the games' own help and source code (Keen 1's HELPTEXT,
  * Keen Dreams' source), the cheats from KeenWiki. Cheats that need a start
- * parameter are left out, as BloogBase can't set one.
+ * parameter are left out, as BloogBase can't set one. `quicksave`: whether
+ * F6 and F9 save and load.
  */
-export function sheetFor(game: Pick<Game, "id" | "engine">, space: boolean, keys: GameKeys): Sheet {
+export function sheetFor(
+  game: Pick<Game, "id" | "engine">,
+  space: boolean,
+  keys: GameKeys,
+  quicksave: boolean,
+): Sheet {
   const moved = (key: number | null, id: string) => ({
     id: key === null ? id : keyId(key),
     changed: key !== null,
@@ -77,6 +83,12 @@ export function sheetFor(game: Pick<Game, "id" | "engine">, space: boolean, keys
     { keys: ["ctrl", "f5"], action: "screenshot" },
     { keys: ["ctrl", "f7"], action: "video" },
   ];
+  const quick: Binding[] = quicksave
+    ? [
+        { keys: ["f6"], action: "quicksave" },
+        { keys: ["f9"], action: "quickload" },
+      ]
+    : [];
   switch (game.engine) {
     case "vorticons":
       return {
@@ -106,6 +118,7 @@ export function sheetFor(game: Pick<Game, "id" | "engine">, space: boolean, keys
           { keys: ["f2"], action: "sound" },
           { keys: ["f3"], action: "keys" },
           { keys: ["f5"], action: "save" },
+          ...quick,
         ],
         window,
         cheats: [
@@ -124,6 +137,7 @@ export function sheetFor(game: Pick<Game, "id" | "engine">, space: boolean, keys
           { keys: ["enter"], action: "status" },
           { keys: ["esc"], action: "menu" },
           { keys: ["f1"], action: "help" },
+          ...quick,
         ],
         window,
         cheats: [{ keys: ["b", "a", "t"], action: "bat" }],
@@ -145,10 +159,7 @@ export function sheetFor(game: Pick<Game, "id" | "engine">, space: boolean, keys
         move: "dreams",
         moving,
         actions: [jump, binding(keys.fire, "alt", "throw")],
-        game: [
-          { keys: ["space"], action: "status" },
-          { keys: ["esc"], action: "menu" },
-        ],
+        game: [{ keys: ["space"], action: "status" }, { keys: ["esc"], action: "menu" }, ...quick],
         window,
         cheats: [],
         debug: {
@@ -200,8 +211,9 @@ export interface PadSheet {
  * (`src-tauri/src/keymap.rs`). The buttons press the game's own keys, so a
  * changed key changes nothing here. `space`: one-button firing (see
  * {@link spaceFires}); without it, Keen 1-3 shoot with Jump and Pogo together.
+ * `quicksave`: whether F6 and F9 save and load; only then they're bound.
  */
-export function padFor(engine: Engine, space: boolean): PadSheet {
+export function padFor(engine: Engine, space: boolean, quicksave: boolean): PadSheet {
   const move: PadBinding[] = [
     { input: "ls", label: "pad.move" },
     { input: "dpad", label: "pad.move", more: "diagonal" },
@@ -220,6 +232,7 @@ export function padFor(engine: Engine, space: boolean): PadSheet {
     { input: "x", label: "pad.no" },
     { input: "y", label: "pad.yes" },
   ];
+  const saves: PadBinding[] = quicksave ? [{ input: "rb", label: "pad.quicksave" }] : [];
   if (engine === "vorticons") {
     return {
       play: [
@@ -233,8 +246,9 @@ export function padFor(engine: Engine, space: boolean): PadSheet {
         ...answers,
         { input: "b", label: "pad.title" },
         { input: "menu", label: "pad.dos" },
-        { input: "rb", label: "pad.save" },
-        { input: "lb", label: "pad.sound" },
+        ...saves,
+        ...(quicksave ? [{ input: "lb", label: "pad.quickload" } as const] : []),
+        { input: "ls", label: "pad.save" },
         { input: "lt", label: "action.video" },
         { input: "rt", label: "pad.fullscreen" },
         { input: "rs", label: "pad.slots", values: { from: "1", to: "4" }, more: "slot9" },
@@ -263,7 +277,10 @@ export function padFor(engine: Engine, space: boolean): PadSheet {
     menu: [
       ...answers,
       { input: "b", label: "pad.back" },
-      { input: "lb", label: "pad.moreLetters" },
+      ...saves,
+      quicksave
+        ? { input: "lb", label: "pad.quickload", more: "moreLetters" }
+        : { input: "lb", label: "pad.moreLetters" },
       { input: "lt", label: "action.video" },
       { input: "rt", label: "pad.fullscreen" },
       letters("A", "D", "O–R"),
