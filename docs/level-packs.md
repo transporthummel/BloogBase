@@ -91,9 +91,10 @@ open. There's no save to load.
   program asks; Keen 3: level 16). Otherwise the map ends up all done.
   The high score is entered on "Quit to Title" anyway.
 
-The first start shows a dialog: which levels are new, that the others are
-done, that it takes "New Game" in the game, which stay open for a secret exit, where Keen starts, and whether he
-has the pogo. A "Don't show this again" box, ticked by default, is kept per
+The first start shows a dialog: that it takes "New Game" in the game, how many
+levels are new, that the others are done, whether some stay open for a secret
+exit, where Keen starts, and whether he has the pogo. "Details" on the page
+opens it again, with the levels' numbers. A "Don't show this again" box, ticked by default, is kept per
 pack on this device (`bloogbase.newLevelsShown`) once the game starts.
 
 It's offered when:

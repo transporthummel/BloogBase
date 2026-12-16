@@ -44,10 +44,10 @@ test("Play starts the new levels, after saying what that does", async () => {
       .getAllByRole("listitem")
       .map((li) => li.textContent),
   ).toEqual([
-    "New in this pack: levels 2, 3 and 7.",
+    "This pack has 3 new levels.",
     "All the others are already done on the world map.",
-    "Keen starts right next to level 2.",
-    "Level 13 stays open too: its secret exit takes you to a new level.",
+    "Keen starts right next to a new level.",
+    "One old level stays open too: its secret exit takes you to a new one.",
     "Keen's pogo stick is already packed.",
     "If the new levels don't lead to the ending, the run is over once they're done.",
   ]);
@@ -69,7 +69,7 @@ test("the dialog comes again unless ticked, and Cancel starts nothing", async ()
   renderDetail();
   await userEvent.click(await screen.findByRole("button", { name: "New levels" }));
   let dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
-  expect(dialog).toHaveTextContent("New in this pack: level 2.");
+  expect(dialog).toHaveTextContent("This pack has one new level.");
   expect(dialog).not.toHaveTextContent("pogo");
   expect(dialog).not.toHaveTextContent("right next to");
   await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -81,6 +81,15 @@ test("the dialog comes again unless ticked, and Cancel starts nothing", async ()
   await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
   await vi.waitFor(() => expect(commands.launchProfile).toHaveBeenCalledTimes(1));
   expect(getNewLevelsShown()).toEqual([]);
+});
+
+test("Details gives the levels' numbers", async () => {
+  withPack({ levels: [2, 3, 7], secretExits: [13], pogo: false });
+  renderDetail();
+  await userEvent.click(await screen.findByRole("button", { name: "Details" }));
+  const dialog = await screen.findByRole("dialog", { name: "Only the new levels" });
+  expect(dialog).toHaveTextContent("New in this pack: levels 2, 3 and 7.");
+  expect(dialog).toHaveTextContent("Level 13 stays open too");
 });
 
 test("Details shows what the new levels do again, without starting", async () => {

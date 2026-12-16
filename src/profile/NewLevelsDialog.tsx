@@ -27,7 +27,8 @@ function levelList(t: TFunction, levels: number[]) {
  * What a run of only a Keen 1-3 level pack's new levels does: first that it
  * takes a new game, then a line each with its icon: the levels it replaces,
  * the others marked done, where Keen starts if not where the map says, the
- * pogo where he gets it, and the ending. Before it starts, with `onStart`; else only to read again.
+ * pogo where he gets it, and the ending. Before it starts, with `onStart`;
+ * else only to read again, with the levels' numbers.
  */
 export function NewLevelsDialog({
   newLevels,
@@ -45,20 +46,29 @@ export function NewLevelsDialog({
   const { t } = useTranslation();
   const [remember, setRemember] = useState(true);
   const list = (levels: number[]) => levelList(t, levels);
+  // The game never shows its levels' numbers, so only the one asking for
+  // details reads them.
+  const numbers = !onStart;
   const lines: [LucideIcon, string][] = [
     [
       Sparkles,
-      t("newLevels.replaces", { count: newLevels.levels.length, levels: list(newLevels.levels) }),
+      t(numbers ? "newLevels.replaces" : "newLevels.count", {
+        count: newLevels.levels.length,
+        levels: list(newLevels.levels),
+      }),
     ],
     [CircleCheck, t("newLevels.done")],
   ];
   if (newLevels.start != null) {
-    lines.push([MapPin, t("newLevels.start", { level: newLevels.start })]);
+    lines.push([
+      MapPin,
+      numbers ? t("newLevels.start", { level: newLevels.start }) : t("newLevels.startNear"),
+    ]);
   }
   if (newLevels.secretExits.length > 0) {
     lines.push([
       DoorOpen,
-      t("newLevels.secretExits", {
+      t(numbers ? "newLevels.secretExits" : "newLevels.secretExitsCount", {
         count: newLevels.secretExits.length,
         levels: list(newLevels.secretExits),
       }),
