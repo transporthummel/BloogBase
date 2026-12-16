@@ -219,14 +219,15 @@ export function SeriesPage({ seriesId }: { seriesId: string }) {
         </p>
         {description && <p className="text-sm leading-relaxed">{description}</p>}
         {keenwiki && (
-          <p className="text-xs">
+          // As the links on the pages of games and mods.
+          <p className="text-sm">
             <button
               type="button"
-              className="inline-flex cursor-pointer items-center gap-1 text-ink underline underline-offset-2"
+              className="inline-flex items-center gap-1 text-muted underline-offset-2 hover:text-accent hover:underline"
               onClick={() => openUrl(keenwiki)}
             >
+              <ExternalLink className="size-3.5" aria-hidden />
               KeenWiki
-              <ExternalLink className="size-3" aria-hidden />
             </button>
           </p>
         )}
