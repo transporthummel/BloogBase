@@ -27,6 +27,7 @@
 - Keen 1-3: The dialog on playing only the new levels says to choose "New Game" in the game.
 - The sidebar and the search fields name their keyboard shortcuts on hover.
 - Adding the game a mod waits for says what happens with a copy of another version.
+- The export dialog names the DOSBox config file it can add and says what it's for.
 
 ### Bug Fixes
 
