@@ -12,8 +12,11 @@ use crate::game_settings;
 use crate::keymap;
 use crate::launcher::{self, LaunchSpec};
 use crate::paths::AppPaths;
-use crate::quicksave::QuickSave;
+use crate::profiles;
+use crate::quicksave::{self, QuickSave};
 use crate::runtime::Runtime;
+use crate::save_guard::{Guard, Repair};
+use crate::saves;
 use crate::variants;
 use crate::worlds::{self, NewWorld, WorldStart};
 
@@ -27,6 +30,8 @@ pub struct Started {
     pub new_world: Option<NewWorld>,
     /// Where it stands with QuickSave; `None` for games without it.
     pub quicksave: Option<QuickSave>,
+    /// Watches its saves; `None` if the game as played can't be told.
+    pub guard: Option<Guard>,
 }
 
 /// Backs up the saves, prepares the profile and starts DOSBox; `on_log`
@@ -58,6 +63,8 @@ pub fn start(
     }
     // First, so the backup sees the saves of the world played.
     let run = worlds::prepare(paths, db, profile_id, world)?;
+    // Before the backup, which would keep an incomplete save else.
+    let guard = check_saves(paths, db, profile_id);
     let backup = backups::before_launch(paths, db, profile_id);
     let spec = launcher::prepare(
         paths,
@@ -88,7 +95,34 @@ pub fn start(
         backup,
         new_world: run.and_then(|r| r.new),
         quicksave: spec.quicksave,
+        guard,
     })
+}
+
+/// A guard for the profile's saves, with the incomplete ones there are taken
+/// care of: the game may have gone on after BloogBase was closed. Problems
+/// are logged and keep no one from playing.
+fn check_saves(paths: &AppPaths, db: &Db, profile_id: &str) -> Option<Guard> {
+    let found = profiles::get(db, profile_id).and_then(|(profile, layers)| {
+        Ok((saves::profile_game(&profile.game_id, &layers)?, layers))
+    });
+    let (game, layers) = match found {
+        Ok(found) => found,
+        Err(e) => {
+            tracing::warn!("can't watch the saves of {profile_id}: {e}");
+            return None;
+        }
+    };
+    let layout = quicksave::save_layout(game, layers.mod_layer.as_ref(), &layers.sources());
+    let incomplete = paths.profile(profile_id).incomplete;
+    let mut guard = Guard::new(game, layout, layers.upper, incomplete);
+    guard.settle(|file| {
+        backups::last_complete(db, profile_id, file, layout?).unwrap_or_else(|e| {
+            tracing::warn!("can't look for {file} in the backups of {profile_id}: {e}");
+            None
+        })
+    });
+    Some(guard)
 }
 
 /// Puts the controller on the keys the game plays with this session: those
@@ -130,6 +164,8 @@ pub struct Ended {
     pub start_problem: bool,
     /// A new world was to begin, but the mod generated none.
     pub no_world: bool,
+    /// See `PlaySessionEnded::repaired`.
+    pub repaired: Vec<Repair>,
 }
 
 /// Records the end of a session, checks the backup made before it and reads
@@ -144,12 +180,18 @@ pub fn end(
     session: i64,
     backup: Option<u32>,
     new_world: Option<&NewWorld>,
+    guard: Option<Guard>,
     exit_code: Option<i32>,
     quitting: bool,
 ) -> Ended {
     let seconds = launcher::finish(db, session, exit_code).unwrap_or_else(|e| {
         tracing::error!("could not record end of session {session}: {e}");
         0
+    });
+    // Before the saves are compared with the backup.
+    let repaired = guard.map_or_else(Vec::new, |mut guard| {
+        guard.settle(|_| None);
+        guard.repaired().to_vec()
     });
     merge_settings(paths, db, profile_id);
     let no_world = match new_world.map(|w| worlds::after_session(paths, db, profile_id, w)) {
@@ -181,6 +223,7 @@ pub fn end(
         message,
         start_problem,
         no_world,
+        repaired,
     }
 }
 
@@ -190,6 +233,7 @@ mod tests {
 
     use super::*;
     use crate::library::{self, now};
+    use crate::save_guard::tests::whole_at;
     use crate::source::testutil::*;
 
     fn setup() -> (tempfile::TempDir, AppPaths, Db) {
@@ -225,6 +269,7 @@ mod tests {
                 session,
                 None,
                 None,
+                None,
                 Some(0),
                 quitting,
             )
@@ -239,6 +284,94 @@ mod tests {
         assert!(!end(session(&db, Some("a"), 5), false).start_problem);
         let long = launcher::SHORT_SESSION as i64 + 10;
         assert!(!end(session(&db, Some("c"), long), false).start_problem);
+    }
+
+    const SLOT: &str = "SAVEGAM5.CK4";
+
+    /// Gives `keen4-1` an executable whose saves can be judged; its `state/`.
+    fn known_exe(paths: &AppPaths) -> std::path::PathBuf {
+        let base = paths.library.join("keen4-1/base");
+        std::fs::write(base.join("KEEN4E.EXE"), crate::quicksave::tests::exe()).unwrap();
+        let state = paths.profiles.join("keen4-1/state");
+        // The imported game's save is only a stand-in.
+        let _ = std::fs::remove_file(state.join("SAVEGAM0.CK4"));
+        state
+    }
+
+    fn back(file: &str, restored: bool) -> crate::save_guard::Repair {
+        let file = file.into();
+        crate::save_guard::Repair { file, restored }
+    }
+
+    #[test]
+    fn the_backup_before_a_start_has_no_partial_save() {
+        let (_tmp, paths, db) = setup();
+        let state = known_exe(&paths);
+        let whole = whole_at(128, 1);
+        std::fs::write(state.join(SLOT), &whole).unwrap();
+        backups::before_launch(&paths, &db, "keen4-1").unwrap();
+        // Written on after BloogBase was closed.
+        std::fs::write(state.join(SLOT), &whole[..200]).unwrap();
+        std::fs::write(state.join("SAVEGAM0.CK4"), &whole[..90]).unwrap();
+
+        let guard = check_saves(&paths, &db, "keen4-1").unwrap();
+        assert_eq!(
+            guard.repaired(),
+            [back("SAVEGAM0.CK4", false), back(SLOT, true)]
+        );
+        assert_eq!(std::fs::read(state.join(SLOT)).unwrap(), whole);
+        assert!(!state.join("SAVEGAM0.CK4").exists());
+        let incomplete = paths.profile("keen4-1").incomplete;
+        assert!(incomplete.join("SAVEGAM0.CK4").is_file());
+        let backup = backups::create(
+            &paths,
+            &db,
+            "keen4-1",
+            backups::Contents::State,
+            backups::Origin::User(None),
+        )
+        .unwrap()
+        .unwrap();
+        let saved = backups::saves_in(&db, backup.id).unwrap();
+        assert_eq!(saved.len(), 1);
+        assert_eq!(saved[0].size as usize, whole.len());
+    }
+
+    #[test]
+    fn saves_of_an_unknown_exe_stay() {
+        let (_tmp, paths, db) = setup();
+        let state = paths.profiles.join("keen4-1/state");
+        std::fs::write(state.join(SLOT), b"cut").unwrap();
+        let guard = check_saves(&paths, &db, "keen4-1").unwrap();
+        assert_eq!(guard.repaired(), []);
+        assert_eq!(std::fs::read(state.join(SLOT)).unwrap(), b"cut");
+    }
+
+    #[test]
+    fn a_save_repaired_at_the_end_keeps_no_backup() {
+        let (_tmp, paths, db) = setup();
+        let state = known_exe(&paths);
+        let whole = whole_at(128, 1);
+        std::fs::write(state.join(SLOT), &whole).unwrap();
+        let guard = check_saves(&paths, &db, "keen4-1");
+        let backup = backups::before_launch(&paths, &db, "keen4-1");
+        assert!(backup.is_some());
+        std::fs::write(state.join(SLOT), &whole[..200]).unwrap();
+        // BloogBase ends the game as it quits: checked all the same.
+        let ended = end(
+            &paths,
+            &db,
+            "keen4-1",
+            session(&db, None, 60),
+            backup,
+            None,
+            guard,
+            Some(0),
+            true,
+        );
+        assert_eq!(ended.repaired, [back(SLOT, true)]);
+        assert_eq!(std::fs::read(state.join(SLOT)).unwrap(), whole);
+        assert!(backups::list(&db, "keen4-1").unwrap().is_empty());
     }
 
     #[test]

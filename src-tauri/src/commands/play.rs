@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
@@ -17,6 +18,7 @@ use crate::launcher::{
 use crate::notice;
 use crate::paths::AppPaths;
 use crate::runtime;
+use crate::save_guard::{Guard, Seen};
 use crate::saves;
 use crate::session::{self, Started};
 
@@ -47,6 +49,10 @@ pub async fn launch_profile(
     let lang = language.clone();
     // What the notice over the game is told while it runs (`notice.rs`).
     let (tell, notices) = tokio::sync::mpsc::unbounded_channel();
+    let tell_saves = tell.clone();
+    // Whether DOSBox's window is up, for a notice about the start.
+    let shown = Arc::new(AtomicBool::new(false));
+    let is_shown = shown.clone();
     let new_levels = only_new_levels.then(|| {
         level.map_or(
             crate::new_levels::Start::World,
@@ -65,7 +71,7 @@ pub async fn launch_profile(
             fullscreen,
             &letters,
             &lang,
-            on_log(a.clone(), id.clone(), asked.clone(), tell),
+            on_log(a.clone(), id.clone(), asked.clone(), tell, is_shown),
         )
     })
     .await;
@@ -102,7 +108,7 @@ pub async fn launch_profile(
                     Err(e) => tracing::warn!("no notices for {profile_id}: {e}"),
                 }
             }
-            follow(app, profile_id, started, claim, done);
+            follow(app, profile_id, started, claim, done, tell_saves, shown);
             Ok(())
         }
         Err(e) => {
@@ -127,42 +133,80 @@ fn on_log(
     profile_id: String,
     variant: Option<String>,
     tell: UnboundedSender<notice::Notice>,
+    shown: Arc<AtomicBool>,
 ) -> impl FnMut(LogEvent) + Send + 'static {
     move |event| match event {
-        LogEvent::Shown => emit_launch(&app, &profile_id, &variant, LaunchPhase::Shown),
+        LogEvent::Shown => {
+            shown.store(true, Ordering::Relaxed);
+            emit_launch(&app, &profile_id, &variant, LaunchPhase::Shown);
+        }
         LogEvent::NoController => {
             watch_for_late_controller(app.clone(), profile_id.clone(), tell.clone())
         }
     }
 }
 
+/// Waits until the game is to be stopped: forever if BloogBase quits without
+/// it, as nobody asks then. Can be waited for again and again.
+async fn asked_to_stop(stop: tokio::sync::oneshot::Receiver<()>) {
+    if stop.await.is_err() {
+        std::future::pending::<()>().await;
+    }
+}
+
+/// How often to look at the saves while a game runs.
+const LOOK_AT_SAVES: Duration = Duration::from_millis(250);
+
 /// Waits for DOSBox to exit, or stops it when BloogBase quits with the
 /// games, then ends the session while the profile is still `claim`ed, so
 /// nothing changes the saves while they're compared. Sets `done` once
-/// DOSBox is gone.
+/// DOSBox is gone. Until then it looks at the saves and `tell`s the notices
+/// about them, about those repaired at the start once the window is `shown`.
 fn follow(
     app: AppHandle,
     profile_id: String,
     started: Started,
     claim: Claim,
     done: Arc<AtomicBool>,
+    tell: UnboundedSender<notice::Notice>,
+    shown: Arc<AtomicBool>,
 ) {
     let Started {
         mut child,
         session,
         backup,
         new_world,
+        mut guard,
         ..
     } = started;
-    let mut stop = app.state::<Playing>().add(&profile_id, session);
+    let stop = app.state::<Playing>().add(&profile_id, session);
     tauri::async_runtime::spawn(async move {
-        let (status, quitting) = tokio::select! {
-            status = child.wait() => (status, false),
-            // Quitting BloogBase with the games: the session ends as usual.
-            Ok(()) = &mut stop => {
-                tracing::info!("stopping {profile_id} as BloogBase quits");
-                let _ = child.start_kill();
-                (child.wait().await, true)
+        let stop = asked_to_stop(stop);
+        tokio::pin!(stop);
+        let mut cleaned_up = guard.as_ref().is_some_and(|g| !g.repaired().is_empty());
+        let mut look = tokio::time::interval(LOOK_AT_SAVES);
+        look.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        let (status, quitting) = loop {
+            tokio::select! {
+                status = child.wait() => break (status, false),
+                // Quitting BloogBase with the games: the session ends as usual.
+                () = &mut stop => {
+                    tracing::info!("stopping {profile_id} as BloogBase quits");
+                    let _ = child.start_kill();
+                    break (child.wait().await, true);
+                }
+                _ = look.tick() => {}
+            }
+            // No one listens where the notices are off.
+            if cleaned_up && shown.load(Ordering::Relaxed) {
+                cleaned_up = false;
+                let _ = tell.send(notice::Notice::SaveCleanedUp);
+            }
+            for seen in guard.as_mut().map(Guard::look).unwrap_or_default() {
+                let _ = tell.send(match seen {
+                    Seen::Saved => notice::Notice::Saved,
+                    Seen::Failed(_) => notice::Notice::SaveFailed,
+                });
             }
         };
         let exit_code = match status {
@@ -181,6 +225,7 @@ fn follow(
             session,
             backup,
             new_world.as_ref(),
+            guard,
             exit_code,
             quitting,
         );
@@ -192,6 +237,7 @@ fn follow(
             message: ended.message,
             start_problem: ended.start_problem,
             no_world: ended.no_world,
+            repaired: ended.repaired,
         }
         .emit(&app);
     });
@@ -230,4 +276,32 @@ fn watch_for_late_controller(
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Waiting goes on between looks at the saves, also after BloogBase let
+    /// go of the game.
+    #[tokio::test]
+    async fn a_game_let_go_is_not_stopped() {
+        let waits_on = |stop| async move {
+            let stop = asked_to_stop(stop);
+            tokio::pin!(stop);
+            for _ in 0..3 {
+                let wait = tokio::time::timeout(Duration::from_millis(5), &mut stop);
+                if wait.await.is_ok() {
+                    return false;
+                }
+            }
+            true
+        };
+        let (asks, stop) = tokio::sync::oneshot::channel();
+        drop(asks);
+        assert!(waits_on(stop).await);
+        let (asks, stop) = tokio::sync::oneshot::channel();
+        asks.send(()).unwrap();
+        assert!(!waits_on(stop).await);
+    }
 }

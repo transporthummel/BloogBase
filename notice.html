@@ -63,6 +63,11 @@
       #notice[data-notice="controllerTooLate"]::before {
         background: #ffff55;
       }
+      /* Red for a save the game couldn't write. */
+      #notice[data-notice="saveFailed"]::before,
+      #notice[data-notice="saveCleanedUp"]::before {
+        background: #ff5555;
+      }
       /* Slides in from the right in 270 ms as dialogs rise in, stays, then
          lifts and fades in 300 ms, ending at the notice's time
          (Notice::shown_for in notice.rs; src/notice.ts sets --out-at). */

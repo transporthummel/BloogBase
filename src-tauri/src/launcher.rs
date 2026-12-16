@@ -220,6 +220,9 @@ pub struct PlaySessionEnded {
     pub start_problem: bool,
     /// A new world was to begin, but the mod generated none (§9.6).
     pub no_world: bool,
+    /// Saves the game couldn't write completely, found before, during or
+    /// after it.
+    pub repaired: Vec<crate::save_guard::Repair>,
 }
 
 /// A first session shorter than this (seconds) looks like the mod didn't start.

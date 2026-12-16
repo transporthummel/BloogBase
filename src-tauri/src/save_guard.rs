@@ -14,14 +14,14 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use keen_saves::{SaveLayout, is_complete};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::catalog::Game;
 use crate::saves;
 
 /// An incomplete save that was taken care of.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Repair {
     /// Its path from the drive root.
@@ -55,6 +55,7 @@ pub struct Guard {
     /// Saves reported at the last look: a change right after is the same one
     /// still being written.
     reported: HashSet<String>,
+    repaired: Vec<Repair>,
 }
 
 impl Guard {
@@ -85,7 +86,13 @@ impl Guard {
             last,
             pending: HashMap::new(),
             reported: HashSet::new(),
+            repaired: Vec::new(),
         }
+    }
+
+    /// The saves taken care of so far, each once, as it went last.
+    pub fn repaired(&self) -> &[Repair] {
+        &self.repaired
     }
 
     /// Looks at the saves while the game runs. An incomplete one is taken
@@ -177,10 +184,13 @@ impl Guard {
             Ok(at) => self.known.insert(file.to_string(), at),
             Err(_) => self.known.remove(file),
         };
-        Some(Repair {
+        let repair = Repair {
             file: file.to_string(),
             restored,
-        })
+        };
+        self.repaired.retain(|r| r.file != file);
+        self.repaired.push(repair.clone());
+        Some(repair)
     }
 }
 
@@ -207,15 +217,19 @@ fn move_away(path: &Path, to: &Path) -> io::Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
     use crate::catalog;
 
     const SLOT: &str = "SAVEGAM5.CK4";
 
-    /// A complete save with a game state of 4 bytes, `fill` all over.
     fn whole(fill: u8) -> Vec<u8> {
-        let mut data = vec![fill; 4];
+        whole_at(4, fill)
+    }
+
+    /// A complete save whose levels start at `at`, `fill` all over.
+    pub fn whole_at(at: usize, fill: u8) -> Vec<u8> {
+        let mut data = vec![fill; at];
         for _ in 0..3 {
             data.extend([4, 0, fill, fill, fill, fill]);
         }
@@ -413,6 +427,25 @@ mod tests {
         p.write(b"");
         assert_eq!(p.guard.settle(|_| None).len(), 1);
         assert_eq!(p.read(), whole(3));
+    }
+
+    #[test]
+    fn each_repaired_save_is_listed_once() {
+        let mut p = Profile::known(&[]);
+        for _ in 0..2 {
+            p.write(b"cut");
+            p.guard.look();
+            assert_eq!(p.guard.look(), [failed(false)]);
+        }
+        p.write(&whole(1));
+        p.guard.look();
+        p.write(b"cut");
+        p.guard.settle(|_| None);
+        let repaired = Repair {
+            file: SLOT.into(),
+            restored: true,
+        };
+        assert_eq!(p.guard.repaired(), [repaired]);
     }
 
     #[test]

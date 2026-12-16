@@ -1370,6 +1370,11 @@ export type PlaySessionEnded = {
 	startProblem: boolean,
 	/**  A new world was to begin, but the mod generated none (§9.6). */
 	noWorld: boolean,
+	/**
+	 *  Saves the game couldn't write completely, found before, during or
+	 *  after it.
+	 */
+	repaired: Repair[],
 };
 
 /**  The mod another one is played over. */
@@ -1620,6 +1625,14 @@ export type RecipeOption = {
 	 *  to BloogBase or not ([`ModInfo::made_for`]).
 	 */
 	madeFor: string | null,
+};
+
+/**  An incomplete save that was taken care of. */
+export type Repair = {
+	/**  Its path from the drive root. */
+	file: string,
+	/**  Its last complete version is back; else it was moved away. */
+	restored: boolean,
 };
 
 export type Runtime = {

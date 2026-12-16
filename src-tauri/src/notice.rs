@@ -22,7 +22,7 @@ use crate::catalog::Game;
 use crate::db::Db;
 use crate::error::Result;
 use crate::quicksave::QuickSave;
-use crate::{saves, settings};
+use crate::settings;
 
 pub(crate) const SETTING_KEY: &str = "games.notices";
 
@@ -140,6 +140,10 @@ fn has_quick_save(saves: &HashMap<String, SystemTime>) -> bool {
 pub enum Notice {
     /// The game wrote a save.
     Saved,
+    /// The game couldn't write a save completely (`save_guard.rs`).
+    SaveFailed,
+    /// Such a save was found before the start.
+    SaveCleanedUp,
     /// F9 with no QUICK save to load.
     NothingToLoad,
     /// F6 or F9 in a mod QuickSave can't go into.
@@ -158,8 +162,10 @@ pub enum Notice {
 }
 
 impl Notice {
-    const ALL: [Notice; 8] = [
+    const ALL: [Notice; 10] = [
         Notice::Saved,
+        Notice::SaveFailed,
+        Notice::SaveCleanedUp,
         Notice::NothingToLoad,
         Notice::NoQuickSaveMod,
         Notice::NoQuickSaveGame,
@@ -173,6 +179,8 @@ impl Notice {
     fn name(self) -> &'static str {
         match self {
             Notice::Saved => "saved",
+            Notice::SaveFailed => "saveFailed",
+            Notice::SaveCleanedUp => "saveCleanedUp",
             Notice::NothingToLoad => "nothingToLoad",
             Notice::NoQuickSaveMod => "noQuickSaveMod",
             Notice::NoQuickSaveGame => "noQuickSaveGame",
@@ -195,6 +203,10 @@ impl Notice {
         match (self, german) {
             (Notice::Saved, false) => "Game saved",
             (Notice::Saved, true) => "Spiel gespeichert",
+            (Notice::SaveFailed, false) => "Saving failed",
+            (Notice::SaveFailed, true) => "Speichern fehlgeschlagen",
+            (Notice::SaveCleanedUp, false) => "An incomplete save was cleaned up",
+            (Notice::SaveCleanedUp, true) => "Ein unvollständiger Spielstand wurde bereinigt",
             (Notice::NothingToLoad, false) => "No quicksave available",
             (Notice::NothingToLoad, true) => "Kein Schnellspeicherstand vorhanden",
             (Notice::NoQuickSaveMod, false) => "QuickSave isn’t available in this mod",
@@ -304,13 +316,14 @@ mod windows {
     /// before the window hides.
     const AFTER: Duration = Duration::from_millis(100);
     /// A file the folder shows changed in two looks in a row is written
-    /// once: a save written in several goes counts once.
+    /// once: a screenshot written in several goes counts once.
     const SAME_FILE: Duration = Duration::from_millis(600);
 
-    /// While the game runs, until `done`, shows what happens: saves,
+    /// While the game runs, until `done`, shows what happens:
     /// screenshots and videos as they're written, F9 in the game's window with no
     /// QUICK save, F6 and F9 where QuickSave isn't available (View+RB and
-    /// View+LB on the controller alike), and what the app is `told`.
+    /// View+LB on the controller alike), and what the app is `told`,
+    /// saves among it.
     pub fn follow(
         app: AppHandle,
         watch: Watch,
@@ -335,7 +348,6 @@ mod windows {
                     return;
                 }
             };
-            let mut saves = saves::written_in(game, &state);
             let mut shots = screenshots_in(&capture);
             let mut videos = Videos::new(&capture);
             // When each notice last started, and when the one showing goes.
@@ -380,11 +392,6 @@ mod windows {
                 (f6_was_down, f9_was_down) = (f6 && front, f9 && front);
 
                 if tick.is_multiple_of(FILES_EVERY) {
-                    let now = saves::written_in(game, &state);
-                    if saved(&saves, &now) && !just(&started, Notice::Saved) {
-                        play(&window, pid, Notice::Saved, &mut started, &mut until);
-                    }
-                    saves = now;
                     let now = screenshots_in(&capture);
                     if saved(&shots, &now) && !just(&started, Notice::Screenshot) {
                         play(&window, pid, Notice::Screenshot, &mut started, &mut until);
@@ -547,6 +554,7 @@ mod windows {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::saves;
 
     fn keen4() -> &'static Game {
         crate::catalog::game("keen4").unwrap()
@@ -588,6 +596,13 @@ mod tests {
         assert_eq!(en["saved"], "Game saved");
         assert_eq!(en["nothingToLoad"], "No quicksave available");
         assert_eq!(en["screenshot"], "Screenshot saved");
+        assert_eq!(en["saveFailed"], "Saving failed");
+        assert_eq!(de["saveFailed"], "Speichern fehlgeschlagen");
+        assert_eq!(en["saveCleanedUp"], "An incomplete save was cleaned up");
+        assert_eq!(
+            de["saveCleanedUp"],
+            "Ein unvollständiger Spielstand wurde bereinigt"
+        );
         assert_eq!(
             de["controllerTooLate"],
             "Controller erkannt. Starte das Spiel neu, um damit zu spielen."
