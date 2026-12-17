@@ -389,7 +389,8 @@ needing a real keyboard.
 
 Every press the app takes bleeps, in the manner of a PC speaker
 (`sounds.ts`): made with Web Audio at run time, no files and nothing taken
-from the games or a console. A tick for a move, a dull one with nowhere to
+from the games or a console. Short triangle-wave plucks in the middle
+range; a square wave and high notes were too shrill. A tick for a move, a dull one with nowhere to
 go (the edge, no tabs, no page back), two rising notes for A, two falling
 for B, a sweep for LB/RB and the sidebar, a quiet tick on the on-screen
 keyboard. The same sound plays at most every 120 ms, so a held direction

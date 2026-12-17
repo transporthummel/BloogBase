@@ -20,24 +20,26 @@ type Note = {
   gain: number;
 };
 
+// Triangle waves in the middle range: a square wave and high notes were
+// shrill and pushy (owner, 2026-12-17).
 const SOUNDS: Record<PadSound, Note[]> = {
-  move: [{ from: 1200, at: 0, length: 0.03, wave: "square", gain: 0.5 }],
-  bump: [{ from: 180, to: 140, at: 0, length: 0.06, wave: "triangle", gain: 1 }],
+  move: [{ from: 520, at: 0, length: 0.04, wave: "triangle", gain: 0.5 }],
+  bump: [{ from: 160, to: 120, at: 0, length: 0.06, wave: "triangle", gain: 0.9 }],
   activate: [
-    { from: 660, at: 0, length: 0.04, wave: "square", gain: 0.6 },
-    { from: 990, at: 0.045, length: 0.05, wave: "square", gain: 0.6 },
+    { from: 440, at: 0, length: 0.045, wave: "triangle", gain: 0.7 },
+    { from: 660, at: 0.05, length: 0.06, wave: "triangle", gain: 0.7 },
   ],
   back: [
-    { from: 880, at: 0, length: 0.04, wave: "square", gain: 0.6 },
-    { from: 587, at: 0.045, length: 0.05, wave: "square", gain: 0.6 },
+    { from: 660, at: 0, length: 0.045, wave: "triangle", gain: 0.7 },
+    { from: 440, at: 0.05, length: 0.06, wave: "triangle", gain: 0.7 },
   ],
-  tab: [{ from: 700, to: 1400, at: 0, length: 0.05, wave: "square", gain: 0.5 }],
-  key: [{ from: 1600, at: 0, length: 0.02, wave: "square", gain: 0.25 }],
+  tab: [{ from: 400, to: 600, at: 0, length: 0.06, wave: "triangle", gain: 0.6 }],
+  key: [{ from: 740, at: 0, length: 0.025, wave: "triangle", gain: 0.35 }],
 };
 
 export const padSoundsKey = ["padSounds"] as const;
 
-/** The volume of each level; square waves are loud, so all of it is low. */
+/** The volume of each level, kept low: these play on every press. */
 const VOLUME: Record<PadSounds, number> = { off: 0, quiet: 0.04, medium: 0.09, loud: 0.18 };
 
 /** The same sound no more often than this, so a held direction doesn't rattle. */
@@ -87,10 +89,10 @@ export function playPadSound(kind: PadSound, now = performance.now(), as: PadSou
     osc.type = note.wave;
     osc.frequency.setValueAtTime(note.from, t0);
     if (note.to) osc.frequency.linearRampToValueAtTime(note.to, t1);
-    // A few milliseconds up and down, or it clicks.
+    // Up in a few milliseconds (or it clicks), then fading out over the
+    // whole note: a pluck, softer than a held tone.
     gain.gain.setValueAtTime(0, t0);
-    gain.gain.linearRampToValueAtTime(volume * note.gain, t0 + 0.003);
-    gain.gain.setValueAtTime(volume * note.gain, t1 - 0.008);
+    gain.gain.linearRampToValueAtTime(volume * note.gain, t0 + 0.005);
     gain.gain.linearRampToValueAtTime(0, t1);
     osc.connect(gain).connect(ctx.destination);
     osc.start(t0);

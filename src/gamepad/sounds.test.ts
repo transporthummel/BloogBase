@@ -44,7 +44,7 @@ describe("playPadSound", () => {
     expect(audio.notes).toHaveLength(1);
     playPadSound("activate", 0);
     expect(audio.notes).toHaveLength(3);
-    expect(audio.notes).toEqual(["square", "square", "square"]);
+    expect(audio.notes).toEqual(["triangle", "triangle", "triangle"]);
   });
 
   it("stays silent when switched off", () => {
