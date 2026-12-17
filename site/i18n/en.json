@@ -92,7 +92,7 @@
   "s4.li4": "Back up, restore, export and import, also <strong>saves from an old copy</strong> of a game or mod, straight from its folder. Remove a mod, and its saves wait for you if you ever add it again.",
   "s4.alt": "The saves of Keen 6 with their details",
   "s9.title": "Save with one key",
-  "s9.text": "F6 saves the game at once, F9 loads it again. No menu, no questions, as in Commander Genius.",
+  "s9.text": "F6 saves the game at once and F9 loads it again, without a menu, as in Commander Genius.",
   "s9.li1": "Works in <strong>Keen 1–6 and Keen Dreams</strong>, in most of their versions, and in many mods. In Keen 1–3 only on the world map, like the games' own save menu.",
   "s9.li2": "The quicksave is an <strong>ordinary save</strong> in the game's last slot: the game's own menu loads it too, and BloogBase backs it up like any other.",
   "s9.li3": "On a controller, <strong>View+RB saves and View+LB loads</strong> (Share+R1 and L1 on PlayStation).",
@@ -309,7 +309,7 @@
   "press.angles.worlds.title": "A new Keen every time",
   "press.angles.worlds.text": "Randomiser mods shuffle Keen 1's levels at every start. BloogBase keeps each shuffle as a world with its own saves, so a good one can be played again, or passed on to a friend as a seed.",
   "press.angles.quicksave.title": "Save with one key",
-  "press.angles.quicksave.text": "The Keen games only save through a menu, and Keen 1–3 only on the world map. BloogBase adds what Commander Genius players know: F6 saves at once, F9 loads again. It works in most versions of the games and in many mods, also from a controller.",
+  "press.angles.quicksave.text": "The Keen games only save through a menu, and Keen 1–3 only on the world map. BloogBase adds F6 to save at once and F9 to load again, as in Commander Genius. This works in most versions of the games and in many mods, also from a controller.",
 
   "press.pictures.title": "Logo and screenshots",
   "press.use.text": "You may use the logo, the icon, the screenshots and the controller charts in articles, videos and posts about BloogBase.",
