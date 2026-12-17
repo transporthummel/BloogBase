@@ -1,23 +1,28 @@
 {
   "unreleased": {
-    "en": [
-      "Quicksaves: F6 saves the game at once, F9 loads it again, in Keen 1-6, Keen Dreams and most mods.",
-      "Controller: Press View+RB/Share+R1 to quicksave, View+LB/Share+L1 to quickload.",
-      "Windows: Notifications for saves, screenshots and videos over the game.",
-      "Games sound as if from speakers in a room (can be turned off in the settings).",
-      "Mods that aren’t from the mod list can be renamed.",
-      "Game pages link to KeenWiki, series pages describe the series."
-    ],
-    "de": [
-      "Schnellspeichern: F6 speichert sofort, F9 lädt wieder, in Keen 1-6, Keen Dreams und den meisten Mods.",
-      "Controller: View+RB/Share+R1 zum Schnellspeichern, View+LB/Share+L1 zum Schnellladen.",
-      "Windows: Benachrichtigungen über Spielstände, Screenshots und Videos über dem Spiel.",
-      "Spiele klingen wie aus Lautsprechern in einem Raum (kann in den Einstellungen abgeschaltet werden).",
-      "Mods, die nicht aus der Mod-Liste stammen, lassen sich umbenennen.",
-      "Spieleseiten verlinken aufs KeenWiki, Serienseiten beschreiben die Serie."
-    ]
+    "en": [],
+    "de": []
   },
   "releases": [
+    {
+      "version": "1.7.0",
+      "en": [
+        "Quicksaves: F6 saves the game at once, F9 loads it again, in Keen 1-6, Keen Dreams and most mods.",
+        "Controller: Press View+RB/Share+R1 to quicksave, View+LB/Share+L1 to quickload.",
+        "Windows: Notifications for saves, screenshots and videos over the game.",
+        "Games sound as if from speakers in a room (can be turned off in the settings).",
+        "Mods that aren’t from the mod list can be renamed.",
+        "Game pages link to KeenWiki, series pages describe the series."
+      ],
+      "de": [
+        "Schnellspeichern: F6 speichert sofort, F9 lädt wieder, in Keen 1-6, Keen Dreams und den meisten Mods.",
+        "Controller: View+RB/Share+R1 zum Schnellspeichern, View+LB/Share+L1 zum Schnellladen.",
+        "Windows: Benachrichtigungen über Spielstände, Screenshots und Videos über dem Spiel.",
+        "Spiele klingen wie aus Lautsprechern in einem Raum (kann in den Einstellungen abgeschaltet werden).",
+        "Mods, die nicht aus der Mod-Liste stammen, lassen sich umbenennen.",
+        "Spieleseiten verlinken aufs KeenWiki, Serienseiten beschreiben die Serie."
+      ]
+    },
     {
       "version": "1.6.0",
       "en": [

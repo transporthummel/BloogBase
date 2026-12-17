@@ -4,6 +4,16 @@
 
 ### Features
 
+### Improvements
+
+### Bug Fixes
+
+### Misc
+
+## 1.7.0 (2026-12-17)
+
+### Features
+
 - Quicksaves: F6 saves the game at once and F9 loads it again, in Keen 1-6, Keen Dreams and most mods.
 - Controller: Quicksave with View+RB/Share+R1, quickload with View+LB/Share+L1.
 - The page of a game or mod says whether it supports quicksaving.

@@ -359,7 +359,7 @@ dependencies = [
 
 [[package]]
 name = "bloogbase"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "cfb 0.17.0",
  "flate2",
