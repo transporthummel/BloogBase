@@ -282,7 +282,23 @@
           </figure>
         </section>
 
-        <section class="station flip stop" aria-labelledby="s5-title">
+        <section class="station flip stop" aria-labelledby="s9-title">
+          <div class="station-text">
+            <h2 id="s9-title"><span class="marker" aria-hidden="true"></span>{{s9.title}}</h2>
+            <p class="lead">{{s9.text}}</p>
+            <ul class="stars">
+              <li>{{s9.li1}}</li>
+              <li>{{s9.li2}}</li>
+              <li>{{s9.li3}}</li>
+              <li>{{s9.li4}}</li>
+            </ul>
+          </div>
+          <figure class="screen">
+            <img src="{{shot:quicksave}}" {{size:quicksave}} alt="{{s9.alt}}" loading="lazy" />
+          </figure>
+        </section>
+
+        <section class="station stop" aria-labelledby="s5-title">
           <div class="station-text">
             <h2 id="s5-title"><span class="marker" aria-hidden="true"></span>{{s5.title}}</h2>
             <p class="lead">{{s5.text}}</p>
@@ -394,6 +410,7 @@
               <li>{{details.dosbox.li3}}</li>
               <li>{{details.dosbox.li4}}</li>
               <li>{{details.dosbox.li5}}</li>
+              <li>{{details.dosbox.li6}}</li>
             </ul>
           </div>
           <div class="detail-group">
