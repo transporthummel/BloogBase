@@ -106,7 +106,7 @@ export function SeriesPage({ seriesId }: { seriesId: string }) {
         ? (gameVersions.get(profile.gameId)?.versions ?? [profile])
         : [profile];
     return all.reduce<number | null>(
-      (at, p) => (p.lastPlayedAt !== null && p.lastPlayedAt > (at ?? 0) ? p.lastPlayedAt : at),
+      (at, p) => (p.lastPlayedAt != null && p.lastPlayedAt > (at ?? 0) ? p.lastPlayedAt : at),
       null,
     );
   });
@@ -124,7 +124,7 @@ export function SeriesPage({ seriesId }: { seriesId: string }) {
           heading="h3"
           sharedLabel={false}
           canPlay={canPlay}
-          updating={profile.modId !== null && updating.has(profile.modId)}
+          updating={profile.modId != null && updating.has(profile.modId)}
           series={{ series, part: s.part, number: s.number, index }}
           versions={versions && versions.length > 1 ? versions : undefined}
           seriesLine={false}

@@ -87,10 +87,10 @@ export function usePlayChoices(
       label: worldName(t, w),
       icon: <Play className="size-4" />,
       onSelect: () => onPlay({ type: "continue", id: w.id }),
-      separated: active !== null && i === 0,
+      separated: active != null && i === 0,
     }));
   const startItems: MenuItem[] =
-    active !== null ? [{ label: t("worlds.newEllipsis"), onSelect: newWorld }, ...recent] : recent;
+    active != null ? [{ label: t("worlds.newEllipsis"), onSelect: newWorld }, ...recent] : recent;
 
   // The version's name and, beside it, what it is to the player, as in the
   // Versions tab; demos and betas after a line. One running can't start
@@ -141,8 +141,8 @@ export function usePlayChoices(
             // Says what it does: the world played last goes on, else a new
             // one begins.
             label:
-              active !== null ? t(short ? "worlds.continueShort" : "worlds.continue") : newLabel,
-            play: () => (active !== null ? onPlay({ type: "continue", id: active }) : newWorld()),
+              active != null ? t(short ? "worlds.continueShort" : "worlds.continue") : newLabel,
+            play: () => (active != null ? onPlay({ type: "continue", id: active }) : newWorld()),
             items: startItems,
           }
         : otherVersions.length > 0

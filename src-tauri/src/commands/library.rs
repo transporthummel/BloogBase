@@ -23,20 +23,17 @@ use crate::stores::{self, Store, StoreInstall};
 use super::{blocking, warn_if_damaged};
 
 #[tauri::command]
-#[specta::specta]
 pub fn list_games() -> Vec<Game> {
     catalog::games().to_vec()
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn list_installs(db: State<'_, Db>) -> CommandResult<Vec<Install>> {
     Ok(library::list(&db)?)
 }
 
 /// Imports all games found in a folder or ZIP file.
 #[tauri::command]
-#[specta::specta]
 pub async fn import_games(app: AppHandle, path: String) -> CommandResult<Vec<Install>> {
     blocking(move || {
         let path = Path::new(&path);
@@ -49,7 +46,6 @@ pub async fn import_games(app: AppHandle, path: String) -> CommandResult<Vec<Ins
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_profiles(app: AppHandle) -> CommandResult<Vec<Profile>> {
     // Counting saves reads every profile's folders: not on the main thread.
     blocking(move || {
@@ -82,7 +78,6 @@ pub struct ProfileCover {
 /// The profile's title screen as a PNG path, extracted on first use; `None`
 /// keeps the placeholder.
 #[tauri::command]
-#[specta::specta]
 pub async fn profile_cover(
     app: AppHandle,
     profile_id: String,
@@ -112,7 +107,6 @@ pub struct ModMove {
 /// Where the mods played on `install_id` go when it is removed without
 /// them: the removal dialog of one of several versions names it.
 #[tauri::command]
-#[specta::specta]
 pub async fn mods_after_removal(app: AppHandle, install_id: String) -> CommandResult<Vec<ModMove>> {
     blocking(move || {
         Ok(mods::rehome_plan(&app.state::<Db>(), Some(&install_id))?
@@ -130,7 +124,6 @@ pub async fn mods_after_removal(app: AppHandle, install_id: String) -> CommandRe
 /// Uninstalls a game; `with_mods` removes the mods played on it too, else
 /// they move to another fitting game or wait for one.
 #[tauri::command]
-#[specta::specta]
 pub async fn remove_game(
     app: AppHandle,
     install_id: String,
@@ -158,14 +151,12 @@ pub async fn remove_game(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn free_games(db: State<'_, Db>) -> CommandResult<Vec<FreeGame>> {
     Ok(free_games::list(&db)?)
 }
 
 /// Starts downloading a free game version into the library.
 #[tauri::command]
-#[specta::specta]
 pub fn install_free_game(app: AppHandle, version_id: String) -> Job {
     let a = app.clone();
     let id = version_id.clone();
@@ -187,14 +178,12 @@ pub fn install_free_game(app: AppHandle, version_id: String) -> Job {
 
 /// Looks for Commander Keen in the Steam and GOG library folders.
 #[tauri::command]
-#[specta::specta]
 pub async fn scan_stores(app: AppHandle) -> CommandResult<Vec<StoreInstall>> {
     blocking(move || stores::scan(&app.state::<AppPaths>(), &app.state::<Db>())).await
 }
 
 /// Imports the chosen episodes from a folder found by `scan_stores`.
 #[tauri::command]
-#[specta::specta]
 pub async fn import_store_games(
     app: AppHandle,
     store: Store,

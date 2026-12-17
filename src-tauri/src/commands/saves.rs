@@ -13,14 +13,12 @@ use crate::saves::{self, SaveFile};
 use super::{blocking, with_profile_locked};
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_saves(app: AppHandle, profile_id: String) -> CommandResult<Vec<SaveFile>> {
     blocking(move || saves::list(&app.state::<Db>(), &profile_id)).await
 }
 
 /// The earlier versions of a save that backups hold, newest first.
 #[tauri::command]
-#[specta::specta]
 pub async fn save_versions(
     app: AppHandle,
     profile_id: String,
@@ -31,7 +29,6 @@ pub async fn save_versions(
 
 /// Deletes a save; it's backed up first. Returns that backup, to undo from.
 #[tauri::command]
-#[specta::specta]
 pub async fn delete_save(app: AppHandle, profile_id: String, file: String) -> CommandResult<u32> {
     let id = profile_id.clone();
     with_profile_locked(&app, &profile_id, move |paths, db| {
@@ -41,7 +38,6 @@ pub async fn delete_save(app: AppHandle, profile_id: String, file: String) -> Co
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn list_backups(db: State<'_, Db>, profile_id: String) -> CommandResult<Vec<Backup>> {
     Ok(backups::list(&db, &profile_id)?)
 }
@@ -49,7 +45,6 @@ pub fn list_backups(db: State<'_, Db>, profile_id: String) -> CommandResult<Vec<
 /// Backs up one save, or with `file` unset everything the game wrote.
 /// `None` if there was nothing to back up.
 #[tauri::command]
-#[specta::specta]
 pub async fn create_backup(
     app: AppHandle,
     profile_id: String,
@@ -70,7 +65,6 @@ pub async fn create_backup(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn backup_saves(app: AppHandle, backup_id: u32) -> CommandResult<Vec<SaveFile>> {
     blocking(move || backups::saves_in(&app.state::<Db>(), backup_id)).await
 }
@@ -78,7 +72,6 @@ pub async fn backup_saves(app: AppHandle, backup_id: u32) -> CommandResult<Vec<S
 /// The backup made when this mod or game was removed before, to offer
 /// when it's added again.
 #[tauri::command]
-#[specta::specta]
 pub async fn earlier_backup(
     app: AppHandle,
     profile_id: String,
@@ -88,7 +81,6 @@ pub async fn earlier_backup(
 
 /// Restores or declines the backup [`earlier_backup`] offered.
 #[tauri::command]
-#[specta::specta]
 pub async fn answer_earlier_backup(
     app: AppHandle,
     profile_id: String,
@@ -106,7 +98,6 @@ pub async fn answer_earlier_backup(
 /// its `file`, optionally into the slot file `target`. What's there now is
 /// backed up first.
 #[tauri::command]
-#[specta::specta]
 pub async fn restore_backup(
     app: AppHandle,
     backup_id: u32,
@@ -129,20 +120,17 @@ pub async fn restore_backup(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn delete_backup(db: State<'_, Db>, backup_id: u32) -> CommandResult<()> {
     Ok(backups::delete(&db, backup_id)?)
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn export_backup(app: AppHandle, backup_id: u32, path: String) -> CommandResult<()> {
     blocking(move || backups::export(&app.state::<Db>(), backup_id, Path::new(&path))).await
 }
 
 /// The saves lying in a folder, such as an old copy of the game.
 #[tauri::command]
-#[specta::specta]
 pub async fn folder_saves(
     app: AppHandle,
     profile_id: String,
@@ -154,7 +142,6 @@ pub async fn folder_saves(
 /// Restores saves from a folder, as [`restore_backup`] does from a backup;
 /// files the folder doesn't place go into the game's folder `part`.
 #[tauri::command]
-#[specta::specta]
 pub async fn restore_folder(
     app: AppHandle,
     profile_id: String,
@@ -182,7 +169,6 @@ pub async fn restore_folder(
 
 /// Adds a ZIP of saves as a new backup of the profile.
 #[tauri::command]
-#[specta::specta]
 pub async fn import_backup(
     app: AppHandle,
     profile_id: String,
@@ -200,13 +186,11 @@ pub async fn import_backup(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn backup_settings(db: State<'_, Db>) -> CommandResult<BackupSettings> {
     Ok(backups::get_settings(&db)?)
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn set_backup_settings(db: State<'_, Db>, settings: BackupSettings) -> CommandResult<()> {
     Ok(backups::set_settings(&db, &settings)?)
 }

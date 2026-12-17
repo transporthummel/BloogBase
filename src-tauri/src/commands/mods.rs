@@ -20,7 +20,6 @@ use super::{blocking, warn_if_damaged, with_profile_locked};
 
 /// Looks at a folder or ZIP and reports the mod found in it, for the user to confirm.
 #[tauri::command]
-#[specta::specta]
 pub async fn inspect_mod(app: AppHandle, path: String) -> CommandResult<ModInfo> {
     blocking(move || {
         let known = files_match(&app, &path);
@@ -115,7 +114,6 @@ pub(super) fn find_base_mods(app: &AppHandle, info: &mut ModInfo) {
 
 /// Whether a folder or ZIP dropped on the window holds games or a mod.
 #[tauri::command]
-#[specta::specta]
 pub async fn inspect_dropped(app: AppHandle, path: String) -> CommandResult<Dropped> {
     blocking(move || {
         // Recognised by its manifest before anything else, also in a ZIP.
@@ -158,7 +156,6 @@ pub(super) fn find_bundled_game(app: &AppHandle, path: &str, info: &mut ModInfo)
 /// Imports the `bundled_game` found next to a mod; empty when the library
 /// has that release by now.
 #[tauri::command]
-#[specta::specta]
 pub async fn import_bundled_game(
     app: AppHandle,
     path: String,
@@ -177,7 +174,6 @@ pub async fn import_bundled_game(
 
 /// Installs a mod inspected with `inspect_mod` and creates its play profile.
 #[tauri::command]
-#[specta::specta]
 pub async fn install_mod(app: AppHandle, request: InstallModRequest) -> CommandResult<Mod> {
     blocking(move || {
         let paths = app.state::<AppPaths>();
@@ -199,21 +195,18 @@ pub async fn install_mod(app: AppHandle, request: InstallModRequest) -> CommandR
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn list_mods(db: State<'_, Db>) -> CommandResult<Vec<Mod>> {
     Ok(mods::list(&db)?)
 }
 
 /// The installs a mod can be played on.
 #[tauri::command]
-#[specta::specta]
 pub async fn mod_installs(app: AppHandle, mod_id: String) -> CommandResult<Vec<Install>> {
     blocking(move || mods::fitting_installs(&app.state::<Db>(), &mod_id)).await
 }
 
 /// Plays a mod on another install it fits.
 #[tauri::command]
-#[specta::specta]
 pub async fn set_mod_install(
     app: AppHandle,
     mod_id: String,
@@ -229,14 +222,12 @@ pub async fn set_mod_install(
 
 /// Gives a mod that isn't from the index another name.
 #[tauri::command]
-#[specta::specta]
 pub fn rename_mod(db: State<'_, Db>, mod_id: String, name: String) -> CommandResult<()> {
     Ok(mods::rename(&db, &mod_id, &name)?)
 }
 
 /// Removes a mod and its profile; `keep_saves` archives the saves first.
 #[tauri::command]
-#[specta::specta]
 pub async fn delete_mod(app: AppHandle, mod_id: String, keep_saves: bool) -> CommandResult<()> {
     // Profile ids equal mod ids; claiming them keeps a launch from racing the
     // removal, of the mods played over this one too.
@@ -250,7 +241,6 @@ pub async fn delete_mod(app: AppHandle, mod_id: String, keep_saves: bool) -> Com
 
 /// A GitHub link suggesting a KeenWiki mod for the index, with a draft entry.
 #[tauri::command]
-#[specta::specta]
 pub fn index_suggestion_url(db: State<'_, Db>, mod_id: String) -> CommandResult<String> {
     Ok(mods::index_suggestion(&db, &mod_id)?)
 }

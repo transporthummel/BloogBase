@@ -68,10 +68,10 @@ export function SavesPanel({
   const saves = useSaves(profile.id);
   const worlds = useWorlds(profile);
   const worldOf = (id: number) => worlds.data?.worlds.find((w) => w.id === id);
-  const played = profile.activeWorld !== null ? worldOf(profile.activeWorld) : undefined;
+  const played = profile.activeWorld != null ? worldOf(profile.activeWorld) : undefined;
   /** Where a backup's saves come from, for a mod with worlds. */
   const backupWorld = (b: Backup) => {
-    if (!profile.worlds || b.world === null) return null;
+    if (!profile.worlds || b.world == null) return null;
     const w = worldOf(b.world);
     return w ? worldName(t, w) : t("worlds.deletedWorld");
   };
@@ -79,7 +79,7 @@ export function SavesPanel({
   const variantOf = (id: string) => variants.data?.variants.find((v) => v.variant.id === id);
   /** Which variant a backup's saves are of, for a mod with variants (§9.7). */
   const backupVariant = (b: Backup) => {
-    if (profile.variantCount === 0 || b.variant === null) return null;
+    if (profile.variantCount === 0 || b.variant == null) return null;
     const v = variantOf(b.variant);
     return v ? variantName(v.variant, i18n.language) : t("variants.removedVariant");
   };
@@ -191,7 +191,7 @@ export function SavesPanel({
             <div className="grid min-w-0 flex-1 gap-0.5">
               <Title className="text-sm font-semibold">{saveTitle(t, s, saves.data)}</Title>
               <p className="text-xs text-muted">{saveSummary(t, i18n.language, s)}</p>
-              {s.modifiedAt !== null && (
+              {s.modifiedAt != null && (
                 <p className="text-xs text-muted">
                   <RelativeTime at={s.modifiedAt}>
                     {(date) => t("saves.savedAt", { date })}
@@ -575,11 +575,11 @@ export function SavesPanel({
           onClose={() => setRestoring(null)}
           onRestored={(backedUp) => {
             const other =
-              restoring.world !== null &&
+              restoring.world != null &&
               restoring.world !== profile.activeWorld &&
               worldOf(restoring.world);
             const otherVariant =
-              restoring.variant !== null &&
+              restoring.variant != null &&
               restoring.variant !== profile.activeVariant?.id &&
               variantOf(restoring.variant);
             setRestoring(null);

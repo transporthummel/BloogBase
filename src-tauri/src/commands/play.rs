@@ -28,7 +28,6 @@ use super::blocking;
 /// Starts a profile in DOSBox. Returns once the process is running; emits
 /// `GameLaunch` as it gets going and `PlaySessionEnded` when it exits.
 #[tauri::command]
-#[specta::specta]
 pub async fn launch_profile(
     app: AppHandle,
     profile_id: String,
@@ -156,7 +155,6 @@ fn on_log(
 /// stopped as soon as it runs, and the session ends as usual. Does nothing
 /// once the window is up or the game has ended.
 #[tauri::command]
-#[specta::specta]
 pub fn cancel_launch(app: AppHandle, profile_id: String) {
     if app.state::<Starts>().cancel(&profile_id) {
         tracing::info!("start of {profile_id} called off");

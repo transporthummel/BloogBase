@@ -22,7 +22,7 @@ export function fits(info: ModInfo, option: RecipeOption, install: Install) {
   return (
     install.gameId === info.gameId &&
     (option.gameVersions.length === 0 ||
-      install.versionId === null ||
+      install.versionId == null ||
       option.versionIds.includes(install.versionId))
   );
 }

@@ -118,6 +118,6 @@ export function setUpWarnings({
     versionUnchecked: !!target && target.versionId === null && option.gameVersions.length > 0,
     incomplete,
     levelsFor: !!option.baseMod && !incomplete,
-    unknownBase: !option.baseMod && !incomplete ? option.madeFor : null,
+    unknownBase: !option.baseMod && !incomplete ? (option.madeFor ?? null) : null,
   };
 }

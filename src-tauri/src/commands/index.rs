@@ -17,14 +17,12 @@ use crate::paths::AppPaths;
 use super::warn_if_damaged;
 
 #[tauri::command]
-#[specta::specta]
 pub fn index_status(index: State<'_, ModIndex>) -> IndexStatus {
     index.status()
 }
 
 /// Checks for a new mod index; `force` even if the last check was recent.
 #[tauri::command]
-#[specta::specta]
 pub async fn refresh_index(app: AppHandle, force: bool) -> IndexStatus {
     let status = app.state::<ModIndex>().refresh(force).await;
     link_installed(&app);
@@ -160,14 +158,12 @@ pub(super) async fn convert_mod(
 
 /// The mods in the index, with what's installed already.
 #[tauri::command]
-#[specta::specta]
 pub fn index_mods(index: State<'_, ModIndex>, db: State<'_, Db>) -> CommandResult<Vec<IndexMod>> {
     Ok(mod_index::list(&index, &db)?)
 }
 
 /// The series of the index, with the parts this app shows.
 #[tauri::command]
-#[specta::specta]
 pub fn index_series(index: State<'_, ModIndex>) -> Vec<mod_index::IndexSeries> {
     index.series()
 }
@@ -178,7 +174,6 @@ pub fn index_series(index: State<'_, ModIndex>) -> Vec<mod_index::IndexSeries> {
 /// `without_game` lets it wait for one. `archive` is a copy of the download
 /// the player has already, used instead of downloading it.
 #[tauri::command]
-#[specta::specta]
 pub fn install_index_mod(
     app: AppHandle,
     index_id: String,

@@ -111,7 +111,7 @@ export function VariantsPanel({
                   </h2>
                   {description && <p className="text-xs text-muted select-text">{description}</p>}
                   <p className="text-xs text-muted">
-                    {lastPlayedAt !== null ? (
+                    {lastPlayedAt != null ? (
                       <RelativeTime at={lastPlayedAt}>
                         {(date) => t("variants.lastStart", { date })}
                       </RelativeTime>

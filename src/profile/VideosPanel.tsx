@@ -59,7 +59,7 @@ export function VideosPanel({
       tile={(video) => (
         <>
           <Poster video={video} />
-          {video.duration !== null && (
+          {video.duration != null && (
             <span className="absolute right-1.5 bottom-1.5 rounded bg-black/75 px-1.5 py-0.5 text-xs text-white tabular-nums">
               {formatDuration(video.duration)}
             </span>

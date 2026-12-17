@@ -117,7 +117,7 @@ export function KeysDialog({ onClose }: { onClose: () => void }) {
                     <span role="status" className="text-muted">
                       {t("settings.keysPress")}
                     </span>
-                  ) : key === null ? (
+                  ) : key == null ? (
                     // A dash on screen; the intro says what it means.
                     <span className="text-muted">
                       <span aria-hidden>—</span>

@@ -254,7 +254,12 @@ export function ControlsSheet({
     </p>
   );
   const space = spaceFires(enabled.data, firing.data);
-  const keys = keysInEffect(settings.data?.keys ?? noKeys, game, profile.versionId, enabled.data);
+  const keys = keysInEffect(
+    settings.data?.keys ?? noKeys,
+    game,
+    profile.versionId ?? null,
+    enabled.data,
+  );
   const sheet = sheetFor(game, space, keys, quicksave);
   // A copy the patch fits, with the setting off: worth a pointer.
   const offerSpace = firing.data === "patchable" && enabled.data === false;

@@ -134,7 +134,7 @@ export function VariantCover({
   variant: string;
   className?: string;
 }) {
-  const cover = useCover(profile.id, profile.installId, variant);
+  const cover = useCover(profile.id, profile.installId ?? null, variant);
   return (
     <span className={`shrink-0 overflow-hidden rounded ${className}`}>
       {cover.isPending ? (

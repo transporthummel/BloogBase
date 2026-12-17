@@ -36,8 +36,11 @@ export function StoreScanList({ store }: { store: ReturnType<typeof useStoreScan
                 <span className="min-w-0">
                   {gameTitle(games.data, g.gameId)}
                   {/* Which release the library has, when it's this one. */}
-                  {g.imported && versionLabel(g.gameId, g.versionId) && (
-                    <span className="text-muted"> ({versionLabel(g.gameId, g.versionId)})</span>
+                  {g.imported && versionLabel(g.gameId, g.versionId ?? null) && (
+                    <span className="text-muted">
+                      {" "}
+                      ({versionLabel(g.gameId, g.versionId ?? null)})
+                    </span>
                   )}
                 </span>
                 {/* The title wraps for long names, the status stays on one line. */}

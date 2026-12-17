@@ -129,7 +129,7 @@ function Result({
   lookup: KeenwikiLookup;
   onDownloaded: (d: Downloaded) => void;
 }) {
-  const installed = useIndexInstalled(lookup.indexId);
+  const installed = useIndexInstalled(lookup.indexId ?? null);
   if (lookup.page && !lookup.indexId) {
     return <WikiCard page={lookup.page} onDownloaded={onDownloaded} {...actions} />;
   }
@@ -238,13 +238,13 @@ function WikiCard({
   const [choice, setChoice] = useState(0);
   const chosen = page.downloads[choice];
   const download = useMutation({
-    mutationFn: () => unwrap(commands.downloadKeenwikiMod(chosen.url, page.gameId)),
+    mutationFn: () => unwrap(commands.downloadKeenwikiMod(chosen.url, page.gameId ?? null)),
     onSuccess: (d) => onDownloaded(downloaded(page, chosen, d)),
   });
   const card = useRef<HTMLDivElement>(null);
   useEnterAction(card, chosen && !download.isPending ? () => download.mutate() : null);
 
-  const facts: [string, string | null][] = [
+  const facts: [string, string | null | undefined][] = [
     [t("mods.forGame"), page.gameId ? gameTitle(games.data, page.gameId) : null],
     [t("keenwiki.authors"), page.authors.join(", ") || null],
     [t("keenwiki.status"), page.status],

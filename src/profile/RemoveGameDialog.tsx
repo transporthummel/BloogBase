@@ -66,7 +66,7 @@ export function RemoveGameDialog({
   // Those that fit no other version won't start until this one is back.
   const waiting: string[] = [];
   for (const m of moves.data ?? []) {
-    if (m.installId === null)
+    if (m.installId == null)
       waiting.push(modsOnIt.find((p) => p.id === m.profileId)?.label ?? m.profileId);
     else goingTo.set(m.installId, (goingTo.get(m.installId) ?? 0) + 1);
   }

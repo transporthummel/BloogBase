@@ -12,7 +12,6 @@ use super::{blocking, open_path};
 
 /// Screenshots taken in DOSBox, newest first.
 #[tauri::command]
-#[specta::specta]
 pub fn list_screenshots(
     paths: State<'_, AppPaths>,
     db: State<'_, Db>,
@@ -23,7 +22,6 @@ pub fn list_screenshots(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn delete_screenshot(
     paths: State<'_, AppPaths>,
     db: State<'_, Db>,
@@ -41,7 +39,6 @@ pub fn delete_screenshot(
 
 /// Videos recorded in DOSBox, newest first.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_videos(app: AppHandle, profile_id: String) -> CommandResult<Vec<Video>> {
     blocking(move || {
         profiles::get(&app.state::<Db>(), &profile_id)?;
@@ -51,7 +48,6 @@ pub async fn list_videos(app: AppHandle, profile_id: String) -> CommandResult<Ve
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn delete_video(
     paths: State<'_, AppPaths>,
     db: State<'_, Db>,
@@ -64,7 +60,6 @@ pub fn delete_video(
 
 /// Where a video's frames and sound are, for playing it in the app.
 #[tauri::command]
-#[specta::specta]
 pub async fn video_index(
     app: AppHandle,
     profile_id: String,
@@ -79,7 +74,6 @@ pub async fn video_index(
 
 /// Opens the folder DOSBox writes screenshots and recordings to.
 #[tauri::command]
-#[specta::specta]
 pub fn open_capture_folder(
     app: AppHandle,
     paths: State<'_, AppPaths>,
@@ -96,7 +90,6 @@ pub fn open_capture_folder(
 /// chose, one folder per profile named after it (a game's with its version
 /// when there are several); with `kind`, only those.
 #[tauri::command]
-#[specta::specta]
 pub async fn copy_captures(
     app: AppHandle,
     profile_ids: Vec<String>,

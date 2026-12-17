@@ -16,7 +16,6 @@ use super::{blocking, open_path};
 
 /// Opens the folder with a mod's installed files.
 #[tauri::command]
-#[specta::specta]
 pub fn open_mod_folder(
     app: AppHandle,
     paths: State<'_, AppPaths>,
@@ -32,7 +31,6 @@ pub fn open_mod_folder(
 /// Opens the folder with a game's files in the library, for a full game,
 /// shareware episode or demo alike.
 #[tauri::command]
-#[specta::specta]
 pub fn open_game_folder(
     app: AppHandle,
     paths: State<'_, AppPaths>,
@@ -48,7 +46,6 @@ pub fn open_game_folder(
 /// Opens a web page or Word document shipped with a mod in the browser or
 /// its app; the app never shows HTML itself.
 #[tauri::command]
-#[specta::specta]
 pub async fn open_mod_readme(app: AppHandle, mod_id: String, file: String) -> CommandResult<()> {
     let path = {
         let app = app.clone();
@@ -69,7 +66,6 @@ pub async fn open_mod_readme(app: AppHandle, mod_id: String, file: String) -> Co
 /// Opens a web page or Word document of a game in the library, as
 /// [`open_mod_readme`].
 #[tauri::command]
-#[specta::specta]
 pub async fn open_game_readme(
     app: AppHandle,
     install_id: String,
@@ -92,7 +88,6 @@ pub async fn open_game_readme(
 
 /// The documents in a folder or ZIP not installed yet, the README first.
 #[tauri::command]
-#[specta::specta]
 pub async fn readmes_at(path: String) -> CommandResult<Vec<Readme>> {
     blocking(move || readme::at(Path::new(&path))).await
 }
@@ -100,7 +95,6 @@ pub async fn readmes_at(path: String) -> CommandResult<Vec<Readme>> {
 /// Opens a web page or Word document in a folder or ZIP not installed yet,
 /// as [`open_mod_readme`].
 #[tauri::command]
-#[specta::specta]
 pub async fn open_readme_at(app: AppHandle, path: String, file: String) -> CommandResult<()> {
     let page = {
         let app = app.clone();
@@ -113,7 +107,6 @@ pub async fn open_readme_at(app: AppHandle, path: String, file: String) -> Comma
 /// The documents shipped with a mod, the README first; empty
 /// when it has none.
 #[tauri::command]
-#[specta::specta]
 pub async fn mod_readmes(app: AppHandle, mod_id: String) -> CommandResult<Vec<Readme>> {
     blocking(move || {
         readme::for_mod(
@@ -139,7 +132,6 @@ fn part_name(app: &AppHandle) -> impl Fn(&str, &str) -> Option<String> + '_ {
 /// The documents of a game in the library, the README first; empty when it
 /// has none.
 #[tauri::command]
-#[specta::specta]
 pub async fn game_readmes(app: AppHandle, install_id: String) -> CommandResult<Vec<Readme>> {
     blocking(move || readme::for_game(&app.state::<AppPaths>(), &app.state::<Db>(), &install_id))
         .await

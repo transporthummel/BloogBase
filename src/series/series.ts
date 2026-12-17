@@ -80,10 +80,10 @@ export function useSeriesPlaces(): Map<string, SeriesPlace> {
  * ties the installed mod to it), a game's by its id.
  */
 export function profileKey(
-  profile: { modId: string | null; gameId: string },
+  profile: { modId?: string | null; gameId: string },
   indexMods: IndexMod[] | undefined,
 ): SeriesKey | null {
-  if (profile.modId === null) return { gameId: profile.gameId };
+  if (profile.modId == null) return { gameId: profile.gameId };
   const entry = indexMods?.find((m) => m.modId === profile.modId)?.entry.id;
   return entry ? { indexId: entry } : null;
 }

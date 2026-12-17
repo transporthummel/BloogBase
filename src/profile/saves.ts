@@ -19,7 +19,7 @@ export function saveSummary(t: TFunction, language: string, save: SaveFile): str
   const d = save.details;
   if (!d) return t("saves.unreadable");
   const parts: string[] = [];
-  if (d.score !== null) parts.push(t("saves.score", { score: formatNumber(language, d.score) }));
+  if (d.score != null) parts.push(t("saves.score", { score: formatNumber(language, d.score) }));
   if (d.lives !== null) parts.push(t("saves.lives", { count: d.lives }));
   if (d.ammo !== null) parts.push(t("saves.ammo", { count: d.ammo }));
   if (d.shipParts !== null) parts.push(t("saves.shipParts", { count: d.shipParts }));

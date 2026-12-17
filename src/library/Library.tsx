@@ -81,7 +81,7 @@ export function Library() {
   // A game's copies are its versions: one card, the current one's.
   const gameVersions = useGameVersions(profiles.data, games.data);
   const placeOf = (p: Profile) => {
-    const indexId = p.modId === null ? undefined : indexIds.get(p.modId);
+    const indexId = p.modId == null ? undefined : indexIds.get(p.modId);
     if (p.modId === null) return seriesOf(places, { gameId: p.gameId });
     return indexId ? seriesOf(places, { indexId }) : undefined;
   };
@@ -487,7 +487,7 @@ export function Library() {
                           heading={grouped ? "h3" : "h2"}
                           sharedLabel={shared.has(profile.label)}
                           canPlay={!!runtime.data?.active && !launch.isPending}
-                          updating={profile.modId !== null && updating.has(profile.modId)}
+                          updating={profile.modId != null && updating.has(profile.modId)}
                           series={placeOf(profile)}
                           // The group's heading names the series.
                           seriesLine={group.series ? "number" : true}

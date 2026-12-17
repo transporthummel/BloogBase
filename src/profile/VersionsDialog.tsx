@@ -50,7 +50,7 @@ export function VersionsDialog({
       <ul className="grid gap-3">
         {versions.data?.map((v) => {
           const date =
-            v.save.modifiedAt === null ? "" : formatDateTime(i18n.language, v.save.modifiedAt);
+            v.save.modifiedAt == null ? "" : formatDateTime(i18n.language, v.save.modifiedAt);
           return (
             <li
               key={v.backupId}

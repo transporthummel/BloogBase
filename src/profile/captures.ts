@@ -26,7 +26,7 @@ export type Captures<T> = { data: Of<T>[] | undefined; error: Error | null; isPe
  * keep their own, and its page shows them all, as a mod's variants and
  * worlds share theirs (§8.3).
  */
-function useCapturesOf<T extends { takenAt: number | null }>(
+function useCapturesOf<T extends { takenAt?: number | null }>(
   profileIds: string[],
   key: (profileId: string) => readonly unknown[],
   list: (profileId: string) => Promise<T[]>,

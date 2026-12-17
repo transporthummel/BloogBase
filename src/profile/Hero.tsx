@@ -76,7 +76,7 @@ export function Hero({
     seriesName(place.series, i18n.language);
   usePageTitle(series && series !== title ? `${series}: ${title}` : title);
   const shots = useScreenshots(profile.id);
-  const cover = useCover(profile.id, profile.installId, profile.activeVariant?.id ?? null);
+  const cover = useCover(profile.id, profile.installId ?? null, profile.activeVariant?.id ?? null);
   const cardRef = useRef<HTMLElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const pictureWidth = usePictureWidth(cardRef, textRef);
@@ -496,7 +496,7 @@ function Stats({
     [t("profile.sessions"), String(profile.sessionCount)],
     [
       t("library.lastPlayed"),
-      profile.lastPlayedAt === null ? "–" : <RelativeTime at={profile.lastPlayedAt} />,
+      profile.lastPlayedAt == null ? "–" : <RelativeTime at={profile.lastPlayedAt} />,
     ],
     [t("library.saveCountLabel"), String(profile.saveCount)],
   ];

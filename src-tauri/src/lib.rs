@@ -282,7 +282,7 @@ pub fn run() {
         )
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
-            builder.mount_events(app);
+            builder.mount_events(app)?;
             // Dark until the frontend says which theme it shows.
             app_window::set_title_bar(app.handle(), false);
             #[cfg(all(windows, not(debug_assertions)))]

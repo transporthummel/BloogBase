@@ -23,7 +23,7 @@ export function useNewLevelsGate(
   /** Whether `play` would ask first. */
   function asks(profile: Profile, onlyNew: boolean) {
     const newLevels = onlyNew ? profile.newLevels : null;
-    const shown = profile.modId !== null && getNewLevelsShown().includes(profile.modId);
+    const shown = profile.modId != null && getNewLevelsShown().includes(profile.modId);
     return !!newLevels && (!!newLevels.oneLevel || !shown);
   }
   async function play(profile: Profile, onlyNew: boolean) {
@@ -40,10 +40,10 @@ export function useNewLevelsGate(
         newLevels={newLevels}
         more={more}
         hasSaves={asking.saveCount > 0}
-        last={asking.modId !== null ? getLastLevel(asking.modId) : undefined}
+        last={asking.modId != null ? getLastLevel(asking.modId) : undefined}
         onClose={() => setAsking(null)}
         onPlay={(level) => {
-          if (asking.modId !== null) setLastLevel(asking.modId, level);
+          if (asking.modId != null) setLastLevel(asking.modId, level);
           setAsking(null);
           go(asking, level, null);
         }}
@@ -55,7 +55,7 @@ export function useNewLevelsGate(
         onClose={() => setAsking(null)}
         onStart={(remember) => {
           setAsking(null);
-          go(asking, null, remember ? asking.modId : null);
+          go(asking, null, remember ? (asking.modId ?? null) : null);
         }}
       />
     ));

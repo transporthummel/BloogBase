@@ -82,7 +82,7 @@ export function GameVersionsPanel({
       p.sessionCount === 0
         ? t("library.neverPlayed")
         : t("library.played", { time: formatPlayTime(t, p.playSeconds) }),
-      p.lastPlayedAt !== null && (
+      p.lastPlayedAt != null && (
         <RelativeTime at={p.lastPlayedAt}>
           {(date) => t("library.lastPlayedOn", { date })}
         </RelativeTime>
@@ -213,7 +213,7 @@ function VersionCover({
   game?: Game;
   className: string;
 }) {
-  const cover = useCover(profile.id, profile.installId, null);
+  const cover = useCover(profile.id, profile.installId ?? null, null);
   return (
     <span className={`shrink-0 overflow-hidden rounded ${className}`}>
       {cover.isPending ? (

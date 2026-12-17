@@ -14,7 +14,7 @@ import { Notice } from "../ui/Notice";
 import { useCopyCaptures } from "./CopyCaptures";
 import type { Captures, Of } from "./captures";
 
-type Capture = { file: string; takenAt: number | null };
+type Capture = { file: string; takenAt?: number | null };
 
 /**
  * What the player captured in DOSBox, as a grid with a viewer (§8.3). The

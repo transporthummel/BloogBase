@@ -30,7 +30,11 @@ games) and `keen-graphics` (title screens for the covers). The main crates:
   `window-state`) and `tauri-build`.
 - `tauri-specta`, `specta`, `specta-typescript`: generate
   `src/bindings.ts` from the commands. They are pinned to one release
-  candidate (`=2.0.0-rc.…`) and only move together.
+  candidate (`=2.0.0-rc.…`) and only move together. Since specta
+  2.0.0-rc.29 every `Option` field comes out as `field?: T | null`, as serde
+  also reads a missing one. Rust always sends `null`, but the types allow
+  `undefined`, so the frontend compares with `!= null` and passes such
+  fields on with `?? null`.
 - `rusqlite` (with SQLite `bundled`, so the app brings its own SQLite) and
   `rusqlite_migration`.
 - `reqwest` with `rustls` (no system OpenSSL), `tokio`.

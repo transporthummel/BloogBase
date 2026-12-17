@@ -52,14 +52,14 @@ export function SoundSection() {
         <>
           <OnOffField
             label={t("settings.sound")}
-            value={s.sound}
+            value={s.sound ?? null}
             disabled={pending}
             onChange={(sound) => update({ sound })}
           />
           <OnOffField
             label={t("settings.music")}
             hint={t("settings.musicHint")}
-            value={s.music}
+            value={s.music ?? null}
             disabled={pending}
             onChange={(music) => update({ music })}
           />
@@ -98,7 +98,7 @@ export function ScoreBoxField() {
         <OnOffField
           label={t("settings.scoreBox")}
           hint={t("settings.scoreBoxHint")}
-          value={s.scoreBox}
+          value={s.scoreBox ?? null}
           disabled={pending}
           onChange={(scoreBox) => update({ scoreBox })}
         />

@@ -30,7 +30,6 @@ pub struct KeenwikiLookup {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn lookup_keenwiki(app: AppHandle, url: String) -> CommandResult<KeenwikiLookup> {
     let page_url = keenwiki::page_url(&url)?;
     let in_index = |page: &str| {
@@ -65,7 +64,6 @@ pub async fn lookup_keenwiki(app: AppHandle, url: String) -> CommandResult<Keenw
 
 /// Empties the cache of KeenWiki pages, e.g. after a page was fixed.
 #[tauri::command]
-#[specta::specta]
 pub fn clear_keenwiki_cache(paths: State<'_, AppPaths>) -> CommandResult<()> {
     Ok(keenwiki::clear_cache(&paths.cache.join("keenwiki"))?)
 }
@@ -84,7 +82,6 @@ pub struct ModUpdate {
 /// page now says about the mod. The page comes from the cache when it was
 /// read today.
 #[tauri::command]
-#[specta::specta]
 pub async fn check_mod_update(app: AppHandle, mod_id: String) -> CommandResult<ModUpdate> {
     let (page_url, url, version) = mods::origin(&app.state::<Db>(), &mod_id)?;
     let page_url = page_url.ok_or_else(|| Error::NotFound(format!("KeenWiki page of {mod_id}")))?;
@@ -110,7 +107,6 @@ pub struct KeenwikiDownload {
 /// Downloads one of a KeenWiki page's links and inspects it. `game_id` is
 /// the page's episode, used when the files don't tell.
 #[tauri::command]
-#[specta::specta]
 pub async fn download_keenwiki_mod(
     app: AppHandle,
     url: String,

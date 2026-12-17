@@ -44,7 +44,10 @@ export function ExitMessage() {
     const unlisten = events.playSessionEnded.listen(({ payload }) => {
       const { profileId, message, startProblem, noWorld, repaired } = payload;
       if (message || startProblem || noWorld || repaired.length > 0)
-        setEnded((e) => [...e, { profileId, message, startProblem, noWorld, repaired }]);
+        setEnded((e) => [
+          ...e,
+          { profileId, message: message ?? null, startProblem, noWorld, repaired },
+        ]);
     });
     return () => {
       unlisten.then((f) => f());

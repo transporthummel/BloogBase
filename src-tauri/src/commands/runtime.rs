@@ -10,14 +10,12 @@ use crate::paths::AppPaths;
 use crate::runtime::{self, RuntimeStatus};
 
 #[tauri::command]
-#[specta::specta]
 pub fn runtime_status(db: State<'_, Db>) -> CommandResult<RuntimeStatus> {
     Ok(runtime::status(&db)?)
 }
 
 /// Starts downloading and installing the pinned DOSBox Staging build.
 #[tauri::command]
-#[specta::specta]
 pub fn install_runtime(app: AppHandle) -> Job {
     let a = app.clone();
     jobs::start(&app, JobKind::Runtime, None, |report| async move {

@@ -83,7 +83,7 @@ export const ProfileCard = memo(function ProfileCard({
     saveCount: all.reduce((n, p) => n + p.saveCount, 0),
     lastPlayedAt: all.reduce<number | null>(
       (at, p) =>
-        p.lastPlayedAt !== null && (at === null || p.lastPlayedAt > at) ? p.lastPlayedAt : at,
+        p.lastPlayedAt != null && (at === null || p.lastPlayedAt > at) ? p.lastPlayedAt : at,
       null,
     ),
   };
@@ -98,7 +98,7 @@ export const ProfileCard = memo(function ProfileCard({
   // In a series, the episode's own title below the series' line.
   const title = series ? episodeTitle(series.part, profile.label) : profile.label;
   const name = sharedLabel ? `${title} (${versionLabel})` : title;
-  const cover = useCover(profile.id, profile.installId, profile.activeVariant?.id ?? null);
+  const cover = useCover(profile.id, profile.installId ?? null, profile.activeVariant?.id ?? null);
   // Alpha, beta or abandoned, as the index says now, else the KeenWiki page.
   const status =
     useIndexMods().data?.find((m) => profile.modId !== null && m.modId === profile.modId)?.entry

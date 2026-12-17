@@ -293,7 +293,7 @@ function AddFrom({
 function Confirm(props: SetUpProps) {
   const { t } = useTranslation();
   const { info, path, replacing, queued, onCancel } = props;
-  const installed = useIndexInstalled(info.indexId);
+  const installed = useIndexInstalled(info.indexId ?? null);
   if (!info.indexId || replacing) return <SetUp {...props} />;
   return (
     <div className="grid gap-4">

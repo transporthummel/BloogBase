@@ -30,7 +30,7 @@ export function LaunchOverlay() {
     const done = (id: string) => setStarting((s) => (s?.id === id ? null : s));
     const launches = events.gameLaunch.listen(({ payload }) => {
       if (payload.phase === "starting") {
-        setStarting({ id: payload.profileId, variant: payload.variant });
+        setStarting({ id: payload.profileId, variant: payload.variant ?? null });
         if (padInUse()) playPadSound("start");
       } else done(payload.profileId);
     });
@@ -90,7 +90,7 @@ function Starting({
 }) {
   const { t, i18n } = useTranslation();
   const games = useGames();
-  const cover = useCover(profile.id, profile.installId, variant);
+  const cover = useCover(profile.id, profile.installId ?? null, variant);
   const game = games.data?.find((g) => g.id === profile.gameId);
   // The variant starting in brackets, as in DOSBox's window title; for a
   // game with several versions, the version.

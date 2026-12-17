@@ -9,330 +9,330 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 /** Commands */
 export const commands = {
 	appInfo: (options?: InvokeOptions) => typedError<AppInfo, CommandError>(__TAURI_INVOKE("app_info", undefined, options)),
-	/**  The diagnostics for a bug report, as Markdown. */
+	/** The diagnostics for a bug report, as Markdown. */
 	diagnostics: (options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("diagnostics", undefined, options)),
-	/**  The report for a mod that doesn't start, as Markdown. */
+	/** The report for a mod that doesn't start, as Markdown. */
 	modReport: (profileId: string, options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("mod_report", { profileId }, options)),
 	listGames: (options?: InvokeOptions) => __TAURI_INVOKE<Game[]>("list_games", undefined, options),
 	listInstalls: (options?: InvokeOptions) => typedError<Install[], CommandError>(__TAURI_INVOKE("list_installs", undefined, options)),
-	/**  Imports all games found in a folder or ZIP file. */
+	/** Imports all games found in a folder or ZIP file. */
 	importGames: (path: string, options?: InvokeOptions) => typedError<Install[], CommandError>(__TAURI_INVOKE("import_games", { path }, options)),
 	listProfiles: (options?: InvokeOptions) => typedError<Profile[], CommandError>(__TAURI_INVOKE("list_profiles", undefined, options)),
-	/**  Disk space per area of the data folder; walks it, so it takes a moment. */
+	/** Disk space per area of the data folder; walks it, so it takes a moment. */
 	storageUsage: (options?: InvokeOptions) => typedError<StorageUsage, CommandError>(__TAURI_INVOKE("storage_usage", undefined, options)),
 	/**
-	 *  Starts a profile in DOSBox. Returns once the process is running; emits
-	 *  `GameLaunch` as it gets going and `PlaySessionEnded` when it exits.
+	 * Starts a profile in DOSBox. Returns once the process is running; emits
+	 * `GameLaunch` as it gets going and `PlaySessionEnded` when it exits.
 	 */
 	launchProfile: (profileId: string, world: WorldStart | null, variant: string | null, onlyNewLevels: boolean, level: LevelStart | null, language: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("launch_profile", { profileId, world, variant, onlyNewLevels, level, language }, options)),
 	/**
-	 *  Calls off the start of a profile until DOSBox's window is up: DOSBox is
-	 *  stopped as soon as it runs, and the session ends as usual. Does nothing
-	 *  once the window is up or the game has ended.
+	 * Calls off the start of a profile until DOSBox's window is up: DOSBox is
+	 * stopped as soon as it runs, and the session ends as usual. Does nothing
+	 * once the window is up or the game has ended.
 	 */
 	cancelLaunch: (profileId: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("cancel_launch", { profileId }, options),
-	/**  The worlds of a profile whose mod keeps them (§9.6), else `None`. */
+	/** The worlds of a profile whose mod keeps them (§9.6), else `None`. */
 	profileWorlds: (profileId: string, options?: InvokeOptions) => typedError<ProfileWorlds | null, CommandError>(__TAURI_INVOKE("profile_worlds", { profileId }, options)),
-	/**  Names a world; without a name it gets its default back. */
+	/** Names a world; without a name it gets its default back. */
 	renameWorld: (profileId: string, worldId: number, name: string | null, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("rename_world", { profileId, worldId, name }, options)),
 	setWorldFavourite: (profileId: string, worldId: number, favourite: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_world_favourite", { profileId, worldId, favourite }, options)),
 	/**
-	 *  Makes a world the one played without starting it, so its saves show;
-	 *  not while the game runs.
+	 * Makes a world the one played without starting it, so its saves show;
+	 * not while the game runs.
 	 */
 	activateWorld: (profileId: string, worldId: number, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("activate_world", { profileId, worldId }, options)),
-	/**  The variants of a profile's mod (§9.7), or `None` if it has none. */
+	/** The variants of a profile's mod (§9.7), or `None` if it has none. */
 	listVariants: (profileId: string, options?: InvokeOptions) => typedError<ProfileVariants | null, CommandError>(__TAURI_INVOKE("list_variants", { profileId }, options)),
 	/**
-	 *  Makes a variant the one played without starting it, so its saves show,
-	 *  and counts as the player's choice; not while the game runs.
+	 * Makes a variant the one played without starting it, so its saves show,
+	 * and counts as the player's choice; not while the game runs.
 	 */
 	setVariant: (profileId: string, variant: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_variant", { profileId, variant }, options)),
 	/**
-	 *  Copies the screenshots and videos of profiles into a folder the player
-	 *  chose, one folder per profile named after it (a game's with its version
-	 *  when there are several); with `kind`, only those.
+	 * Copies the screenshots and videos of profiles into a folder the player
+	 * chose, one folder per profile named after it (a game's with its version
+	 * when there are several); with `kind`, only those.
 	 */
 	copyCaptures: (profileIds: string[], kind: Kind | null, dest: string, options?: InvokeOptions) => typedError<CopiedCaptures, CommandError>(__TAURI_INVOKE("copy_captures", { profileIds, kind, dest }, options)),
-	/**  Deletes a world after backing it up; not while the game runs. */
+	/** Deletes a world after backing it up; not while the game runs. */
 	deleteWorld: (profileId: string, worldId: number, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("delete_world", { profileId, worldId }, options)),
 	listSaves: (profileId: string, options?: InvokeOptions) => typedError<SaveFile[], CommandError>(__TAURI_INVOKE("list_saves", { profileId }, options)),
-	/**  The earlier versions of a save that backups hold, newest first. */
+	/** The earlier versions of a save that backups hold, newest first. */
 	saveVersions: (profileId: string, file: string, options?: InvokeOptions) => typedError<SaveVersion[], CommandError>(__TAURI_INVOKE("save_versions", { profileId, file }, options)),
-	/**  Deletes a save; it's backed up first. Returns that backup, to undo from. */
+	/** Deletes a save; it's backed up first. Returns that backup, to undo from. */
 	deleteSave: (profileId: string, file: string, options?: InvokeOptions) => typedError<number, CommandError>(__TAURI_INVOKE("delete_save", { profileId, file }, options)),
-	/**  Screenshots taken in DOSBox, newest first. */
+	/** Screenshots taken in DOSBox, newest first. */
 	listScreenshots: (profileId: string, options?: InvokeOptions) => typedError<Screenshot[], CommandError>(__TAURI_INVOKE("list_screenshots", { profileId }, options)),
 	/**
-	 *  The profile's title screen as a PNG path, extracted on first use; `None`
-	 *  keeps the placeholder.
+	 * The profile's title screen as a PNG path, extracted on first use; `None`
+	 * keeps the placeholder.
 	 */
 	profileCover: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<ProfileCover | null, CommandError>(__TAURI_INVOKE("profile_cover", { profileId, variant }, options)),
 	/**
-	 *  Where the mods played on `install_id` go when it is removed without
-	 *  them: the removal dialog of one of several versions names it.
+	 * Where the mods played on `install_id` go when it is removed without
+	 * them: the removal dialog of one of several versions names it.
 	 */
 	modsAfterRemoval: (installId: string, options?: InvokeOptions) => typedError<ModMove[], CommandError>(__TAURI_INVOKE("mods_after_removal", { installId }, options)),
 	deleteScreenshot: (profileId: string, file: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("delete_screenshot", { profileId, file }, options)),
-	/**  Videos recorded in DOSBox, newest first. */
+	/** Videos recorded in DOSBox, newest first. */
 	listVideos: (profileId: string, options?: InvokeOptions) => typedError<Video[], CommandError>(__TAURI_INVOKE("list_videos", { profileId }, options)),
 	deleteVideo: (profileId: string, file: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("delete_video", { profileId, file }, options)),
-	/**  Where a video's frames and sound are, for playing it in the app. */
+	/** Where a video's frames and sound are, for playing it in the app. */
 	videoIndex: (profileId: string, file: string, options?: InvokeOptions) => typedError<VideoIndex, CommandError>(__TAURI_INVOKE("video_index", { profileId, file }, options)),
-	/**  Opens the folder DOSBox writes screenshots and recordings to. */
+	/** Opens the folder DOSBox writes screenshots and recordings to. */
 	openCaptureFolder: (profileId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("open_capture_folder", { profileId }, options)),
 	listBackups: (profileId: string, options?: InvokeOptions) => typedError<Backup[], CommandError>(__TAURI_INVOKE("list_backups", { profileId }, options)),
 	/**
-	 *  Backs up one save, or with `file` unset everything the game wrote.
-	 *  `None` if there was nothing to back up.
+	 * Backs up one save, or with `file` unset everything the game wrote.
+	 * `None` if there was nothing to back up.
 	 */
 	createBackup: (profileId: string, label: string | null, file: string | null, options?: InvokeOptions) => typedError<Backup | null, CommandError>(__TAURI_INVOKE("create_backup", { profileId, label, file }, options)),
 	backupSaves: (backupId: number, options?: InvokeOptions) => typedError<SaveFile[], CommandError>(__TAURI_INVOKE("backup_saves", { backupId }, options)),
 	/**
-	 *  Restores a backup's saves (all its files with `include_other`), or only
-	 *  its `file`, optionally into the slot file `target`. What's there now is
-	 *  backed up first.
+	 * Restores a backup's saves (all its files with `include_other`), or only
+	 * its `file`, optionally into the slot file `target`. What's there now is
+	 * backed up first.
 	 */
 	restoreBackup: (backupId: number, file: string | null, target: string | null, includeOther: boolean, options?: InvokeOptions) => typedError<boolean, CommandError>(__TAURI_INVOKE("restore_backup", { backupId, file, target, includeOther }, options)),
 	/**
-	 *  The backup made when this mod or game was removed before, to offer
-	 *  when it's added again.
+	 * The backup made when this mod or game was removed before, to offer
+	 * when it's added again.
 	 */
 	earlierBackup: (profileId: string, options?: InvokeOptions) => typedError<EarlierBackup | null, CommandError>(__TAURI_INVOKE("earlier_backup", { profileId }, options)),
-	/**  Restores or declines the backup [`earlier_backup`] offered. */
+	/** Restores or declines the backup [`earlier_backup`] offered. */
 	answerEarlierBackup: (profileId: string, backupId: number, restore: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("answer_earlier_backup", { profileId, backupId, restore }, options)),
 	deleteBackup: (backupId: number, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("delete_backup", { backupId }, options)),
 	exportBackup: (backupId: number, path: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("export_backup", { backupId, path }, options)),
 	/**
-	 *  What exporting a game or mod would write, and with `dest` the folder
-	 *  it would go to there and the space free.
+	 * What exporting a game or mod would write, and with `dest` the folder
+	 * it would go to there and the space free.
 	 */
 	exportPreview: (profileId: string, dest: string | null, options?: InvokeOptions) => typedError<ExportPreview, CommandError>(__TAURI_INVOKE("export_preview", { profileId, dest }, options)),
 	/**
-	 *  Exports a game or mod into a new folder in `dest`, as a job; the
-	 *  folder's path. Not while it runs, and it can't start meanwhile.
+	 * Exports a game or mod into a new folder in `dest`, as a job; the
+	 * folder's path. Not while it runs, and it can't start meanwhile.
 	 */
 	exportProfile: (profileId: string, dest: string, options: ExportOptions, _options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("export_profile", { profileId, dest, options }, _options)),
-	/**  Opens a folder an export wrote, known by its manifest. */
+	/** Opens a folder an export wrote, known by its manifest. */
 	openExportFolder: (path: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("open_export_folder", { path }, options)),
 	/**
-	 *  Imports a folder BloogBase exported a game or mod to: the game if the
-	 *  library has no copy and `options` take it, the mod (from the index where
-	 *  the files are an entry's, with its variants), and the saves of every
-	 *  variant and world, captures and backups into its profile. A game or mod
-	 *  in the library already keeps its profile; what it had is backed up
-	 *  first.
+	 * Imports a folder BloogBase exported a game or mod to: the game if the
+	 * library has no copy and `options` take it, the mod (from the index where
+	 * the files are an entry's, with its variants), and the saves of every
+	 * variant and world, captures and backups into its profile. A game or mod
+	 * in the library already keeps its profile; what it had is backed up
+	 * first.
 	 */
 	importExport: (path: string, options: ImportOptions, _options?: InvokeOptions) => typedError<ImportedExport, CommandError>(__TAURI_INVOKE("import_export", { path, options }, _options)),
-	/**  Adds a ZIP of saves as a new backup of the profile. */
+	/** Adds a ZIP of saves as a new backup of the profile. */
 	importBackup: (profileId: string, path: string, options?: InvokeOptions) => typedError<Backup, CommandError>(__TAURI_INVOKE("import_backup", { profileId, path }, options)),
-	/**  The saves lying in a folder, such as an old copy of the game. */
+	/** The saves lying in a folder, such as an old copy of the game. */
 	folderSaves: (profileId: string, path: string, options?: InvokeOptions) => typedError<FolderSaves, CommandError>(__TAURI_INVOKE("folder_saves", { profileId, path }, options)),
 	/**
-	 *  Restores saves from a folder, as [`restore_backup`] does from a backup;
-	 *  files the folder doesn't place go into the game's folder `part`.
+	 * Restores saves from a folder, as [`restore_backup`] does from a backup;
+	 * files the folder doesn't place go into the game's folder `part`.
 	 */
 	restoreFolder: (profileId: string, path: string, part: string | null, file: string | null, target: string | null, includeOther: boolean, options?: InvokeOptions) => typedError<boolean, CommandError>(__TAURI_INVOKE("restore_folder", { profileId, path, part, file, target, includeOther }, options)),
 	backupSettings: (options?: InvokeOptions) => typedError<BackupSettings, CommandError>(__TAURI_INVOKE("backup_settings", undefined, options)),
 	setBackupSettings: (settings: BackupSettings, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_backup_settings", { settings }, options)),
-	/**  The simple display options on the settings page. */
+	/** The simple display options on the settings page. */
 	displayOptions: (options?: InvokeOptions) => typedError<DisplayOptionsView, CommandError>(__TAURI_INVOKE("display_options", undefined, options)),
 	setDisplayOptions: (options: DisplayOptions, _options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_display_options", { options }, _options)),
-	/**  Whether BloogBase's window is in fullscreen. */
+	/** Whether BloogBase's window is in fullscreen. */
 	windowFullscreen: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("window_fullscreen", undefined, options),
-	/**  Puts BloogBase's window in or out of fullscreen. */
+	/** Puts BloogBase's window in or out of fullscreen. */
 	setWindowFullscreen: (on: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_window_fullscreen", { on }, options)),
-	/**  Colours the window's title bar in the app's theme (Windows only). */
+	/** Colours the window's title bar in the app's theme (Windows only). */
 	setTitleBarTheme: (light: boolean, options?: InvokeOptions) => __TAURI_INVOKE<void>("set_title_bar_theme", { light }, options),
-	/**  Whether BloogBase starts in fullscreen, from the settings page. */
+	/** Whether BloogBase starts in fullscreen, from the settings page. */
 	startFullscreen: (options?: InvokeOptions) => typedError<boolean, CommandError>(__TAURI_INVOKE("start_fullscreen", undefined, options)),
 	setStartFullscreen: (on: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_start_fullscreen", { on }, options)),
-	/**  Whether Keen 1-3 fire with Space, from the settings page. */
+	/** Whether Keen 1-3 fire with Space, from the settings page. */
 	oneButtonFiring: (options?: InvokeOptions) => typedError<boolean, CommandError>(__TAURI_INVOKE("one_button_firing", undefined, options)),
 	setOneButtonFiring: (on: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_one_button_firing", { on }, options)),
 	/**
-	 *  Whether notices show over the running game (Windows only), from the
-	 *  settings page.
+	 * Whether notices show over the running game (Windows only), from the
+	 * settings page.
 	 */
 	gameNotices: (options?: InvokeOptions) => typedError<boolean, CommandError>(__TAURI_INVOKE("game_notices", undefined, options)),
 	setGameNotices: (on: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_game_notices", { on }, options)),
-	/**  Sound, music, the score box and keys for all games, from the settings page. */
+	/** Sound, music, the score box and keys for all games, from the settings page. */
 	gameSettings: (options?: InvokeOptions) => typedError<GameSettings, CommandError>(__TAURI_INVOKE("game_settings", undefined, options)),
 	setGameSettings: (settings: GameSettings, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_game_settings", { settings }, options)),
 	/**
-	 *  Where a profile stands with one-button firing, whether it's on or not;
-	 *  `None` for games without it.
+	 * Where a profile stands with one-button firing, whether it's on or not;
+	 * `None` for games without it.
 	 */
 	profileFiring: (profileId: string, options?: InvokeOptions) => typedError<Firing | null, CommandError>(__TAURI_INVOKE("profile_firing", { profileId }, options)),
 	/**
-	 *  Where a profile stands with QuickSave and QuickLoad, and why they don't
-	 *  work where they don't; `None` for games without them and mods waiting
-	 *  for their game.
+	 * Where a profile stands with QuickSave and QuickLoad, and why they don't
+	 * work where they don't; `None` for games without them and mods waiting
+	 * for their game.
 	 */
 	profileQuicksave: (profileId: string, options?: InvokeOptions) => typedError<QuickSave | null, CommandError>(__TAURI_INVOKE("profile_quicksave", { profileId }, options)),
 	/**
-	 *  Which game controller is connected, for the controls the frontend shows
-	 *  first and their labels: its layout as the player chose it or as found.
-	 *  None where that can't be told.
+	 * Which game controller is connected, for the controls the frontend shows
+	 * first and their labels: its layout as the player chose it or as found.
+	 * None where that can't be told.
 	 */
 	controllerConnected: (options?: InvokeOptions) => __TAURI_INVOKE<Controller | null>("controller_connected", undefined, options),
-	/**  The controller layout the player chose in the settings; none to find it. */
+	/** The controller layout the player chose in the settings; none to find it. */
 	controllerLayout: (options?: InvokeOptions) => typedError<Controller | null, CommandError>(__TAURI_INVOKE("controller_layout", undefined, options)),
 	setControllerLayout: (layout: Controller | null, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_controller_layout", { layout }, options)),
-	/**  How loud the app's navigation sounds are for controller input. */
+	/** How loud the app's navigation sounds are for controller input. */
 	padSounds: (options?: InvokeOptions) => typedError<PadSounds, CommandError>(__TAURI_INVOKE("pad_sounds", undefined, options)),
 	setPadSounds: (sounds: PadSounds, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_pad_sounds", { sounds }, options)),
 	/**
-	 *  The custom patches a profile's page shows: a game's to edit, or how a
-	 *  mod takes those of the game copy it's played on.
+	 * The custom patches a profile's page shows: a game's to edit, or how a
+	 * mod takes those of the game copy it's played on.
 	 */
 	profileCustomPatches: (profileId: string, options?: InvokeOptions) => typedError<ProfilePatches | null, CommandError>(__TAURI_INVOKE("profile_custom_patches", { profileId }, options)),
 	/**
-	 *  Stores the custom patches of a game profile's copy; refused with the
-	 *  first line the patcher would stop at or BloogBase writes itself.
+	 * Stores the custom patches of a game profile's copy; refused with the
+	 * first line the patcher would stop at or BloogBase writes itself.
 	 */
 	setCustomPatches: (profileId: string, text: string, options?: InvokeOptions) => typedError<BadLine | null, CommandError>(__TAURI_INVOKE("set_custom_patches", { profileId, text }, options)),
-	/**  The machine a profile's mod needs instead of the default one, if any. */
+	/** The machine a profile's mod needs instead of the default one, if any. */
 	profileMachine: (profileId: string, options?: InvokeOptions) => typedError<Machine | null, CommandError>(__TAURI_INVOKE("profile_machine", { profileId }, options)),
 	/**
-	 *  The DOSBox config layers: the global override, and with `profile_id`
-	 *  that profile's layers and the effective result.
+	 * The DOSBox config layers: the global override, and with `profile_id`
+	 * that profile's layers and the effective result.
 	 */
 	configView: (profileId: string | null, language: string, options?: InvokeOptions) => typedError<ConfigView, CommandError>(__TAURI_INVOKE("config_view", { profileId, language }, options)),
-	/**  Saves the global override, or a profile's with `profile_id`. */
+	/** Saves the global override, or a profile's with `profile_id`. */
 	saveConfig: (profileId: string | null, text: string, options?: InvokeOptions) => typedError<ConfigWarning[], CommandError>(__TAURI_INVOKE("save_config", { profileId, text }, options)),
 	resetConfig: (profileId: string | null, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("reset_config", { profileId }, options)),
 	/**
-	 *  Puts the settings page's choices back to their defaults; with
-	 *  `dosbox_config` also the DOSBox settings for all games and each game, with
-	 *  `custom_patches` also the custom patches of every game copy.
+	 * Puts the settings page's choices back to their defaults; with
+	 * `dosbox_config` also the DOSBox settings for all games and each game, with
+	 * `custom_patches` also the custom patches of every game copy.
 	 */
 	resetSettings: (dosboxConfig: boolean, customPatches: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("reset_settings", { dosboxConfig, customPatches }, options)),
-	/**  Looks at a folder or ZIP and reports the mod found in it, for the user to confirm. */
+	/** Looks at a folder or ZIP and reports the mod found in it, for the user to confirm. */
 	inspectMod: (path: string, options?: InvokeOptions) => typedError<ModInfo, CommandError>(__TAURI_INVOKE("inspect_mod", { path }, options)),
-	/**  Whether a folder or ZIP dropped on the window holds games or a mod. */
+	/** Whether a folder or ZIP dropped on the window holds games or a mod. */
 	inspectDropped: (path: string, options?: InvokeOptions) => typedError<Dropped, CommandError>(__TAURI_INVOKE("inspect_dropped", { path }, options)),
 	/**
-	 *  Imports the `bundled_game` found next to a mod; empty when the library
-	 *  has that release by now.
+	 * Imports the `bundled_game` found next to a mod; empty when the library
+	 * has that release by now.
 	 */
 	importBundledGame: (path: string, versionId: string, options?: InvokeOptions) => typedError<Install[], CommandError>(__TAURI_INVOKE("import_bundled_game", { path, versionId }, options)),
-	/**  Installs a mod inspected with `inspect_mod` and creates its play profile. */
+	/** Installs a mod inspected with `inspect_mod` and creates its play profile. */
 	installMod: (request: InstallModRequest, options?: InvokeOptions) => typedError<Mod, CommandError>(__TAURI_INVOKE("install_mod", { request }, options)),
 	listMods: (options?: InvokeOptions) => typedError<Mod[], CommandError>(__TAURI_INVOKE("list_mods", undefined, options)),
 	/**
-	 *  The documents shipped with a mod, the README first; empty
-	 *  when it has none.
+	 * The documents shipped with a mod, the README first; empty
+	 * when it has none.
 	 */
 	modReadmes: (modId: string, options?: InvokeOptions) => typedError<Readme[], CommandError>(__TAURI_INVOKE("mod_readmes", { modId }, options)),
 	/**
-	 *  The documents of a game in the library, the README first; empty when it
-	 *  has none.
+	 * The documents of a game in the library, the README first; empty when it
+	 * has none.
 	 */
 	gameReadmes: (installId: string, options?: InvokeOptions) => typedError<Readme[], CommandError>(__TAURI_INVOKE("game_readmes", { installId }, options)),
-	/**  Opens the folder with a mod's installed files. */
+	/** Opens the folder with a mod's installed files. */
 	openModFolder: (modId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("open_mod_folder", { modId }, options)),
 	/**
-	 *  Opens the folder with a game's files in the library, for a full game,
-	 *  shareware episode or demo alike.
+	 * Opens the folder with a game's files in the library, for a full game,
+	 * shareware episode or demo alike.
 	 */
 	openGameFolder: (installId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("open_game_folder", { installId }, options)),
 	/**
-	 *  Opens a web page or Word document shipped with a mod in the browser or
-	 *  its app; the app never shows HTML itself.
+	 * Opens a web page or Word document shipped with a mod in the browser or
+	 * its app; the app never shows HTML itself.
 	 */
 	openModReadme: (modId: string, file: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("open_mod_readme", { modId, file }, options)),
 	/**
-	 *  Opens a web page or Word document of a game in the library, as
-	 *  [`open_mod_readme`].
+	 * Opens a web page or Word document of a game in the library, as
+	 * [`open_mod_readme`].
 	 */
 	openGameReadme: (installId: string, file: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("open_game_readme", { installId, file }, options)),
-	/**  The documents in a folder or ZIP not installed yet, the README first. */
+	/** The documents in a folder or ZIP not installed yet, the README first. */
 	readmesAt: (path: string, options?: InvokeOptions) => typedError<Readme[], CommandError>(__TAURI_INVOKE("readmes_at", { path }, options)),
 	/**
-	 *  Opens a web page or Word document in a folder or ZIP not installed yet,
-	 *  as [`open_mod_readme`].
+	 * Opens a web page or Word document in a folder or ZIP not installed yet,
+	 * as [`open_mod_readme`].
 	 */
 	openReadmeAt: (path: string, file: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("open_readme_at", { path, file }, options)),
-	/**  The installs a mod can be played on. */
+	/** The installs a mod can be played on. */
 	modInstalls: (modId: string, options?: InvokeOptions) => typedError<Install[], CommandError>(__TAURI_INVOKE("mod_installs", { modId }, options)),
-	/**  Plays a mod on another install it fits. */
+	/** Plays a mod on another install it fits. */
 	setModInstall: (modId: string, installId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_mod_install", { modId, installId }, options)),
-	/**  Gives a mod that isn't from the index another name. */
+	/** Gives a mod that isn't from the index another name. */
 	renameMod: (modId: string, name: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("rename_mod", { modId, name }, options)),
-	/**  Removes a mod and its profile; `keep_saves` archives the saves first. */
+	/** Removes a mod and its profile; `keep_saves` archives the saves first. */
 	deleteMod: (modId: string, keepSaves: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("delete_mod", { modId, keepSaves }, options)),
 	/**
-	 *  Uninstalls a game; `with_mods` removes the mods played on it too, else
-	 *  they move to another fitting game or wait for one.
+	 * Uninstalls a game; `with_mods` removes the mods played on it too, else
+	 * they move to another fitting game or wait for one.
 	 */
 	removeGame: (installId: string, keepSaves: boolean, withMods: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("remove_game", { installId, keepSaves, withMods }, options)),
 	indexStatus: (options?: InvokeOptions) => __TAURI_INVOKE<IndexStatus>("index_status", undefined, options),
-	/**  Checks for a new mod index; `force` even if the last check was recent. */
+	/** Checks for a new mod index; `force` even if the last check was recent. */
 	refreshIndex: (force: boolean, options?: InvokeOptions) => __TAURI_INVOKE<IndexStatus>("refresh_index", { force }, options),
-	/**  The mods in the index, with what's installed already. */
+	/** The mods in the index, with what's installed already. */
 	indexMods: (options?: InvokeOptions) => typedError<IndexMod[], CommandError>(__TAURI_INVOKE("index_mods", undefined, options)),
-	/**  The series of the index, with the parts this app shows. */
+	/** The series of the index, with the parts this app shows. */
 	indexSeries: (options?: InvokeOptions) => __TAURI_INVOKE<IndexSeries[]>("index_series", undefined, options),
 	/**
-	 *  Downloads a mod from the index and installs it, or updates it when it's
-	 *  installed already. Without `install_id` it goes on the best fitting game,
-	 *  once a free episode for it has finished downloading; with none,
-	 *  `without_game` lets it wait for one. `archive` is a copy of the download
-	 *  the player has already, used instead of downloading it.
+	 * Downloads a mod from the index and installs it, or updates it when it's
+	 * installed already. Without `install_id` it goes on the best fitting game,
+	 * once a free episode for it has finished downloading; with none,
+	 * `without_game` lets it wait for one. `archive` is a copy of the download
+	 * the player has already, used instead of downloading it.
 	 */
 	installIndexMod: (indexId: string, installId: string | null, withoutGame: boolean, archive: string | null, options?: InvokeOptions) => __TAURI_INVOKE<Job>("install_index_mod", { indexId, installId, withoutGame, archive }, options),
 	lookupKeenwiki: (url: string, options?: InvokeOptions) => typedError<KeenwikiLookup, CommandError>(__TAURI_INVOKE("lookup_keenwiki", { url }, options)),
 	/**
-	 *  Checks a mod's KeenWiki page for a newer download and takes over what the
-	 *  page now says about the mod. The page comes from the cache when it was
-	 *  read today.
+	 * Checks a mod's KeenWiki page for a newer download and takes over what the
+	 * page now says about the mod. The page comes from the cache when it was
+	 * read today.
 	 */
 	checkModUpdate: (modId: string, options?: InvokeOptions) => typedError<ModUpdate, CommandError>(__TAURI_INVOKE("check_mod_update", { modId }, options)),
-	/**  Empties the cache of KeenWiki pages, e.g. after a page was fixed. */
+	/** Empties the cache of KeenWiki pages, e.g. after a page was fixed. */
 	clearKeenwikiCache: (options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("clear_keenwiki_cache", undefined, options)),
 	/**
-	 *  Downloads one of a KeenWiki page's links and inspects it. `game_id` is
-	 *  the page's episode, used when the files don't tell.
+	 * Downloads one of a KeenWiki page's links and inspects it. `game_id` is
+	 * the page's episode, used when the files don't tell.
 	 */
 	downloadKeenwikiMod: (url: string, gameId: string | null, options?: InvokeOptions) => typedError<KeenwikiDownload, CommandError>(__TAURI_INVOKE("download_keenwiki_mod", { url, gameId }, options)),
-	/**  A GitHub link suggesting a KeenWiki mod for the index, with a draft entry. */
+	/** A GitHub link suggesting a KeenWiki mod for the index, with a draft entry. */
 	indexSuggestionUrl: (modId: string, options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("index_suggestion_url", { modId }, options)),
 	runtimeStatus: (options?: InvokeOptions) => typedError<RuntimeStatus, CommandError>(__TAURI_INVOKE("runtime_status", undefined, options)),
-	/**  Starts downloading and installing the pinned DOSBox Staging build. */
+	/** Starts downloading and installing the pinned DOSBox Staging build. */
 	installRuntime: (options?: InvokeOptions) => __TAURI_INVOKE<Job>("install_runtime", undefined, options),
 	listJobs: (options?: InvokeOptions) => __TAURI_INVOKE<Job[]>("list_jobs", undefined, options),
 	clearFinishedJobs: (options?: InvokeOptions) => __TAURI_INVOKE<void>("clear_finished_jobs", undefined, options),
 	freeGames: (options?: InvokeOptions) => typedError<FreeGame[], CommandError>(__TAURI_INVOKE("free_games", undefined, options)),
-	/**  Starts downloading a free game version into the library. */
+	/** Starts downloading a free game version into the library. */
 	installFreeGame: (versionId: string, options?: InvokeOptions) => __TAURI_INVOKE<Job>("install_free_game", { versionId }, options),
-	/**  Looks for Commander Keen in the Steam and GOG library folders. */
+	/** Looks for Commander Keen in the Steam and GOG library folders. */
 	scanStores: (options?: InvokeOptions) => typedError<StoreInstall[], CommandError>(__TAURI_INVOKE("scan_stores", undefined, options)),
-	/**  Imports the chosen episodes from a folder found by `scan_stores`. */
+	/** Imports the chosen episodes from a folder found by `scan_stores`. */
 	importStoreGames: (store: Store, path: string, gameIds: string[], options?: InvokeOptions) => typedError<Install[], CommandError>(__TAURI_INVOKE("import_store_games", { store, path, gameIds }, options)),
 	setupStatus: (options?: InvokeOptions) => typedError<SetupStatus, CommandError>(__TAURI_INVOKE("setup_status", undefined, options)),
 	completeSetup: (options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("complete_setup", undefined, options)),
-	/**  The wizard step to resume at; `None` once it is finished. */
+	/** The wizard step to resume at; `None` once it is finished. */
 	setSetupStep: (step: string | null, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_setup_step", { step }, options)),
-	/**  What the news dialog on start knows already about the mod list. */
+	/** What the news dialog on start knows already about the mod list. */
 	indexNews: (options?: InvokeOptions) => typedError<IndexNews, CommandError>(__TAURI_INVOKE("index_news", undefined, options)),
 	setIndexNews: (news: IndexNews, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_index_news", { news }, options)),
 	/**
-	 *  Keeps BloogBase's data in (or below) `path` from the next start on;
-	 *  `None` goes back to the default folder. Only while the library is empty,
-	 *  so nothing has to be moved. Returns the new data folder.
+	 * Keeps BloogBase's data in (or below) `path` from the next start on;
+	 * `None` goes back to the default folder. Only while the library is empty,
+	 * so nothing has to be moved. Returns the new data folder.
 	 */
 	setDataLocation: (path: string | null, options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("set_data_location", { path }, options)),
 	/**
-	 *  Closes BloogBase's window as its close button does: asks first while
-	 *  games run (see `QuitRequested`), leaves fullscreen before it goes.
+	 * Closes BloogBase's window as its close button does: asks first while
+	 * games run (see `QuitRequested`), leaves fullscreen before it goes.
 	 */
 	closeApp: (options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("close_app", undefined, options)),
 	restartApp: (options?: InvokeOptions) => __TAURI_INVOKE<void>("restart_app", undefined, options),
 	/**
-	 *  Quits after [`QuitRequested`](launcher::QuitRequested): with
-	 *  `stop_games` the running games end first, so their play time counts in
-	 *  full; otherwise they run on, and only the time played so far counts.
+	 * Quits after [`QuitRequested`](launcher::QuitRequested): with
+	 * `stop_games` the running games end first, so their play time counts in
+	 * full; otherwise they run on, and only the time played so far counts.
 	 */
 	quitApp: (stopGames: boolean, options?: InvokeOptions) => __TAURI_INVOKE<void>("quit_app", { stopGames }, options),
 };
@@ -348,6 +348,42 @@ export const events = {
 	keenwikiProgress: makeEvent<KeenwikiProgress, KeenwikiProgress>("keenwiki-progress"),
 	playSessionEnded: makeEvent<PlaySessionEnded, PlaySessionEnded>("play-session-ended"),
 	quitRequested: makeEvent<QuitRequested, QuitRequested>("quit-requested"),
+};
+
+/** Built-in Tauri events */
+export const tauriEvents = {
+	/** A window was resized. Payload: the new inner size, in physical pixels. */
+	windowResized: makeEvent<{ width: number; height: number }>("tauri://resize"),
+	/** A window moved. Payload: the new outer position, in physical pixels. */
+	windowMoved: makeEvent<{ x: number; y: number }>("tauri://move"),
+	/** The user requested that a window close. */
+	windowCloseRequested: makeEvent<null>("tauri://close-requested"),
+	/** A window was destroyed. */
+	windowDestroyed: makeEvent<null>("tauri://destroyed"),
+	/** A window gained focus. */
+	windowFocus: makeEvent<null>("tauri://focus"),
+	/** A window lost focus. */
+	windowBlur: makeEvent<null>("tauri://blur"),
+	/** The scale factor of the monitor a window is on changed. Payload: the new scale factor and inner size, in physical pixels. */
+	windowScaleFactorChanged: makeEvent<{ scaleFactor: number; size: { width: number; height: number } }>("tauri://scale-change"),
+	/** The system or window theme changed. */
+	windowThemeChanged: makeEvent<"light" | "dark">("tauri://theme-changed"),
+	/** A window was created. */
+	windowCreated: makeEvent<{ label: string }>("tauri://window-created"),
+	/** A window's event loop was suspended. Mobile only. */
+	windowSuspended: makeEvent<null>("tauri://suspended"),
+	/** A window's event loop was resumed. Mobile only. */
+	windowResumed: makeEvent<null>("tauri://resumed"),
+	/** A webview was created. */
+	webviewCreated: makeEvent<{ label: string }>("tauri://webview-created"),
+	/** The user dragged files onto a window. Payload: the dragged paths and the pointer position. */
+	dragEnter: makeEvent<{ paths: string[]; position: { x: number; y: number } }>("tauri://drag-enter"),
+	/** The user is moving dragged files over a window. Payload: the pointer position. */
+	dragOver: makeEvent<{ position: { x: number; y: number } }>("tauri://drag-over"),
+	/** The user dropped files onto a window. Payload: the dropped paths and the pointer position. */
+	dragDrop: makeEvent<{ paths: string[]; position: { x: number; y: number } }>("tauri://drag-drop"),
+	/** The drag operation left a window or was cancelled. */
+	dragLeave: makeEvent<null>("tauri://drag-leave"),
 };
 
 /* Types */
@@ -377,8 +413,8 @@ export type Backup = {
 	id: number,
 	profileId: string,
 	/**  The user's label; automatic backups have a `reason` instead. */
-	label: string | null,
-	reason: Reason | null,
+	label?: string | null,
+	reason?: Reason | null,
 	createdAt: number,
 	files: string[],
 	/**
@@ -391,9 +427,9 @@ export type Backup = {
 	auto: boolean,
 	size: number,
 	/**  The world it was made of, for mods with worlds (§9.6). */
-	world: number | null,
+	world?: number | null,
 	/**  The variant it was made of, for mods with variants (§9.7). */
-	variant: string | null,
+	variant?: string | null,
 };
 
 export type BackupSettings = {
@@ -420,9 +456,9 @@ export type BadLine = {
 export type BaseMod = {
 	name: string,
 	/**  The installed mod, if it is. */
-	modId: string | null,
+	modId?: string | null,
 	/**  Its index entry, to install it from. */
-	indexId: string | null,
+	indexId?: string | null,
 	/**  It plays without a copy of the game, and so does a mod over it. */
 	standalone: boolean,
 };
@@ -444,7 +480,7 @@ export type ConfigView = {
 	global: string,
 	globalWarnings: ConfigWarning[],
 	/**  Asked for a profile: its layers and what they add up to. */
-	profile: ProfileConfig | null,
+	profile?: ProfileConfig | null,
 };
 
 export type ConfigWarning = {
@@ -581,7 +617,7 @@ export type Dropped = { kind: "games" } | { kind: "mod"; info: ModInfo } |
 export type EarlierBackup = {
 	backup: Backup,
 	/**  The version the saves come from, when known. */
-	versionId: string | null,
+	versionId?: string | null,
 };
 
 export type Engine = "vorticons" | "galaxy" | "dreams";
@@ -622,14 +658,14 @@ export type ExportPreview = {
 	 *  or when it's gone (one remembered from the last export, on a drive
 	 *  since pulled), as `zip` and `free`.
 	 */
-	folder: string | null,
+	folder?: string | null,
 	/**  The ZIP file it goes to there instead, as one. */
-	zip: string | null,
+	zip?: string | null,
 	/**
 	 *  Bytes free there; `None` without a destination or where that can't
 	 *  be told.
 	 */
-	free: number | null,
+	free?: number | null,
 	/**  Saves, those of the variants and worlds not played included. */
 	saves: number,
 	/**  Variants and worlds not played, each in a folder. */
@@ -638,7 +674,7 @@ export type ExportPreview = {
 	/**  The game's copy may go along: the mod needs one and has one. */
 	canIncludeGame: boolean,
 	/**  The name of the mod it's played over, which may go along. */
-	baseMod: string | null,
+	baseMod?: string | null,
 	screenshots: number,
 	videos: number,
 	backups: number,
@@ -668,12 +704,12 @@ export type ExportSummary = {
 	kind: ExportKind,
 	name: string,
 	gameId: string,
-	versionId: string | null,
+	versionId?: string | null,
 	/**  The BloogBase that wrote it. */
 	appVersion: string,
 	/**  Unix epoch seconds. */
 	exportedAt: number,
-	indexId: string | null,
+	indexId?: string | null,
 	/**  Saves, those of the variants and worlds in their folders included. */
 	saves: number,
 	variants: number,
@@ -692,9 +728,9 @@ export type ExportSummary = {
 	 *  The profile of the game or mod in the library already, whose saves
 	 *  the export's replace, after a backup.
 	 */
-	existing: string | null,
+	existing?: string | null,
 	/**  The mod it's played over, which isn't installed. */
-	missingBaseMod: MissingBaseMod | null,
+	missingBaseMod?: MissingBaseMod | null,
 	/**
 	 *  No copy of the game to play on, in the library or the export: a
 	 *  mod waits for one, unless it plays without; a game's saves can't be
@@ -761,7 +797,7 @@ export type FolderSaves = {
 
 export type FoundGame = {
 	gameId: string,
-	versionId: string | null,
+	versionId?: string | null,
 	/**  Already imported from this folder. */
 	imported: boolean,
 };
@@ -816,13 +852,13 @@ export type Game = {
 
 /**  DOS scancodes. */
 export type GameKeys = {
-	up: number | null,
-	down: number | null,
-	left: number | null,
-	right: number | null,
-	jump: number | null,
-	pogo: number | null,
-	fire: number | null,
+	up?: number | null,
+	down?: number | null,
+	left?: number | null,
+	right?: number | null,
+	jump?: number | null,
+	pogo?: number | null,
+	fire?: number | null,
 };
 
 /**
@@ -836,14 +872,14 @@ export type GameLaunch = {
 	 *  The variant asked for (§9.7); `None` plays the one chosen. Sent as
 	 *  it starts, before the switch, so the overlay shows its cover.
 	 */
-	variant: string | null,
+	variant?: string | null,
 };
 
 export type GameSettings = {
-	sound: boolean | null,
-	music: boolean | null,
-	device: SoundDevice | null,
-	scoreBox: boolean | null,
+	sound?: boolean | null,
+	music?: boolean | null,
+	device?: SoundDevice | null,
+	scoreBox?: boolean | null,
 	keys: GameKeys,
 };
 
@@ -994,7 +1030,7 @@ export type IndexEntry = {
 export type IndexMod = {
 	entry: IndexEntry,
 	/**  The installed mod made from this entry. */
-	modId: string | null,
+	modId?: string | null,
 	/**  Installed, but the index has a different download now. */
 	updateAvailable: boolean,
 	/**
@@ -1010,7 +1046,7 @@ export type IndexMod = {
  */
 export type IndexNews = {
 	/**  The entries known already; `None` before the list first loaded. */
-	seen: string[] | null,
+	seen?: string[] | null,
 	/**  Updates of installed mods offered already, as `<entry id>@<download url>`. */
 	offered: string[],
 };
@@ -1033,14 +1069,14 @@ export type IndexSeries = {
 export type IndexStatus = {
 	url: string,
 	/**  Unix seconds of the last successful check. */
-	checkedAt: number | null,
+	checkedAt?: number | null,
 	/**  When the index in use was built. */
-	generatedAt: number | null,
+	generatedAt?: number | null,
 	modCount: number,
 	/**  Entries only a newer BloogBase can show. */
 	hiddenCount: number,
 	/**  Why the last check failed; the cached index stays in use. */
-	error: CommandError | null,
+	error?: CommandError | null,
 };
 
 /**  Sent after every check of the index, successful or not. */
@@ -1049,7 +1085,7 @@ export type IndexUpdated = IndexStatus;
 export type Install = {
 	id: string,
 	gameId: string,
-	versionId: string | null,
+	versionId?: string | null,
 	label: string,
 	source: InstallSource,
 	path: string,
@@ -1067,7 +1103,7 @@ export type InstallModRequest = {
 	 *  The install the mod is played on; `None` to install it without its
 	 *  game, which it then waits for.
 	 */
-	installId: string | null,
+	installId?: string | null,
 	/**  Set when the mod came from a KeenWiki page. */
 	keenwiki?: KeenwikiOrigin | null,
 	/**
@@ -1087,13 +1123,13 @@ export type InstallSource = "folder" | "zip" | "download" | "steam" | "gog";
 export type Job = {
 	id: number,
 	kind: JobKind,
-	subject: string | null,
+	subject?: string | null,
 	phase: JobPhase,
 	/**  Bytes downloaded so far. */
 	received: number,
 	/**  Expected download size in bytes; 0 while unknown. */
 	total: number,
-	error: CommandError | null,
+	error?: CommandError | null,
 };
 
 export type JobKind = 
@@ -1127,8 +1163,8 @@ export type KeenwikiDownload = {
  */
 export type KeenwikiLookup = {
 	pageUrl: string,
-	indexId: string | null,
-	page: WikiMod | null,
+	indexId?: string | null,
+	page?: WikiMod | null,
 };
 
 /**  Where a KeenWiki mod came from, and what its page says. */
@@ -1136,12 +1172,12 @@ export type KeenwikiOrigin = {
 	pageUrl: string,
 	downloadUrl: string,
 	/**  The page's "Modded episode", for archives that don't tell. */
-	gameId: string | null,
+	gameId?: string | null,
 	/**  Replace the guessed ones when not empty. */
 	authors: string[],
 	/**  Author name → their page. */
 	authorLinks?: { [key in string]: string },
-	version: string | null,
+	version?: string | null,
 	description?: string | null,
 	/**  `YYYY-MM-DD`, when known. */
 	released?: string | null,
@@ -1204,7 +1240,7 @@ export type Machine =
 export type MissingBaseMod = {
 	name: string,
 	/**  Its entry in the mod list, from which it comes along. */
-	indexId: string | null,
+	indexId?: string | null,
 };
 
 export type Mod = {
@@ -1214,28 +1250,28 @@ export type Mod = {
 	authors: string[],
 	/**  Author name → their page, for the authors that have one. */
 	authorLinks: { [key in string]: string },
-	version: string | null,
-	description: string | null,
+	version?: string | null,
+	description?: string | null,
 	/**  `YYYY-MM-DD`, when known. */
-	released: string | null,
+	released?: string | null,
 	recipe: Recipe,
 	source: ModSource,
 	/**  The index entry it was installed from. */
-	indexId: string | null,
+	indexId?: string | null,
 	/**  The installed mod it's played over. */
-	extends: string | null,
-	keenwikiUrl: string | null,
+	extends?: string | null,
+	keenwikiUrl?: string | null,
 	/**  The mod's own website, from its KeenWiki page. */
-	homepage: string | null,
+	homepage?: string | null,
 	/**  Its discussion thread on PCKF, from its KeenWiki page. */
-	pckf: string | null,
+	pckf?: string | null,
 	/**  Its thread on the Keen: Modding forum, from its KeenWiki page. */
-	keenmodding: string | null,
+	keenmodding?: string | null,
 	/**
 	 *  How far along it is, from its KeenWiki page; index mods have it in
 	 *  their entry instead.
 	 */
-	status: ModStatus | null,
+	status?: ModStatus | null,
 	/**  Unix epoch seconds. */
 	addedAt: number,
 	/**  The play profile created for the mod. */
@@ -1246,9 +1282,9 @@ export type Mod = {
 export type ModInfo = {
 	name: string,
 	authors: string[],
-	version: string | null,
+	version?: string | null,
 	/**  `YYYY-MM-DD`, when known. */
-	released: string | null,
+	released?: string | null,
 	gameId: string,
 	/**  Ways to start the mod, best first. */
 	recipes: RecipeOption[],
@@ -1261,20 +1297,20 @@ export type ModInfo = {
 	 *  The index entry whose download this is, byte for byte, or whose
 	 *  programs it has.
 	 */
-	indexId: string | null,
+	indexId?: string | null,
 	/**
 	 *  Set when `index_id` is a source mod known by its programs, not as
 	 *  the download: the version they are, if the entry names it. It then
 	 *  installs with the entry's recipe and these files, saves included.
 	 */
-	indexVersion: string | null,
+	indexVersion?: string | null,
 	/**  Known by its programs (see `index_version`). */
 	indexFiles: boolean,
 	/**
 	 *  A release of the game lying next to the mod while the library has no
 	 *  copy of that game, to import along with it.
 	 */
-	bundledGame: string | null,
+	bundledGame?: string | null,
 	/**
 	 *  Brings an executable and all of the game's files: plays from them
 	 *  alone, on any version of its game, as nothing below it is read.
@@ -1295,7 +1331,7 @@ export type ModKind = "episode" | "levelpack" | "conversion";
  */
 export type ModMove = {
 	profileId: string,
-	installId: string | null,
+	installId?: string | null,
 };
 
 export type ModSource = "index" | "keenwiki" | "manual";
@@ -1380,10 +1416,10 @@ export type Part = {
 
 export type PlaySessionEnded = {
 	profileId: string,
-	exitCode: number | null,
+	exitCode?: number | null,
 	seconds: number,
 	/**  What the game printed before it ended, e.g. an error. */
-	message: string | null,
+	message?: string | null,
 	/**
 	 *  A mod's first session with its setup ended with a message or after
 	 *  less than 30 seconds (`SHORT_SESSION`): it may not have started properly.
@@ -1413,23 +1449,23 @@ export type Problem =
 export type Profile = {
 	id: string,
 	/**  `None` for a mod waiting for its game. */
-	installId: string | null,
+	installId?: string | null,
 	gameId: string,
-	versionId: string | null,
-	modId: string | null,
+	versionId?: string | null,
+	modId?: string | null,
 	label: string,
 	sessionCount: number,
 	/**  Total play time of finished sessions. */
 	playSeconds: number,
 	/**  Unix epoch seconds. */
-	lastPlayedAt: number | null,
+	lastPlayedAt?: number | null,
 	/**  Unix epoch seconds. */
 	addedAt: number,
 	/**  For a mod with worlds or variants, the saves of all of them. */
 	saveCount: number,
 	running: boolean,
 	/**  The game a mod waits for, e.g. `Commander Keen 4 (v1.4 EGA)`. */
-	missingGame: string | null,
+	missingGame?: string | null,
 	/**
 	 *  The versions in `missing_game`, as catalog ids; empty when any
 	 *  version will do.
@@ -1448,21 +1484,21 @@ export type Profile = {
 	 */
 	sourceMod: boolean,
 	/**  The mod a mod is played over, e.g. Lego Keen. */
-	playedOver: PlayedOver | null,
+	playedOver?: PlayedOver | null,
 	/**
 	 *  For a mod, the game profile of the copy it's played on, if there's
 	 *  one.
 	 */
-	gameProfileId: string | null,
+	gameProfileId?: string | null,
 	/**  A mod that generates its levels and keeps them as worlds (§9.6). */
 	worlds: boolean,
 	/**  The world played last, which "Play" goes on with. */
-	activeWorld: number | null,
+	activeWorld?: number | null,
 	/**
 	 *  A mod's status from its KeenWiki page; index mods have it in their
 	 *  entry instead.
 	 */
-	modStatus: ModStatus | null,
+	modStatus?: ModStatus | null,
 	/**
 	 *  Folders the game keeps saves in besides the root, with the names
 	 *  the Saves tab groups them under (the index entry's `saveDirs`).
@@ -1471,7 +1507,7 @@ export type Profile = {
 	/**  How many ways to play an index mod has (§9.7); 0 for most. */
 	variantCount: number,
 	/**  The variant played, whose saves are in its state. */
-	activeVariant: Variant | null,
+	activeVariant?: Variant | null,
 	/**  The player chose `active_variant`; until then "Play" asks. */
 	variantChosen: boolean,
 	/**
@@ -1484,7 +1520,7 @@ export type Profile = {
 	 *  For a Keen 1-3 level pack, what "Only the new levels" keeps open in
 	 *  the variant played, where it's offered.
 	 */
-	newLevels: NewLevels | null,
+	newLevels?: NewLevels | null,
 };
 
 export type ProfileConfig = {
@@ -1510,7 +1546,7 @@ export type ProfilePatches =
  *  A game profile: its copy's patches, which it can edit, and how the
  *  game takes them, if it has some.
  */
-{ kind: "game"; text: string; status: CustomStatus | null } | 
+{ kind: "game"; text: string; status?: CustomStatus | null } | 
 /**  A game profile whose version patches aren't made for. */
 { kind: "unpatchable" } | 
 /**
@@ -1523,7 +1559,7 @@ export type ProfilePatches =
 export type ProfileVariants = {
 	/**  In the entry's order. */
 	variants: VariantState[],
-	active: string | null,
+	active?: string | null,
 	/**  The player chose `active`; until then "Play" asks. */
 	chosen: boolean,
 	/**
@@ -1538,7 +1574,7 @@ export type ProfileWorlds = {
 	definition: Worlds,
 	/**  Favourites first, then by last start. */
 	worlds: World[],
-	active: number | null,
+	active?: number | null,
 	/**  What the last new world was started with. */
 	lastOptions: { [key in string]: number },
 };
@@ -1640,12 +1676,12 @@ export type RecipeOption = {
 	 *  The mod it's made to be copied over, when files are missing and
 	 *  BloogBase knows one that fits.
 	 */
-	baseMod: BaseMod | null,
+	baseMod?: BaseMod | null,
 	/**
 	 *  For levels alone, the mod their archive name says they're for, known
 	 *  to BloogBase or not ([`ModInfo::made_for`]).
 	 */
-	madeFor: string | null,
+	madeFor?: string | null,
 };
 
 /**  An incomplete save that was taken care of. */
@@ -1653,7 +1689,7 @@ export type Repair = {
 	/**  Its path from the drive root. */
 	file: string,
 	/**  The slot as the game numbers it. */
-	slot: number | null,
+	slot?: number | null,
 	outcome: Outcome,
 };
 
@@ -1666,7 +1702,7 @@ export type Runtime = {
 
 export type RuntimeStatus = {
 	/**  The runtime launches use; `None` if DOSBox still has to be installed. */
-	active: Runtime | null,
+	active?: Runtime | null,
 	pinnedVersion: string,
 	/**  Whether a download exists for this OS/architecture. */
 	downloadAvailable: boolean,
@@ -1694,12 +1730,12 @@ export type SaveFile = {
 	/**  File name in the drive root, spelled as on disk. */
 	file: string,
 	/**  The slot as the game numbers it. */
-	slot: number | null,
+	slot?: number | null,
 	/**  Unix epoch seconds. */
-	modifiedAt: number | null,
+	modifiedAt?: number | null,
 	size: number,
 	/**  `None` if the file couldn't be read as a save of this game. */
-	details: SaveInfo | null,
+	details?: SaveInfo | null,
 	/**  Earlier versions of it kept in backups (§11.1); 0 for a save in a backup. */
 	versions: number,
 };
@@ -1707,17 +1743,17 @@ export type SaveFile = {
 /**  Everything known about one save. Fields a format doesn't have are `None`. */
 export type SaveInfo = {
 	/**  What the player typed when saving (Keen 4-6, Keen Dreams). */
-	name: string | null,
-	score: number | null,
-	lives: number | null,
+	name?: string | null,
+	score?: number | null,
+	lives?: number | null,
 	/**  Raygun or neural stunner shots (Keen Dreams: flower power seeds). */
-	ammo: number | null,
-	levelsDone: number | null,
-	difficulty: Difficulty | null,
+	ammo?: number | null,
+	levelsDone?: number | null,
+	difficulty?: Difficulty | null,
 	/**  Saved on the world map rather than inside a level. */
-	onWorldMap: boolean | null,
+	onWorldMap?: boolean | null,
 	/**  Keen 1 only: how many of the four ship parts were found. */
-	shipParts: number | null,
+	shipParts?: number | null,
 };
 
 /**  An earlier version of a save, kept in a backup. */
@@ -1733,7 +1769,7 @@ export type Screenshot = {
 	/**  Absolute path, for the asset protocol. */
 	path: string,
 	/**  Unix epoch seconds. */
-	takenAt: number | null,
+	takenAt?: number | null,
 	size: number,
 };
 
@@ -1785,7 +1821,7 @@ export type SetupStatus = {
 	/**  Games were imported (e.g. before the wizard existed, or by it). */
 	hasInstalls: boolean,
 	/**  The wizard step to resume at; `None` when it isn't running. */
-	step: string | null,
+	step?: string | null,
 };
 
 export type SoundDevice = "pcSpeaker" | "soundBlaster";
@@ -1870,7 +1906,7 @@ export type VariantState = {
 	active: boolean,
 	saves: number,
 	/**  Its last start, Unix epoch seconds. */
-	lastPlayedAt: number | null,
+	lastPlayedAt?: number | null,
 };
 
 export type VariantTranslation = {
@@ -1888,12 +1924,12 @@ export type Video = {
 	/**  Absolute path, for the asset protocol. */
 	path: string,
 	/**  Unix epoch seconds. */
-	takenAt: number | null,
+	takenAt?: number | null,
 	size: number,
 	/**  Seconds; unknown while DOSBox is still recording. */
-	duration: number | null,
+	duration?: number | null,
 	/**  PNG of the first frame, for the asset protocol. */
-	thumbnail: string | null,
+	thumbnail?: string | null,
 };
 
 export type VideoAudio = {
@@ -1914,7 +1950,7 @@ export type VideoIndex = {
 	/**  Numbers of the frames that don't build on earlier ones. */
 	keyFrames: number[],
 	/**  Only 16-bit PCM, which is what DOSBox records. */
-	audio: VideoAudio | null,
+	audio?: VideoAudio | null,
 };
 
 export type WarningKind = 
@@ -1940,9 +1976,9 @@ export type WikiDownload = {
 	/**  The link text, e.g. `newest` or `v.1.0`. */
 	label: string,
 	/**  Text after the link, e.g. `v.2.0` or `less buggy`. */
-	note: string | null,
+	note?: string | null,
 	/**  From the label or the note, e.g. `2.0`. */
-	version: string | null,
+	version?: string | null,
 };
 
 /**  What a KeenWiki mod page says about the mod. */
@@ -1950,7 +1986,7 @@ export type WikiMod = {
 	pageUrl: string,
 	name: string,
 	/**  Catalog game id from "Modded episode". */
-	gameId: string | null,
+	gameId?: string | null,
 	authors: string[],
 	/**
 	 *  Author name → their page, where the page links one (usually
@@ -1958,18 +1994,18 @@ export type WikiMod = {
 	 */
 	authorLinks: { [key in string]: string },
 	/**  e.g. `Complete`, `Beta`. */
-	status: string | null,
+	status?: string | null,
 	/**  As written on the page, usually `YYYY-MM-DD`. */
-	released: string | null,
-	updated: string | null,
-	levels: string | null,
+	released?: string | null,
+	updated?: string | null,
+	levels?: string | null,
 	/**  The discussion thread on PCKF. */
-	pckf: string | null,
+	pckf?: string | null,
 	/**  The discussion thread on the Keen: Modding forum. */
-	keenmodding: string | null,
+	keenmodding?: string | null,
 	/**  The mod's own website. */
-	homepage: string | null,
-	description: string | null,
+	homepage?: string | null,
+	description?: string | null,
 	credits: string[],
 	/**  As listed; the first one is the newest. */
 	downloads: WikiDownload[],
@@ -1982,8 +2018,8 @@ export type World = {
 	 *  it or its seed.
 	 */
 	id: number,
-	name: string | null,
-	seed: number | null,
+	name?: string | null,
+	seed?: number | null,
 	/**  Option id → value as generated (flags 0 or 1). */
 	options: { [key in string]: number },
 	/**  Its first start, Unix epoch seconds. */
@@ -2008,7 +2044,7 @@ export type WorldOption = {
 };
 
 /**  How to start a profile with worlds. */
-export type WorldStart = { type: "continue"; id: number } | { type: "new"; seed: number | null; options?: { [key in string]: number } };
+export type WorldStart = { type: "continue"; id: number } | { type: "new"; seed?: number | null; options?: { [key in string]: number } };
 
 /**  How a mod keeps its worlds, from its index entry. */
 export type Worlds = {

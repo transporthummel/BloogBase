@@ -24,7 +24,6 @@ use super::{blocking, open_path, with_profile_locked};
 /// What exporting a game or mod would write, and with `dest` the folder
 /// it would go to there and the space free.
 #[tauri::command]
-#[specta::specta]
 pub async fn export_preview(
     app: AppHandle,
     profile_id: String,
@@ -44,7 +43,6 @@ pub async fn export_preview(
 /// Exports a game or mod into a new folder in `dest`, as a job; the
 /// folder's path. Not while it runs, and it can't start meanwhile.
 #[tauri::command]
-#[specta::specta]
 pub async fn export_profile(
     app: AppHandle,
     profile_id: String,
@@ -85,7 +83,6 @@ pub async fn export_profile(
 
 /// Opens a folder an export wrote, known by its manifest.
 #[tauri::command]
-#[specta::specta]
 pub fn open_export_folder(app: AppHandle, path: String) -> CommandResult<()> {
     let at = Path::new(&path);
     // A ZIP export: the folder it's in, with it selected.
@@ -123,7 +120,6 @@ pub struct ImportedExport {
 /// in the library already keeps its profile; what it had is backed up
 /// first.
 #[tauri::command]
-#[specta::specta]
 pub async fn import_export(
     app: AppHandle,
     path: String,

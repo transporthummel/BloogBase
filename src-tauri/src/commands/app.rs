@@ -46,7 +46,6 @@ fn updates_by_package_manager() -> bool {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn app_info(
     app: AppHandle,
     paths: State<'_, AppPaths>,
@@ -64,7 +63,6 @@ pub fn app_info(
 
 /// The diagnostics for a bug report, as Markdown.
 #[tauri::command]
-#[specta::specta]
 pub fn diagnostics(
     app: AppHandle,
     paths: State<'_, AppPaths>,
@@ -86,7 +84,6 @@ fn report_info(app: &AppHandle, paths: &AppPaths, location: &DataLocation) -> di
 
 /// The report for a mod that doesn't start, as Markdown.
 #[tauri::command]
-#[specta::specta]
 pub fn mod_report(
     app: AppHandle,
     paths: State<'_, AppPaths>,
@@ -100,31 +97,26 @@ pub fn mod_report(
 
 /// Disk space per area of the data folder; walks it, so it takes a moment.
 #[tauri::command]
-#[specta::specta]
 pub async fn storage_usage(app: AppHandle) -> CommandResult<StorageUsage> {
     blocking(move || Ok(storage::usage(&app.state::<AppPaths>()))).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn list_jobs(jobs: State<'_, Jobs>) -> Vec<Job> {
     jobs.list()
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn clear_finished_jobs(jobs: State<'_, Jobs>) {
     jobs.clear_finished();
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn setup_status(db: State<'_, Db>) -> CommandResult<SetupStatus> {
     Ok(settings::setup_status(&db)?)
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn complete_setup(db: State<'_, Db>) -> CommandResult<()> {
     settings::set(&db, settings::SETUP_COMPLETED, "1")?;
     Ok(settings::set_setup_step(&db, None)?)
@@ -132,20 +124,17 @@ pub fn complete_setup(db: State<'_, Db>) -> CommandResult<()> {
 
 /// The wizard step to resume at; `None` once it is finished.
 #[tauri::command]
-#[specta::specta]
 pub fn set_setup_step(db: State<'_, Db>, step: Option<String>) -> CommandResult<()> {
     Ok(settings::set_setup_step(&db, step.as_deref())?)
 }
 
 /// What the news dialog on start knows already about the mod list.
 #[tauri::command]
-#[specta::specta]
 pub fn index_news(db: State<'_, Db>) -> CommandResult<IndexNews> {
     Ok(settings::index_news(&db)?)
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn set_index_news(db: State<'_, Db>, news: IndexNews) -> CommandResult<()> {
     Ok(settings::set_index_news(&db, &news)?)
 }
@@ -154,7 +143,6 @@ pub fn set_index_news(db: State<'_, Db>, news: IndexNews) -> CommandResult<()> {
 /// `None` goes back to the default folder. Only while the library is empty,
 /// so nothing has to be moved. Returns the new data folder.
 #[tauri::command]
-#[specta::specta]
 pub fn set_data_location(
     location: State<'_, DataLocation>,
     db: State<'_, Db>,
@@ -179,7 +167,6 @@ pub fn set_data_location(
 /// Closes BloogBase's window as its close button does: asks first while
 /// games run (see `QuitRequested`), leaves fullscreen before it goes.
 #[tauri::command]
-#[specta::specta]
 pub fn close_app(app: AppHandle) -> CommandResult<()> {
     if let Some(window) = app.get_webview_window("main") {
         window.close().map_err(Error::from)?;
@@ -188,7 +175,6 @@ pub fn close_app(app: AppHandle) -> CommandResult<()> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn restart_app(app: AppHandle) {
     app_window::leave_fullscreen(&app);
     app.restart();
@@ -198,7 +184,6 @@ pub fn restart_app(app: AppHandle) {
 /// `stop_games` the running games end first, so their play time counts in
 /// full; otherwise they run on, and only the time played so far counts.
 #[tauri::command]
-#[specta::specta]
 pub async fn quit_app(app: AppHandle, stop_games: bool) {
     let playing = app.state::<Playing>();
     if stop_games {

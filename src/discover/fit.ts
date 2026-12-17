@@ -10,7 +10,7 @@ export type Owned = Pick<Install, "gameId" | "versionId">;
  */
 export function fitsEntry(entry: IndexEntry, owned: Owned, game: Game | undefined): boolean {
   if (owned.gameId !== entry.game) return false;
-  if (entry.requires.length === 0 || owned.versionId === null) return true;
+  if (entry.requires.length === 0 || owned.versionId == null) return true;
   const original = game?.versions.find((v) => v.id === owned.versionId)?.original;
   return (
     entry.requires.includes(owned.versionId) ||

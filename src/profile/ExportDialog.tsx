@@ -114,7 +114,7 @@ export function ExportDialog({
 
   const chosen = p && effective(p, options);
   const bytes = p && chosen ? size(p, chosen) : 0;
-  const noSpace = !!p && p.free !== null && target !== null && p.free < bytes;
+  const noSpace = !!p && p.free != null && target !== null && p.free < bytes;
   const fmt = (n: number | null) => formatBytes(i18n.language, n ?? 0);
   const set = (key: keyof ExportOptions) => (on: boolean) => setOptions({ ...options, [key]: on });
   const done = run.data;
@@ -262,9 +262,7 @@ export function ExportDialog({
           </fieldset>
           <p className="text-sm text-muted">
             {t(options.zip ? "export.sizeZip" : "export.size", { size: fmt(bytes) })}
-            {target !== null && p.free !== null && (
-              <> · {t("export.free", { size: fmt(p.free) })}</>
-            )}
+            {target !== null && p.free != null && <> · {t("export.free", { size: fmt(p.free) })}</>}
           </p>
           {noSpace && <Notice tone="error">{t("export.noSpace")}</Notice>}
         </>

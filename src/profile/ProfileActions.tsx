@@ -191,7 +191,7 @@ export function ProfileActions({
       });
   }
   // A game's own files: the full game, shareware episode or demo.
-  if (profile.modId === null && profile.installId !== null) {
+  if (profile.modId === null && profile.installId != null) {
     const installId = profile.installId;
     actions.push({
       label: t("profile.openGameFolder"),
@@ -293,7 +293,7 @@ export function ProfileActions({
           )}
         </p>
       )}
-      {profile.missingGame !== null && (
+      {profile.missingGame != null && (
         <MissingGame profile={profile} missingGame={profile.missingGame} game={game} />
       )}
       {noDosbox && (
@@ -348,7 +348,7 @@ export function ProfileActions({
       <MachineNote profileId={profile.id} />
       {openFolder.error && <Notice tone="error">{errorMessage(t, openFolder.error)}</Notice>}
 
-      {open === "removing" && profile.modId === null && profile.installId !== null && (
+      {open === "removing" && profile.modId === null && profile.installId != null && (
         <RemoveGameDialog
           profile={profile}
           installId={profile.installId}
@@ -371,7 +371,7 @@ export function ProfileActions({
           }}
         />
       )}
-      {open === "removing" && profile.modId !== null && (
+      {open === "removing" && profile.modId != null && (
         <RemoveModDialog
           profile={{ ...profile, modId: profile.modId }}
           onClose={close}
@@ -416,7 +416,7 @@ export function ProfileActions({
           }}
         />
       )}
-      {open === "picking" && mod && profile.installId !== null && installs.data && (
+      {open === "picking" && mod && profile.installId != null && installs.data && (
         <GamePicker
           modId={mod.id}
           installId={profile.installId}
@@ -512,7 +512,7 @@ function GamePicker({
       >
         {installs.map((i) => (
           <option key={i.id} value={i.id}>
-            {game?.shortTitle ?? i.label} ({versionLabel(i.versionId)})
+            {game?.shortTitle ?? i.label} ({versionLabel(i.versionId ?? null)})
           </option>
         ))}
       </select>

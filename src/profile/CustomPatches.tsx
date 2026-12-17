@@ -30,7 +30,7 @@ export function CustomPatchesSection({ profileId }: { profileId: string }) {
     // For players who patch: folded away until there are patches.
     return (
       <Disclosure title={t("patches.title")} defaultOpen={v.text.trim() !== ""}>
-        <GamePatches profileId={profileId} text={v.text} status={v.status} />
+        <GamePatches profileId={profileId} text={v.text} status={v.status ?? null} />
       </Disclosure>
     );
   }

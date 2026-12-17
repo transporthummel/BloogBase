@@ -11,7 +11,6 @@ use super::{blocking, with_profile_locked};
 
 /// The worlds of a profile whose mod keeps them (§9.6), else `None`.
 #[tauri::command]
-#[specta::specta]
 pub async fn profile_worlds(
     app: AppHandle,
     profile_id: String,
@@ -23,7 +22,6 @@ pub async fn profile_worlds(
 
 /// Names a world; without a name it gets its default back.
 #[tauri::command]
-#[specta::specta]
 pub async fn rename_world(
     app: AppHandle,
     profile_id: String,
@@ -37,7 +35,6 @@ pub async fn rename_world(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn set_world_favourite(
     app: AppHandle,
     profile_id: String,
@@ -52,7 +49,6 @@ pub async fn set_world_favourite(
 
 /// The variants of a profile's mod (§9.7), or `None` if it has none.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_variants(
     app: AppHandle,
     profile_id: String,
@@ -84,7 +80,6 @@ pub async fn list_variants(
 /// Makes a variant the one played without starting it, so its saves show,
 /// and counts as the player's choice; not while the game runs.
 #[tauri::command]
-#[specta::specta]
 pub async fn set_variant(app: AppHandle, profile_id: String, variant: String) -> CommandResult<()> {
     with_profile_locked(&app, &profile_id.clone(), move |paths, db| {
         crate::variants::switch(paths, db, &profile_id, &variant)?;
@@ -96,7 +91,6 @@ pub async fn set_variant(app: AppHandle, profile_id: String, variant: String) ->
 /// Makes a world the one played without starting it, so its saves show;
 /// not while the game runs.
 #[tauri::command]
-#[specta::specta]
 pub async fn activate_world(
     app: AppHandle,
     profile_id: String,
@@ -110,7 +104,6 @@ pub async fn activate_world(
 
 /// Deletes a world after backing it up; not while the game runs.
 #[tauri::command]
-#[specta::specta]
 pub async fn delete_world(app: AppHandle, profile_id: String, world_id: u32) -> CommandResult<()> {
     with_profile_locked(&app, &profile_id.clone(), move |paths, db| {
         crate::worlds::delete(paths, db, &profile_id, world_id)

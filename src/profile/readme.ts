@@ -14,8 +14,8 @@ export const readmeKey = (modId: string) => [...readmeKeys, modId] as const;
 export function useReadmes(
   profile:
     | {
-        modId: string | null;
-        installId: string | null;
+        modId?: string | null;
+        installId?: string | null;
         activeVariant?: { id: string } | null;
       }
     | undefined,

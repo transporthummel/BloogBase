@@ -51,7 +51,7 @@ export function ImportExport({
     ? indexMods.data?.find((m) => m.entry.id === missingBase.indexId)?.entry
     : undefined;
   const baseLoading = !!missingBase?.indexId && indexMods.isPending;
-  const blocked = missingBase !== null && !baseEntry;
+  const blocked = missingBase != null && !baseEntry;
   // Over one that needs no game, it needs none either.
   const withoutGame = !!baseEntry && needsNoGame(baseEntry);
   // As when installing: on the copy it fits best, which the mod below fits
@@ -149,7 +149,7 @@ export function ImportExport({
       {s.changed > 0 && (
         <p className="text-sm text-muted">{t("import.changed", { count: s.changed, context })}</p>
       )}
-      {missingBase !== null &&
+      {missingBase != null &&
         !baseLoading &&
         (blocked ? (
           <Notice tone="error">{t("import.missingBaseMod", { name: missingBase.name })}</Notice>

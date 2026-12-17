@@ -51,7 +51,7 @@ export function Setup() {
   const status = useSetupStatus();
   // The library keeps the step to resume at.
   if (!status.data) return null;
-  return <Wizard resume={status.data.step} />;
+  return <Wizard resume={status.data.step ?? null} />;
 }
 
 function Wizard({ resume }: { resume: string | null }) {

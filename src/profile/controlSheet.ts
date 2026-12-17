@@ -62,9 +62,9 @@ export function sheetFor(
   keys: GameKeys,
   quicksave: boolean,
 ): Sheet {
-  const moved = (key: number | null, id: string) => ({
-    id: key === null ? id : keyId(key),
-    changed: key !== null,
+  const moved = (key: number | null | undefined, id: string) => ({
+    id: key == null ? id : keyId(key),
+    changed: key != null,
   });
   const moving = {
     up: moved(keys.up, "up"),
@@ -73,8 +73,8 @@ export function sheetFor(
     right: moved(keys.right, "right"),
   };
   /** A set key, or the game's own. */
-  const binding = (key: number | null, id: string, action: string): Binding =>
-    key === null ? { keys: [id], action } : { keys: [keyId(key)], action, changed: true };
+  const binding = (key: number | null | undefined, id: string, action: string): Binding =>
+    key == null ? { keys: [id], action } : { keys: [keyId(key)], action, changed: true };
   const jump = binding(keys.jump, "ctrl", "jump");
   // On macOS too: BloogBase's mapper file binds DOSBox's hotkeys to Ctrl
   // everywhere (keymap.rs), not to Staging's ⌘ there.
@@ -102,11 +102,11 @@ export function sheetFor(
             ? { keys: [keyId(keys.fire ?? 0x39)], action: "fire", changed: true }
             : {
                 keys: [
-                  keys.jump === null ? "ctrl" : keyId(keys.jump),
-                  keys.pogo === null ? "alt" : keyId(keys.pogo),
+                  keys.jump == null ? "ctrl" : keyId(keys.jump),
+                  keys.pogo == null ? "alt" : keyId(keys.pogo),
                 ],
                 action: "fire",
-                ...(keys.jump !== null || keys.pogo !== null ? { changed: true } : {}),
+                ...(keys.jump != null || keys.pogo != null ? { changed: true } : {}),
               },
         ],
         game: [

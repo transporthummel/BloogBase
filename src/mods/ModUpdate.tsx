@@ -33,7 +33,7 @@ export function ModUpdate({
   const download = useMutation({
     mutationFn: async ({ page }: Update) => {
       const newest = page.downloads[0];
-      const d = await unwrap(commands.downloadKeenwikiMod(newest.url, page.gameId));
+      const d = await unwrap(commands.downloadKeenwikiMod(newest.url, page.gameId ?? null));
       return downloaded(page, newest, d);
     },
     onSuccess: setFetched,

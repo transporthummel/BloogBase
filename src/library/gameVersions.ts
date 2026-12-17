@@ -32,7 +32,7 @@ export function byVersion(game: Game | undefined) {
 export function currentGameVersion(versions: Profile[], game: Game | undefined): Profile {
   let latest: Profile | undefined;
   for (const p of versions)
-    if (p.lastPlayedAt !== null && (!latest || p.lastPlayedAt > (latest.lastPlayedAt ?? 0)))
+    if (p.lastPlayedAt != null && (!latest || p.lastPlayedAt > (latest.lastPlayedAt ?? 0)))
       latest = p;
   return latest ?? bestFit(game, versions) ?? versions[0];
 }
