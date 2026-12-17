@@ -3,9 +3,6 @@ import { useTranslation } from "react-i18next";
 import { commands, events, type Profile } from "../bindings";
 import { useGames } from "../catalog";
 import { Cover } from "../library/Cover";
-import { Face } from "../gamepad/FaceButton";
-import { padLayout } from "../gamepad/buttons";
-import { standardPad } from "../gamepad/usePad";
 import { useCover } from "../library/covers";
 import { byVersion, gameVersionLabels } from "../library/gameVersions";
 import { useProfiles } from "../library/queries";
@@ -89,8 +86,6 @@ function Starting({
 }) {
   const { t, i18n } = useTranslation();
   const games = useGames();
-  // B on a controller, else Escape.
-  const [pad] = useState(() => (standardPad() ? padLayout() : null));
   const cover = useCover(profile.id, profile.installId, variant);
   const game = games.data?.find((g) => g.id === profile.gameId);
   // The variant starting in brackets, as in DOSBox's window title; for a
@@ -139,16 +134,6 @@ function Starting({
         <div className="flex items-center gap-3 px-4 py-3">
           <Bloog className="bb-hop size-6 shrink-0" />
           <span className="line-clamp-2 text-sm text-muted">{t("launch.starting", { name })}</span>
-          <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xs text-muted">
-            {pad ? (
-              <Face button="b" layout={pad} />
-            ) : (
-              <kbd className="rounded border border-border px-1.5 py-0.5 font-sans font-semibold">
-                {t("launch.escape")}
-              </kbd>
-            )}
-            {t("launch.cancel")}
-          </span>
         </div>
       </div>
     </div>

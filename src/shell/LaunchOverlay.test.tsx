@@ -186,7 +186,7 @@ test("Escape calls the start off; a click only takes the overlay away", async ()
   expect(commands.cancelLaunch).not.toHaveBeenCalled();
 
   launch("starting");
-  expect(await screen.findByRole("status")).toHaveTextContent("…EscCancel");
+  await screen.findByRole("status");
   fireEvent.keyDown(document.body, { key: "Escape" });
   expect(commands.cancelLaunch).toHaveBeenCalledWith("pak-een");
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
