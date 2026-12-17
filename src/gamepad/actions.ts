@@ -49,6 +49,11 @@ export function markPadInput(doc: Document = document) {
   doc.documentElement.dataset.input = "pad";
 }
 
+/** Whether the controller was used last, not the mouse (`markPadInput`). */
+export function padInUse(doc: Document = document) {
+  return doc.documentElement.dataset.input === "pad";
+}
+
 export function focusForPad(el: HTMLElement) {
   markPadInput(el.ownerDocument);
   el.focus({ preventScroll: true, focusVisible: true });

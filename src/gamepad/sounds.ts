@@ -6,7 +6,7 @@ import type { PadSounds } from "../bindings";
  * no files: a square or triangle wave with a short envelope.
  */
 
-export type PadSound = "move" | "bump" | "activate" | "back" | "tab" | "key";
+export type PadSound = "move" | "bump" | "activate" | "back" | "tab" | "key" | "start";
 
 type Note = {
   /** Hz at the start, and where it slides to by the end, if anywhere. */
@@ -35,6 +35,13 @@ const SOUNDS: Record<PadSound, Note[]> = {
   ],
   tab: [{ from: 400, to: 600, at: 0, length: 0.06, wave: "triangle", gain: 0.6 }],
   key: [{ from: 740, at: 0, length: 0.025, wave: "triangle", gain: 0.35 }],
+  // A game starts: a rising arpeggio, G C E G, the last one held.
+  start: [
+    { from: 392, at: 0, length: 0.07, wave: "triangle", gain: 0.8 },
+    { from: 523, at: 0.075, length: 0.07, wave: "triangle", gain: 0.8 },
+    { from: 659, at: 0.15, length: 0.07, wave: "triangle", gain: 0.8 },
+    { from: 784, at: 0.225, length: 0.22, wave: "triangle", gain: 0.8 },
+  ],
 };
 
 export const padSoundsKey = ["padSounds"] as const;

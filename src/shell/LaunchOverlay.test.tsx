@@ -2,7 +2,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { commands, type GameLaunch, type LaunchPhase, type PlaySessionEnded } from "../bindings";
+import { playPadSound } from "../gamepad/sounds";
 import { LaunchOverlay } from "./LaunchOverlay";
+
+vi.mock("../gamepad/sounds", () => ({ playPadSound: vi.fn() }));
 
 const listeners: {
   launch?: (e: { payload: GameLaunch }) => void;
@@ -190,6 +193,18 @@ test("Escape calls the start off; a click only takes the overlay away", async ()
   fireEvent.keyDown(document.body, { key: "Escape" });
   expect(commands.cancelLaunch).toHaveBeenCalledWith("pak-een");
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+test("a start with the controller plays the jingle, one with the mouse doesn't", async () => {
+  renderOverlay();
+  launch("starting");
+  expect(playPadSound).not.toHaveBeenCalled();
+  launch("shown");
+
+  document.documentElement.dataset.input = "pad";
+  launch("starting");
+  delete document.documentElement.dataset.input;
+  expect(playPadSound).toHaveBeenCalledExactlyOnceWith("start");
 });
 
 test("names a game's version in brackets when it has several", async () => {

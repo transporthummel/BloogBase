@@ -393,7 +393,8 @@ from the games or a console. Short triangle-wave plucks in the middle
 range; a square wave and high notes were too shrill. A tick for a move, a dull one with nowhere to
 go (the edge, no tabs, no page back), two rising notes for A, two falling
 for B, a sweep for LB/RB and the sidebar, a quiet tick on the on-screen
-keyboard. The same sound plays at most every 120 ms, so a held direction
+keyboard, and a rising jingle when a game starts (`LaunchOverlay`, if the
+controller rather than the mouse was used last). The same sound plays at most every 120 ms, so a held direction
 doesn't rattle. Only the controller bleeps, and only while the window has
 the focus, so a running game stays silent; the right stick's scrolling
 doesn't. Settings > Controls sets it off, quiet, medium (the default) or

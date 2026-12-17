@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, events, type Profile } from "../bindings";
 import { useGames } from "../catalog";
+import { padInUse } from "../gamepad/actions";
+import { playPadSound } from "../gamepad/sounds";
 import { Cover } from "../library/Cover";
 import { useCover } from "../library/covers";
 import { byVersion, gameVersionLabels } from "../library/gameVersions";
@@ -15,7 +17,8 @@ const GIVE_UP_MS = 15_000;
 /**
  * Covers the seconds between Play and DOSBox's window (mostly its graphics
  * setup) with the game's title screen. A click takes it away early, Escape
- * (B on a controller) calls the start off.
+ * (B on a controller) calls the start off. Started with the controller, a
+ * jingle says so (plans/controller-sounds.md).
  */
 export function LaunchOverlay() {
   // With the variant asked for: the profile list names the one played
@@ -26,9 +29,10 @@ export function LaunchOverlay() {
   useEffect(() => {
     const done = (id: string) => setStarting((s) => (s?.id === id ? null : s));
     const launches = events.gameLaunch.listen(({ payload }) => {
-      if (payload.phase === "starting")
+      if (payload.phase === "starting") {
         setStarting({ id: payload.profileId, variant: payload.variant });
-      else done(payload.profileId);
+        if (padInUse()) playPadSound("start");
+      } else done(payload.profileId);
     });
     const ends = events.playSessionEnded.listen(({ payload }) => done(payload.profileId));
     return () => {

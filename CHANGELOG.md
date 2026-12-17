@@ -5,7 +5,7 @@
 ### Features
 
 - Esc or B/Circle on the controller calls off a game's start while BloogBase waits for DOSBox.
-- Moving through BloogBase with a controller plays short retro bleeps; Settings > Controls sets their volume or turns them off.
+- Moving through BloogBase with a controller plays short retro bleeps, and a jingle when a game starts; Settings > Controls sets their volume or turns them off.
 
 ### Improvements
 
