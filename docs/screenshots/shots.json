@@ -118,7 +118,7 @@
         }
       ],
       "clip": "[role=dialog]",
-      "clipPadding": 24,
+      "clipPadding": 14,
       "languages": ["en", "de"]
     },
     {
@@ -228,6 +228,19 @@
       "description": "For the press page: Discover's mod list in Vintage Beige.",
       "route": "/discover",
       "theme": "light",
+      "languages": ["en", "de"]
+    },
+    {
+      "name": "quicksave",
+      "description": "QuickSave: the Controls tab of Keen 6 v1.4, only the tab's content, with Quicksave on F6 and Quickload on F9 under In the game.",
+      "route": "/profiles/{profile:keen6}",
+      "height": 1600,
+      "steps": [
+        { "clickText": { "en": "Controls", "de": "Steuerung" }, "selector": "[role=tab]" },
+        { "wait": 300 }
+      ],
+      "clip": "[role=tabpanel]",
+      "clipPadding": 14,
       "languages": ["en", "de"]
     }
   ]
