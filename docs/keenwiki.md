@@ -145,7 +145,10 @@ None of these stop the install:
   played over one that needs none, gets no copy and no shareware.
 - If no copy fits and none comes along, the mod is installed anyway and
   waits for its game. As soon as a fitting copy is added, the mod moves
-  onto it.
+  onto it. Until then its page and card lead to the game in place of Play
+  (`GetGame.tsx`): to Discover for a free shareware episode ("Get Keen 1
+  (free)"), else to adding a game, which starts with Steam and GOG where
+  they sell it (not Keen 6) and says what happens with another version.
 
 ## Updates
 

@@ -127,7 +127,8 @@ settings and high scores. The original game files are never changed, and a
 save is in its final place the moment the game writes it. When a session
 overwrites a save, BloogBase keeps the earlier one; any save can go back to an
 earlier version, and removed games and mods offer their saves back when you
-add them again. Saves from an old copy of a game or mod come over from its
+add them again. A save the game couldn't finish writing, as on a full disk,
+is put back to its last complete version. Saves from an old copy of a game or mod come over from its
 folder. Export a game or mod into a folder or ZIP file with all its saves and
 a DOSBox config that starts it, to play it without BloogBase or take it to
 another computer; adding that folder or ZIP again brings everything back.
@@ -154,6 +155,9 @@ Midnight Galaxy; above it is in Vintage Beige. In English and German.
 
 **Playing**
 
+- F6 saves at once and F9 loads again, with no menu, in most versions of
+  Keen 1-6 and Keen Dreams and in many mods (Keen 1-3 on the world map). On
+  Windows a short notice over the game says the game was saved.
 - One-button firing in Keen 1-3, on unless switched off: Space shoots
   instead of Ctrl+Alt, also in mods.
 - A controls cheat sheet for each series on every game's page, for the

@@ -124,7 +124,8 @@ follow the command. Every start opens a dialog to pick the level, by number
 and the name the game shows, and the difficulty, with the pack's last
 choice picked (at first its first level and Normal; kept on this device,
 `bloogbase.lastLevels`). Levels without an entrance on the world map are
-marked so.
+marked so. Enter starts the level picked. To go on with a save, the dialog points to
+"All levels".
 
 `/TEDLEVEL` was made for TED5, the level editor: after the level the game
 runs `TED5.EXE` and hangs. The run patches the game:
