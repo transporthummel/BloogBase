@@ -805,6 +805,14 @@ pub fn first_with_setup(db: &Db, session: i64) -> Result<bool> {
     )?)
 }
 
+/// Forgets a session that never got going, as a start called off: it
+/// counts neither as played nor as a first start with a mod's setup.
+pub fn discard(db: &Db, session: i64) -> Result<()> {
+    db.conn()
+        .execute("DELETE FROM play_sessions WHERE id = ?1", [session])?;
+    Ok(())
+}
+
 /// Records the end of a session and returns its length in seconds.
 pub fn finish(db: &Db, session: i64, exit_code: Option<i32>) -> Result<u32> {
     end_session(db, session, now(), exit_code)

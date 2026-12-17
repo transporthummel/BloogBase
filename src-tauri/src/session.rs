@@ -174,10 +174,21 @@ pub struct Ended {
     pub repaired: Vec<Repair>,
 }
 
+/// How a session ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ending {
+    /// The game ended, or DOSBox was closed.
+    Exited,
+    /// BloogBase ended the game as it quit.
+    Quitting,
+    /// Its start was called off before DOSBox's window was up: no session
+    /// to count and nothing to tell about.
+    CalledOff,
+}
+
 /// Records the end of a session, checks the backup made before it and reads
-/// what the game printed last; records the world it generated. `quitting`:
-/// BloogBase ended the game as it quit. Problems are logged, not returned:
-/// the session is over either way.
+/// what the game printed last; records the world it generated. Problems are
+/// logged, not returned: the session is over either way.
 #[allow(clippy::too_many_arguments)]
 pub fn end(
     paths: &AppPaths,
@@ -188,12 +199,20 @@ pub fn end(
     new_world: Option<&NewWorld>,
     guard: Option<Guard>,
     exit_code: Option<i32>,
-    quitting: bool,
+    ending: Ending,
 ) -> Ended {
-    let seconds = launcher::finish(db, session, exit_code).unwrap_or_else(|e| {
-        tracing::error!("could not record end of session {session}: {e}");
+    let called_off = ending == Ending::CalledOff;
+    let seconds = if called_off {
+        if let Err(e) = launcher::discard(db, session) {
+            tracing::error!("could not forget session {session}: {e}");
+        }
         0
-    });
+    } else {
+        launcher::finish(db, session, exit_code).unwrap_or_else(|e| {
+            tracing::error!("could not record end of session {session}: {e}");
+            0
+        })
+    };
     // Before the saves are compared with the backup.
     let repaired = guard.map_or_else(Vec::new, |mut guard| {
         guard.settle(Duration::ZERO, |_| None);
@@ -202,7 +221,7 @@ pub fn end(
     merge_settings(paths, db, profile_id);
     let no_world = match new_world.map(|w| worlds::after_session(paths, db, profile_id, w)) {
         None => false,
-        Some(Ok(id)) => id.is_none(),
+        Some(Ok(id)) => id.is_none() && !called_off,
         Some(Err(e)) => {
             tracing::error!("could not record the new world of {profile_id}: {e}");
             true
@@ -218,7 +237,7 @@ pub fn end(
     if let Some(m) = &message {
         tracing::info!("{profile_id} ended with: {m}");
     }
-    let start_problem = !quitting
+    let start_problem = ending == Ending::Exited
         && (message.is_some() || seconds < launcher::SHORT_SESSION)
         && launcher::first_with_setup(db, session).unwrap_or_else(|e| {
             tracing::warn!("could not tell if session {session} was the first: {e}");
@@ -268,7 +287,7 @@ mod tests {
     #[test]
     fn short_first_sessions_with_a_setup_are_start_problems() {
         let (_tmp, paths, db) = setup();
-        let end = |session, quitting| {
+        let end = |session, ending| {
             end(
                 &paths,
                 &db,
@@ -278,19 +297,59 @@ mod tests {
                 None,
                 None,
                 Some(0),
-                quitting,
+                ending,
             )
         };
 
-        let game = end(session(&db, None, 5), false);
+        let game = end(session(&db, None, 5), Ending::Exited);
         // The clock ticks on meanwhile, more so on a busy machine.
         assert!((5..launcher::SHORT_SESSION).contains(&game.seconds));
         assert_eq!((game.message, game.start_problem), (None, false));
-        assert!(!end(session(&db, Some("b"), 5), true).start_problem);
-        assert!(end(session(&db, Some("a"), 5), false).start_problem);
-        assert!(!end(session(&db, Some("a"), 5), false).start_problem);
+        assert!(!end(session(&db, Some("b"), 5), Ending::Quitting).start_problem);
+        assert!(end(session(&db, Some("a"), 5), Ending::Exited).start_problem);
+        assert!(!end(session(&db, Some("a"), 5), Ending::Exited).start_problem);
         let long = launcher::SHORT_SESSION as i64 + 10;
-        assert!(!end(session(&db, Some("c"), long), false).start_problem);
+        assert!(!end(session(&db, Some("c"), long), Ending::Exited).start_problem);
+    }
+
+    #[test]
+    fn a_start_called_off_is_no_session() {
+        let (_tmp, paths, db) = setup();
+        let end = |session| {
+            end(
+                &paths,
+                &db,
+                "keen4-1",
+                session,
+                None,
+                None,
+                None,
+                None,
+                Ending::CalledOff,
+            )
+        };
+        let ended = end(session(&db, Some("a"), 5));
+        assert_eq!((ended.seconds, ended.start_problem), (0, false));
+        let p = &crate::profiles::list(&db, |_| false, |_| false).unwrap()[0];
+        assert_eq!((p.session_count, p.last_played_at), (0, None));
+        // The next start is still the first with that setup.
+        assert!(end_first(&paths, &db, session(&db, Some("a"), 5)));
+    }
+
+    /// Whether a session that ends on its own is a start problem.
+    fn end_first(paths: &AppPaths, db: &Db, session: i64) -> bool {
+        end(
+            paths,
+            db,
+            "keen4-1",
+            session,
+            None,
+            None,
+            None,
+            Some(0),
+            Ending::Exited,
+        )
+        .start_problem
     }
 
     const SLOT: &str = "SAVEGAM5.CK4";
@@ -381,7 +440,7 @@ mod tests {
             None,
             guard,
             Some(0),
-            true,
+            Ending::Quitting,
         );
         assert_eq!(ended.repaired, [back(SLOT, 6, Outcome::Restored)]);
         assert_eq!(std::fs::read(state.join(SLOT)).unwrap(), whole);

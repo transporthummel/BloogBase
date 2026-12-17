@@ -21,7 +21,7 @@ use crate::paths::AppPaths;
 use crate::runtime;
 use crate::save_guard::{Guard, Seen};
 use crate::saves;
-use crate::session::{self, Started};
+use crate::session::{self, Ending, Started};
 
 use super::blocking;
 
@@ -208,20 +208,19 @@ fn follow(
             .and_then(|g| notice::Notice::of_repairs(g.repaired()));
         let mut look = tokio::time::interval(LOOK_AT_SAVES);
         look.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-        // Stopped by BloogBase, so no start problem to tell about.
-        let (status, stopped) = loop {
+        let (status, ending) = loop {
             if cancelled.load(Ordering::Relaxed) {
                 tracing::info!("stopping {profile_id} as its start was called off");
                 let _ = child.start_kill();
-                break (child.wait().await, true);
+                break (child.wait().await, Ending::CalledOff);
             }
             tokio::select! {
-                status = child.wait() => break (status, false),
+                status = child.wait() => break (status, Ending::Exited),
                 // Quitting BloogBase with the games: the session ends as usual.
                 () = &mut stop => {
                     tracing::info!("stopping {profile_id} as BloogBase quits");
                     let _ = child.start_kill();
-                    break (child.wait().await, true);
+                    break (child.wait().await, Ending::Quitting);
                 }
                 _ = look.tick() => {}
             }
@@ -257,7 +256,7 @@ fn follow(
             new_world.as_ref(),
             guard,
             exit_code,
-            stopped,
+            ending,
         );
         drop(claim);
         let _ = PlaySessionEnded {
