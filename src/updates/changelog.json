@@ -1,22 +1,22 @@
 {
   "unreleased": {
     "en": [
-      "Keen 1-6, Keen Dreams and some mods: F6 saves the game at once in the last slot, F9 loads it again (Keen 1-3 on the world map).",
-      "Controller: View+RB saves at once, View+LB loads; Keen 1–3’s save menu is now on View+L3.",
-      "Windows: saves, screenshots and video recordings are announced over the game; the settings can turn it off.",
-      "Incomplete saves, as on a full disk, are noticed and repaired.",
-      "Games sound a little roomier; the settings can turn it off.",
-      "Mods that aren’t from the mod list can be renamed, and all settings reset.",
-      "The pages of games link to KeenWiki, those of series say what they are about."
+      "F6 saves the game at once, F9 loads it again, in Keen 1-6, Keen Dreams and many mods.",
+      "Controller: View+RB saves at once, View+LB loads.",
+      "Windows: saves, screenshots and videos are announced over the game.",
+      "Incomplete saves, as on a full disk, are repaired.",
+      "Games sound a little roomier.",
+      "Mods that aren’t from the mod list can be renamed.",
+      "Game pages link to KeenWiki, series pages describe the series."
     ],
     "de": [
-      "Keen 1-6, Keen Dreams und einige Mods: F6 speichert sofort im letzten Platz, F9 lädt den Spielstand wieder (Keen 1-3 auf der Weltkarte).",
-      "Controller: View+RB speichert sofort, View+LB lädt; das Speichermenü von Keen 1–3 liegt jetzt auf View+L3.",
-      "Windows: Gespeicherte Spielstände, Screenshots und Videoaufnahmen werden über dem Spiel gemeldet; abschalten lässt sich das in den Einstellungen.",
-      "Unvollständige Spielstände, etwa bei voller Festplatte, werden erkannt und repariert.",
-      "Spiele klingen etwas räumlicher; abschalten lässt sich das in den Einstellungen.",
-      "Mods, die nicht aus der Mod-Liste stammen, lassen sich umbenennen, und alle Einstellungen zurücksetzen.",
-      "Die Seiten der Spiele verlinken aufs KeenWiki, die der Serien sagen, worum es darin geht."
+      "F6 speichert sofort, F9 lädt wieder, in Keen 1-6, Keen Dreams und vielen Mods.",
+      "Controller: View+RB speichert sofort, View+LB lädt.",
+      "Windows: Spielstände, Screenshots und Videos werden über dem Spiel gemeldet.",
+      "Unvollständige Spielstände, etwa bei voller Festplatte, werden repariert.",
+      "Spiele klingen etwas räumlicher.",
+      "Mods, die nicht aus der Mod-Liste stammen, lassen sich umbenennen.",
+      "Spieleseiten verlinken aufs KeenWiki, Serienseiten beschreiben die Serie."
     ]
   },
   "releases": [

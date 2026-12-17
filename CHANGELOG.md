@@ -4,39 +4,39 @@
 
 ### Features
 
-- F6 saves the game at once in the last slot, named QUICK, and F9 loads it again, as in Commander Genius (Keen 1-3 on the world map).
-- QuickSave works in Keen 1-3 v1.31 and later, Keen 4-6 v1.4 and later (EGA, CGA and GT), Keen Dreams v1.13 and v1.93, and in many mods, among them Revival of Bliss, Return to the Shadowlands and Atroxian Realm. In Foray in the Forest, F6 does what the mod's own QuickSave key does.
-- Controller: View+RB saves with QuickSave and View+LB loads (Share+R1/L1 on PlayStation). In Keen 1-3, the save menu is now on View+L3, and the sound menu only on F2.
-- The page of a game or mod says whether F6 and F9 work there, and if not, why.
-- On Windows, notices over the game report saves, a missing QUICK save, screenshots, video recordings and a controller connected late; the settings can turn them off.
+- F6 saves the game at once and F9 loads it again, in Keen 1-6, Keen Dreams and many mods.
+- Controller: View+RB saves at once and View+LB loads.
+- The page of a game or mod says whether F6 and F9 work there.
+- On Windows, saves, screenshots and videos are announced over the game.
 - Games sound as if from speakers in a room, which the settings can turn off.
-- A save the game couldn't write completely, as on a full disk, is noticed and its last complete version put back.
-- The settings can reset all settings and the dialogs not to show again; the DOSBox settings and custom patches too, if ticked.
-- Mods that aren't from the mod list can be renamed, and keep their name when replaced or updated.
-- The pages of games and series link to KeenWiki, and a series' page describes it. Keen 6 and Keen Dreams link to a scan of their printed manual.
+- An incomplete save, as on a full disk, is noticed and repaired.
+- All settings can be reset at once.
+- Mods that aren't from the mod list can be renamed.
+- Game pages link to KeenWiki, and those of Keen 6 and Keen Dreams to the manual.
+- A series' page describes the series and links to KeenWiki.
 
 ### Improvements
 
-- Ctrl+F9 no longer quits DOSBox and Ctrl+F6 no longer records audio, so F6 and F9 work while jumping.
-- Keen Dreams mods without their own patcher get KDrPatch from CKPatch 0.11.3 instead of 0.9.0, which stopped at most of their patch files.
-- Keen 1-3: The dialog on playing only the new levels starts with choosing "New Game" and counts the levels instead of listing their numbers.
-- Keen 4-6: Picking a new level starts with the level and difficulty picked last, Enter starts it, and the dialog says how to go on with a save.
-- A level pack's button says "New levels" on its page and its series' page too, as on its card.
-- The page of a mod that waits for its game starts with the way to it, such as "Get Keen 1 (free)", instead of a button that does nothing.
-- Adding the game a mod waits for starts with Steam and GOG where they sell it, and says what happens with a copy of another version.
-- When several dialogs come before a game starts, only the last one says "Play", and the controls shown before a first start keep it in sight.
-- The sidebar and the search fields name their keyboard shortcuts on hover.
-- The export dialog names the DOSBox config file it can add and says what it's for.
+- Keen 1-3: The controller's save menu is now on View+L3.
+- Ctrl+F9 no longer quits DOSBox, so F9 also loads while jumping.
+- Keen Dreams mods get KDrPatch from CKPatch 0.11.3, which reads more of their patch files.
+- Keen 1-3: The new levels dialog starts with choosing "New Game".
+- Keen 4-6: Picking a new level starts with the level and difficulty played last.
+- A level pack's page says "New levels" on its button, as its card does.
+- The page of a mod waiting for its game shows how to get the game.
+- Adding a mod's missing game looks on Steam and GOG first.
+- Only the last dialog before a game starts says "Play".
+- Tooltips name the keyboard shortcuts.
+- The export dialog names the DOSBox config file it adds.
 
 ### Bug Fixes
 
-- Checking what a mod changes reads patch files as CKPatch does, also with comments between values or loading only a part of a file.
-- Searching the library lists the parts of a series together, in their order, as Discover does.
-- The Prisoner's Dilemma: Rick's saves are listed and backed up as saves too.
-- The dialog on playing only the new levels shows again after a start cancelled at the controls, and keeps Cancel and Play side by side in German.
-- The library no longer points to more mods in Discover when all of them are installed.
-- The hint above a mod's readme names its Play button as it reads.
-- Screen readers read the buttons of cards, level packs and waiting mods as they're labelled.
+- Patch files with comments are read as CKPatch reads them.
+- Searching the library keeps a series' parts together.
+- The Prisoner's Dilemma: Rick's saves are listed and backed up.
+- The new levels dialog shows again after a start cancelled at the controls.
+- The library no longer points to Discover when all mods are installed.
+- Screen readers read buttons as they're labelled.
 
 ### Misc
 
