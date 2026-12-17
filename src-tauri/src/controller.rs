@@ -31,6 +31,37 @@ pub enum Controller {
     Playstation,
 }
 
+/// How loud the app's navigation sounds are, for controller input only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "lowercase")]
+pub enum PadSounds {
+    Off,
+    Quiet,
+    Medium,
+    Loud,
+}
+
+pub(crate) const SOUNDS: &str = "controller.sounds";
+
+/// The navigation sounds' volume; medium unless the player chose another.
+pub fn sounds(db: &Db) -> Result<PadSounds> {
+    Ok(match settings::get(db, SOUNDS)?.as_deref() {
+        Some("off") => PadSounds::Off,
+        Some("quiet") => PadSounds::Quiet,
+        Some("loud") => PadSounds::Loud,
+        _ => PadSounds::Medium,
+    })
+}
+
+pub fn set_sounds(db: &Db, sounds: PadSounds) -> Result<()> {
+    match sounds {
+        PadSounds::Off => settings::set(db, SOUNDS, "off"),
+        PadSounds::Quiet => settings::set(db, SOUNDS, "quiet"),
+        PadSounds::Medium => settings::delete(db, SOUNDS),
+        PadSounds::Loud => settings::set(db, SOUNDS, "loud"),
+    }
+}
+
 /// The layout the player chose; unset means found by itself.
 pub(crate) const CHOSEN: &str = "controller.layout";
 
@@ -216,6 +247,21 @@ mod tests {
         assert_eq!(for_game(&db), Controller::Playstation);
         set_chosen(&db, None).unwrap();
         assert_eq!(chosen(&db).unwrap(), None);
+    }
+
+    #[test]
+    fn the_sounds_are_medium_until_chosen() {
+        let db = Db::open_in_memory().unwrap();
+        assert_eq!(sounds(&db).unwrap(), PadSounds::Medium);
+        for level in [
+            PadSounds::Off,
+            PadSounds::Quiet,
+            PadSounds::Loud,
+            PadSounds::Medium,
+        ] {
+            set_sounds(&db, level).unwrap();
+            assert_eq!(sounds(&db).unwrap(), level);
+        }
     }
 
     #[test]

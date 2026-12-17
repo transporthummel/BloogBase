@@ -8,8 +8,10 @@ import {
   type BackupSettings,
   type Controller,
   type DisplayOptions,
+  type PadSounds,
   type WhenInactive,
 } from "../bindings";
+import { padSoundsKey, playPadSound } from "../gamepad/sounds";
 import { ConfigEditor } from "../config/LazyConfigEditor";
 import { controllerConnectedKey, controllerLayoutKey } from "../profile/controller";
 import { oneButtonFiringKey } from "../profile/firing";
@@ -662,6 +664,7 @@ function ControlsSection() {
         />
       )}
       <ControllerLayoutField />
+      <PadSoundsField />
       {choosingKeys && <KeysDialog onClose={() => setChoosingKeys(false)} />}
       {(firing.error ?? update.error) && (
         <Notice tone="error">{errorMessage(t, firing.error ?? update.error)}</Notice>
@@ -700,6 +703,51 @@ function ControllerLayoutField() {
           <option value="auto">{t("settings.controllerLayoutAuto")}</option>
           <option value="xbox">{t("settings.controllerLayoutXbox")}</option>
           <option value="playstation">{t("settings.controllerLayoutPlaystation")}</option>
+        </select>
+      </Field>
+      {update.error && <Notice tone="error">{errorMessage(t, update.error)}</Notice>}
+    </>
+  );
+}
+
+const PAD_SOUNDS: { value: PadSounds; label: string }[] = [
+  { value: "off", label: "settings.padSoundsOff" },
+  { value: "quiet", label: "settings.padSoundsQuiet" },
+  { value: "medium", label: "settings.padSoundsMedium" },
+  { value: "loud", label: "settings.padSoundsLoud" },
+];
+
+/** How loud the app bleeps for the controller; a change plays a sample. */
+function PadSoundsField() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const level = useQuery({
+    queryKey: padSoundsKey,
+    queryFn: () => unwrap(commands.padSounds()),
+  });
+  const update = useMutation({
+    mutationFn: (value: PadSounds) => unwrap(commands.setPadSounds(value)),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: padSoundsKey }),
+  });
+  if (level.data === undefined) return null;
+  return (
+    <>
+      <Field label={t("settings.padSounds")} hint={t("settings.padSoundsHint")}>
+        <select
+          className={`${selectClass} w-44`}
+          value={level.data}
+          disabled={update.isPending}
+          onChange={(e) => {
+            const value = e.target.value as PadSounds;
+            playPadSound("activate", performance.now(), value);
+            update.mutate(value);
+          }}
+        >
+          {PAD_SOUNDS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {t(o.label)}
+            </option>
+          ))}
         </select>
       </Field>
       {update.error && <Notice tone="error">{errorMessage(t, update.error)}</Notice>}

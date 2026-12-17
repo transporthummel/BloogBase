@@ -196,6 +196,22 @@ pub fn set_controller_layout(
     Ok(crate::controller::set_chosen(&db, layout)?)
 }
 
+/// How loud the app's navigation sounds are for controller input.
+#[tauri::command]
+#[specta::specta]
+pub fn pad_sounds(db: State<'_, Db>) -> CommandResult<crate::controller::PadSounds> {
+    Ok(crate::controller::sounds(&db)?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn set_pad_sounds(
+    db: State<'_, Db>,
+    sounds: crate::controller::PadSounds,
+) -> CommandResult<()> {
+    Ok(crate::controller::set_sounds(&db, sounds)?)
+}
+
 /// The custom patches a profile's page shows: a game's to edit, or how a
 /// mod takes those of the game copy it's played on.
 #[tauri::command]

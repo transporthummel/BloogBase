@@ -79,9 +79,10 @@ function isNumberField(el: Element | null): el is HTMLInputElement {
  * Counts a number field one `step` down or up, kept within `min` and `max`;
  * an empty or unreadable one starts at `min` (else 0). Written as the
  * on-screen keyboard types (`writeField`), so React sees it, with a
- * `change` event after; nothing at the end of the range.
+ * `change` event after; nothing at the end of the range. False if it
+ * didn't change.
  */
-export function stepNumber(field: HTMLInputElement, dir: -1 | 1) {
+export function stepNumber(field: HTMLInputElement, dir: -1 | 1): boolean {
   const step = Number(field.step) > 0 ? Number(field.step) : 1;
   const min = field.min === "" ? -Infinity : Number(field.min);
   const max = field.max === "" ? Infinity : Number(field.max);
@@ -92,9 +93,10 @@ export function stepNumber(field: HTMLInputElement, dir: -1 | 1) {
       ? min
       : 0;
   const value = String(next);
-  if (value === field.value) return;
+  if (value === field.value) return false;
   writeField(field, { value, start: value.length, end: value.length, maxLength: -1 });
   field.dispatchEvent(new Event("change", { bubbles: true }));
+  return true;
 }
 
 /**
@@ -102,19 +104,24 @@ export function stepNumber(field: HTMLInputElement, dir: -1 | 1) {
  * up (`stepNumber`). A component with its own arrow keys (tabs, menus)
  * gets the key first; if it doesn't take it, the focus moves to the nearest
  * element in that direction. With nothing focused yet, to the first.
+ * False with nowhere to go (for the bump's sound).
  */
-export function move(dir: Direction, doc: Document = document) {
+export function move(dir: Direction, doc: Document = document): boolean {
   markPadInput(doc);
   const active = doc.activeElement;
   if (isNumberField(active) && (dir === "left" || dir === "right")) {
     return stepNumber(active, dir === "left" ? -1 : 1);
   }
-  if (active && active !== doc.body && !isEditable(active) && sendKey(active, KEYS[dir])) return;
+  if (active && active !== doc.body && !isEditable(active) && sendKey(active, KEYS[dir])) {
+    return true;
+  }
   const scope = padScope(doc);
   const from = active && isCandidate(active) ? active : null;
   const target =
     (from && nextFocus(from, dir, scope)) ?? (from && scope.contains(from) ? null : firstIn(scope));
-  if (target) focusForPad(target);
+  if (!target) return false;
+  focusForPad(target);
+  return true;
 }
 
 /** The next option of a `<select>`, after the last the first, as a change. */
@@ -156,15 +163,15 @@ export function activate(doc: Document = document) {
 /**
  * B: Escape while a dialog or menu is open, or something else that takes
  * Escape (`data-pad-escape`, as a game's start), else `goBack` (a page back,
- * as far as there is one to go to).
+ * as far as there is one to go to). False if `goBack` says there was none.
  */
-export function back(goBack: () => void, doc: Document = document) {
+export function back(goBack: () => boolean | void, doc: Document = document): boolean {
   markPadInput(doc);
   if (doc.querySelector('[role="dialog"], [role="menu"], [data-pad-escape]')) {
     sendKey(doc.activeElement ?? doc.body, "Escape");
-  } else {
-    goBack();
+    return true;
   }
+  return goBack() !== false;
 }
 
 function canScroll(el: Element) {
@@ -200,12 +207,13 @@ function tabList(doc: Document): HTMLElement | null {
  * LB/RB: the previous or next tab, wrapping, as the tab list's own arrow
  * keys do (`Tabs`). The focus follows into the new tab only if it was in
  * the tab list or the panel going away; elsewhere (the Play button) it stays.
+ * False without tabs.
  */
-export function switchTab(dir: -1 | 1, doc: Document = document) {
+export function switchTab(dir: -1 | 1, doc: Document = document): boolean {
   markPadInput(doc);
   const list = tabList(doc);
   const tab = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-  if (!list || !tab) return;
+  if (!list || !tab) return false;
   const active = doc.activeElement;
   const panel = doc.getElementById(tab.getAttribute("aria-controls") ?? "");
   const follows = !!active && (list.contains(active) || !!panel?.contains(active));
@@ -214,6 +222,7 @@ export function switchTab(dir: -1 | 1, doc: Document = document) {
     active.focus({ preventScroll: true });
   }
   list.scrollIntoView?.({ block: "nearest" });
+  return true;
 }
 
 /** How much of a page scrolls on LT/RT: a little stays in sight. */
@@ -222,17 +231,17 @@ export const PAGE_SHARE = 0.9;
 /**
  * LT/RT: scrolls a page up or down. If the focus leaves the view, it moves
  * to the first element in view in that direction (the top one going down),
- * so the D-pad carries on from what's on screen.
+ * so the D-pad carries on from what's on screen. False at the end.
  */
-export function scrollPage(dir: -1 | 1, doc: Document = document) {
+export function scrollPage(dir: -1 | 1, doc: Document = document): boolean {
   markPadInput(doc);
   const box = scroller(doc);
-  if (!box) return;
+  if (!box) return false;
   const before = box.scrollTop;
   const max = box.scrollHeight - box.clientHeight;
   const top = Math.min(max, Math.max(0, before + dir * box.clientHeight * PAGE_SHARE));
   const by = top - before;
-  if (by === 0) return;
+  if (by === 0) return false;
   box.scrollTo({ top, behavior: "smooth" });
 
   // Where things will be once it has scrolled.
@@ -242,7 +251,7 @@ export function scrollPage(dir: -1 | 1, doc: Document = document) {
     return r.top - by >= view.top && r.bottom - by <= view.bottom;
   };
   const active = doc.activeElement;
-  if (active && active !== doc.body && box.contains(active) && inView(active)) return;
+  if (active && active !== doc.body && box.contains(active) && inView(active)) return true;
   const shown = candidates(box).filter(inView);
   const rect = (el: Element) => el.getBoundingClientRect();
   const next =
@@ -250,6 +259,7 @@ export function scrollPage(dir: -1 | 1, doc: Document = document) {
       ? shown.sort((a, b) => rect(a).top - rect(b).top || rect(a).left - rect(b).left)[0]
       : shown.sort((a, b) => rect(b).bottom - rect(a).bottom || rect(a).left - rect(b).left)[0];
   next?.focus({ preventScroll: true });
+  return true;
 }
 
 /** Where View/Menu came from, to go back there. */
@@ -258,23 +268,27 @@ let beforeNav: HTMLElement | null = null;
 /**
  * View/Menu: to the sidebar's item for the current page; pressed again
  * there, back where the focus was. Nothing while a dialog or menu is open
- * (the sidebar is behind it) or without a sidebar (the setup).
+ * (the sidebar is behind it) or without a sidebar (the setup). False if
+ * the focus didn't move.
  */
-export function toggleNav(doc: Document = document) {
+export function toggleNav(doc: Document = document): boolean {
   markPadInput(doc);
-  if (padScope(doc) !== doc.body) return;
+  if (padScope(doc) !== doc.body) return false;
   const nav = doc.querySelector<HTMLElement>("nav");
-  if (!nav) return;
+  if (!nav) return false;
   const active = doc.activeElement;
   if (active && nav.contains(active)) {
     const back = beforeNav;
     const target = back?.isConnected && isCandidate(back) ? back : firstIn(doc.body);
-    if (target) focusForPad(target);
-    return;
+    if (!target) return false;
+    focusForPad(target);
+    return true;
   }
   beforeNav = active instanceof HTMLElement && active !== doc.body ? active : null;
   const items = candidates(nav);
   const current = items.find((el) => el.getAttribute("aria-current") === "page");
   const target = current ?? items[0];
-  if (target) focusForPad(target);
+  if (!target) return false;
+  focusForPad(target);
+  return true;
 }

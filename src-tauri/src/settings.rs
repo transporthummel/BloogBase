@@ -43,6 +43,7 @@ const PREFERENCES: &[&str] = &[
     crate::app_window::START_FULLSCREEN,
     crate::backups::AUTO_KEY,
     crate::controller::CHOSEN,
+    crate::controller::SOUNDS,
     crate::dosconf::FULLSCREEN_KEY,
     crate::dosconf::CRT_KEY,
     crate::dosconf::VSYNC_KEY,
@@ -195,6 +196,7 @@ mod tests {
         crate::firing::set_enabled(&db, false).unwrap();
         crate::notice::set_enabled(&db, false).unwrap();
         crate::controller::set_chosen(&db, Some(crate::controller::Controller::Xbox)).unwrap();
+        crate::controller::set_sounds(&db, crate::controller::PadSounds::Off).unwrap();
         let mut options = crate::dosconf::options(&db).unwrap();
         options.crt = !options.crt;
         crate::dosconf::set_options(&db, &options).unwrap();
@@ -220,6 +222,10 @@ mod tests {
         assert!(crate::firing::enabled(&db).unwrap());
         assert!(crate::notice::enabled(&db).unwrap());
         assert_eq!(crate::controller::chosen(&db).unwrap(), None);
+        assert_eq!(
+            crate::controller::sounds(&db).unwrap(),
+            crate::controller::PadSounds::Medium
+        );
         assert_eq!(
             crate::dosconf::options(&db).unwrap(),
             crate::dosconf::DisplayOptions::default()

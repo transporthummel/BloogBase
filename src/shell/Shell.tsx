@@ -52,10 +52,12 @@ export function Shell() {
   useContentsEvents();
   const router = useRouter();
   // B and Backspace go a page back, but not from the library (the home page)
-  // or the setup, which has steps of its own.
+  // or the setup, which has steps of its own. False with nowhere to go.
   const goBack = useCallback(() => {
     const path = router.state.location.pathname;
-    if (path !== "/" && path !== "/setup" && router.history.canGoBack()) router.history.back();
+    if (path === "/" || path === "/setup" || !router.history.canGoBack()) return false;
+    router.history.back();
+    return true;
   }, [router]);
   usePad(goBack);
   const shortcuts = useMemo(

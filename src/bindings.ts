@@ -179,6 +179,9 @@ export const commands = {
 	/**  The controller layout the player chose in the settings; none to find it. */
 	controllerLayout: (options?: InvokeOptions) => typedError<Controller | null, CommandError>(__TAURI_INVOKE("controller_layout", undefined, options)),
 	setControllerLayout: (layout: Controller | null, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_controller_layout", { layout }, options)),
+	/**  How loud the app's navigation sounds are for controller input. */
+	padSounds: (options?: InvokeOptions) => typedError<PadSounds, CommandError>(__TAURI_INVOKE("pad_sounds", undefined, options)),
+	setPadSounds: (sounds: PadSounds, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_pad_sounds", { sounds }, options)),
 	/**
 	 *  The custom patches a profile's page shows: a game's to edit, or how a
 	 *  mod takes those of the game copy it's played on.
@@ -1357,6 +1360,9 @@ export type Outcome =
 "removed" | 
 /**  Neither worked; it's still there. */
 "failed";
+
+/**  How loud the app's navigation sounds are, for controller input only. */
+export type PadSounds = "off" | "quiet" | "medium" | "loud";
 
 /**  What a mod's KeenWiki page says about it. */
 export type PageDetail = "authors" | "description" | "released" | "homepage" | "pckf" | "keenmodding" | "status";

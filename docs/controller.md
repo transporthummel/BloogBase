@@ -385,6 +385,19 @@ needing a real keyboard.
 - Its hint row is the only button hint in the app, in the `--bb-pad-*`
   colours.
 
+### Sounds
+
+Every press the app takes bleeps, in the manner of a PC speaker
+(`sounds.ts`): made with Web Audio at run time, no files and nothing taken
+from the games or a console. A tick for a move, a dull one with nowhere to
+go (the edge, no tabs, no page back), two rising notes for A, two falling
+for B, a sweep for LB/RB and the sidebar, a quiet tick on the on-screen
+keyboard. The same sound plays at most every 120 ms, so a held direction
+doesn't rattle. Only the controller bleeps, and only while the window has
+the focus, so a running game stays silent; the right stick's scrolling
+doesn't. Settings > Controls sets it off, quiet, medium (the default) or
+loud (`controller.sounds`); a change plays a sample.
+
 ### Before the first press
 
 The Gamepad API shows a pad only after a button was pressed in the window.

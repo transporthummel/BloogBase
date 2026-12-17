@@ -1,7 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
+import { commands } from "../bindings";
+import { unwrap } from "../ipc";
 import { activate, back, move, scroller, scrollPage, switchTab, toggleNav } from "./actions";
 import { keyboardAction } from "./keyboard/store";
-import { padReader } from "./pad";
+import { type PadAction, padReader } from "./pad";
+import { type PadSound, padSoundsKey, playPadSound, setPadSoundLevel } from "./sounds";
 
 /** Pixels per second at full deflection of the right stick. */
 const SCROLL_SPEED = 1500;
@@ -21,16 +25,46 @@ export function padId(): string | null {
 }
 
 /**
+ * Does what a button means and says which sound goes with it; none for
+ * what has no meaning yet. The on-screen keyboard, while open, takes every
+ * button.
+ */
+export function padAction(a: PadAction, goBack: () => boolean | void): PadSound | null {
+  if (keyboardAction(a)) return a === "back" ? "back" : a === "menu" ? "activate" : "key";
+  if (a === "activate") {
+    activate();
+    return "activate";
+  }
+  if (a === "back") return back(goBack) ? "back" : "bump";
+  if (a === "up" || a === "down" || a === "left" || a === "right") {
+    return move(a) ? "move" : "bump";
+  }
+  if (a === "lb" || a === "rb") return switchTab(a === "lb" ? -1 : 1) ? "tab" : "bump";
+  if (a === "lt" || a === "rt") return scrollPage(a === "lt" ? -1 : 1) ? "move" : "bump";
+  if (a === "view" || a === "menu") return toggleNav() ? "tab" : "bump";
+  // X, Y and L3 only mean something on the keyboard so far.
+  return null;
+}
+
+/**
  * Drives the app with a controller (plans/app-controller.md): reads the pad
  * once a frame while one is connected and the window has the focus, so
- * input meant for DOSBox never arrives here. `goBack` is B with nothing
- * open to close.
+ * input meant for DOSBox never arrives here, and bleeps along
+ * (plans/controller-sounds.md). `goBack` is B with nothing open to close;
+ * false if there was nowhere to go.
  */
-export function usePad(goBack: () => void) {
+export function usePad(goBack: () => boolean | void) {
   const back$ = useRef(goBack);
   useEffect(() => {
     back$.current = goBack;
   });
+  const level = useQuery({
+    queryKey: padSoundsKey,
+    queryFn: () => unwrap(commands.padSounds()),
+  }).data;
+  useEffect(() => {
+    if (level) setPadSoundLevel(level);
+  }, [level]);
 
   useEffect(() => {
     if (typeof navigator.getGamepads !== "function") return;
@@ -42,15 +76,8 @@ export function usePad(goBack: () => void) {
       const pad = document.hasFocus() ? standardPad() : null;
       const { actions, scroll } = read(pad, now);
       for (const a of actions) {
-        // The on-screen keyboard, while open, takes every button.
-        if (keyboardAction(a)) continue;
-        if (a === "activate") activate();
-        else if (a === "back") back(() => back$.current());
-        else if (a === "up" || a === "down" || a === "left" || a === "right") move(a);
-        else if (a === "lb" || a === "rb") switchTab(a === "lb" ? -1 : 1);
-        else if (a === "lt" || a === "rt") scrollPage(a === "lt" ? -1 : 1);
-        else if (a === "view" || a === "menu") toggleNav();
-        // X, Y and L3 only mean something on the keyboard so far.
+        const sound = padAction(a, () => back$.current());
+        if (sound) playPadSound(sound, now);
       }
       const dt = Math.min(now - last, 50) / 1000;
       last = now;
