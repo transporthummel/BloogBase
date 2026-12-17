@@ -154,12 +154,13 @@ export function activate(doc: Document = document) {
 }
 
 /**
- * B: Escape while a dialog or menu is open, else `goBack` (a page back, as
- * far as there is one to go to).
+ * B: Escape while a dialog or menu is open, or something else that takes
+ * Escape (`data-pad-escape`, as a game's start), else `goBack` (a page back,
+ * as far as there is one to go to).
  */
 export function back(goBack: () => void, doc: Document = document) {
   markPadInput(doc);
-  if (doc.querySelector('[role="dialog"], [role="menu"]')) {
+  if (doc.querySelector('[role="dialog"], [role="menu"], [data-pad-escape]')) {
     sendKey(doc.activeElement ?? doc.body, "Escape");
   } else {
     goBack();

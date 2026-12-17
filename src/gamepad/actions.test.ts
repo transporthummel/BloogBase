@@ -296,6 +296,16 @@ describe("back", () => {
     expect(goBack).not.toHaveBeenCalled();
   });
 
+  it("sends Escape to what asks for it", () => {
+    page(`<div role="status" data-pad-escape>starting</div>`);
+    const keys: string[] = [];
+    document.addEventListener("keydown", (e) => keys.push(e.key), { once: true });
+    const goBack = vi.fn();
+    back(goBack);
+    expect(keys).toEqual(["Escape"]);
+    expect(goBack).not.toHaveBeenCalled();
+  });
+
   it("goes back with nothing open", () => {
     page(`<button>b</button>`);
     const goBack = vi.fn();

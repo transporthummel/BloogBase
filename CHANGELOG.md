@@ -4,6 +4,8 @@
 
 ### Features
 
+- Esc or B/Circle on the controller calls off a game's start while BloogBase waits for DOSBox.
+
 ### Improvements
 
 ### Bug Fixes

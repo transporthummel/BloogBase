@@ -18,6 +18,7 @@ use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use rusqlite::params;
@@ -166,6 +167,40 @@ impl Playing {
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, (i64, oneshot::Sender<()>)>> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+/// The starts under way until DOSBox's window is up, each with a flag that
+/// calls it off: the game is stopped as soon as it runs.
+#[derive(Default)]
+pub struct Starts(Mutex<HashMap<String, Arc<AtomicBool>>>);
+
+impl Starts {
+    /// The flag the start of `profile_id` watches.
+    pub fn add(&self, profile_id: &str) -> Arc<AtomicBool> {
+        let flag = Arc::new(AtomicBool::new(false));
+        self.lock().insert(profile_id.to_string(), flag.clone());
+        flag
+    }
+
+    /// DOSBox's window is up, or the start is over: no calling it off now.
+    pub fn remove(&self, profile_id: &str) {
+        self.lock().remove(profile_id);
+    }
+
+    /// Calls off the start of `profile_id`; false once it's no longer one.
+    pub fn cancel(&self, profile_id: &str) -> bool {
+        match self.lock().remove(profile_id) {
+            Some(flag) => {
+                flag.store(true, Ordering::Relaxed);
+                true
+            }
+            None => false,
+        }
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, Arc<AtomicBool>>> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 }
@@ -1484,6 +1519,22 @@ machine = svga_paradise
         playing.stop_all();
         assert_eq!(stopped.try_recv(), Ok(()));
         assert!(playing.profile_ids().is_empty());
+    }
+
+    #[test]
+    fn a_start_can_be_called_off_until_the_window_is_up() {
+        let starts = Starts::default();
+        let a = starts.add("a");
+        let b = starts.add("b");
+        assert!(starts.cancel("a"));
+        assert!(a.load(Ordering::Relaxed));
+        // Only once, and only the start asked for.
+        assert!(!starts.cancel("a"));
+        assert!(!b.load(Ordering::Relaxed));
+
+        starts.remove("b");
+        assert!(!starts.cancel("b"));
+        assert!(!b.load(Ordering::Relaxed));
     }
 
     /// Imports a Keen 1 with the given settings.

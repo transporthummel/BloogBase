@@ -13,7 +13,8 @@ use crate::db::Db;
 use crate::error::CommandResult;
 use crate::keymap;
 use crate::launcher::{
-    Claim, ControllerTooLate, GameLaunch, LaunchPhase, LogEvent, PlaySessionEnded, Playing, Running,
+    Claim, ControllerTooLate, GameLaunch, LaunchPhase, LogEvent, PlaySessionEnded, Playing,
+    Running, Starts,
 };
 use crate::notice;
 use crate::paths::AppPaths;
@@ -42,6 +43,7 @@ pub async fn launch_profile(
 ) -> CommandResult<()> {
     let runtime = runtime::active(&app.state::<Db>())?;
     let claim = app.state::<Running>().play(&profile_id)?;
+    let cancelled = app.state::<Starts>().add(&profile_id);
     emit_launch(&app, &profile_id, &variant, LaunchPhase::Starting);
     let fullscreen = app_window::is_fullscreen(&app);
     let letters = keymap::host_letters(&app).await;
@@ -108,10 +110,13 @@ pub async fn launch_profile(
                     Err(e) => tracing::warn!("no notices for {profile_id}: {e}"),
                 }
             }
-            follow(app, profile_id, started, claim, done, tell_saves, shown);
+            follow(
+                app, profile_id, started, claim, done, tell_saves, shown, cancelled,
+            );
             Ok(())
         }
         Err(e) => {
+            app.state::<Starts>().remove(&profile_id);
             emit_launch(&app, &profile_id, &variant, LaunchPhase::Failed);
             Err(e)
         }
@@ -138,11 +143,23 @@ fn on_log(
     move |event| match event {
         LogEvent::Shown => {
             shown.store(true, Ordering::Relaxed);
+            app.state::<Starts>().remove(&profile_id);
             emit_launch(&app, &profile_id, &variant, LaunchPhase::Shown);
         }
         LogEvent::NoController => {
             watch_for_late_controller(app.clone(), profile_id.clone(), tell.clone())
         }
+    }
+}
+
+/// Calls off the start of a profile until DOSBox's window is up: DOSBox is
+/// stopped as soon as it runs, and the session ends as usual. Does nothing
+/// once the window is up or the game has ended.
+#[tauri::command]
+#[specta::specta]
+pub fn cancel_launch(app: AppHandle, profile_id: String) {
+    if app.state::<Starts>().cancel(&profile_id) {
+        tracing::info!("start of {profile_id} called off");
     }
 }
 
@@ -158,10 +175,12 @@ async fn asked_to_stop(stop: tokio::sync::oneshot::Receiver<()>) {
 const LOOK_AT_SAVES: Duration = Duration::from_millis(250);
 
 /// Waits for DOSBox to exit, or stops it when BloogBase quits with the
-/// games, then ends the session while the profile is still `claim`ed, so
-/// nothing changes the saves while they're compared. Sets `done` once
-/// DOSBox is gone. Until then it looks at the saves and `tell`s the notices
-/// about them, about those repaired at the start once the window is `shown`.
+/// games or its start is `cancelled`, then ends the session while the
+/// profile is still `claim`ed, so nothing changes the saves while they're
+/// compared. Sets `done` once DOSBox is gone. Until then it looks at the
+/// saves and `tell`s the notices about them, about those repaired at the
+/// start once the window is `shown`.
+#[allow(clippy::too_many_arguments)]
 fn follow(
     app: AppHandle,
     profile_id: String,
@@ -170,6 +189,7 @@ fn follow(
     done: Arc<AtomicBool>,
     tell: UnboundedSender<notice::Notice>,
     shown: Arc<AtomicBool>,
+    cancelled: Arc<AtomicBool>,
 ) {
     let Started {
         mut child,
@@ -188,7 +208,13 @@ fn follow(
             .and_then(|g| notice::Notice::of_repairs(g.repaired()));
         let mut look = tokio::time::interval(LOOK_AT_SAVES);
         look.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-        let (status, quitting) = loop {
+        // Stopped by BloogBase, so no start problem to tell about.
+        let (status, stopped) = loop {
+            if cancelled.load(Ordering::Relaxed) {
+                tracing::info!("stopping {profile_id} as its start was called off");
+                let _ = child.start_kill();
+                break (child.wait().await, true);
+            }
             tokio::select! {
                 status = child.wait() => break (status, false),
                 // Quitting BloogBase with the games: the session ends as usual.
@@ -221,6 +247,7 @@ fn follow(
         };
         done.store(true, Ordering::Relaxed);
         app.state::<Playing>().remove(&profile_id);
+        app.state::<Starts>().remove(&profile_id);
         let ended = session::end(
             &app.state::<AppPaths>(),
             &app.state::<Db>(),
@@ -230,7 +257,7 @@ fn follow(
             new_world.as_ref(),
             guard,
             exit_code,
-            quitting,
+            stopped,
         );
         drop(claim);
         let _ = PlaySessionEnded {

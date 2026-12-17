@@ -62,7 +62,7 @@ use tauri_specta::{collect_commands, collect_events};
 use crate::commands::DataLocation;
 use crate::db::Db;
 use crate::jobs::Jobs;
-use crate::launcher::{Playing, QuitRequested, Running};
+use crate::launcher::{Playing, QuitRequested, Running, Starts};
 use crate::mod_index::{IndexUpdated, ModIndex};
 use crate::paths::AppPaths;
 
@@ -90,6 +90,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::list_profiles,
             commands::storage_usage,
             commands::launch_profile,
+            commands::cancel_launch,
             commands::profile_worlds,
             commands::rename_world,
             commands::set_world_favourite,
@@ -318,6 +319,7 @@ pub fn run() {
             app.manage(db);
             app.manage(Running::default());
             app.manage(Playing::default());
+            app.manage(Starts::default());
             app.manage(Jobs::default());
             app.manage(location);
 

@@ -1085,7 +1085,9 @@
     "allChanges": "Alle Änderungen"
   },
   "launch": {
-    "starting": "{{name}} startet…"
+    "starting": "{{name}} startet…",
+    "escape": "Esc",
+    "cancel": "Abbrechen"
   },
   "exitMessage": {
     "title": "{{name}} hat sich mit einer Meldung beendet",

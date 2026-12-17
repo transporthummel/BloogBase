@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { events, type Profile } from "../bindings";
+import { commands, events, type Profile } from "../bindings";
 import { useGames } from "../catalog";
 import { Cover } from "../library/Cover";
+import { Face } from "../gamepad/FaceButton";
+import { padLayout } from "../gamepad/buttons";
+import { standardPad } from "../gamepad/usePad";
 import { useCover } from "../library/covers";
 import { byVersion, gameVersionLabels } from "../library/gameVersions";
 import { useProfiles } from "../library/queries";
@@ -14,7 +17,8 @@ const GIVE_UP_MS = 15_000;
 
 /**
  * Covers the seconds between Play and DOSBox's window (mostly its graphics
- * setup) with the game's title screen. A click takes it away early.
+ * setup) with the game's title screen. A click takes it away early, Escape
+ * (B on a controller) calls the start off.
  */
 export function LaunchOverlay() {
   // With the variant asked for: the profile list names the one played
@@ -39,7 +43,19 @@ export function LaunchOverlay() {
   useEffect(() => {
     if (starting === null) return;
     const timer = setTimeout(() => setStarting(null), GIVE_UP_MS);
-    return () => clearTimeout(timer);
+    const id = starting.id;
+    const cancel = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      void commands.cancelLaunch(id);
+      setStarting(null);
+    };
+    // Before the search field's Escape, which would empty it.
+    window.addEventListener("keydown", cancel, true);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("keydown", cancel, true);
+    };
   }, [starting]);
 
   const profile = profiles.data?.find((p) => p.id === starting?.id);
@@ -73,6 +89,8 @@ function Starting({
 }) {
   const { t, i18n } = useTranslation();
   const games = useGames();
+  // B on a controller, else Escape.
+  const [pad] = useState(() => (standardPad() ? padLayout() : null));
   const cover = useCover(profile.id, profile.installId, variant);
   const game = games.data?.find((g) => g.id === profile.gameId);
   // The variant starting in brackets, as in DOSBox's window title; for a
@@ -96,6 +114,7 @@ function Starting({
   return (
     <div
       role="status"
+      data-pad-escape
       className="bb-fade fixed inset-0 z-50 flex items-center justify-center bg-bg/60 p-8 backdrop-blur-sm"
       onMouseDown={onClose}
     >
@@ -120,6 +139,16 @@ function Starting({
         <div className="flex items-center gap-3 px-4 py-3">
           <Bloog className="bb-hop size-6 shrink-0" />
           <span className="line-clamp-2 text-sm text-muted">{t("launch.starting", { name })}</span>
+          <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xs text-muted">
+            {pad ? (
+              <Face button="b" layout={pad} />
+            ) : (
+              <kbd className="rounded border border-border px-1.5 py-0.5 font-sans font-semibold">
+                {t("launch.escape")}
+              </kbd>
+            )}
+            {t("launch.cancel")}
+          </span>
         </div>
       </div>
     </div>

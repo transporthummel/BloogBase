@@ -298,7 +298,7 @@ tests feed it made-up states.
 | ----------------- | ----------------------------------------------------------------------------------------- |
 | D-pad, left stick | moves the focus to the nearest element in that direction; left/right count a number field |
 | A                 | clicks the focused element, steps a select, opens the on-screen keyboard on a text field  |
-| B                 | closes a dialog or menu, else goes a page back                                            |
+| B                 | closes a dialog or menu or calls off a game's start, else goes a page back                |
 | Right stick       | scrolls                                                                                   |
 | LB / RB           | previous / next tab, wrapping                                                             |
 | LT / RT           | scrolls a page up / down                                                                  |

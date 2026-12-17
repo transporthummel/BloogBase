@@ -1,7 +1,7 @@
 {
   "unreleased": {
-    "en": [],
-    "de": []
+    "en": ["Esc or B/Circle on the controller calls off a game's start."],
+    "de": ["Esc oder B/Kreis am Controller bricht den Start eines Spiels ab."]
   },
   "releases": [
     {

@@ -25,6 +25,12 @@ export const commands = {
 	 *  `GameLaunch` as it gets going and `PlaySessionEnded` when it exits.
 	 */
 	launchProfile: (profileId: string, world: WorldStart | null, variant: string | null, onlyNewLevels: boolean, level: LevelStart | null, language: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("launch_profile", { profileId, world, variant, onlyNewLevels, level, language }, options)),
+	/**
+	 *  Calls off the start of a profile until DOSBox's window is up: DOSBox is
+	 *  stopped as soon as it runs, and the session ends as usual. Does nothing
+	 *  once the window is up or the game has ended.
+	 */
+	cancelLaunch: (profileId: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("cancel_launch", { profileId }, options),
 	/**  The worlds of a profile whose mod keeps them (§9.6), else `None`. */
 	profileWorlds: (profileId: string, options?: InvokeOptions) => typedError<ProfileWorlds | null, CommandError>(__TAURI_INVOKE("profile_worlds", { profileId }, options)),
 	/**  Names a world; without a name it gets its default back. */

@@ -17,6 +17,7 @@ vi.mock("../bindings", () => ({
     listGames: vi.fn(),
     profileCover: vi.fn(),
     listVariants: vi.fn(),
+    cancelLaunch: vi.fn(),
   },
   events: {
     gameLaunch: {
@@ -174,6 +175,20 @@ test("goes when the game fails or ends before, or on a click", async () => {
 
   launch("starting");
   fireEvent.mouseDown(await screen.findByRole("status"));
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+test("Escape calls the start off; a click only takes the overlay away", async () => {
+  renderOverlay();
+  launch("starting");
+  fireEvent.mouseDown(await screen.findByRole("status"));
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(commands.cancelLaunch).not.toHaveBeenCalled();
+
+  launch("starting");
+  expect(await screen.findByRole("status")).toHaveTextContent("…EscCancel");
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(commands.cancelLaunch).toHaveBeenCalledWith("pak-een");
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });
 
