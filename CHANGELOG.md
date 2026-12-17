@@ -10,6 +10,8 @@
 
 ### Bug Fixes
 
+- While a game starts, the notice window over it no longer takes the keyboard from BloogBase's window.
+
 ### Misc
 
 ## 1.7.0 (2026-12-17)

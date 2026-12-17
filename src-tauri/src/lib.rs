@@ -269,9 +269,13 @@ pub fn run() {
         // Restores the last size and position, then shows the window (it
         // starts hidden so it doesn't jump from the default size). Not
         // fullscreen: that follows the settings page, see `app_window`.
+        // Not the notices over a game: the plugin would show and focus each
+        // as it's made, taking the keyboard from the window while the game
+        // starts (Escape, which calls the start off, among it).
         .plugin(
             tauri_plugin_window_state::Builder::new()
                 .with_state_flags(StateFlags::all() - StateFlags::FULLSCREEN)
+                .with_filter(|label| !notice::is_notice_window(label))
                 .build(),
         )
         .invoke_handler(builder.invoke_handler())

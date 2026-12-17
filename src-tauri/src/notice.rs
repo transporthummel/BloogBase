@@ -27,6 +27,14 @@ use crate::settings;
 
 pub(crate) const SETTING_KEY: &str = "games.notices";
 
+/// How the notice windows' labels start, the game's process id after it.
+pub const WINDOW_LABEL: &str = "notice-";
+
+/// Whether the window `label` is a notice's.
+pub fn is_notice_window(label: &str) -> bool {
+    label.starts_with(WINDOW_LABEL)
+}
+
 /// Whether games show notices, from the settings page; on by default.
 pub fn enabled(db: &Db) -> Result<bool> {
     Ok(settings::get(db, SETTING_KEY)?.is_none_or(|v| v == "1"))
@@ -474,7 +482,7 @@ mod windows {
     fn notice_window(app: &AppHandle, pid: u32, texts: &str) -> tauri::Result<WebviewWindow> {
         let window = WebviewWindowBuilder::new(
             app,
-            format!("notice-{pid}"),
+            format!("{}{pid}", super::WINDOW_LABEL),
             WebviewUrl::App("notice.html".into()),
         )
         .title("BloogBase")
@@ -590,6 +598,12 @@ mod tests {
 
     fn keen4() -> &'static Game {
         crate::catalog::game("keen4").unwrap()
+    }
+
+    #[test]
+    fn notice_windows_are_told_by_their_label() {
+        assert!(is_notice_window(&format!("{WINDOW_LABEL}1234")));
+        assert!(!is_notice_window("main"));
     }
 
     #[test]
