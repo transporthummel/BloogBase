@@ -4,15 +4,15 @@
 
 ### Features
 
-- F6 saves the game at once and F9 loads it again, in Keen 1-6, Keen Dreams and many mods.
-- Controller: View+RB saves at once and View+LB loads.
-- The page of a game or mod says whether F6 and F9 work there.
-- On Windows, saves, screenshots and videos are announced over the game.
-- Games sound as if from speakers in a room, which the settings can turn off.
+- Quicksaves: F6 saves the game at once and F9 loads it again, in Keen 1-6, Keen Dreams and most mods.
+- Controller: Quicksave with View+RB/Share+R1, quickload with View+LB/Share+L1.
+- The page of a game or mod says whether it supports quicksaving.
+- On Windows, saves, screenshots and videos get notifications over the game.
+- Games sound as if from speakers in a room (can be turned off in the settings).
 - An incomplete save, as on a full disk, is noticed and repaired.
 - All settings can be reset at once.
 - Mods that aren't from the mod list can be renamed.
-- Game pages link to KeenWiki, and those of Keen 6 and Keen Dreams to the manual.
+- Game pages link to KeenWiki, and those of Keen 6 and Keen Dreams to their original scanned manual.
 - A series' page describes the series and links to KeenWiki.
 
 ### Improvements
