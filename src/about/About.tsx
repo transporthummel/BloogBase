@@ -96,7 +96,15 @@ export function About() {
                 <Trans
                   i18nKey="about.mailHint"
                   values={{ address: FEEDBACK_MAIL }}
-                  components={{ mail: <span className="text-ink select-text" /> }}
+                  components={{
+                    mail: (
+                      <button
+                        type="button"
+                        className="cursor-pointer font-semibold text-accent underline-offset-2 select-text hover:underline"
+                        onClick={() => openUrl(mailUrl("BloogBase feedback"))}
+                      />
+                    ),
+                  }}
                 />
               </p>
             </div>
