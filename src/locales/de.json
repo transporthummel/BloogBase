@@ -1044,10 +1044,12 @@
     "feedback": "Feedback & Probleme",
     "diagnostics": "Diagnose",
     "diagnosticsHint": "Ein Bericht hilft, ein Problem zu finden. Er enthält die Versionen, deine Spiele, das zuletzt gespielte Spiel und das Ende der Logs; persönliche Pfade sind entfernt. Ohne dich wird nichts gesendet.",
-    "diagnosticsPaste": "Füge den Bericht in das Issue ein und beschreib das Problem.",
+    "diagnosticsPaste": "Füge den Bericht in das Issue oder die E-Mail ein und beschreib das Problem.",
     "copy": "Kopieren",
     "copied": "Kopiert",
     "newIssue": "Kopieren und Issue öffnen",
+    "mail": "E-Mail",
+    "mailHint": "Kein GitHub-Konto? Schreib an <mail>{{address}}</mail>.",
     "fanProject": "Ein inoffizielles Fanprojekt",
     "trademark": "Commander Keen ist eine Marke von id Software. BloogBase ist ein inoffizielles Fanprojekt und steht in keiner Verbindung zu id Software, ZeniMax Media, Apogee oder Softdisk und wird von ihnen nicht unterstützt. Alle anderen Namen und Marken gehören ihren Inhabern.",
     "noGameData": "BloogBase enthält keine Spieldaten. Die freien Shareware-Episoden werden unverändert aus öffentlichen Archiven geladen, alles andere stammt aus deinen eigenen Kopien. Mods werden von den Originalquellen ihrer Autoren heruntergeladen.",
@@ -1112,10 +1114,12 @@
     "button": "Mod startet nicht?",
     "title": "Problem mit {{name}} melden",
     "hint": "Ein Bericht hilft herauszufinden, warum die Mod nicht startet. Er enthält die Versionen, die Mod und wie sie gestartet wird, wie sie zuletzt beendet wurde und das Ende der Logs; persönliche Pfade sind entfernt. Ohne dich wird nichts gesendet.",
-    "paste": "Füge den Bericht in das Issue ein und schreib dazu, was beim Starten der Mod passiert."
+    "paste": "Füge den Bericht in das Issue oder die E-Mail ein und schreib dazu, was beim Starten der Mod passiert."
   },
   "report": {
     "open": "„Kopieren und Issue öffnen“ kopiert den Bericht und öffnet ein neues Issue auf GitHub. Dafür brauchst du ein GitHub-Konto, das kostenlos ist.",
+    "mail": "Ohne Konto öffnet „Kopieren und E-Mail schreiben“ eine E-Mail an <mail>{{address}}</mail>.",
+    "mailButton": "Kopieren und E-Mail schreiben",
     "show": "Bericht ansehen"
   },
   "quit": {

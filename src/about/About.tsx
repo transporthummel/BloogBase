@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Bug, ExternalLink, FileText } from "lucide-react";
+import { Bug, ExternalLink, FileText, Mail } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { commands } from "../bindings";
@@ -15,6 +15,7 @@ import { Logo } from "../ui/Logo";
 import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
 import { ReportDialog } from "../ui/ReportDialog";
+import { FEEDBACK_MAIL, mailUrl } from "./contact";
 
 export const REPO_URL = "https://github.com/transporthummel/BloogBase";
 const WEBSITE_URL = "https://transporthummel.github.io/BloogBase/";
@@ -77,12 +78,27 @@ export function About() {
                 <Button
                   variant="secondary"
                   className="px-3 py-1.5"
+                  onClick={() => openUrl(mailUrl("BloogBase feedback"))}
+                >
+                  <Mail className="size-4" aria-hidden />
+                  {t("about.mail")}
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="px-3 py-1.5"
                   onClick={() => setShowDiagnostics(true)}
                 >
                   <Bug className="size-4" aria-hidden />
                   {t("about.diagnostics")}
                 </Button>
               </div>
+              <p className="text-sm text-muted">
+                <Trans
+                  i18nKey="about.mailHint"
+                  values={{ address: FEEDBACK_MAIL }}
+                  components={{ mail: <span className="text-ink select-text" /> }}
+                />
+              </p>
             </div>
             <Bloog className="bb-hop size-10 shrink-0" />
           </div>
@@ -206,6 +222,7 @@ function DiagnosticsDialog({ onClose }: { onClose: () => void }) {
       queryKey={["diagnostics"]}
       load={() => unwrap(commands.diagnostics())}
       issueUrl={`${REPO_URL}/issues/new`}
+      mailSubject="BloogBase problem report"
       onClose={onClose}
     />
   );

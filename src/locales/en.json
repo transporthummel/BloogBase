@@ -1044,10 +1044,12 @@
     "feedback": "Feedback & issues",
     "diagnostics": "Diagnostics",
     "diagnosticsHint": "A report helps with finding a problem. It has the versions, your games, the game you played last and the end of the logs; personal paths are taken out. Nothing is sent without you.",
-    "diagnosticsPaste": "Paste the report into the issue and describe the problem.",
+    "diagnosticsPaste": "Paste the report into the issue or email and describe the problem.",
     "copy": "Copy",
     "copied": "Copied",
     "newIssue": "Copy and open an issue",
+    "mail": "Email",
+    "mailHint": "No GitHub account? Write to <mail>{{address}}</mail>.",
     "fanProject": "An unofficial fan project",
     "trademark": "Commander Keen is a trademark of id Software. BloogBase is an unofficial fan project and is not affiliated with or endorsed by id Software, ZeniMax Media, Apogee or Softdisk. All other names and trademarks belong to their owners.",
     "noGameData": "BloogBase contains no game data. The free shareware episodes are downloaded unchanged from public archives; everything else comes from your own copies. Mods are downloaded from their authors' original sources.",
@@ -1112,10 +1114,12 @@
     "button": "Mod won’t start?",
     "title": "Report a problem with {{name}}",
     "hint": "A report helps to find out why the mod won’t start. It has the versions, the mod and how it’s started, how it ended last time and the end of the logs; personal paths are taken out. Nothing is sent without you.",
-    "paste": "Paste the report into the issue and say what happens when you start the mod."
+    "paste": "Paste the report into the issue or email and say what happens when you start the mod."
   },
   "report": {
     "open": "“Copy and open an issue” copies the report and opens a new issue on GitHub. For that you need a GitHub account, which is free.",
+    "mail": "Without one, “Copy and write an email” opens an email to <mail>{{address}}</mail>.",
+    "mailButton": "Copy and write an email",
     "show": "Show the report"
   },
   "quit": {

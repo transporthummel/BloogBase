@@ -4,13 +4,12 @@ import { commands } from "../bindings";
 import { unwrap } from "../ipc";
 import { ReportDialog } from "../ui/ReportDialog";
 
-/** The new issue for a mod that doesn't start, its title filled in. */
-function modIssueUrl(name: string) {
-  const title = `Mod doesn't start: ${name}`;
-  return `${REPO_URL}/issues/new?title=${encodeURIComponent(title)}`;
+/** The title of an issue or email about a mod that doesn't start. */
+function modReportTitle(name: string) {
+  return `Mod doesn't start: ${name}`;
 }
 
-/** What a report about a mod that doesn't start needs, to copy into a new issue. */
+/** What a report about a mod that doesn't start needs, to copy into a new issue or email. */
 export function ModReportDialog({
   profileId,
   name,
@@ -28,7 +27,8 @@ export function ModReportDialog({
       paste={t("modReport.paste")}
       queryKey={["modReport", profileId]}
       load={() => unwrap(commands.modReport(profileId))}
-      issueUrl={modIssueUrl(name)}
+      issueUrl={`${REPO_URL}/issues/new?title=${encodeURIComponent(modReportTitle(name))}`}
+      mailSubject={`BloogBase: ${modReportTitle(name)}`}
       onClose={onClose}
     />
   );

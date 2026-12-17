@@ -258,10 +258,12 @@ the link. If you'd like to write the entry yourself,
 request.
 
 **Found a bug or have an idea?**
-[Open an issue](https://github.com/transporthummel/BloogBase/issues/new). For
+[Open an issue](https://github.com/transporthummel/BloogBase/issues/new), or
+without a GitHub account write to
+[bloogbase@transporthummel.de](mailto:bloogbase@transporthummel.de). For
 bugs, _About → Diagnostics_ in BloogBase collects what helps (versions, your
 games, the end of the logs, with personal paths taken out) and opens a new
-issue with it; nothing is sent by itself. For a mod that won't start, _Mod
+issue or an email with it; nothing is sent by itself. For a mod that won't start, _Mod
 won't start?_ in its _Options_ menu does the same with what's needed for that
 mod; BloogBase offers it by itself when a mod quits right away the first
 time.

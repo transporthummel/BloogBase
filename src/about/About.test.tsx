@@ -66,3 +66,29 @@ test("diagnostics are shown, copied and taken to a new issue", async () => {
   expect(openUrl).toHaveBeenCalledWith("https://github.com/transporthummel/BloogBase/issues/new");
   expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
 });
+
+test("players without a GitHub account can write an email", async () => {
+  renderAbout();
+  expect(screen.getByText("bloogbase@transporthummel.de")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Email" }));
+  expect(openUrl).toHaveBeenCalledWith(
+    "mailto:bloogbase@transporthummel.de?subject=BloogBase%20feedback",
+  );
+});
+
+test("diagnostics can be taken to an email", async () => {
+  vi.mocked(commands.diagnostics).mockResolvedValue({
+    status: "ok",
+    data: "### BloogBase diagnostics",
+  });
+  const user = userEvent.setup();
+  const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+  renderAbout();
+  await user.click(screen.getByRole("button", { name: "Diagnostics" }));
+  await screen.findByText("### BloogBase diagnostics");
+  await user.click(screen.getByRole("button", { name: "Copy and write an email" }));
+  expect(writeText).toHaveBeenCalledWith("### BloogBase diagnostics");
+  expect(openUrl).toHaveBeenCalledWith(
+    "mailto:bloogbase@transporthummel.de?subject=BloogBase%20problem%20report",
+  );
+});
