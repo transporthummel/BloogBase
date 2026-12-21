@@ -75,6 +75,9 @@ export function LevelMap({
           >
             <ChevronLeft className="size-4" aria-hidden />
           </Button>
+          <span className="text-sm text-muted">
+            {t("screenshots.position", { n: index + 1, count: levels.length })}
+          </span>
           <Button
             variant="ghost"
             onClick={() => setIndex(index + 1)}
