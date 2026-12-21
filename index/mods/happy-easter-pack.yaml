@@ -1,0 +1,54 @@
+id: happy-easter-pack
+name: "Happy Easter Pack"
+game: keen1
+authors: ["Tulip"]
+authorLinks:
+  "Tulip": https://keenwiki.shikadi.net/wiki/User:Tulip
+released: 2009-04-12
+added: 2026-12-21
+type: levelpack
+description: "The presents from Christmas Special 2004 were only display models, so the Easter Bunny calls Keen back to Phestiv. Four new, rather easy Easter levels."
+translations:
+  de:
+    description: "Die Geschenke aus Christmas Special 2004 waren nur Attrappen, also ruft der Osterhase Keen zurück nach Phestiv. Vier neue, eher leichte Osterlevels."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Happy_Easter_Pack
+  pckf: https://pckf.com/viewtopic.php?t=598
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/ModPacks/l.tulip.christmas_special_2004.2009-04-12.zip
+    sha256: 3cc0a3b30bf1d411afa315be9fd3dcf8a3410c0fc781d04f73d917d18692a6cb
+    size: 163449
+    fingerprint:
+      sha256: 8550034230dd5bdeae657de51a2ec77d1aa3af3563b9ecae1becd9075922b67a
+      files:
+        [
+          CK1PATCH.EXE,
+          Easter.BAT,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          Level02.ck1,
+          Level06.ck1,
+          Level09.ck1,
+          Level11.ck1,
+          Level80.ck1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          set.tli,
+          SOUNDS.CK1,
+          STORYTXT.CK1,
+          xmas.ck1,
+        ]
+# The patch names no version; the mod brings its own KEEN1.EXE (v1.31), so it
+# runs on any version of the game.
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: xmas.ck1

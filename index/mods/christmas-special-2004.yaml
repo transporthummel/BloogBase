@@ -1,0 +1,67 @@
+id: christmas-special-2004
+name: "Christmas Special 2004"
+game: keen1
+authors: ["Benvolio", "Levellord"]
+authorLinks:
+  "Benvolio": https://keenwiki.shikadi.net/wiki/User:Benvolio
+  "Levellord": https://keenwiki.shikadi.net/wiki/Levellord
+released: 2005-01-02
+added: 2026-12-21
+type: episode
+description: "It's Christmas Eve and Keen has no presents yet. The Easter Bunny takes him to the holiday world of Phestiv, where he looks for four gifts for his family."
+translations:
+  de:
+    description: "Es ist Heiligabend, und Keen hat noch keine Geschenke. Der Osterhase bringt ihn auf die Feiertagswelt Phestiv, wo er vier Geschenke für seine Familie sucht."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Christmas_Special_2004
+  keenmodding: https://keenmodding.org/viewtopic.php?t=417
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen1/m.levellord_benvolio.christmas_special_2004.k1.2005-01-02.zip
+    sha256: a61b56a673706d09c01cba7c4087cccf78d1673476cff80394b3b180919b837a
+    size: 181101
+    fingerprint:
+      sha256: 2d3ffcbfa6b58abba0ec0220e076456e20b3309ffa7e4231565f2fec45fb80e9
+      files:
+        [
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          LEVEL01.CK1,
+          LEVEL02.CK1,
+          LEVEL03.CK1,
+          LEVEL04.CK1,
+          LEVEL05.CK1,
+          LEVEL06.CK1,
+          LEVEL07.CK1,
+          LEVEL08.CK1,
+          LEVEL09.CK1,
+          LEVEL10.CK1,
+          LEVEL11.CK1,
+          LEVEL12.CK1,
+          LEVEL13.CK1,
+          LEVEL14.CK1,
+          LEVEL15.CK1,
+          LEVEL16.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          set.tli,
+          SOUNDS.CK1,
+          STORYTXT.CK1,
+          xmas.pat,
+          "_Xmas.BAT",
+        ]
+# Brings an executable and all of the game's files: plays without a copy of it.
+standalone: true
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: xmas.pat

@@ -1,0 +1,9 @@
+name: "Commander Keen's Christmas Mod"
+description: "Keen hunts for presents for his family on Phestiv, the world of the holidays: first at Christmas with Benvolio and Levellord, then at Easter with Tulip."
+translations:
+  de:
+    name: "Commander Keen's Christmas Mod"
+    description: "Auf Phestiv, der Welt der Feiertage, sucht Keen Geschenke für seine Familie: erst zu Weihnachten mit Benvolio und Levellord, dann zu Ostern mit Tulip."
+episodes:
+  - mod: christmas-special-2004
+  - mod: happy-easter-pack
