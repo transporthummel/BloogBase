@@ -10,8 +10,8 @@ use serde::Serialize;
 use specta::Type;
 
 use super::pictures::data_url;
-use super::report::Opened;
-use crate::catalog::Engine;
+use super::report::{LevelKind, Opened, kind_of};
+use crate::catalog::{Engine, Game};
 use crate::covers::Colors;
 use crate::db::Db;
 use crate::error::Result;
@@ -524,6 +524,17 @@ fn tile_items(
         .collect()
 }
 
+/// The values in a level that may stand for enemies and items. On the world
+/// map of Keen 1-3 they are the numbers of the levels it leads to.
+fn spawn_values<'a>(game: &Game, level: u8, planes: &'a [Vec<u16>]) -> &'a [u16] {
+    let plane = match game.engine {
+        Engine::Vorticons if kind_of(game, level) == LevelKind::WorldMap => return &[],
+        Engine::Vorticons => 1,
+        _ => 2,
+    };
+    planes.get(plane).map_or(&[], Vec::as_slice)
+}
+
 /// The enemies and items of the profile's game or mod.
 pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things> {
     let opened = Opened::new(db, profile_id, variant)?;
@@ -548,9 +559,9 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
         ),
         _ => Default::default(),
     };
-    let (tile_plane, info_plane) = match game.engine {
-        Engine::Vorticons => (0, 1),
-        _ => (1, 2),
+    let tile_plane = match game.engine {
+        Engine::Vorticons => 0,
+        _ => 1,
     };
 
     let mut by_value: BTreeMap<u16, (&'static str, usize)> = BTreeMap::new();
@@ -573,7 +584,7 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             p.normal += u32::from(from <= 1);
             p.hard += 1;
         };
-        for &value in planes.get(info_plane).into_iter().flatten() {
+        for &value in spawn_values(game, level, &planes) {
             let kind = by_value
                 .contains_key(&value)
                 .then(|| spawns.original(value));
@@ -702,6 +713,16 @@ mod tests {
         // Another release has its list elsewhere: as in the original game.
         let found = values(spawns(&[]));
         assert_eq!(found, [1, 2, 3, 4, 5].map(Some));
+    }
+
+    #[test]
+    fn level_numbers_on_the_world_map_are_no_enemies() {
+        let game = |id| crate::catalog::game(id).unwrap();
+        let planes = [vec![0], vec![1, 2], vec![5]];
+        assert!(spawn_values(game("keen1"), 80, &planes).is_empty());
+        assert_eq!(spawn_values(game("keen1"), 1, &planes), [1, 2]);
+        // From Keen 4 on, entrances have values of their own.
+        assert_eq!(spawn_values(game("keen4"), 0, &planes), [5]);
     }
 
     #[test]

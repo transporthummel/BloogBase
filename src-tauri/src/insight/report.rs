@@ -237,7 +237,8 @@ impl Opened {
         }
         let levels = run.maps(self.game, self.recipe(), &files, &dirs);
         let levels = levels.into_iter().filter(|(n, (name, tiles))| {
-            !is_blank(self.game, name.as_deref(), tiles) && kind(self.game, *n) != LevelKind::Scene
+            !is_blank(self.game, name.as_deref(), tiles)
+                && kind_of(self.game, *n) != LevelKind::Scene
         });
         Some(Program {
             levels: levels.map(|(n, (_, tiles))| (n, tiles.planes)).collect(),
@@ -403,12 +404,12 @@ fn read(game: &Game, layers: &Layers, own_files: bool, version: Option<&str>) ->
         .filter(|(_, (name, tiles))| !is_blank(game, name.as_deref(), tiles))
         .map(|(n, (name, tiles))| LevelInfo {
             off_map: !entrances.is_empty()
-                && kind(game, n) == LevelKind::Level
+                && kind_of(game, n) == LevelKind::Level
                 && !entrances.contains(&n)
                 // From 80 on Keen 1-3 have maps for other things.
                 && !(game.engine == Engine::Vorticons && n >= 80),
             number: n,
-            kind: kind(game, n),
+            kind: kind_of(game, n),
             name: run.level_name(n).or(name),
             entry: run.entry(n),
             width: tiles.width,
@@ -702,7 +703,7 @@ fn vorticons(game: &Game, recipe: &Recipe, dirs: &[&Path]) -> AllMaps {
         .collect()
 }
 
-fn kind(game: &Game, n: u8) -> LevelKind {
+pub fn kind_of(game: &Game, n: u8) -> LevelKind {
     match (game.engine, n) {
         (Engine::Vorticons, 80) | (Engine::Galaxy | Engine::Dreams, 0) => LevelKind::WorldMap,
         (Engine::Vorticons, 81 | 90) | (Engine::Dreams, 20) => LevelKind::Scene,
