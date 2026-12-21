@@ -1,0 +1,88 @@
+id: how-the-vorticon-stole-christmas
+name: "How the Vorticon Stole Christmas"
+game: keen1
+requires: [keen1-1.31]
+authors: ["Stealthy71088"]
+authorLinks:
+  "Stealthy71088": https://keenwiki.shikadi.net/wiki/User:Stealthy71088
+version: "2.0"
+released: 2006-03-27
+updated: 2008-12-20
+added: 2026-12-21
+type: episode
+description: "Dressed up as Santa, the greedy Vorticon Gorti Vrinch breaks into Commander Keen's house and three others to steal the presents."
+translations:
+  de:
+    description: "Als Weihnachtsmann verkleidet bricht der gierige Vorticon Gorti Vrinch bei Commander Keen und in drei weitere Häuser ein, um die Geschenke zu stehlen."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/How_the_Vorticon_Stole_Christmas
+  keenmodding: https://keenmodding.org/viewtopic.php?t=1104
+# The newest is the Special Edition, "version 2.0" on its loading screen.
+downloads:
+  - version: "2.0"
+    url: https://files.shikadi.net/keenwiki/mods/Keen1/m.stealthy71088.how_the_vorticon_stole_christmas.k1.2008-12-20.zip
+    sha256: 696e75aee427a75eadada8abf6b0691ae6ab9920a7f5f16adc7e8c16a8d390b5
+    size: 136104
+    fingerprint:
+      sha256: 8bd4763b60d847db46ec8d3e54ba972e33f3e0e52d578936a833c2286591c4a1
+      files:
+        [
+          Christmas.bat,
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          fun.pat,
+          HELPTEXT.CK1,
+          k1data.lst,
+          LEVEL06.CK1,
+          LEVEL09.CK1,
+          LEVEL10.CK1,
+          LEVEL11.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          SOUNDS.CK1,
+          STATUS.CK1,
+          STORYTXT.ck1,
+          Xmas.tli,
+        ]
+  - url: https://files.shikadi.net/keenwiki/mods/Keen1/m.stealthy71088.how_the_vorticon_stole_christmas.k1.2006-03-27.zip
+    sha256: afd0e2cc0aef6c4493bc9ed5512042e5ac3ec2c801bb21c1a75619c9cb4a23f1
+    size: 178408
+    fingerprint:
+      sha256: 37ed472d020cc8b1b73130d315b194fbbb217756cc23f25ce30ee32717a1cdbe
+      files:
+        [
+          Christmas.bat,
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGALATCH.~K1,
+          EGASPRIT.CK1,
+          EGASPRIT.~K1,
+          ENDTEXT.ck1,
+          FINALE.CK1,
+          fun.pat,
+          HELPTEXT.CK1,
+          LEVEL02.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.ck1,
+          SOUNDS.CK1,
+          STORYTXT.ck1,
+          Xmas.tli,
+        ]
+# The patch names no version; its offsets are those of v1.31.
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: fun.pat

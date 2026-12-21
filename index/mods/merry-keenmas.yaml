@@ -1,0 +1,62 @@
+id: merry-keenmas
+name: "Merry Keenmas"
+game: keen2
+authors: ["Levellord"]
+authorLinks:
+  "Levellord": https://keenwiki.shikadi.net/wiki/Levellord
+released: 2006-01-06
+added: 2026-12-21
+type: episode
+description: "The Vorticon mothership has repaired itself and is about to destroy Earth on Christmas Eve. Keen 2 in Christmas dress, with harder versions of its levels."
+translations:
+  de:
+    description: "Das Mutterschiff der Vorticons hat sich selbst repariert und will an Heiligabend die Erde zerstören. Keen 2 im Weihnachtskleid, mit schwereren Fassungen seiner Levels."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Merry_Keenmas
+  keenmodding: https://keenmodding.org/viewtopic.php?t=772
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen2/m.levellord.merry_keenmas.k2.2006-01-06.zip
+    sha256: da714b77d2bd46a92b4c4be6fb8146942950b74151bd868d149d52636ede6330
+    size: 160125
+    fingerprint:
+      sha256: 08d2f9698f8a0b719868272086182ed8ca21d4adabbf0fd9592d5b219460b61b
+      files:
+        [
+          Christ.BAT,
+          dunepatch.EXE,
+          EGAHEAD.CK2,
+          EGALATCH.CK2,
+          EGASPRIT.CK2,
+          ENDTXT.CK2,
+          FINALE.CK2,
+          KEEN2.EXE,
+          LEVEL01.CK2,
+          LEVEL02.CK2,
+          LEVEL03.CK2,
+          LEVEL04.CK2,
+          LEVEL05.CK2,
+          LEVEL06.CK2,
+          LEVEL07.CK2,
+          LEVEL08.CK2,
+          LEVEL09.CK2,
+          LEVEL10.CK2,
+          LEVEL11.CK2,
+          LEVEL12.CK2,
+          LEVEL13.CK2,
+          LEVEL14.CK2,
+          LEVEL15.CK2,
+          LEVEL16.CK2,
+          LEVEL80.CK2,
+          LEVEL81.CK2,
+          LEVEL90.CK2,
+          pac.pat,
+          pat.tli,
+          patches.pat,
+          PREVIEWS.CK2,
+          STORYTXT.CK2,
+        ]
+# Brings an executable and all of the game's files: plays on any copy of it.
+standalone: true
+recipe:
+  type: batch
+  file: Christ.BAT

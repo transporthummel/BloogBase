@@ -1,0 +1,53 @@
+id: commander-keen-xmas-2010
+name: "Commander Keen Xmas 2010"
+game: kdreams
+authors: ["Szemigi", "Ceilick", "Levellass"]
+authorLinks:
+  "Ceilick": https://keenwiki.shikadi.net/wiki/User:Ceilick
+  "Levellass": https://keenwiki.shikadi.net/wiki/User:Levellass
+  "Szemigi": https://keenwiki.shikadi.net/wiki/User:Szemigi
+released: 2011-01-12
+added: 2026-12-21
+type: episode
+description: "The Bad Elf has captured Santa Claus and is stealing all the presents on Earth. Keen follows him into a wintry magical realm with new levels, enemies and sounds."
+translations:
+  de:
+    description: "Der Bad Elf hat den Weihnachtsmann gefangen und stiehlt alle Geschenke der Erde. Keen folgt ihm in ein winterliches Zauberreich mit neuen Levels, Gegnern und Sounds."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Commander_Keen_Xmas_2010
+  pckf: https://pckf.com/viewtopic.php?t=943
+  homepage: https://www.moddb.com/mods/commander-keen-xmas-2010
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/keend/m.szemigi_ceilick_levellass.xmas_2010.kd.2011-01-12.zip
+    sha256: 7e7269d3f9a3485546d12892ce715cb391b3fb1a6173344cc2398fded5b45270
+    size: 688088
+    fingerprint:
+      sha256: b1a67e52d13303cd08ff0064605ed51166903de49af20a2a506e2745f9415a14
+      files:
+        [
+          AUDIOHED.AUD,
+          EGAGRAPH.CK7,
+          EGAHEAD.CK7,
+          EGAHEAD.kdr,
+          GFXINFOE.CK7,
+          KDREAMS.AUD,
+          KDREAMS.CMP,
+          KDREAMS.DAT,
+          KDREAMS.EGA,
+          KDREAMS.EXE,
+          KDREAMS.MAP,
+          KDRPATCH.EXE,
+          KeenD.tli,
+          MAPDICT.CK7,
+          MAPHEAD.CK7,
+          STORY.KDR,
+          XMAS2010.BAT,
+          XMAS2010.PAT,
+        ]
+# Brings an executable and all of the game's files: plays without a copy of it.
+standalone: true
+recipe:
+  type: patch
+  patcher: KDRPATCH.EXE
+  patch: XMAS2010.PAT
+  args: ["/detour", "/comp"]
