@@ -3,7 +3,7 @@
 //! map and title screen are its own, and what its patch file says. Read from
 //! the installed files when the page opens; nothing is stored.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -65,6 +65,9 @@ pub struct LevelInfo {
     /// Against the game copy and the mod it's played over; `None` for a
     /// game and where there is nothing to compare with.
     pub change: Option<LevelChange>,
+    /// Whether no world map leads to it: a secret, or nothing the player
+    /// gets to see. `false` where that can't be told.
+    pub off_map: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -394,10 +397,16 @@ fn read(game: &Game, layers: &Layers, own_files: bool, version: Option<&str>) ->
     });
     let below = below.filter(|b| !b.is_empty());
 
+    let entrances = entrances(game, &maps);
     let levels = maps
         .into_iter()
         .filter(|(_, (name, tiles))| !is_blank(game, name.as_deref(), tiles))
         .map(|(n, (name, tiles))| LevelInfo {
+            off_map: !entrances.is_empty()
+                && kind(game, n) == LevelKind::Level
+                && !entrances.contains(&n)
+                // From 80 on Keen 1-3 have maps for other things.
+                && !(game.engine == Engine::Vorticons && n >= 80),
             number: n,
             kind: kind(game, n),
             name: run.level_name(n).or(name),
@@ -702,6 +711,33 @@ fn kind(game: &Game, n: u8) -> LevelKind {
     }
 }
 
+/// The levels the world map leads to; none for Keen Dreams, which isn't
+/// documented, and without a world map.
+fn entrances(game: &Game, maps: &AllMaps) -> BTreeSet<u8> {
+    let info =
+        |tiles: &'_ Tiles, plane: usize| tiles.planes.get(plane).cloned().unwrap_or_default();
+    match game.engine {
+        Engine::Vorticons => maps
+            .get(&80)
+            .map(|(_, tiles)| info(tiles, 1))
+            .unwrap_or_default()
+            .into_iter()
+            // The top bit blocks the way.
+            .filter_map(|v| u8::try_from(v & 0x7FFF).ok())
+            .filter(|&n| n > 0)
+            .collect(),
+        // Mods may have further maps with entrances, and more of them than
+        // the game's 18.
+        Engine::Galaxy => maps
+            .values()
+            .flat_map(|(_, tiles)| info(tiles, 2))
+            .filter(|v| (0xC001..=0xC0FF).contains(v))
+            .map(|v| v as u8)
+            .collect(),
+        Engine::Dreams => BTreeSet::new(),
+    }
+}
+
 /// Keen Dreams' empty rooms in place of levels that were never made
 /// ("TEMP1", "TEMP13").
 fn is_blank(game: &Game, name: Option<&str>, tiles: &Tiles) -> bool {
@@ -736,6 +772,33 @@ mod tests {
     use crate::new_levels::map::tests::map_file;
     use crate::profiles::ModLayer;
     use crate::source::testutil::write_folder;
+
+    #[test]
+    fn levels_the_world_map_leads_to() {
+        let map = |planes: usize, info: Vec<u16>| {
+            let mut all = vec![vec![0; info.len()]; planes];
+            all.push(info);
+            let tiles = Tiles {
+                width: 4,
+                height: 1,
+                planes: all,
+            };
+            (None, tiles)
+        };
+        let of = |id: &str, maps| entrances(catalog::game(id).unwrap(), &maps);
+        // Level 2 is blocked; what levels hold are enemies.
+        let keen1 = AllMaps::from([
+            (80, map(1, vec![0, 1, 0x8002, 0])),
+            (1, map(1, vec![3, 4, 0, 0])),
+        ]);
+        assert_eq!(of("keen1", keen1), BTreeSet::from([1, 2]));
+        // A second world map leads to more.
+        let keen4 = AllMaps::from([
+            (0, map(2, vec![0xC001, 3, 0, 0])),
+            (5, map(2, vec![0xC013, 0, 0, 0])),
+        ]);
+        assert_eq!(of("keen4", keen4), BTreeSet::from([1, 19]));
+    }
 
     /// A mod's files over a game copy's.
     fn layers(root: &Path, own: &[(&str, &[u8])], game: &[(&str, &[u8])], patch: &str) -> Layers {
@@ -952,7 +1015,7 @@ mod tests {
             Ok((
                 i.levels.len(),
                 format!(
-                    "{label} [{id}]: {:?} {} {} levels, {} new {} changed {} same, title {:?}, \
+                    "{label} [{id}]: {:?} {} off the map {:?} {} levels, {} new {} changed {} same, title {:?}, \
                      {} texts, {} patches, {:?}, {}, {:?}",
                     i.sounds
                         .map(|s| (s.sounds.own, s.sounds.total, s.music.own, s.music.total)),
@@ -964,6 +1027,11 @@ mod tests {
                         };
                         format!("enemies {} items {}", count(&t.enemies), count(&t.items))
                     },
+                    i.levels
+                        .iter()
+                        .filter(|l| l.off_map)
+                        .map(|l| l.number)
+                        .collect::<Vec<_>>(),
                     i.levels.len(),
                     count(LevelChange::New),
                     count(LevelChange::Changed),

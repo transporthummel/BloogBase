@@ -795,7 +795,8 @@
       "spark": "Funken",
       "heart": "Herz der Mangling Machine",
       "gun": "Geschütz"
-    }
+    },
+    "offMap": "nicht auf der Weltkarte"
   },
   "profile": {
     "back": "Bibliothek",

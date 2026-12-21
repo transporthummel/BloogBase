@@ -795,7 +795,8 @@
       "spark": "Spark",
       "heart": "Heart of the Mangling Machine",
       "gun": "Gun turret"
-    }
+    },
+    "offMap": "not on the world map"
   },
   "profile": {
     "back": "Library",

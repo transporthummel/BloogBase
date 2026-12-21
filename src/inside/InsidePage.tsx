@@ -250,6 +250,7 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
                       l.name !== null && l.kind === "scene" && t("inside.scene"),
                       t("inside.size", { width: l.width, height: l.height }),
                       kept && t("inside.same"),
+                      l.offMap && t("inside.offMap"),
                     ]
                       .filter(Boolean)
                       .join(" · ")}

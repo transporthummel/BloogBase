@@ -35,6 +35,7 @@ const level = (number: number, more: Partial<LevelInfo> = {}): LevelInfo => ({
   width: 40,
   height: 30,
   change: null,
+  offMap: false,
   ...more,
 });
 
@@ -240,4 +241,12 @@ test("enemies and items in all levels and in one", async () => {
   expect(here).toHaveTextContent("1–4");
   await userEvent.click(screen.getByRole("button", { name: "Next level" }));
   expect(within(here).getByText("Raygun")).toBeVisible();
+});
+
+test("a level the world map doesn't lead to", async () => {
+  open({ ...empty, levels: [level(1), level(2, { offMap: true })] });
+  expect(await screen.findByRole("button", { name: /Level 2/ })).toHaveTextContent(
+    "not on the world map",
+  );
+  expect(screen.getByRole("button", { name: /Level 1/ })).not.toHaveTextContent("not on");
 });

@@ -1316,6 +1316,11 @@ export type LevelInfo = {
 	 *  game and where there is nothing to compare with.
 	 */
 	change?: LevelChange | null,
+	/**
+	 *  Whether no world map leads to it: a secret, or nothing the player
+	 *  gets to see. `false` where that can't be told.
+	 */
+	offMap: boolean,
 };
 
 export type LevelKind = "level" | "worldMap" | 
