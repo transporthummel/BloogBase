@@ -94,6 +94,7 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
       </Section>
       {!!things?.enemies.length && (
         <Section title={t("inside.enemies")}>
+          {profile.modId && <p className="text-sm text-muted">{t("inside.thingNames")}</p>}
           <ThingList things={things.enemies} />
         </Section>
       )}
@@ -292,7 +293,7 @@ function SoundCounts({ sounds: { sounds, music } }: { sounds: Sounds }) {
             : t("inside.soundsOwn", { count: own }),
     ]
       .filter(Boolean)
-      .join(": ");
+      .join(", ");
   return (
     <ul className="grid gap-1 text-sm">
       {sounds.total > 0 && <li>{line("soundCount", sounds)}</li>}

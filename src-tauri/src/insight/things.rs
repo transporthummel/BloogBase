@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use keen_graphics::Image;
-use keen_graphics::tiles::Tiles;
+use keen_graphics::tiles::{TRANSPARENT, Tiles};
 use serde::Serialize;
 use specta::Type;
 
@@ -608,7 +608,7 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             if own.sprites.len() < known.sprites {
                 return None;
             }
-            data_url(own.sprites.get(n)?.as_ref()?, colors)
+            data_url(first_visible(own.sprites.get(n..)?)?, colors)
         };
         let tile = || {
             let &(level, tile) = tile_of.get(id)?;
@@ -643,6 +643,17 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
         enemies: of(known.enemies),
         items,
     })
+}
+
+/// The first sprite, or one of the next few where there is next to nothing
+/// on it: mods have creatures come out of nowhere.
+fn first_visible(sprites: &[Option<Image>]) -> Option<&Image> {
+    let visible = |i: &&Image| {
+        let drawn = i.pixels.iter().filter(|&&p| p != TRANSPARENT).count();
+        drawn * 20 >= i.pixels.len()
+    };
+    let mut next = sprites.iter().take(4).flatten();
+    next.find(visible).or(sprites.first()?.as_ref())
 }
 
 /// Items that are tiles, besides the points, in the order to show them.
@@ -732,6 +743,23 @@ mod tests {
         image[property + 10] = 0x80 | 25;
         let items = tile_items("keen4", Engine::Galaxy, &image, &image, Some(0));
         assert_eq!(items, BTreeMap::from([(9, "drop"), (10, "points2000")]));
+    }
+
+    #[test]
+    fn a_creature_is_shown_where_it_can_be_seen() {
+        let image = |drawn: usize| {
+            let mut pixels = vec![TRANSPARENT; 100];
+            pixels[..drawn].fill(2);
+            Some(Image {
+                width: 10,
+                height: 10,
+                pixels,
+            })
+        };
+        let sprites = [image(1), None, image(50), image(60)];
+        assert_eq!(first_visible(&sprites), sprites[2].as_ref());
+        assert_eq!(first_visible(&sprites[..2]), sprites[0].as_ref());
+        assert_eq!(first_visible(&sprites[3..]), sprites[3].as_ref());
     }
 
     /// Every value of the info plane is one thing only.

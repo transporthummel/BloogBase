@@ -1,13 +1,13 @@
 {
   "unreleased": {
     "en": [
-      "“What's inside” shows the levels of a game or mod, with maps, and what a mod changes.",
+      "“What's inside” shows the levels, enemies and items of a game or mod, and what a mod changes.",
       "Esc or B/Circle on the controller calls off a game's start.",
       "BloogBase bleeps along as you move through it with a controller.",
       "Feedback and bug reports can go by email, no GitHub account needed."
     ],
     "de": [
-      "„Was steckt drin?“ zeigt die Levels eines Spiels oder einer Mod im Ganzen und was die Mod ändert.",
+      "„Was steckt drin?“ zeigt Levels, Gegner und Gegenstände eines Spiels oder einer Mod und was die Mod ändert.",
       "Esc oder B/Kreis am Controller bricht den Start eines Spiels ab.",
       "BloogBase piept mit, wenn du es mit dem Controller bedienst.",
       "Feedback und Fehlerberichte gehen auch per E-Mail, ohne GitHub-Konto."

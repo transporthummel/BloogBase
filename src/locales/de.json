@@ -751,7 +751,7 @@
     "items": "Gegenstände",
     "thingCount_one": "insgesamt {{count}}",
     "thingCount_other": "insgesamt {{count}}",
-    "thingCounts": "Leicht {{easy}} · Normal {{normal}} · Schwer {{hard}}",
+    "thingCounts": "Leicht {{easy}} · Normal {{normal}} · Schwer {{hard}}",
     "thingLevels_one": "in {{count}} Level",
     "thingLevels_other": "in {{count}} Levels",
     "inLevel": "In diesem Level",
@@ -796,7 +796,8 @@
       "heart": "Herz der Mangling Machine",
       "gun": "Geschütz"
     },
-    "offMap": "nicht auf der Weltkarte"
+    "offMap": "nicht auf der Weltkarte",
+    "thingNames": "Die Namen stammen aus dem Originalspiel. In der Mod können sie etwas anderes sein."
   },
   "profile": {
     "back": "Bibliothek",

@@ -36,7 +36,7 @@ export function ThingList({ things }: { things: Thing[] }) {
                 <img
                   src={thing.image}
                   alt=""
-                  className="max-h-full max-w-full object-contain [image-rendering:pixelated]"
+                  className="max-h-full max-w-full object-contain [image-rendering:pixelated] [zoom:2]"
                 />
               )}
             </span>
@@ -67,9 +67,13 @@ export function LevelThings({ profile, level }: { profile: Profile; level: numbe
     const places = thing.levels.find((l) => l.level === level);
     return places ? [{ thing, places }] : [];
   });
-  if (here.length === 0) return null;
+  if (enemies.length + items.length === 0) return null;
   return (
-    <ul aria-label={t("inside.inLevel")} className="flex flex-wrap gap-x-4 gap-y-2">
+    // Two rows high in every level, so the arrows above stay put.
+    <ul
+      aria-label={t("inside.inLevel")}
+      className="flex h-14 flex-wrap content-start gap-x-4 gap-y-2 overflow-y-auto"
+    >
       {here.map(({ thing, places: { easy, hard } }) => {
         const name = nameOf(t, thing);
         return (

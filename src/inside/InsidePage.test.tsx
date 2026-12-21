@@ -195,8 +195,8 @@ test("how many sounds and pieces of music are a mod's own", async () => {
     ...empty,
     sounds: { sounds: { total: 52, own: 12 }, music: { total: 6, own: 6 } },
   });
-  expect(await screen.findByText("52 sounds: 12 of them the mod's own")).toBeVisible();
-  expect(screen.getByText("6 pieces of music: all the mod's own")).toBeVisible();
+  expect(await screen.findByText("52 sounds, 12 of them the mod's own")).toBeVisible();
+  expect(screen.getByText("6 pieces of music, all the mod's own")).toBeVisible();
 });
 
 test("a game's sounds, without music in Keen 1", async () => {
@@ -205,7 +205,7 @@ test("a game's sounds, without music in Keen 1", async () => {
     sounds: { sounds: { total: 63, own: null }, music: { total: 0, own: null } },
   });
   expect(await screen.findByText("63 sounds")).toBeVisible();
-  expect(screen.queryByText(/music:|pieces/)).toBeNull();
+  expect(screen.queryByText(/music,|pieces/)).toBeNull();
 });
 
 test("enemies and items in all levels and in one", async () => {
@@ -231,6 +231,7 @@ test("enemies and items in all levels and in one", async () => {
   open({ ...empty, levels: [level(1), level(2)] });
   const lick = (await screen.findByText("Lick")).closest("li")!;
   expect(lick).toHaveTextContent("Easy 1 · Normal 3 · Hard 5");
+  expect(screen.getByText(/names of the original game/)).toBeVisible();
   expect(lick).toHaveTextContent("in 2 levels");
   // As the mod has the points.
   const points = screen.getByText("300 points").closest("li")!;
