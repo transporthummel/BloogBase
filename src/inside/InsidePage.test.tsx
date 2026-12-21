@@ -115,7 +115,7 @@ test("a level's map opens only when it's picked", async () => {
   expect(map).toHaveAttribute("src", "data:image/png;base64,x");
   expect(commands.insightMap).toHaveBeenCalledWith(profile.id, null, 1);
   expect(within(dialog).getByRole("group", { name: "The Attic" })).toHaveFocus();
-  const twice = within(dialog).getByRole("button", { name: "2×" });
+  const twice = within(dialog).getByRole("button", { name: "Double size" });
   await userEvent.click(twice);
   expect(twice).toHaveAttribute("aria-pressed", "true");
   await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));

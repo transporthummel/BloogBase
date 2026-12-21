@@ -53,7 +53,13 @@ export function LevelMap({
                   aria-pressed={z === zoom}
                   onClick={() => setZoom(z)}
                 >
-                  {z === "fit" ? t("inside.zoomFit") : `${z}×`}
+                  {t(
+                    z === "fit"
+                      ? "inside.zoomFit"
+                      : z === 1
+                        ? "inside.zoomOriginal"
+                        : "inside.zoomDouble",
+                  )}
                 </Button>
               ))}
             </div>

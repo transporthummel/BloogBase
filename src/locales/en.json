@@ -690,6 +690,8 @@
     "noMap": "BloogBase can't draw this level.",
     "zoom": "Size",
     "zoomFit": "Whole level",
+    "zoomOriginal": "Original size",
+    "zoomDouble": "Double size",
     "showTiles": "Tiles the levels are built from",
     "tileSet": "Tiles {{number}}",
     "tiles": "Tiles",

@@ -690,6 +690,8 @@
     "noMap": "BloogBase kann dieses Level nicht zeichnen.",
     "zoom": "Größe",
     "zoomFit": "Ganzes Level",
+    "zoomOriginal": "Originalgröße",
+    "zoomDouble": "Doppelte Größe",
     "showTiles": "Kacheln, aus denen die Levels gebaut sind",
     "tileSet": "Kacheln {{number}}",
     "tiles": "Kacheln",
