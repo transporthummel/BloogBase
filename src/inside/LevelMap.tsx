@@ -58,7 +58,9 @@ export function LevelMap({
           ) : map.data ? (
             <Picture src={map.data} label={name} zoom={zoom} stale={map.isPlaceholderData} />
           ) : map.isFetching ? (
-            <Loading />
+            <div className="m-auto">
+              <Loading />
+            </div>
           ) : (
             <p className="m-auto text-sm text-muted">{t("inside.noMap")}</p>
           )}
