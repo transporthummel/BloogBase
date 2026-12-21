@@ -524,15 +524,11 @@ fn tile_items(
         .collect()
 }
 
-/// The values in a level that may stand for enemies and items. On the world
-/// map of Keen 1-3 they are the numbers of the levels it leads to.
-fn spawn_values<'a>(game: &Game, level: u8, planes: &'a [Vec<u16>]) -> &'a [u16] {
-    let plane = match game.engine {
-        Engine::Vorticons if kind_of(game, level) == LevelKind::WorldMap => return &[],
-        Engine::Vorticons => 1,
-        _ => 2,
-    };
-    planes.get(plane).map_or(&[], Vec::as_slice)
+/// Whether a level can have enemies and items. The world map of Keen 1-3
+/// can't: its info plane holds the numbers of the levels it leads to, and
+/// tiles that are items elsewhere are only decoration.
+fn has_things(game: &Game, level: u8) -> bool {
+    game.engine != Engine::Vorticons || kind_of(game, level) != LevelKind::WorldMap
 }
 
 /// The enemies and items of the profile's game or mod.
@@ -559,9 +555,9 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
         ),
         _ => Default::default(),
     };
-    let tile_plane = match game.engine {
-        Engine::Vorticons => 0,
-        _ => 1,
+    let (tile_plane, info_plane) = match game.engine {
+        Engine::Vorticons => (0, 1),
+        _ => (1, 2),
     };
 
     let mut by_value: BTreeMap<u16, (&'static str, usize)> = BTreeMap::new();
@@ -573,7 +569,8 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
     let mut found: BTreeMap<&'static str, Vec<Places>> = BTreeMap::new();
     // The first level with it and its tile there.
     let mut tile_of: BTreeMap<&'static str, (u8, u16)> = BTreeMap::new();
-    for (level, planes) in program.levels {
+    let levels = program.levels.into_iter();
+    for (level, planes) in levels.filter(|(n, _)| has_things(game, *n)) {
         let mut here: BTreeMap<&'static str, Places> = BTreeMap::new();
         let mut add = |id, from: usize| {
             let p = here.entry(id).or_insert(Places {
@@ -584,7 +581,7 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             p.normal += u32::from(from <= 1);
             p.hard += 1;
         };
-        for &value in spawn_values(game, level, &planes) {
+        for &value in planes.get(info_plane).into_iter().flatten() {
             let kind = by_value
                 .contains_key(&value)
                 .then(|| spawns.original(value));
@@ -716,13 +713,12 @@ mod tests {
     }
 
     #[test]
-    fn level_numbers_on_the_world_map_are_no_enemies() {
-        let game = |id| crate::catalog::game(id).unwrap();
-        let planes = [vec![0], vec![1, 2], vec![5]];
-        assert!(spawn_values(game("keen1"), 80, &planes).is_empty());
-        assert_eq!(spawn_values(game("keen1"), 1, &planes), [1, 2]);
+    fn nothing_is_counted_on_the_world_map_of_keen_1_to_3() {
+        let has = |id, level| has_things(crate::catalog::game(id).unwrap(), level);
+        assert!(["keen1", "keen2", "keen3"].iter().all(|id| !has(id, 80)));
+        assert!(has("keen1", 1));
         // From Keen 4 on, entrances have values of their own.
-        assert_eq!(spawn_values(game("keen4"), 0, &planes), [5]);
+        assert!(has("keen4", 0));
     }
 
     #[test]
