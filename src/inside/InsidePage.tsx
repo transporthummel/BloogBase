@@ -3,7 +3,14 @@ import { Link, useParams } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, type Insight, type LevelInfo, type Profile } from "../bindings";
+import {
+  type Count,
+  commands,
+  type Insight,
+  type LevelInfo,
+  type Profile,
+  type Sounds,
+} from "../bindings";
 import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
 import { useProfiles } from "../library/queries";
@@ -101,9 +108,13 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
           </Disclosure>
         </Section>
       )}
-      {!!contents?.sound && (
+      {(!!contents?.sound || insight.sounds) && (
         <Section title={t("inside.sound")}>
-          <p className="text-sm">{t("inside.soundText")}</p>
+          {insight.sounds ? (
+            <SoundCounts sounds={insight.sounds} />
+          ) : (
+            <p className="text-sm">{t("inside.soundText")}</p>
+          )}
           <Files names={files.sound} />
         </Section>
       )}
@@ -249,6 +260,30 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
         />
       )}
     </>
+  );
+}
+
+/** How many sounds and pieces of music there are, and how many are new. */
+function SoundCounts({ sounds: { sounds, music } }: { sounds: Sounds }) {
+  const { t } = useTranslation();
+  const line = (what: "soundCount" | "musicCount", { total, own }: Count) =>
+    [
+      t(`inside.${what}`, { count: total }),
+      own === null || own === undefined
+        ? null
+        : own === 0
+          ? t("inside.soundsSame")
+          : own === total
+            ? t("inside.soundsAllOwn")
+            : t("inside.soundsOwn", { count: own }),
+    ]
+      .filter(Boolean)
+      .join(": ");
+  return (
+    <ul className="grid gap-1 text-sm">
+      {sounds.total > 0 && <li>{line("soundCount", sounds)}</li>}
+      {music.total > 0 && <li>{line("musicCount", music)}</li>}
+    </ul>
   );
 }
 

@@ -223,9 +223,13 @@ Intelligence Gold.
 It also draws the first levels and says how many percent of the background
 and foreground tiles the levels use don't exist. More than a few mean the
 tiles are read from the wrong place (`tile_layouts` in `covers.rs`), and the
-maps come out scrambled; look at one in the app. "NO TILES" gives the reason
-they can't be read: as of 2026-12-21 only for Foray in the Forest, a source
-mod with its own numbers of tiles. How Bleen Saved Kwanzaa misses 100 %, as
+maps come out scrambled; look at one in the app. The first numbers of a line
+are the sounds and pieces of music, how many are the mod's own and how many
+there are; `None` where they can't be read: as of 2026-12-21 Revival of Bliss,
+Operation Station Infiltration and Keen Dreams Gold Edition.
+
+"NO TILES" gives the reason they can't be read: as of 2026-12-21 only for
+Foray in the Forest, a source mod with its own numbers of tiles. How Bleen Saved Kwanzaa misses 100 %, as
 only its level 2 was made.
 
 ### Only the new levels of the installed level packs

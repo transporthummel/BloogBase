@@ -14,6 +14,7 @@ use serde::Serialize;
 use specta::Type;
 
 use super::files::{Changes, Contents};
+use super::sounds::{self, Sounds};
 use super::stored;
 use crate::catalog::{self, Engine, Game};
 use crate::covers;
@@ -36,6 +37,8 @@ pub struct Insight {
     pub new_title: Option<bool>,
     /// How much a mod changes of each kind; `None` for a game.
     pub contents: Option<Contents>,
+    /// `None` where they can't be read.
+    pub sounds: Option<Sounds>,
     /// The files a mod brings or changes, by kind.
     pub files: Changes,
     /// Texts its patch file writes into the game.
@@ -325,9 +328,25 @@ fn read(game: &Game, layers: &Layers, own_files: bool, version: Option<&str>) ->
     let maps = run.maps(game, recipe, &files, &dirs);
 
     let below_dirs = below_dirs(layers);
+    let (contents, changes) = match m {
+        Some(_) => {
+            let (contents, changes) = stored::changes(game, layers)?;
+            (Some(contents), changes)
+        }
+        None => (None, Changes::default()),
+    };
+    let sounds = sounds::read(
+        game,
+        &files,
+        [run.image.as_deref(), run.original.as_deref()],
+        run.named("audio"),
+        &changes.sound,
+    );
+    let mut below_sounds = None;
     let below = (!below_dirs.is_empty()).then(|| {
         let files = Files(&below_dirs);
         let episode = Run::new(game, &Recipe::Episode, &files, version);
+        below_sounds = sounds::read(game, &files, [episode.image.as_deref(), None], None, &[]);
         let mut old = episode.maps(game, &Recipe::Episode, &files, &below_dirs);
         if old.is_empty() {
             // A base mod's maps go with a header its own patch file names,
@@ -360,18 +379,12 @@ fn read(game: &Game, layers: &Layers, own_files: bool, version: Option<&str>) ->
             }),
         })
         .collect();
-    let (contents, files) = match m {
-        Some(_) => {
-            let (contents, changes) = stored::changes(game, layers)?;
-            (Some(contents), changes)
-        }
-        None => (None, Changes::default()),
-    };
     Ok(Insight {
         levels,
         new_title: None,
         contents,
-        files,
+        sounds: sounds.map(|s| sounds::count(&s, below_sounds.as_ref())),
+        files: changes,
         texts: run.texts(),
         patches: run.count("patch"),
         tool: run.patch.as_deref().and_then(tool),
@@ -907,8 +920,10 @@ mod tests {
             Ok((
                 i.levels.len(),
                 format!(
-                    "{label} [{id}]: {} levels, {} new {} changed {} same, title {:?}, \
+                    "{label} [{id}]: {:?} {} levels, {} new {} changed {} same, title {:?}, \
                      {} texts, {} patches, {:?}, {}, {:?}",
+                    i.sounds
+                        .map(|s| (s.sounds.own, s.sounds.total, s.music.own, s.music.total)),
                     i.levels.len(),
                     count(LevelChange::New),
                     count(LevelChange::Changed),

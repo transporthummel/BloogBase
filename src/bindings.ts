@@ -557,6 +557,15 @@ export type CopiedCaptures = {
 	folders: string[],
 };
 
+export type Count = {
+	total: number,
+	/**
+	 *  How many of them aren't the game's; `None` for a game and where
+	 *  there is nothing to compare with.
+	 */
+	own?: number | null,
+};
+
 /**
  *  The cover of a mod whose root only holds a launcher: the title screen
  *  of `dir`, played with `patch`.
@@ -1141,6 +1150,8 @@ export type Insight = {
 	newTitle?: boolean | null,
 	/**  How much a mod changes of each kind; `None` for a game. */
 	contents?: Contents | null,
+	/**  `None` where they can't be read. */
+	sounds?: Sounds | null,
 	/**  The files a mod brings or changes, by kind. */
 	files: Changes,
 	/**  Texts its patch file writes into the game. */
@@ -1932,6 +1943,12 @@ export type Sheet = {
 };
 
 export type SoundDevice = "pcSpeaker" | "soundBlaster";
+
+export type Sounds = {
+	sounds: Count,
+	/**  None at all in Keen 1-3 and Keen Dreams. */
+	music: Count,
+};
 
 /**  Sizes in bytes. Floats, as JavaScript numbers can't hold every u64. */
 export type StorageUsage = {

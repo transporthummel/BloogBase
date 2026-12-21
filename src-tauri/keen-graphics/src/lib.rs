@@ -13,9 +13,11 @@
 //! - Keen Dreams 1.0 and 1.05: the title map in `GAMEMAPS.KDR` ([`titlemap`]).
 //! - Levels ([`maps`], [`titlemap`], [`vorticons`]) and their tiles ([`tiles`]).
 //! - Pictures and sprites ([`graphics`]).
+//! - Sounds and music, to compare ([`audio`]).
 
 use std::fmt;
 
+pub mod audio;
 pub mod composite;
 pub mod egagraph;
 pub mod graphics;

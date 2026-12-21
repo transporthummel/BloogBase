@@ -5,6 +5,7 @@
 pub mod files;
 pub mod pictures;
 mod report;
+pub mod sounds;
 mod stored;
 
 pub use report::{Insight, insight};

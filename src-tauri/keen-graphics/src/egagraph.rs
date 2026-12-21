@@ -317,7 +317,7 @@ fn ends_there(dict: &Dictionary, raw: &[u8], len: usize) -> bool {
         .is_some_and(|l| raw.len() - l <= 1)
 }
 
-fn read_offset(entry: &[u8]) -> usize {
+pub(crate) fn read_offset(entry: &[u8]) -> usize {
     entry
         .iter()
         .rev()

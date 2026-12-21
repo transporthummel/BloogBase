@@ -181,3 +181,21 @@ test("says when the levels can't be read", async () => {
   open(empty);
   expect(await screen.findByText(/can't read the levels/)).toBeVisible();
 });
+
+test("how many sounds and pieces of music are a mod's own", async () => {
+  open({
+    ...empty,
+    sounds: { sounds: { total: 52, own: 12 }, music: { total: 6, own: 6 } },
+  });
+  expect(await screen.findByText("52 sounds: 12 of them the mod's own")).toBeVisible();
+  expect(screen.getByText("6 pieces of music: all the mod's own")).toBeVisible();
+});
+
+test("a game's sounds, without music in Keen 1", async () => {
+  open({
+    ...empty,
+    sounds: { sounds: { total: 63, own: null }, music: { total: 0, own: null } },
+  });
+  expect(await screen.findByText("63 sounds")).toBeVisible();
+  expect(screen.queryByText(/music:|pieces/)).toBeNull();
+});
