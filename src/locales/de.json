@@ -688,6 +688,8 @@
     "title": "Was steckt drin?",
     "openLevel": "Wähle ein Level, um es ganz zu sehen. Das kann Geheimnisse verraten.",
     "noMap": "BloogBase kann dieses Level nicht zeichnen.",
+    "previousLevel": "Voriges Level",
+    "nextLevel": "Nächstes Level",
     "zoom": "Größe",
     "zoomFit": "Ganzes Level",
     "zoomOriginal": "Originalgröße",

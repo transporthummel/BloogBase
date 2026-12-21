@@ -178,7 +178,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState<LevelInfo | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
   const title = (l: LevelInfo) =>
     l.name ??
     (l.kind === "worldMap"
@@ -192,14 +192,14 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
     <>
       <p className="text-sm text-muted">{t("inside.openLevel")}</p>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2">
-        {levels.map((l) => {
+        {levels.map((l, i) => {
           const kept = l.change === "same";
           return (
             <li key={l.number} className="grid">
               <button
                 type="button"
                 aria-haspopup="dialog"
-                onClick={() => setOpen(l)}
+                onClick={() => setOpen(i)}
                 className="flex items-start gap-3 rounded-lg border border-border bg-surface px-3 py-2 text-left transition hover:border-muted hover:bg-surface-raised"
               >
                 <span
@@ -232,11 +232,12 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
           );
         })}
       </ul>
-      {open && (
+      {open !== null && (
         <LevelMap
           profile={profile}
-          level={open}
-          title={title(open)}
+          levels={levels}
+          initial={open}
+          title={title}
           onClose={() => setOpen(null)}
         />
       )}

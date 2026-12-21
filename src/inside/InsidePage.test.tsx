@@ -122,6 +122,27 @@ test("a level's map opens only when it's picked", async () => {
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+test("arrows lead from level to level", async () => {
+  vi.mocked(commands.insightMap).mockImplementation((_, __, n) =>
+    Promise.resolve({ status: "ok", data: n === 2 ? null : `data:image/png;base64,${n}` }),
+  );
+  open({ ...empty, levels: [level(1), level(2), level(4)] });
+  await userEvent.click(await screen.findByRole("button", { name: /Level 1/ }));
+  expect(screen.getByRole("button", { name: "Previous level" })).toBeDisabled();
+  const next = screen.getByRole("button", { name: "Next level" });
+  await userEvent.click(next);
+  expect(screen.getByRole("dialog", { name: "Level 2" })).toBeVisible();
+  // One that can't be drawn doesn't end the way.
+  expect(await screen.findByText(/can't draw this level/)).toBeVisible();
+  expect(next).toHaveFocus();
+  await userEvent.click(next);
+  const map = await screen.findByRole("img", { name: "Level 4" });
+  expect(map).toHaveAttribute("src", "data:image/png;base64,4");
+  expect(next).toBeDisabled();
+  await userEvent.click(screen.getByRole("button", { name: "Previous level" }));
+  expect(screen.getByRole("dialog", { name: "Level 2" })).toBeVisible();
+});
+
 test("says when a level can't be drawn", async () => {
   vi.mocked(commands.insightMap).mockResolvedValue({ status: "ok", data: null });
   open({ ...empty, levels: [level(1)] });
