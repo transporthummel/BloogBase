@@ -71,6 +71,13 @@ export const commands = {
 	/** What the profile's game or mod holds and changes, read from its files. */
 	profileInsight: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<Insight, CommandError>(__TAURI_INVOKE("profile_insight", { profileId, variant }, options)),
 	/**
+	 * A picture of level `level` of the profile's game or mod, as a `data:`
+	 * URL; `None` where it can't be drawn.
+	 */
+	insightMap: (profileId: string, variant: string | null, level: number, options?: InvokeOptions) => typedError<string | null, CommandError>(__TAURI_INVOKE("insight_map", { profileId, variant, level }, options)),
+	/** Pictures of all tiles of the profile's game or mod. */
+	insightTiles: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<TileSheets, CommandError>(__TAURI_INVOKE("insight_tiles", { profileId, variant }, options)),
+	/**
 	 * Where the mods played on `install_id` go when it is removed without
 	 * them: the removal dialog of one of several versions names it.
 	 */
@@ -1923,6 +1930,14 @@ export type StoreInstall = {
 	store: Store,
 	path: string,
 	games: FoundGame[],
+};
+
+/**  All 16x16 tiles, as `data:` URLs of PNGs. */
+export type TileSheets = {
+	/**  Several where a Keen 1-3 mod has others for some of its levels. */
+	background: string[],
+	/**  Drawn over the background; Keen 1-3 have none. */
+	foreground?: string | null,
 };
 
 /**  An entry's texts in another language. */

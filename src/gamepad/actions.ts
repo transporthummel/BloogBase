@@ -179,22 +179,29 @@ export function back(goBack: () => boolean | void, doc: Document = document): bo
   return goBack() !== false;
 }
 
-function canScroll(el: Element) {
-  const { overflowY } = getComputedStyle(el);
-  return (overflowY === "auto" || overflowY === "scroll") && el.scrollHeight > el.clientHeight;
+function canScroll(el: Element, sideways = false) {
+  const { overflowX, overflowY } = getComputedStyle(el);
+  const overflow = sideways ? overflowX : overflowY;
+  return (
+    (overflow === "auto" || overflow === "scroll") &&
+    (sideways ? el.scrollWidth > el.clientWidth : el.scrollHeight > el.clientHeight)
+  );
 }
 
 /**
  * What the right stick and the triggers scroll: the scroll container around
- * the focus, else the open dialog's, else the page's (`<main>`).
+ * the focus, else the open dialog's, else the page's (`<main>`). `sideways`:
+ * one that scrolls left and right, which may be another.
  */
-export function scroller(doc: Document = document): HTMLElement | null {
+export function scroller(doc: Document = document, sideways = false): HTMLElement | null {
   const scope = padScope(doc);
   for (let el = doc.activeElement; el && el !== doc.body; el = el.parentElement) {
-    if (el instanceof HTMLElement && canScroll(el) && scope.contains(el)) return el;
+    if (el instanceof HTMLElement && canScroll(el, sideways) && scope.contains(el)) return el;
   }
   if (scope !== doc.body) {
-    const inner = [scope, ...scope.querySelectorAll<HTMLElement>("*")].find(canScroll);
+    const inner = [scope, ...scope.querySelectorAll<HTMLElement>("*")].find((el) =>
+      canScroll(el, sideways),
+    );
     if (inner) return inner;
   }
   return doc.querySelector("main");

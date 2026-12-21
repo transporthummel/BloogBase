@@ -113,12 +113,30 @@ impl<'a> EgaGraph<'a> {
     pub fn sized_chunk(&self, n: usize, len: usize) -> Result<Vec<u8>, Error> {
         let raw = self.stored_chunk(n)?;
         match &self.dict {
-            Some(dict) => dict.decode(raw, len),
-            None => raw
+            Some(dict) if raw.len() != len || ends_there(dict, raw, len) => dict.decode(raw, len),
+            _ => raw
                 .get(..len)
                 .map(<[u8]>::to_vec)
                 .ok_or(Error::Format("chunk outside the graphics file")),
         }
+    }
+
+    /// Whether chunk `n` holds just `len` bytes; `None` if it's empty, or
+    /// starts where the next one does.
+    pub(crate) fn fits(&self, n: usize, len: usize) -> Option<bool> {
+        let start = self.offsets.get(n).copied().flatten()?;
+        let end = self.offsets[n + 1..].iter().flatten().next().copied();
+        let end = end.unwrap_or(self.data.len());
+        if end == start {
+            return None;
+        }
+        Some(match &self.dict {
+            Some(dict) => self
+                .stored_chunk(n)
+                .is_ok_and(|raw| raw.len() == len || ends_there(dict, raw, len)),
+            // There may be chunks between the two that no slot names.
+            None => end > start && (end - start) % len == 0,
+        })
     }
 
     /// The decompressed chunk `n`. Only for chunks with a size prefix (all
@@ -182,7 +200,7 @@ impl<'a> EgaGraph<'a> {
 
     /// The chunk of picture 0. Pictures follow the fonts, whose number
     /// differs per game: it's the first chunk that has the size of picture 0.
-    fn first_picture_chunk(&self) -> Result<usize, Error> {
+    pub(crate) fn first_picture_chunk(&self) -> Result<usize, Error> {
         let (w0, h0) = *self
             .pictures()?
             .first()
@@ -288,6 +306,15 @@ fn drawn_pictures(exe: &[u8]) -> Vec<usize> {
         })
         .map(|w| usize::from(u16::from_le_bytes([w[1], w[2]])))
         .collect()
+}
+
+/// Whether `raw` is just what `len` bytes are packed into; the games' packer
+/// adds a byte where the last one is full. A mod's file that isn't packed at
+/// all passes for one that is, as chunks that hold just the size they state
+/// are read with any dictionary: its tiles don't end there.
+fn ends_there(dict: &Dictionary, raw: &[u8], len: usize) -> bool {
+    dict.stored_len(raw, len)
+        .is_some_and(|l| raw.len() - l <= 1)
 }
 
 fn read_offset(entry: &[u8]) -> usize {

@@ -163,18 +163,8 @@ pub fn unpack(egahead: &[u8], egalatch: &[u8], egasprit: &[u8]) -> Result<Option
     }))
 }
 
-/// The title screen from `EGAHEAD`, `EGALATCH` and `LEVEL90` of Keen 1-3,
-/// with the tiles from a `tileset` file if the mod has one, on a screen
-/// `width` by `height` pixels: 320x200, or more for mods that switch to a
-/// bigger video mode.
-pub fn title(
-    egahead: &[u8],
-    egalatch: &[u8],
-    level: &[u8],
-    tileset: Option<&[u8]>,
-    (width, height): (usize, usize),
-) -> Result<Image, Error> {
-    let header = Header::parse(egahead)?;
+/// `EGALATCH`'s four planes, unpacked.
+fn latch(header: &Header, egalatch: &[u8]) -> Result<Vec<u8>, Error> {
     let mut latch = if header.compressed() {
         lzw(egalatch)?
     } else {
@@ -191,6 +181,57 @@ pub fn title(
     } else if latch.len() < header.plane_size * 4 {
         return Err(Error::Format("EGALATCH too short"));
     }
+    Ok(latch)
+}
+
+/// The 16x16 tiles of `EGALATCH`, or of a `tileset` file if the level has
+/// one, by number.
+pub fn tiles(
+    egahead: &[u8],
+    egalatch: &[u8],
+    tileset: Option<&[u8]>,
+) -> Result<crate::tiles::Tiles, Error> {
+    let header = Header::parse(egahead)?;
+    let latch = latch(&header, egalatch)?;
+    let (planes, count, start) = match tileset {
+        Some(tls) => {
+            let tileset = Tileset::parse(tls)?;
+            (tileset.planes, tileset.count, 0)
+        }
+        None => (
+            latch.chunks_exact(header.plane_size).take(4).collect(),
+            header.tile_count,
+            header.tiles16,
+        ),
+    };
+    let tile = |n: usize| {
+        let mut screen = Screen {
+            width: 16,
+            height: 16,
+            pixels: vec![0; 256],
+        };
+        screen.draw(&planes, start + n * 32, 2, 16, 0, 0).ok()?;
+        screen.pixels.try_into().ok()
+    };
+    Ok(crate::tiles::Tiles {
+        background: (0..count).map(tile).collect(),
+        foreground: Vec::new(),
+    })
+}
+
+/// The title screen from `EGAHEAD`, `EGALATCH` and `LEVEL90` of Keen 1-3,
+/// with the tiles from a `tileset` file if the mod has one, on a screen
+/// `width` by `height` pixels: 320x200, or more for mods that switch to a
+/// bigger video mode.
+pub fn title(
+    egahead: &[u8],
+    egalatch: &[u8],
+    level: &[u8],
+    tileset: Option<&[u8]>,
+    (width, height): (usize, usize),
+) -> Result<Image, Error> {
+    let header = Header::parse(egahead)?;
+    let latch = latch(&header, egalatch)?;
     let planes: Vec<&[u8]> = latch.chunks_exact(header.plane_size).take(4).collect();
     let mut screen = Screen {
         width,
@@ -271,7 +312,7 @@ impl Screen {
 }
 
 /// Width, height and tile plane of a level file.
-fn level_tiles(level: &[u8]) -> Result<(usize, usize, Vec<u16>), Error> {
+pub fn level_tiles(level: &[u8]) -> Result<(usize, usize, Vec<u16>), Error> {
     let words = rlew(level)?;
     if words.len() < 16 {
         return Err(Error::Format("level too short"));

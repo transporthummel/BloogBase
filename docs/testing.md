@@ -220,6 +220,14 @@ takes seconds. Look at those with 0 levels: as of 2026-12-21 that's Revival of
 Bliss, whose root holds only a launcher, Keen Meets the Meats and The Grand
 Intelligence Gold.
 
+It also draws the first levels and says how many percent of the background
+and foreground tiles the levels use don't exist. More than a few mean the
+tiles are read from the wrong place (`tile_layouts` in `covers.rs`), and the
+maps come out scrambled; look at one in the app. "NO TILES" gives the reason
+they can't be read: as of 2026-12-21 only for Foray in the Forest, a source
+mod with its own numbers of tiles. How Bleen Saved Kwanzaa misses 100 %, as
+only its level 2 was made.
+
 ### Only the new levels of the installed level packs
 
 ```sh

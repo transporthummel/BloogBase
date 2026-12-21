@@ -11,6 +11,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::UNIX_EPOCH;
 
 use keen_graphics::Image;
+use keen_graphics::egagraph::EgaGraph;
+use keen_graphics::tiles::{Layout, Tiles};
 use sha2::{Digest, Sha256};
 
 use crate::catalog::{self, Engine, Game};
@@ -284,9 +286,29 @@ struct Patched {
     texts: Vec<(usize, String)>,
 }
 
-/// How a title's pixels become colors.
+impl Patched {
+    /// The renamed files with the extension `ext` there are.
+    fn renamed_to(&self, ext: &str, files: &Files) -> impl Iterator<Item = String> {
+        self.renamed
+            .iter()
+            .filter(move |n| has_ext(n, ext) && files.path(n).is_some())
+            .cloned()
+    }
+
+    /// How a picture from the graphics file is shown; `cga`: that of a CGA
+    /// release.
+    fn colors(&self, cga: bool) -> Colors {
+        match self.palette {
+            _ if cga && self.composite => Colors::Composite,
+            Some(palette) => Colors::Palette(palette),
+            None => Colors::Palette(keen_graphics::EGA_PALETTE),
+        }
+    }
+}
+
+/// How a picture's pixels become colors.
 #[derive(Debug, PartialEq, Eq)]
-enum Colors {
+pub(crate) enum Colors {
     Palette([[u8; 3]; 16]),
     /// CGA pixels as a composite monitor shows them.
     Composite,
@@ -410,23 +432,23 @@ fn extract(
     files: &Files,
 ) -> std::result::Result<Title, String> {
     let ext = extension(game);
-    let patch = recipe
-        .and_then(|r| patch_file(r, files))
-        .and_then(|p| files.read(&p))
-        .map(|t| patched(&String::from_utf8_lossy(&t), &ext))
-        .unwrap_or_default();
+    let patch = patch_of(game, recipe, files);
     let (image, cga, scrambled) =
         title(game, version_id, recipe, cover_program, files, &ext, &patch)?;
-    let colors = match patch.palette {
-        _ if cga && patch.composite => Colors::Composite,
-        Some(palette) => Colors::Palette(palette),
-        None => Colors::Palette(keen_graphics::EGA_PALETTE),
-    };
     Ok(Title {
         image,
-        colors,
+        colors: patch.colors(cga),
         scrambled,
     })
+}
+
+/// What the patch file `recipe` applies says about the graphics.
+fn patch_of(game: &Game, recipe: Option<&Recipe>, files: &Files) -> Patched {
+    recipe
+        .and_then(|r| patch_file(r, files))
+        .and_then(|p| files.read(&p))
+        .map(|t| patched(&String::from_utf8_lossy(&t), &extension(game)))
+        .unwrap_or_default()
 }
 
 /// The patch file a recipe applies: its own, or the first one a program it
@@ -637,10 +659,7 @@ fn title(
     // Renamed files come first; only existing ones of the right kind count.
     let candidates = |ext: &str, standard: String| -> Vec<String> {
         patch
-            .renamed
-            .iter()
-            .filter(|n| has_ext(n, ext) && files.path(n).is_some())
-            .cloned()
+            .renamed_to(ext, files)
             .chain(std::iter::once(standard))
             .collect()
     };
@@ -700,127 +719,274 @@ fn title(
             }
             Err(last)
         }
-        Engine::Galaxy => {
-            // A mod's own program may be a changed game executable that
-            // holds its own header and dictionary.
-            let names: Vec<&str> = files.names().collect();
-            // The index entry may name the program whose title is the
-            // cover, where the recipe runs a menu.
-            let program = match recipe {
-                Some(Recipe::Program { program, .. }) => Some(program.as_str()),
-                _ => None,
-            };
-            let mut exes: Vec<String> = cover_program
-                .into_iter()
-                .chain(program)
-                .map(str::to_string)
-                .collect();
-            for exe_name in &exes {
-                let (Some(exe), Some(image)) = (files.read(exe_name), unpacked(files, exe_name))
-                else {
-                    continue;
-                };
-                let Some(own) = own_graphics(&image, &names, ext) else {
-                    continue;
-                };
-                let Some(graph) = files.read(own.graph) else {
-                    continue;
-                };
-                let (graph_name, head, dict) = (
-                    own.graph,
-                    own.head.and_then(|n| files.read(n)),
-                    own.dict.and_then(|n| files.read(n)),
-                );
-                match keen_graphics::galaxy_title(&exe, &graph, head.as_deref(), dict.as_deref()) {
-                    Ok(image) => return Ok((image, false, false)),
-                    Err(e) => last = format!("{graph_name} with {exe_name}: {e}"),
-                }
-            }
-            exes.extend(
-                version_id
-                    .and_then(|id| game.versions.iter().find(|v| v.id == id))
-                    .and_then(|v| v.start.clone())
-                    .into_iter()
-                    .chain(game.executables.iter().cloned())
-                    .filter(|e| names.iter().any(|n| n.eq_ignore_ascii_case(e))),
-            );
-            let head = files.read(
-                patch
-                    .egahead
-                    .as_deref()
-                    .unwrap_or(&format!("EGAHEAD.{ext}")),
-            );
-            let dict = files.read(
-                patch
-                    .egadict
-                    .as_deref()
-                    .unwrap_or(&format!("EGADICT.{ext}")),
-            );
-            let graph_names = patch
-                .egagraph
-                .iter()
-                .cloned()
-                .chain(candidates(ext, format!("EGAGRAPH.{ext}")));
-            for graph_name in graph_names {
-                let Some(graph) = files.read(&graph_name) else {
-                    last = format!("{graph_name} missing");
-                    continue;
-                };
-                for exe_name in &exes {
-                    let Some(exe) = files.read(exe_name) else {
-                        continue;
-                    };
-                    match keen_graphics::galaxy_title(
-                        &exe,
-                        &graph,
-                        head.as_deref(),
-                        dict.as_deref(),
-                    ) {
-                        Ok(image) => return Ok((image, false, false)),
-                        Err(e) => last = format!("{graph_name} with {exe_name}: {e}"),
-                    }
-                }
-            }
-            // The CGA releases. Mods may rename CGAGRAPH (as C16GRAPH in
-            // Keen 4 Composite CGA Edition) and patch their own header in.
-            let cga = format!("CGAGRAPH.{ext}");
-            let mut cga_names: Vec<String> = files
-                .names()
-                .filter(|n| {
-                    let upper = n.to_ascii_uppercase();
-                    upper.ends_with(&format!("GRAPH.{ext}"))
-                        && upper != format!("EGAGRAPH.{ext}")
-                        && upper != cga
-                })
-                .map(str::to_string)
-                .collect();
-            cga_names.push(cga);
-            let heads: Vec<Vec<u8>> = patch
-                .patched_in
-                .iter()
-                .filter(|n| n.to_ascii_uppercase().ends_with(&format!("HEAD.{ext}")))
-                .filter_map(|n| files.read(n))
-                .collect();
-            for cga_name in cga_names {
-                let Some(graph) = files.read(&cga_name) else {
-                    continue;
-                };
-                for exe_name in &exes {
-                    let Some(exe) = files.read(exe_name) else {
-                        continue;
-                    };
-                    let heads = heads.iter().map(|h| Some(h.as_slice())).chain([None]);
-                    for head in heads {
-                        match keen_graphics::galaxy_cga_title(&exe, &graph, head) {
-                            Ok(image) => return Ok((image, true, false)),
-                            Err(e) => last = format!("{cga_name} with {exe_name}: {e}"),
-                        }
-                    }
-                }
-            }
-            Err(last)
+        Engine::Galaxy => galaxy_graphics(
+            game,
+            version_id,
+            recipe,
+            cover_program,
+            files,
+            patch,
+            &|graph, image| graph.title(image),
+        )
+        .map(|(image, cga)| (image, cga, false)),
+    }
+}
+
+/// Reads something from a graphics file, given with the unpacked program.
+type GraphReader<'a, T> =
+    dyn Fn(&EgaGraph, &[u8]) -> std::result::Result<T, keen_graphics::Error> + 'a;
+
+/// What `read` gets from the graphics file a Keen 4-6 game or mod draws
+/// from, given with the unpacked program, and whether that's a CGA release's.
+/// Several files and programs may be tried until one can be read.
+fn galaxy_graphics<T>(
+    game: &Game,
+    version_id: Option<&str>,
+    recipe: Option<&Recipe>,
+    cover_program: Option<&str>,
+    files: &Files,
+    patch: &Patched,
+    read: &GraphReader<'_, T>,
+) -> std::result::Result<(T, bool), String> {
+    let ext = &*extension(game);
+    let mut last = String::from("no graphics");
+    // A mod's own program may be a changed game executable that
+    // holds its own header and dictionary.
+    let names: Vec<&str> = files.names().collect();
+    // The index entry may name the program whose title is the
+    // cover, where the recipe runs a menu.
+    let program = match recipe {
+        Some(Recipe::Program { program, .. }) => Some(program.as_str()),
+        _ => None,
+    };
+    let mut exes: Vec<String> = cover_program
+        .into_iter()
+        .chain(program)
+        .map(str::to_string)
+        .collect();
+    for exe_name in &exes {
+        let Some(image) = unpacked(files, exe_name) else {
+            continue;
+        };
+        let Some(own) = own_graphics(&image, &names, ext) else {
+            continue;
+        };
+        let Some(graph) = files.read(own.graph) else {
+            continue;
+        };
+        let (graph_name, head, dict) = (
+            own.graph,
+            own.head.and_then(|n| files.read(n)),
+            own.dict.and_then(|n| files.read(n)),
+        );
+        let opened = keen_graphics::galaxy_graph(&image, &graph, head.as_deref(), dict.as_deref());
+        match opened.and_then(|g| read(&g, &image)) {
+            Ok(found) => return Ok((found, false)),
+            Err(e) => last = format!("{graph_name} with {exe_name}: {e}"),
         }
     }
+    exes.extend(
+        version_id
+            .and_then(|id| game.versions.iter().find(|v| v.id == id))
+            .and_then(|v| v.start.clone())
+            .into_iter()
+            .chain(game.executables.iter().cloned())
+            .filter(|e| names.iter().any(|n| n.eq_ignore_ascii_case(e))),
+    );
+    let head = files.read(
+        patch
+            .egahead
+            .as_deref()
+            .unwrap_or(&format!("EGAHEAD.{ext}")),
+    );
+    let dict = files.read(
+        patch
+            .egadict
+            .as_deref()
+            .unwrap_or(&format!("EGADICT.{ext}")),
+    );
+    let graph_names = patch
+        .egagraph
+        .iter()
+        .cloned()
+        .chain(patch.renamed_to(ext, files))
+        .chain([format!("EGAGRAPH.{ext}")]);
+    for graph_name in graph_names {
+        let Some(graph) = files.read(&graph_name) else {
+            last = format!("{graph_name} missing");
+            continue;
+        };
+        for exe_name in &exes {
+            let Some(image) = unpacked(files, exe_name) else {
+                continue;
+            };
+            let opened =
+                keen_graphics::galaxy_graph(&image, &graph, head.as_deref(), dict.as_deref());
+            match opened.and_then(|g| read(&g, &image)) {
+                Ok(found) => return Ok((found, false)),
+                Err(e) => last = format!("{graph_name} with {exe_name}: {e}"),
+            }
+        }
+    }
+    // The CGA releases. Mods may rename CGAGRAPH (as C16GRAPH in
+    // Keen 4 Composite CGA Edition) and patch their own header in.
+    let cga = format!("CGAGRAPH.{ext}");
+    let mut cga_names: Vec<String> = files
+        .names()
+        .filter(|n| {
+            let upper = n.to_ascii_uppercase();
+            upper.ends_with(&format!("GRAPH.{ext}"))
+                && upper != format!("EGAGRAPH.{ext}")
+                && upper != cga
+        })
+        .map(str::to_string)
+        .collect();
+    cga_names.push(cga);
+    let heads: Vec<Vec<u8>> = patch
+        .patched_in
+        .iter()
+        .filter(|n| n.to_ascii_uppercase().ends_with(&format!("HEAD.{ext}")))
+        .filter_map(|n| files.read(n))
+        .collect();
+    for cga_name in cga_names {
+        let Some(graph) = files.read(&cga_name) else {
+            continue;
+        };
+        for exe_name in &exes {
+            let Some(image) = unpacked(files, exe_name) else {
+                continue;
+            };
+            let heads = heads.iter().map(|h| Some(h.as_slice())).chain([None]);
+            for head in heads {
+                let opened = keen_graphics::galaxy_cga_graph(&image, &graph, head);
+                match opened.and_then(|g| read(&g, &image)) {
+                    Ok(found) => return Ok((found, true)),
+                    Err(e) => last = format!("{cga_name} with {exe_name}: {e}"),
+                }
+            }
+        }
+    }
+    Err(last)
+}
+
+/// Where the releases have their 16x16 tiles.
+fn tile_layouts(game: &Game) -> &'static [Layout] {
+    const fn layout(starts: &'static [usize], background: usize, foreground: usize) -> Layout {
+        Layout {
+            starts,
+            background,
+            foreground,
+        }
+    }
+    match game.id.as_str() {
+        // Of several that fit as well, the last is taken.
+        "keen4" => {
+            &const {
+                [
+                    // Source mods: Keen Dreams Gold Edition, Atroxian Realm.
+                    layout(&[], 1440, 1206),
+                    layout(&[], 1386, 3214),
+                    // 1.0 and 1.1, later ones, the special demo.
+                    layout(&[515, 523, 478], 1296, 2916),
+                ]
+            }
+        }
+        "keen5" => &const { [layout(&[450], 1512, 2952)] },
+        // The CGA release starts earlier; the demos have fewer.
+        "keen6" => &const { [layout(&[438, 434], 2376, 2736), layout(&[324], 1296, 2736)] },
+        _ => &const { [layout(&[370], 1440, 1206)] },
+    }
+}
+
+/// The tiles the levels of a game or mod are built from, and how to show
+/// them. Mods for Keen 1-3 may have others for each `level`.
+pub(crate) fn tiles(
+    game: &Game,
+    version_id: Option<&str>,
+    recipe: Option<&Recipe>,
+    cover_program: Option<&str>,
+    files: &Files,
+    level: Option<u8>,
+) -> std::result::Result<(Tiles, Colors), String> {
+    let ext = extension(game);
+    let patch = patch_of(game, recipe, files);
+    let (tiles, cga) = match game.engine {
+        Engine::Vorticons => {
+            let name = vorticons_names(game, files, &patch.texts, &ext);
+            let need = |stem: &str| {
+                let name = name(stem);
+                files.read(&name).ok_or(format!("{name} missing"))
+            };
+            let tileset = level.and_then(|level| {
+                let head = files.read(&name("TILEHEAD"))?;
+                files.read(&keen_graphics::vorticons_tileset_name(&head, level.into())?)
+            });
+            let tiles = keen_graphics::vorticons::tiles(
+                &need("EGAHEAD")?,
+                &need("EGALATCH")?,
+                tileset.as_deref(),
+            );
+            (tiles.map_err(|e| e.to_string())?, false)
+        }
+        Engine::Galaxy => galaxy_graphics(
+            game,
+            version_id,
+            recipe,
+            cover_program,
+            files,
+            &patch,
+            &|graph, _| Tiles::from_graph(graph, tile_layouts(game)),
+        )?,
+        Engine::Dreams => dreams_tiles(game, files, &patch)?,
+    };
+    Ok((tiles, patch.colors(cga)))
+}
+
+fn dreams_tiles(
+    game: &Game,
+    files: &Files,
+    patch: &Patched,
+) -> std::result::Result<(Tiles, bool), String> {
+    let mut last = String::from("no graphics");
+    // Often written into the program with `%patchfile`.
+    let part = |named: &Option<String>, stem: &str| {
+        let patched_in = || {
+            patch
+                .patched_in
+                .iter()
+                .find(|n| n.to_ascii_uppercase().starts_with(stem))
+        };
+        files.read(named.as_ref().or_else(patched_in)?)
+    };
+    let head = part(&patch.egahead, "EGAHEAD");
+    let dict = part(&patch.egadict, "EGADICT");
+    let ega = patch
+        .egagraph
+        .iter()
+        .cloned()
+        .chain(patch.renamed_to("EGA", files))
+        .chain(["KDREAMS.EGA".into(), "EGAGRAPH.KDR".into()])
+        .map(|n| (n, false));
+    let cga = ["KDREAMS.CGA", "CGAGRAPH.KDR"].map(|n| (n.to_string(), true));
+    for (name, cga) in ega.chain(cga) {
+        let Some(graph) = files.read(&name) else {
+            continue;
+        };
+        for image in game.executables.iter().filter_map(|e| unpacked(files, e)) {
+            let opened = match &head {
+                Some(head) => EgaGraph::from_files(&graph, head, 4, dict.as_deref(), &image),
+                None => EgaGraph::from_exe(&graph, &image, 4),
+            };
+            let tiles = opened
+                .map(|g| if cga { g.cga() } else { g })
+                .and_then(|g| Tiles::from_graph(&g, tile_layouts(game)));
+            match tiles {
+                Ok(tiles) => return Ok((tiles, cga)),
+                Err(e) => last = format!("{name}: {e}"),
+            }
+        }
+    }
+    Err(last)
 }
 
 fn write_png(image: &Image, colors: &Colors, path: &Path) -> Result<()> {

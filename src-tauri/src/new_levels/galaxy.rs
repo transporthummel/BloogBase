@@ -730,9 +730,15 @@ pub(crate) fn one_line(text: &str) -> String {
     words.strip_suffix('"').unwrap_or(words).to_string()
 }
 
-/// Level `n`'s name in the program, `image` as the patches leave it.
+/// Level `n`'s name in the program, `image` as the patches leave it. Not
+/// one that starts inside a word: a mod wrote other texts there and never
+/// shows the names, like Skater Squirrel.
 pub(crate) fn program_name(image: &[u8], names: usize, n: u16) -> Option<String> {
-    let bytes = image.get(far_pointer(image, names, n)?..)?;
+    let at = far_pointer(image, names, n)?;
+    if image.get(at.checked_sub(1)?)?.is_ascii_alphabetic() {
+        return None;
+    }
+    let bytes = image.get(at..)?;
     let end = bytes.iter().take(64).position(|&b| b == 0)?;
     let name = one_line(&String::from_utf8_lossy(&bytes[..end]));
     (!name.is_empty()).then_some(name)
@@ -1477,5 +1483,8 @@ pub(crate) mod tests {
             Some("Border Villag")
         );
         assert_eq!(program_name(&image, 0x10, 0), None);
+        // Inside "Border".
+        image[0x14] = 0x12;
+        assert_eq!(program_name(&image, 0x10, 1), None);
     }
 }

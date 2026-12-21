@@ -1,5 +1,6 @@
-//! Extracts the title screen of a Commander Keen game from the player's own
-//! game files, to use as its cover (PLAN.md §15). Nothing is shipped: the
+//! Reads the title screen, levels and tiles of a Commander Keen game from the
+//! player's own game files, for its cover (PLAN.md §15) and the "What's
+//! inside" page (§9.8). Nothing is shipped: the
 //! pictures are made locally from files the player has.
 //!
 //! Defensive like `keen-saves`: files come from any version or mod, so a
@@ -10,6 +11,7 @@
 //! - Keen Dreams 1.13: `TITLESCR` in the Softdisk library `KDREAMS.CMP`
 //!   ([`slib`], [`ilbm`]).
 //! - Keen Dreams 1.0 and 1.05: the title map in `GAMEMAPS.KDR` ([`titlemap`]).
+//! - Levels ([`maps`], [`titlemap`], [`vorticons`]) and their tiles ([`tiles`]).
 
 use std::fmt;
 
@@ -21,6 +23,7 @@ pub mod lzexe;
 pub mod maps;
 pub mod pklite;
 pub mod slib;
+pub mod tiles;
 pub mod titlemap;
 pub mod vorticons;
 
@@ -187,29 +190,38 @@ pub fn galaxy_title(
     egadict: Option<&[u8]>,
 ) -> Result<Image, Error> {
     let image = load_image(exe)?;
-    let graph = match egahead {
-        Some(head) => egagraph::EgaGraph::from_files(egagraph, head, 3, egadict, &image)?,
-        // The Keen 4 special demo still has 4-byte offsets, like Keen Dreams.
-        None => egagraph::EgaGraph::from_exe(egagraph, &image, 3)
-            .or_else(|_| egagraph::EgaGraph::from_exe(egagraph, &image, 4))?,
-    };
-    graph.title(&image)
+    galaxy_graph(&image, egagraph, egahead, egadict)?.title(&image)
 }
 
-/// The title screen of a CGA release of Keen 4-6 from its executable and
-/// CGAGRAPH, with the header from a mod's own file if it has one.
-pub fn galaxy_cga_title(
-    exe: &[u8],
-    cgagraph: &[u8],
-    cgahead: Option<&[u8]>,
-) -> Result<Image, Error> {
-    let image = load_image(exe)?;
-    match cgahead {
-        Some(head) => egagraph::EgaGraph::from_files(cgagraph, head, 3, None, &image)?,
-        None => egagraph::EgaGraph::from_exe(cgagraph, &image, 3)?,
+/// EGAGRAPH opened with the unpacked executable `image`, as for
+/// [`galaxy_title`].
+pub fn galaxy_graph<'a>(
+    image: &[u8],
+    egagraph: &'a [u8],
+    egahead: Option<&[u8]>,
+    egadict: Option<&[u8]>,
+) -> Result<egagraph::EgaGraph<'a>, Error> {
+    match egahead {
+        Some(head) => egagraph::EgaGraph::from_files(egagraph, head, 3, egadict, image),
+        // The Keen 4 special demo still has 4-byte offsets, like Keen Dreams.
+        None => egagraph::EgaGraph::from_exe(egagraph, image, 3)
+            .or_else(|_| egagraph::EgaGraph::from_exe(egagraph, image, 4)),
     }
-    .cga()
-    .title(&image)
+}
+
+/// CGAGRAPH, the graphics of a CGA release of Keen 4-6, opened with the
+/// unpacked executable `image` and the header from a mod's own file if it
+/// has one.
+pub fn galaxy_cga_graph<'a>(
+    image: &[u8],
+    cgagraph: &'a [u8],
+    cgahead: Option<&[u8]>,
+) -> Result<egagraph::EgaGraph<'a>, Error> {
+    Ok(match cgahead {
+        Some(head) => egagraph::EgaGraph::from_files(cgagraph, head, 3, None, image)?,
+        None => egagraph::EgaGraph::from_exe(cgagraph, image, 3)?,
+    }
+    .cga())
 }
 
 /// The title screen of Keen Dreams 1.13 from `KDREAMS.CMP`.

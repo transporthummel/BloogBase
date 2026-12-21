@@ -2,6 +2,7 @@
 //! `corpus` runs against a local folder of them.
 
 use keen_graphics::huffman::Dictionary;
+use keen_graphics::tiles::{Layout, Tiles};
 use keen_graphics::{Image, egagraph::EgaGraph, ilbm, lzexe, pklite, slib, vorticons};
 
 /// Root: 0 -> 'A', 1 -> node 253; node 253: 0 -> 'B', 1 -> 'C'.
@@ -737,4 +738,51 @@ fn composite_colors_follow_the_pattern_of_four_pixels() {
     assert_eq!(&white[8 * 3..9 * 3], &[0xFD; 3]);
     let black = Image::from_cga(&[0; 4], 16, 1).unwrap().to_composite_rgb();
     assert!(black.iter().all(|&c| c == 0));
+}
+
+#[test]
+fn tiles_follow_the_sprites_or_stay_where_the_release_has_them() {
+    let sized = |data: &[u8]| [&(data.len() as u32).to_le_bytes()[..], data].concat();
+    // Pictures, masked pictures and sprites, one each, then two chunks of
+    // small tiles, two background tiles and a foreground tile.
+    let game = |sprites: usize| -> (Vec<u8>, Vec<u8>) {
+        let chunks = [
+            sized(&[1, 0, 1, 0]),
+            sized(&[1, 0, 1, 0]),
+            sized(&vec![0; 18 * sprites]),
+            sized(&[1; 4]),
+            sized(&[2; 5]),
+            sized(&[3; 5]),
+            vec![0; 7],
+            vec![0; 9],
+            vec![0xFF; 128],
+            vec![0; 128],
+            [vec![0; 32], vec![0xFF; 128]].concat(),
+            Vec::new(),
+        ];
+        let (mut graph, mut head) = (Vec::new(), Vec::new());
+        for chunk in chunks {
+            head.extend(&(graph.len() as u32).to_le_bytes()[..3]);
+            graph.extend(chunk);
+        }
+        (graph, head)
+    };
+    let layouts = [Layout {
+        starts: &[8],
+        background: 2,
+        foreground: 1,
+    }];
+    // A mod may shorten the sprite table without moving the tiles.
+    for sprites in [1, 0] {
+        let (graph, head) = game(sprites);
+        let graph = EgaGraph::from_files(&graph, &head, 3, None, &[]).unwrap();
+        let tiles = Tiles::from_graph(&graph, &layouts).unwrap();
+        assert_eq!(tiles.background, [Some([15; 256]), Some([0; 256])]);
+        assert_eq!(tiles.foreground, [Some([15; 256])]);
+        let other = [Layout {
+            background: 1,
+            ..layouts[0]
+        }];
+        assert!(Tiles::from_graph(&graph, &other).is_err());
+    }
 }

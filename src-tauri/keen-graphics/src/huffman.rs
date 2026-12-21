@@ -36,18 +36,27 @@ impl Dictionary {
     /// Decodes until `len` bytes are out. Bits are read least significant
     /// first.
     pub fn decode(&self, data: &[u8], len: usize) -> Result<Vec<u8>, Error> {
+        self.decode_with_end(data, len).map(|(out, _)| out)
+    }
+
+    /// How many bytes of `data` hold the first `len` decoded ones.
+    pub fn stored_len(&self, data: &[u8], len: usize) -> Option<usize> {
+        self.decode_with_end(data, len).ok().map(|(_, end)| end)
+    }
+
+    fn decode_with_end(&self, data: &[u8], len: usize) -> Result<(Vec<u8>, usize), Error> {
         let mut out = Vec::with_capacity(len);
         let mut node = ROOT;
         if len == 0 {
-            return Ok(out);
+            return Ok((out, 0));
         }
-        for &byte in data {
+        for (at, &byte) in data.iter().enumerate() {
             for bit in 0..8 {
                 let branch = self.nodes[node][usize::from((byte >> bit) & 1)];
                 if branch < 256 {
                     out.push(branch as u8);
                     if out.len() == len {
-                        return Ok(out);
+                        return Ok((out, at + 1));
                     }
                     node = ROOT;
                 } else {

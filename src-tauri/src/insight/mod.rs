@@ -3,6 +3,7 @@
 //! packs from other mods, and what the "What's inside" page shows.
 
 pub mod files;
+pub mod pictures;
 mod report;
 mod stored;
 

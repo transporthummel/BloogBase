@@ -8,7 +8,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use keen_graphics::maps::{Level, Maps};
-use keen_graphics::titlemap;
+use keen_graphics::{Image, tiles, titlemap};
 use serde::Serialize;
 use specta::Type;
 
@@ -102,43 +102,147 @@ impl From<Level> for Tiles {
     }
 }
 
+/// The profile's game or mod, ready to read.
+pub(super) struct Opened {
+    pub game: &'static Game,
+    layers: Layers,
+    /// The mod plays without the copy's files.
+    own_files: bool,
+    version_id: Option<String>,
+    /// What patch files call the game copy's version.
+    version: Option<&'static str>,
+    mod_id: Option<String>,
+    /// The program whose graphics are the mod's, where it runs a menu.
+    cover_program: Option<String>,
+}
+
+impl Opened {
+    /// As `variant` of it, or the one played.
+    pub fn new(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Opened> {
+        let (profile, mut layers) = match variant {
+            Some(v) => profiles::get_as_variant(db, profile_id, v)?,
+            None => profiles::get(db, profile_id)?,
+        };
+        let game = catalog::game(&profile.game_id)
+            .ok_or_else(|| Error::NotFound(format!("game {}", profile.game_id)))?;
+        let (mut own_files, cover_program) = match &profile.mod_id {
+            Some(id) => (
+                crate::mods::own_files(db, id)?,
+                crate::mods::cover_program(db, id)?,
+            ),
+            None => (false, None),
+        };
+        let version = game
+            .versions
+            .iter()
+            .find(|v| Some(&v.id) == profile.version_id.as_ref())
+            .and_then(|v| v.patch_version.as_deref());
+        // A mod that brings the whole game plays on no copy; any of the game's
+        // tells what is new in it.
+        if profile.mod_id.is_some() && layers.lower.is_none() {
+            layers.lower = any_copy(db, game)?;
+            own_files = true;
+        }
+        Ok(Opened {
+            game,
+            layers,
+            own_files,
+            version_id: profile.version_id,
+            version,
+            mod_id: profile.mod_id,
+            cover_program,
+        })
+    }
+
+    fn recipe(&self) -> &Recipe {
+        recipe_of(&self.layers)
+    }
+
+    /// The tiles its levels are built from, for `level` where they differ.
+    pub fn tiles(
+        &self,
+        level: Option<u8>,
+    ) -> std::result::Result<(tiles::Tiles, covers::Colors), String> {
+        covers::tiles(
+            self.game,
+            self.version_id.as_deref(),
+            Some(self.recipe()),
+            self.cover_program.as_deref(),
+            &covers::Files::new(&own_dirs(&self.layers, self.own_files))
+                .map_err(|e| e.to_string())?,
+            level,
+        )
+        .inspect_err(|e| tracing::info!("no tiles: {e}"))
+    }
+
+    fn maps(&self) -> AllMaps {
+        let dirs = own_dirs(&self.layers, self.own_files);
+        let files = Files(&dirs);
+        Run::new(self.game, self.recipe(), &files, self.version).maps(
+            self.game,
+            self.recipe(),
+            &files,
+            &dirs,
+        )
+    }
+
+    pub fn level_numbers(&self) -> Vec<u8> {
+        self.maps().into_keys().collect()
+    }
+
+    /// Level `n` as the game draws it.
+    pub fn draw(&self, n: u8) -> Option<(Image, covers::Colors)> {
+        let (_, map) = self.maps().remove(&n)?;
+        let (tiles, colors) = self.tiles(Some(n)).ok()?;
+        let foreground = match self.game.engine {
+            // Their second plane is the info plane.
+            Engine::Vorticons => &[][..],
+            _ => map.planes.get(1)?,
+        };
+        let image = tiles.draw(map.width.into(), map.planes.first()?, foreground)?;
+        Some((image, colors))
+    }
+}
+
 /// What the profile's game or mod holds, as `variant` of it, or the one
 /// played.
 pub fn insight(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Insight> {
-    let (profile, mut layers) = match variant {
-        Some(v) => profiles::get_as_variant(db, profile_id, v)?,
-        None => profiles::get(db, profile_id)?,
-    };
-    let game = catalog::game(&profile.game_id)
-        .ok_or_else(|| Error::NotFound(format!("game {}", profile.game_id)))?;
-    let mut own_files = match &profile.mod_id {
-        Some(id) => crate::mods::own_files(db, id)?,
-        None => false,
-    };
-    let version = game
-        .versions
-        .iter()
-        .find(|v| Some(&v.id) == profile.version_id.as_ref())
-        .and_then(|v| v.patch_version.as_deref());
-    // A mod that brings the whole game plays on no copy; any of the game's
-    // tells what is new in it.
-    if profile.mod_id.is_some() && layers.lower.is_none() {
-        layers.lower = any_copy(db, game)?;
-        own_files = true;
-    }
-    let mut insight = read(game, &layers, own_files, version)?;
-    if let Some(id) = &profile.mod_id
+    let opened = Opened::new(db, profile_id, variant)?;
+    let mut insight = read(
+        opened.game,
+        &opened.layers,
+        opened.own_files,
+        opened.version,
+    )?;
+    if let Some(id) = &opened.mod_id
         // A launcher's root holds no title screen of its own.
         && crate::mods::cover_from(db, id)?.is_none()
     {
         insight.new_title = covers::title_changed(
-            game,
-            profile.version_id.as_deref(),
-            crate::mods::cover_program(db, id)?.as_deref(),
-            &layers,
+            opened.game,
+            opened.version_id.as_deref(),
+            opened.cover_program.as_deref(),
+            &opened.layers,
         );
     }
     Ok(insight)
+}
+
+/// The folders whose files the game or mod in `layers` plays with, without
+/// the copy's if it brings its `own_files`.
+fn own_dirs(layers: &Layers, own_files: bool) -> Vec<&Path> {
+    let mut dirs = layers.sources();
+    if own_files && layers.lower.is_some() {
+        dirs.pop();
+    }
+    dirs
+}
+
+fn recipe_of(layers: &Layers) -> &Recipe {
+    layers
+        .mod_layer
+        .as_ref()
+        .map_or(&Recipe::Episode, |m| &m.recipe)
 }
 
 /// The files of a copy of `game` in the library, if there is one: of the
@@ -179,12 +283,9 @@ fn usual_version(game: &Game) -> &'static str {
 /// files call the game copy's.
 fn read(game: &Game, layers: &Layers, own_files: bool, version: Option<&str>) -> Result<Insight> {
     let m = layers.mod_layer.as_ref();
-    let mut dirs = layers.sources();
-    if own_files && layers.lower.is_some() {
-        dirs.pop();
-    }
+    let dirs = own_dirs(layers, own_files);
     let files = Files(&dirs);
-    let recipe = m.map_or(&Recipe::Episode, |m| &m.recipe);
+    let recipe = recipe_of(layers);
     let run = Run::new(game, recipe, &files, version);
     let maps = run.maps(game, recipe, &files, &dirs);
 
@@ -336,11 +437,24 @@ impl Run {
             Some(image.as_ref()?.get(at..)?.to_vec())
         };
         let new = |head: Option<Vec<u8>>| Maps::new(&head?, data.clone());
+        // Skater Squirrel patches the mark its runs start with into the
+        // header after loading it.
+        let tag = |image: &Option<Vec<u8>>| Some(linked(image)?.get(..2)?.to_vec());
+        let patched_tag = tag(&self.image).filter(|t| Some(t) != tag(&self.original).as_ref());
+        let named_head = self
+            .named("maphead")
+            .and_then(|n| read(&n))
+            .map(|mut head| {
+                if let (Some(tag), Some(start)) = (&patched_tag, head.get_mut(..2)) {
+                    start.copy_from_slice(tag);
+                }
+                head
+            });
         // The one that reads the most maps, the first of those: a header
         // that belongs to other maps leads to a few by chance.
         let mut best: Option<(usize, AllMaps)> = None;
         let candidates = [
-            new(self.named("maphead").and_then(|n| read(&n))),
+            new(named_head),
             // The header as a program part, which holds it whole.
             self.named("ckmhead.obj")
                 .and_then(|n| read(&n))
@@ -704,6 +818,41 @@ mod tests {
             .collect::<rusqlite::Result<_>>()
             .unwrap();
         let started = std::time::Instant::now();
+        // Every level drawn, and how many tiles in them there are none of.
+        let pictures = |id: &str| {
+            let opened = Opened::new(&db, id, None).unwrap();
+            let maps = opened.maps();
+            if maps.is_empty() {
+                return "no maps".into();
+            }
+            // Keen 1-3 mods may have others for each level.
+            let (tiles, _) = match opened.tiles(maps.keys().next().copied()) {
+                Ok(tiles) => tiles,
+                Err(e) => return format!("NO TILES: {e}"),
+            };
+            let used = |plane: usize| -> std::collections::BTreeSet<u16> {
+                maps.values()
+                    .filter_map(|(_, m)| m.planes.get(plane))
+                    .flatten()
+                    .copied()
+                    .collect()
+            };
+            let missing = |plane, tiles: &[Option<_>]| {
+                let used = used(plane);
+                let none = |t: &&u16| tiles.get(usize::from(**t)).is_none_or(Option::is_none);
+                used.iter().filter(none).count() * 100 / used.len().max(1)
+            };
+            let behind = missing(0, &tiles.background);
+            let over = match opened.game.engine {
+                Engine::Vorticons => 0,
+                _ => missing(1, &tiles.foreground),
+            };
+            let undrawn = maps.keys().filter(|&&n| n < 3 && opened.draw(n).is_none());
+            format!(
+                "{behind}% and {over}% of its tiles missing, {} undrawn",
+                undrawn.count()
+            )
+        };
         let describe = |id: &str, label: &str| {
             let at = std::time::Instant::now();
             let i = match insight(&db, id, None) {
@@ -715,7 +864,7 @@ mod tests {
                 i.levels.len(),
                 format!(
                     "{label} [{id}]: {} levels, {} new {} changed {} same, title {:?}, \
-                     {} texts, {} patches, {:?}, {:?}",
+                     {} texts, {} patches, {:?}, {}, {:?}",
                     i.levels.len(),
                     count(LevelChange::New),
                     count(LevelChange::Changed),
@@ -724,6 +873,7 @@ mod tests {
                     i.texts.len(),
                     i.patches,
                     i.tool,
+                    pictures(id),
                     at.elapsed()
                 ),
             ))

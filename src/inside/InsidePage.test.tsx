@@ -14,7 +14,15 @@ vi.mock(
 vi.mock("../bindings", async () => {
   const { bindings } = await import("../profile/ProfileDetail.mocks");
   const mocked = bindings();
-  return { ...mocked, commands: { ...mocked.commands, profileInsight: vi.fn() } };
+  return {
+    ...mocked,
+    commands: {
+      ...mocked.commands,
+      profileInsight: vi.fn(),
+      insightMap: vi.fn(),
+      insightTiles: vi.fn(),
+    },
+  };
 });
 
 const level = (number: number, more: Partial<LevelInfo> = {}): LevelInfo => ({
@@ -74,7 +82,7 @@ test("a mod's levels, with what changed", async () => {
   expect(within(attic).getByText("Keen climbs up")).toBeVisible();
   // Keen 1-3 have no names.
   expect(screen.getByText("Level 2").closest("li")).toHaveTextContent("unchanged");
-  expect(screen.queryByRole("heading", { name: "Graphics" })).toBeNull();
+  expect(screen.queryByText("The mod has graphics of its own.")).toBeNull();
 });
 
 test("levels that are all the mod's own aren't marked one by one", async () => {
@@ -91,6 +99,47 @@ test("texts stay folded away until asked for", async () => {
   await userEvent.click(button);
   expect(screen.getByText("Keen wins!")).toBeVisible();
   expect(screen.getByText(/Abiathar 2.9/)).toBeVisible();
+});
+
+test("a level's map opens only when it's picked", async () => {
+  vi.mocked(commands.insightMap).mockResolvedValue({
+    status: "ok",
+    data: "data:image/png;base64,x",
+  });
+  open({ ...empty, levels: [level(1, { name: "The Attic", entry: "Keen climbs up" })] });
+  const card = await screen.findByRole("button", { name: /The Attic/ });
+  expect(commands.insightMap).not.toHaveBeenCalled();
+  await userEvent.click(card);
+  const dialog = screen.getByRole("dialog", { name: "The Attic" });
+  const map = await within(dialog).findByRole("img", { name: "The Attic" });
+  expect(map).toHaveAttribute("src", "data:image/png;base64,x");
+  expect(commands.insightMap).toHaveBeenCalledWith(profile.id, null, 1);
+  expect(within(dialog).getByRole("group", { name: "The Attic" })).toHaveFocus();
+  const twice = within(dialog).getByRole("button", { name: "2×" });
+  await userEvent.click(twice);
+  expect(twice).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("says when a level can't be drawn", async () => {
+  vi.mocked(commands.insightMap).mockResolvedValue({ status: "ok", data: null });
+  open({ ...empty, levels: [level(1)] });
+  await userEvent.click(await screen.findByRole("button", { name: /Level 1/ }));
+  expect(await screen.findByText(/can't draw this level/)).toBeVisible();
+});
+
+test("tiles are read when their section opens", async () => {
+  vi.mocked(commands.insightTiles).mockResolvedValue({
+    status: "ok",
+    data: { background: ["data:a", "data:b"], foreground: null },
+  });
+  open({ ...empty, levels: [level(1)] });
+  const button = await screen.findByRole("button", { name: /Tiles the levels/ });
+  expect(commands.insightTiles).not.toHaveBeenCalled();
+  await userEvent.click(button);
+  expect(await screen.findByText("Tiles 1")).toBeVisible();
+  expect(screen.getByText("Tiles 2")).toBeVisible();
 });
 
 test("says when the levels can't be read", async () => {

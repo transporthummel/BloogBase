@@ -81,12 +81,10 @@ export function usePad(goBack: () => boolean | void) {
       }
       const dt = Math.min(now - last, 50) / 1000;
       last = now;
-      if (scroll.x || scroll.y) {
-        scroller()?.scrollBy({
-          left: scroll.x * SCROLL_SPEED * dt,
-          top: scroll.y * SCROLL_SPEED * dt,
-          behavior: "instant",
-        });
+      const by = SCROLL_SPEED * dt;
+      if (scroll.y) scroller()?.scrollBy({ top: scroll.y * by, behavior: "instant" });
+      if (scroll.x) {
+        scroller(document, true)?.scrollBy({ left: scroll.x * by, behavior: "instant" });
       }
       frame = requestAnimationFrame(loop);
     };

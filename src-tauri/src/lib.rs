@@ -105,6 +105,8 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::list_screenshots,
             commands::profile_cover,
             commands::profile_insight,
+            commands::insight_map,
+            commands::insight_tiles,
             commands::mods_after_removal,
             commands::delete_screenshot,
             commands::list_videos,

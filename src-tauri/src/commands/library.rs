@@ -11,6 +11,7 @@ use crate::covers;
 use crate::db::Db;
 use crate::error::CommandResult;
 use crate::free_games::{self, FreeGame};
+use crate::insight::pictures::{self, TileSheets};
 use crate::insight::{self, Insight};
 use crate::jobs::{self, Job, JobKind};
 use crate::launcher::Running;
@@ -104,6 +105,29 @@ pub async fn profile_insight(
     variant: Option<String>,
 ) -> CommandResult<Insight> {
     blocking(move || insight::insight(&app.state::<Db>(), &profile_id, variant.as_deref())).await
+}
+
+/// A picture of level `level` of the profile's game or mod, as a `data:`
+/// URL; `None` where it can't be drawn.
+#[tauri::command]
+pub async fn insight_map(
+    app: AppHandle,
+    profile_id: String,
+    variant: Option<String>,
+    level: u8,
+) -> CommandResult<Option<String>> {
+    blocking(move || pictures::level(&app.state::<Db>(), &profile_id, variant.as_deref(), level))
+        .await
+}
+
+/// Pictures of all tiles of the profile's game or mod.
+#[tauri::command]
+pub async fn insight_tiles(
+    app: AppHandle,
+    profile_id: String,
+    variant: Option<String>,
+) -> CommandResult<TileSheets> {
+    blocking(move || pictures::tiles(&app.state::<Db>(), &profile_id, variant.as_deref())).await
 }
 
 /// A mod played on a copy of a game and, were the copy removed, the copy

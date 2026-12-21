@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { type ReactNode, useLayoutEffect } from "react";
+import { type ReactNode, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type Insight, type LevelInfo, type Profile } from "../bindings";
 import { errorMessage } from "../errors";
@@ -15,6 +15,8 @@ import { Disclosure } from "../ui/Disclosure";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
+import { LevelMap } from "./LevelMap";
+import { TileSheets } from "./TileSheets";
 
 export function InsideRoute() {
   const { profileId } = useParams({ from: "/profiles/$profileId/inside" });
@@ -74,15 +76,22 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
       <Summary profile={profile} insight={insight} />
       <Section title={t("inside.levels")}>
         {insight.levels.length > 0 ? (
-          <Levels levels={insight.levels} />
+          <Levels profile={profile} levels={insight.levels} />
         ) : (
           <p className="text-sm text-muted">{t("inside.noLevels")}</p>
         )}
       </Section>
-      {!!contents?.graphics && (
+      {(!!contents?.graphics || insight.levels.length > 0) && (
         <Section title={t("inside.graphics")}>
-          <p className="text-sm">{t("inside.graphicsText")}</p>
-          <Files names={files.graphics} />
+          {!!contents?.graphics && (
+            <>
+              <p className="text-sm">{t("inside.graphicsText")}</p>
+              <Files names={files.graphics} />
+            </>
+          )}
+          <Disclosure title={t("inside.showTiles")} level={3}>
+            <TileSheets profile={profile} />
+          </Disclosure>
         </Section>
       )}
       {!!contents?.sound && (
@@ -167,53 +176,71 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Levels({ levels }: { levels: LevelInfo[] }) {
+function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState<LevelInfo | null>(null);
+  const title = (l: LevelInfo) =>
+    l.name ??
+    (l.kind === "worldMap"
+      ? t("inside.worldMap")
+      : l.kind === "scene"
+        ? t("inside.scene")
+        : t("inside.level", { number: l.number }));
   // Where every one is the mod's own, the summary says so once.
   const mixed = levels.some((l) => l.change === "same");
   return (
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2">
-      {levels.map((l) => {
-        const kept = l.change === "same";
-        return (
-          <li
-            key={l.number}
-            className="flex items-start gap-3 rounded-lg border border-border bg-surface px-3 py-2"
-          >
-            <span
-              className="w-6 shrink-0 pt-1 text-right font-pixel text-[0.6rem] text-muted"
-              aria-hidden
-            >
-              {l.number}
-            </span>
-            <div className="min-w-0 flex-1 select-text">
-              <p className={`text-sm font-semibold ${kept ? "text-muted" : ""}`}>
-                {l.name ??
-                  (l.kind === "worldMap"
-                    ? t("inside.worldMap")
-                    : l.kind === "scene"
-                      ? t("inside.scene")
-                      : t("inside.level", { number: l.number }))}
-              </p>
-              {l.entry && <p className="text-sm text-muted">{l.entry}</p>}
-              <p className="text-xs text-muted">
-                {[
-                  l.name !== null && l.kind === "worldMap" && t("inside.worldMap"),
-                  l.name !== null && l.kind === "scene" && t("inside.scene"),
-                  t("inside.size", { width: l.width, height: l.height }),
-                  kept && t("inside.same"),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            </div>
-            {mixed && (l.change === "new" || l.change === "changed") && (
-              <Badge>{t(l.change === "new" ? "inside.new" : "inside.changed")}</Badge>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <p className="text-sm text-muted">{t("inside.openLevel")}</p>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2">
+        {levels.map((l) => {
+          const kept = l.change === "same";
+          return (
+            <li key={l.number} className="grid">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setOpen(l)}
+                className="flex items-start gap-3 rounded-lg border border-border bg-surface px-3 py-2 text-left transition hover:border-muted hover:bg-surface-raised"
+              >
+                <span
+                  className="w-6 shrink-0 pt-1 text-right font-pixel text-[0.6rem] text-muted"
+                  aria-hidden
+                >
+                  {l.number}
+                </span>
+                <span className="grid min-w-0 flex-1">
+                  <span className={`text-sm font-semibold ${kept ? "text-muted" : ""}`}>
+                    {title(l)}
+                  </span>
+                  {l.entry && <span className="text-sm text-muted">{l.entry}</span>}
+                  <span className="text-xs text-muted">
+                    {[
+                      l.name !== null && l.kind === "worldMap" && t("inside.worldMap"),
+                      l.name !== null && l.kind === "scene" && t("inside.scene"),
+                      t("inside.size", { width: l.width, height: l.height }),
+                      kept && t("inside.same"),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </span>
+                {mixed && (l.change === "new" || l.change === "changed") && (
+                  <Badge>{t(l.change === "new" ? "inside.new" : "inside.changed")}</Badge>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {open && (
+        <LevelMap
+          profile={profile}
+          level={open}
+          title={title(open)}
+          onClose={() => setOpen(null)}
+        />
+      )}
+    </>
   );
 }
 

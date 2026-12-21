@@ -355,6 +355,7 @@ dependencies = [
 name = "bloogbase"
 version = "1.7.0"
 dependencies = [
+ "base64 0.23.1",
  "cfb 0.17.0",
  "flate2",
  "gdk",
