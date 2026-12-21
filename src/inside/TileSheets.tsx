@@ -45,14 +45,21 @@ function Sheet({ label, src }: { label: string; src: string }) {
   return (
     <figure className="grid min-w-0 gap-2">
       <figcaption className="text-sm font-semibold">{label}</figcaption>
-      <div
-        role="group"
-        aria-label={label}
-        tabIndex={0}
-        className="max-h-[70vh] overflow-auto rounded-lg border border-border bg-surface-raised"
-      >
-        <img src={src} alt="" className="max-w-none [image-rendering:pixelated]" />
-      </div>
+      <SheetImage label={label} src={src} />
     </figure>
+  );
+}
+
+/** Scrolls where the sheet is bigger than there is room for. */
+export function SheetImage({ label, src }: { label: string; src: string }) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      tabIndex={0}
+      className="max-h-[70vh] w-fit max-w-full overflow-auto rounded-lg border border-border bg-surface-raised"
+    >
+      <img src={src} alt="" className="max-w-none [image-rendering:pixelated]" />
+    </div>
   );
 }

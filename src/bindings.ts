@@ -78,6 +78,11 @@ export const commands = {
 	/** Pictures of all tiles of the profile's game or mod. */
 	insightTiles: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<TileSheets, CommandError>(__TAURI_INVOKE("insight_tiles", { profileId, variant }, options)),
 	/**
+	 * Pictures of the menus, sprites and such of the profile's game, or those
+	 * a mod has of its own.
+	 */
+	insightGraphics: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<GraphicsSheets, CommandError>(__TAURI_INVOKE("insight_graphics", { profileId, variant }, options)),
+	/**
 	 * Where the mods played on `install_id` go when it is removed without
 	 * them: the removal dialog of one of several versions names it.
 	 */
@@ -946,6 +951,17 @@ export type GameVersion = {
 	 *  so patches fit too.
 	 */
 	repackaged?: boolean,
+};
+
+/**
+ *  The pictures and sprites of a game, or those of a mod that the game
+ *  doesn't have.
+ */
+export type GraphicsSheets = {
+	/**  Menus, title and story. */
+	pictures?: Sheet | null,
+	/**  Keen, enemies and items. */
+	sprites?: Sheet | null,
 };
 
 /**  What to bring in besides the game or mod and its saves. */
@@ -1903,6 +1919,16 @@ export type SetupStatus = {
 	hasInstalls: boolean,
 	/**  The wizard step to resume at; `None` when it isn't running. */
 	step?: string | null,
+};
+
+export type Sheet = {
+	/**  A `data:` URL of a PNG; `None` where a mod has none of its own. */
+	image?: string | null,
+	/**  How many are on it, of how many there are. */
+	shown: number,
+	total: number,
+	/**  Whether those the game has too were left out. */
+	compared: boolean,
 };
 
 export type SoundDevice = "pcSpeaker" | "soundBlaster";

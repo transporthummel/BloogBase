@@ -12,6 +12,7 @@ use std::time::UNIX_EPOCH;
 
 use keen_graphics::Image;
 use keen_graphics::egagraph::EgaGraph;
+use keen_graphics::graphics::Graphics;
 use keen_graphics::tiles::{Layout, Tiles};
 use sha2::{Digest, Sha256};
 
@@ -937,16 +938,53 @@ pub(crate) fn tiles(
             &patch,
             &|graph, _| Tiles::from_graph(graph, tile_layouts(game)),
         )?,
-        Engine::Dreams => dreams_tiles(game, files, &patch)?,
+        Engine::Dreams => dreams_graphics(game, files, &patch, &|graph, _| {
+            Tiles::from_graph(graph, tile_layouts(game))
+        })?,
     };
     Ok((tiles, patch.colors(cga)))
 }
 
-fn dreams_tiles(
+/// The pictures and sprites of a game or mod, and how to show them.
+pub(crate) fn graphics(
+    game: &Game,
+    version_id: Option<&str>,
+    recipe: Option<&Recipe>,
+    cover_program: Option<&str>,
+    files: &Files,
+) -> std::result::Result<(Graphics, Colors), String> {
+    let patch = patch_of(game, recipe, files);
+    let read: &GraphReader<Graphics> = &|graph, _| Graphics::from_graph(graph);
+    let (graphics, cga) = match game.engine {
+        Engine::Vorticons => {
+            let name = vorticons_names(game, files, &patch.texts, &extension(game));
+            let need = |stem: &str| {
+                let name = name(stem);
+                files.read(&name).ok_or(format!("{name} missing"))
+            };
+            let graphics = keen_graphics::vorticons::graphics(
+                &need("EGAHEAD")?,
+                &need("EGALATCH")?,
+                &need("EGASPRIT")?,
+            );
+            (graphics.map_err(|e| e.to_string())?, false)
+        }
+        Engine::Galaxy => {
+            galaxy_graphics(game, version_id, recipe, cover_program, files, &patch, read)?
+        }
+        Engine::Dreams => dreams_graphics(game, files, &patch, read)?,
+    };
+    Ok((graphics, patch.colors(cga)))
+}
+
+/// What `read` gets from Keen Dreams' graphics file, as
+/// [`galaxy_graphics`].
+fn dreams_graphics<T>(
     game: &Game,
     files: &Files,
     patch: &Patched,
-) -> std::result::Result<(Tiles, bool), String> {
+    read: &GraphReader<'_, T>,
+) -> std::result::Result<(T, bool), String> {
     let mut last = String::from("no graphics");
     // Often written into the program with `%patchfile`.
     let part = |named: &Option<String>, stem: &str| {
@@ -977,11 +1015,11 @@ fn dreams_tiles(
                 Some(head) => EgaGraph::from_files(&graph, head, 4, dict.as_deref(), &image),
                 None => EgaGraph::from_exe(&graph, &image, 4),
             };
-            let tiles = opened
+            let found = opened
                 .map(|g| if cga { g.cga() } else { g })
-                .and_then(|g| Tiles::from_graph(&g, tile_layouts(game)));
-            match tiles {
-                Ok(tiles) => return Ok((tiles, cga)),
+                .and_then(|g| read(&g, &image));
+            match found {
+                Ok(found) => return Ok((found, cga)),
                 Err(e) => last = format!("{name}: {e}"),
             }
         }

@@ -1,9 +1,13 @@
 //! Pictures for the "What's inside" page (`.local/plans/mod-insight.md`,
-//! phase 2): a level as the game draws it, and all tiles. Made when asked
+//! phases 2 and 3): a level as the game draws it, all tiles, and the pictures
+//! and sprites a mod has of its own. Made when asked
 //! for and handed over as `data:` URLs; nothing is stored.
+
+use std::collections::HashSet;
 
 use base64::Engine as _;
 use keen_graphics::Image;
+use keen_graphics::graphics::{arrange, is_blank};
 use keen_graphics::tiles::{TRANSPARENT, Tiles, sheet};
 use serde::Serialize;
 use specta::Type;
@@ -70,6 +74,81 @@ pub fn tiles(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<TileShe
     })
 }
 
+/// How wide a sheet of pictures or sprites is: two screens.
+const SHEET_WIDTH: usize = 2 * 320 + 4;
+
+/// The pictures and sprites of a game, or those of a mod that the game
+/// doesn't have.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GraphicsSheets {
+    /// Menus, title and story.
+    pub pictures: Option<Sheet>,
+    /// Keen, enemies and items.
+    pub sprites: Option<Sheet>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Sheet {
+    /// A `data:` URL of a PNG; `None` where a mod has none of its own.
+    pub image: Option<String>,
+    /// How many are on it, of how many there are.
+    pub shown: u32,
+    pub total: u32,
+    /// Whether those the game has too were left out.
+    pub compared: bool,
+}
+
+/// The pictures and sprites of the profile's game or mod; none where they
+/// can't be read.
+pub fn graphics(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<GraphicsSheets> {
+    let opened = Opened::new(db, profile_id, variant)?;
+    let (own, colors, below) = match opened.graphics() {
+        Ok(found) => found,
+        Err(e) => {
+            tracing::info!("no pictures: {e}");
+            return Ok(GraphicsSheets::default());
+        }
+    };
+    let below = below.as_ref();
+    let sheet = |own: &[Option<Image>], below: Option<&[Option<Image>]>| {
+        let (images, total) = own_images(own, below);
+        (total > 0).then(|| Sheet {
+            image: arrange(&images, SHEET_WIDTH).and_then(|i| data_url(&i, &colors)),
+            shown: images.len() as u32,
+            total: total as u32,
+            compared: below.is_some(),
+        })
+    };
+    Ok(GraphicsSheets {
+        pictures: sheet(&own.pictures, below.map(|b| &*b.pictures)),
+        sprites: sheet(&own.sprites, below.map(|b| &*b.sprites)),
+    })
+}
+
+/// Those of `own` that aren't in `below` under any number, as releases
+/// number them differently, and how many there are in all. Blank ones don't
+/// count.
+fn own_images<'a>(
+    own: &'a [Option<Image>],
+    below: Option<&[Option<Image>]>,
+) -> (Vec<&'a Image>, usize) {
+    let all: Vec<&Image> = own.iter().flatten().filter(|i| !is_blank(i)).collect();
+    let known: HashSet<(usize, &[u8])> = below
+        .unwrap_or_default()
+        .iter()
+        .flatten()
+        .map(|i| (i.width, &*i.pixels))
+        .collect();
+    let total = all.len();
+    let new = all
+        .into_iter()
+        .filter(|i| !known.contains(&(i.width, &*i.pixels)))
+        .collect();
+    (new, total)
+}
+
 fn data_url(image: &Image, colors: &Colors) -> Option<String> {
     let png = png(image, colors).ok()?;
     let data = base64::engine::general_purpose::STANDARD.encode(png);
@@ -104,6 +183,23 @@ fn png(image: &Image, colors: &Colors) -> std::result::Result<Vec<u8>, png::Enco
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_mods_own_images_are_those_the_game_has_nowhere() {
+        let image = |color: u8| {
+            Some(Image {
+                width: 8,
+                height: 1,
+                pixels: vec![color; 8],
+            })
+        };
+        let own = [image(1), image(2), None, image(0), image(TRANSPARENT)];
+        let game = [image(5), image(1)];
+        let (new, total) = own_images(&own, Some(&game));
+        assert_eq!((new, total), (vec![own[1].as_ref().unwrap()], 2));
+        // A game's are all shown.
+        assert_eq!(own_images(&own, None).0.len(), 2);
+    }
 
     #[test]
     fn writes_the_palette_and_what_shows_through() {

@@ -15,6 +15,7 @@ import { Disclosure } from "../ui/Disclosure";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
+import { GraphicsSheets } from "./GraphicsSheets";
 import { LevelMap } from "./LevelMap";
 import { TileSheets } from "./TileSheets";
 
@@ -89,6 +90,12 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
               <Files names={files.graphics} />
             </>
           )}
+          <Disclosure title={t("inside.sprites")} level={3}>
+            <GraphicsSheets profile={profile} kind="sprites" label={t("inside.sprites")} />
+          </Disclosure>
+          <Disclosure title={t("inside.pictures")} level={3}>
+            <GraphicsSheets profile={profile} kind="pictures" label={t("inside.pictures")} />
+          </Disclosure>
           <Disclosure title={t("inside.showTiles")} level={3}>
             <TileSheets profile={profile} />
           </Disclosure>

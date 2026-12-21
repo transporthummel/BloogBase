@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use keen_graphics::graphics::Graphics;
 use keen_graphics::maps::{Level, Maps};
 use keen_graphics::{Image, tiles, titlemap};
 use serde::Serialize;
@@ -175,6 +176,28 @@ impl Opened {
         .inspect_err(|e| tracing::info!("no tiles: {e}"))
     }
 
+    /// Its pictures and sprites, and those of what it's played over (the
+    /// base mod or the game copy); without the latter for a game.
+    pub fn graphics(
+        &self,
+    ) -> std::result::Result<(Graphics, covers::Colors, Option<Graphics>), String> {
+        let version = self.version_id.as_deref();
+        let read = |dirs: &[&Path], recipe, program| {
+            let files = covers::Files::new(dirs).map_err(|e| e.to_string())?;
+            covers::graphics(self.game, version, recipe, program, &files)
+        };
+        let (own, colors) = read(
+            &own_dirs(&self.layers, self.own_files),
+            Some(self.recipe()),
+            self.cover_program.as_deref(),
+        )?;
+        let below = below_dirs(&self.layers);
+        let below = (!below.is_empty())
+            .then(|| read(&below, None, None))
+            .and_then(std::result::Result::ok);
+        Ok((own, colors, below.map(|(g, _)| g)))
+    }
+
     fn maps(&self) -> AllMaps {
         let dirs = own_dirs(&self.layers, self.own_files);
         let files = Files(&dirs);
@@ -238,6 +261,18 @@ fn own_dirs(layers: &Layers, own_files: bool) -> Vec<&Path> {
     dirs
 }
 
+/// The folders of what a mod is played over; none for a game.
+fn below_dirs(layers: &Layers) -> Vec<&Path> {
+    let Some(m) = &layers.mod_layer else {
+        return Vec::new();
+    };
+    m.base
+        .as_deref()
+        .into_iter()
+        .chain(layers.lower.as_deref())
+        .collect()
+}
+
 fn recipe_of(layers: &Layers) -> &Recipe {
     layers
         .mod_layer
@@ -289,12 +324,7 @@ fn read(game: &Game, layers: &Layers, own_files: bool, version: Option<&str>) ->
     let run = Run::new(game, recipe, &files, version);
     let maps = run.maps(game, recipe, &files, &dirs);
 
-    let below_dirs: Vec<&Path> = m
-        .and_then(|m| m.base.as_deref())
-        .into_iter()
-        .chain(layers.lower.as_deref())
-        .filter(|_| m.is_some())
-        .collect();
+    let below_dirs = below_dirs(layers);
     let below = (!below_dirs.is_empty()).then(|| {
         let files = Files(&below_dirs);
         let episode = Run::new(game, &Recipe::Episode, &files, version);
@@ -849,8 +879,22 @@ mod tests {
             };
             let undrawn = maps.keys().filter(|&&n| n < 3 && opened.draw(n).is_none());
             format!(
-                "{behind}% and {over}% of its tiles missing, {} undrawn",
-                undrawn.count()
+                "{behind}% and {over}% of its tiles missing, {} undrawn, {}",
+                undrawn.count(),
+                match crate::insight::pictures::graphics(&db, id, None).unwrap() {
+                    g if g.sprites.is_none() => "NO SPRITES".into(),
+                    g => {
+                        let count = |s: Option<crate::insight::pictures::Sheet>| {
+                            s.map(|s| format!("{}/{}", s.shown, s.total))
+                                .unwrap_or_default()
+                        };
+                        format!(
+                            "pictures {} sprites {}",
+                            count(g.pictures),
+                            count(g.sprites)
+                        )
+                    }
+                }
             )
         };
         let describe = |id: &str, label: &str| {

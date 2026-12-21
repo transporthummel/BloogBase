@@ -219,6 +219,66 @@ pub fn tiles(
     })
 }
 
+/// The bitmaps of `EGALATCH` and the sprites of `EGASPRIT`. A sprite is
+/// listed four times over, moved on by two pixels each; the first is taken.
+pub fn graphics(
+    egahead: &[u8],
+    egalatch: &[u8],
+    egasprit: &[u8],
+) -> Result<crate::graphics::Graphics, Error> {
+    let header = Header::parse(egahead)?;
+    let latch = latch(&header, egalatch)?;
+    let planes: Vec<&[u8]> = latch.chunks_exact(header.plane_size).take(4).collect();
+    let u16_in = |e: &[u8], at: usize| usize::from(u16::from_le_bytes([e[at], e[at + 1]]));
+    let u32_at = |at: usize| {
+        let bytes = egahead.get(at..at + 4)?.try_into().ok()?;
+        Some(u32::from_le_bytes(bytes) as usize)
+    };
+    let count = |at: usize| u16_in(egahead, at + header.shift);
+    let entry = |table: usize, n: usize, len: usize| egahead.get(table + n * len..)?.get(..len);
+
+    let table = u32_at(8).unwrap_or(0);
+    let pictures = (0..count(34)).map(|n| {
+        let e = entry(table, n, 16)?;
+        let (w, h) = (u16_in(e, 0), u16_in(e, 2));
+        let at = u32::from_le_bytes(e[4..8].try_into().ok()?) as usize;
+        if w == 0 || h == 0 || w > 80 || h > 480 {
+            return None;
+        }
+        let mut screen = Screen {
+            width: w * 8,
+            height: h,
+            pixels: vec![0; w * 8 * h],
+        };
+        screen.draw(&planes, header.bitmaps + at, w, h, 0, 0).ok()?;
+        Some(Image {
+            width: w * 8,
+            height: h,
+            pixels: screen.pixels,
+        })
+    });
+
+    let sprites = if header.flags() & SPRITES_COMPRESSED != 0 {
+        lzw(egasprit)?
+    } else {
+        egasprit.to_vec()
+    };
+    let (table, plane_size) = (u32_at(12).unwrap_or(0), u32_at(4).unwrap_or(0));
+    let sprite = |n: usize| {
+        let e = entry(table, n, 4 * 32)?;
+        let (w, h) = (u16_in(e, 0), u16_in(e, 2));
+        let at = u16_in(e, 4) + u16_in(e, 6) * 16;
+        // The mask is the fifth plane.
+        let plane = |p: usize| sprites.get(p * plane_size + at..)?.get(..w * h);
+        let data = [plane(4)?, plane(0)?, plane(1)?, plane(2)?, plane(3)?].concat();
+        crate::graphics::masked_image(&data, w, h, false)
+    };
+    Ok(crate::graphics::Graphics {
+        pictures: pictures.collect(),
+        sprites: (0..count(40)).map(sprite).collect(),
+    })
+}
+
 /// The title screen from `EGAHEAD`, `EGALATCH` and `LEVEL90` of Keen 1-3,
 /// with the tiles from a `tileset` file if the mod has one, on a screen
 /// `width` by `height` pixels: 320x200, or more for mods that switch to a

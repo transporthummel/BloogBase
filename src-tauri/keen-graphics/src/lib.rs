@@ -12,11 +12,13 @@
 //!   ([`slib`], [`ilbm`]).
 //! - Keen Dreams 1.0 and 1.05: the title map in `GAMEMAPS.KDR` ([`titlemap`]).
 //! - Levels ([`maps`], [`titlemap`], [`vorticons`]) and their tiles ([`tiles`]).
+//! - Pictures and sprites ([`graphics`]).
 
 use std::fmt;
 
 pub mod composite;
 pub mod egagraph;
+pub mod graphics;
 pub mod huffman;
 pub mod ilbm;
 pub mod lzexe;

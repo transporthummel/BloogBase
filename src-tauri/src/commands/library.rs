@@ -11,7 +11,7 @@ use crate::covers;
 use crate::db::Db;
 use crate::error::CommandResult;
 use crate::free_games::{self, FreeGame};
-use crate::insight::pictures::{self, TileSheets};
+use crate::insight::pictures::{self, GraphicsSheets, TileSheets};
 use crate::insight::{self, Insight};
 use crate::jobs::{self, Job, JobKind};
 use crate::launcher::Running;
@@ -128,6 +128,17 @@ pub async fn insight_tiles(
     variant: Option<String>,
 ) -> CommandResult<TileSheets> {
     blocking(move || pictures::tiles(&app.state::<Db>(), &profile_id, variant.as_deref())).await
+}
+
+/// Pictures of the menus, sprites and such of the profile's game, or those
+/// a mod has of its own.
+#[tauri::command]
+pub async fn insight_graphics(
+    app: AppHandle,
+    profile_id: String,
+    variant: Option<String>,
+) -> CommandResult<GraphicsSheets> {
+    blocking(move || pictures::graphics(&app.state::<Db>(), &profile_id, variant.as_deref())).await
 }
 
 /// A mod played on a copy of a game and, were the copy removed, the copy
