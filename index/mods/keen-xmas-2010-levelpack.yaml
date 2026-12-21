@@ -1,0 +1,189 @@
+id: keen-xmas-2010-levelpack
+name: "Keen XMas 2010 Levelpack"
+game: keen1
+authors: ["Commander Spleen", "Szemi", "Tulip", "VikingBoyBilly"]
+authorLinks:
+  "Commander Spleen": https://keenwiki.shikadi.net/wiki/User:Commander_Spleen
+  "Szemi": https://keenwiki.shikadi.net/wiki/User:Szemigi
+  "Tulip": https://keenwiki.shikadi.net/wiki/User:Tulip
+  "VikingBoyBilly": https://keenwiki.shikadi.net/wiki/User:VikingBoyBilly
+released: 2010-12-24
+added: 2026-12-21
+type: levelpack
+description: "Four Christmas levels in the style of A Christmas Mod, each by another modder: Commander Spleen, Szemi, Tulip and VikingBoyBilly."
+translations:
+  de:
+    description: "Vier Weihnachtslevels im Stil von A Christmas Mod, jedes von einem anderen Modder: Commander Spleen, Szemi, Tulip und VikingBoyBilly."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Keen_XMas_2010_Levelpack
+  pckf: https://pckf.com/viewtopic.php?t=1765
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/Keen1/l.tulip.k1.2010-12-24.zip
+    sha256: a8237358c26cd281ff302a17b24953f42aed832663bcea2aea7b47bf96cd37dc
+    size: 501532
+    fingerprint:
+      sha256: be2aaf2201c220c16d585a62053c47663b5e0e371a7ffb17a222fbc36f66ef9b
+      files:
+        [
+          blox.tli,
+          BOINK.BEH,
+          CK1PATCH.EXE,
+          ED.CK1,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          LEVEL06.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          patches.pat,
+          SOUNDS.CK1,
+          STATUS.CK1,
+          STORYTXT.CK1,
+          YORP.BEH,
+          "~xmas.BAT",
+        ]
+# The patch names no version; the mod brings its own KEEN1.EXE (v1.31), so it
+# runs on any version of the game.
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: patches.pat
+minAppVersion: 1.4.0
+variants:
+  - id: spleen
+    default: true
+    name: "Commander Spleen"
+    description: "The level by Commander Spleen."
+    translations:
+      de:
+        name: "Commander Spleen"
+        description: "Das Level von Commander Spleen."
+    root: "Spleen"
+    fingerprint:
+      sha256: be2aaf2201c220c16d585a62053c47663b5e0e371a7ffb17a222fbc36f66ef9b
+      files:
+        [
+          "blox.tli",
+          "BOINK.BEH",
+          "CK1PATCH.EXE",
+          "ED.CK1",
+          "EGAHEAD.CK1",
+          "EGALATCH.CK1",
+          "EGASPRIT.CK1",
+          "ENDTEXT.CK1",
+          "HELPTEXT.CK1",
+          "KEEN1.EXE",
+          "LEVEL06.CK1",
+          "LEVEL80.CK1",
+          "LEVEL81.CK1",
+          "LEVEL90.CK1",
+          "patches.pat",
+          "SOUNDS.CK1",
+          "STATUS.CK1",
+          "STORYTXT.CK1",
+          "YORP.BEH",
+          "~xmas.BAT",
+        ]
+  - id: szemi
+    name: "Szemi"
+    description: "The level by Szemi."
+    translations:
+      de:
+        name: "Szemi"
+        description: "Das Level von Szemi."
+    root: "Szemi"
+    fingerprint:
+      sha256: b916f6c7507aef6b572871c9ae43762c8ca20a3545b37e58fd5806b830c995d1
+      files:
+        [
+          "blox.tli",
+          "BOINK.BEH",
+          "CK1PATCH.EXE",
+          "ED.CK1",
+          "EGAHEAD.CK1",
+          "EGALATCH.CK1",
+          "EGASPRIT.CK1",
+          "ENDTEXT.CK1",
+          "HELPTEXT.CK1",
+          "KEEN1.EXE",
+          "LEVEL06.CK1",
+          "LEVEL80.CK1",
+          "LEVEL81.CK1",
+          "LEVEL90.CK1",
+          "patches.pat",
+          "SOUNDS.CK1",
+          "STATUS.CK1",
+          "STORYTXT.CK1",
+          "YORP.BEH",
+          "~xmas.BAT",
+        ]
+  - id: tulip
+    name: "Tulip"
+    description: "The level by Tulip."
+    translations:
+      de:
+        name: "Tulip"
+        description: "Das Level von Tulip."
+    root: "Tulip"
+    fingerprint:
+      sha256: 45b0241a4e983d770ba0a49bb350eedc585bba8ef93b31e1fdb0b90aa150d074
+      files:
+        [
+          "blox.tli",
+          "BOINK.BEH",
+          "CK1PATCH.EXE",
+          "ED.CK1",
+          "EGAHEAD.CK1",
+          "EGALATCH.CK1",
+          "EGASPRIT.CK1",
+          "ENDTEXT.CK1",
+          "HELPTEXT.CK1",
+          "KEEN1.EXE",
+          "LEVEL06.CK1",
+          "LEVEL80.CK1",
+          "LEVEL81.CK1",
+          "LEVEL90.CK1",
+          "patches.pat",
+          "SOUNDS.CK1",
+          "STATUS.CK1",
+          "STORYTXT.CK1",
+          "YORP.BEH",
+          "~xmas.BAT",
+        ]
+  - id: vbb
+    name: "VikingBoyBilly"
+    description: "The level by VikingBoyBilly."
+    translations:
+      de:
+        name: "VikingBoyBilly"
+        description: "Das Level von VikingBoyBilly."
+    root: "VBB"
+    fingerprint:
+      sha256: 57223e5d8304cd99d550b2490d19125bdba269bbe3b1b15f142f7628cda147a5
+      files:
+        [
+          "blox.tli",
+          "BOINK.BEH",
+          "CK1PATCH.EXE",
+          "ED.CK1",
+          "EGAHEAD.CK1",
+          "EGALATCH.CK1",
+          "EGASPRIT.CK1",
+          "ENDTEXT.CK1",
+          "HELPTEXT.CK1",
+          "KEEN1.EXE",
+          "LEVEL06.CK1",
+          "LEVEL80.CK1",
+          "LEVEL81.CK1",
+          "LEVEL90.CK1",
+          "patches.pat",
+          "SOUNDS.CK1",
+          "STATUS.CK1",
+          "STORYTXT.CK1",
+          "YORP.BEH",
+          "~xmas.BAT",
+        ]

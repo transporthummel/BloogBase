@@ -1,0 +1,9 @@
+name: "A Christmas Mod"
+description: "A Vorticon breaks into Santa's fortress in Levellass's mod with the look and feel of Keen Galaxy. Three years later, four modders each added a level of their own."
+translations:
+  de:
+    name: "A Christmas Mod"
+    description: "Ein Vorticon bricht in Levellass' Mod im Stil von Keen Galaxy in die Festung des Weihnachtsmanns ein. Drei Jahre später steuerten vier Modder je ein eigenes Level bei."
+episodes:
+  - mod: a-christmas-mod
+  - mod: keen-xmas-2010-levelpack

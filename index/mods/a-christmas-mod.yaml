@@ -1,0 +1,51 @@
+id: a-christmas-mod
+name: "A Christmas Mod"
+game: keen1
+authors: ["Levellass"]
+authorLinks:
+  "Levellass": https://keenwiki.shikadi.net/wiki/User:Levellass
+released: 2007-12-22
+added: 2026-12-21
+type: episode
+description: "As the Vorticon Tzen El Even, storm Santa's fortress to steal coal for the Grand Intellect. One big level that looks and feels like Keen Galaxy."
+translations:
+  de:
+    description: "Als Vorticon Tzen El Even stürmst du die Festung des Weihnachtsmanns, um Kohle für den Grand Intellect zu stehlen. Ein großes Level, das aussieht und sich anfühlt wie Keen Galaxy."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/A_Christmas_Mod
+  keenmodding: https://keenmodding.org/viewtopic.php?t=1022
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen1/m.levellass.a_christmas_mod.k1.2007-12-22.zip
+    sha256: 344a9436bd86860e6ad8073f5d4393c1d33ae6a9b423a306d89933262861ce4f
+    size: 135157
+    fingerprint:
+      sha256: 427498339eb50993e3f081ff43d08a163b5eeb9e7c943173e9ec3736caad56ff
+      files:
+        [
+          blox.tli,
+          BOINK.BEH,
+          CK1PATCH.EXE,
+          ED.CK1,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          LEVEL06.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          patches.pat,
+          SOUNDS.CK1,
+          STATUS.CK1,
+          STORYTXT.CK1,
+          YORP.BEH,
+          "~xmas.BAT",
+        ]
+# The patch names no version; the mod brings its own KEEN1.EXE (v1.31), so it
+# runs on any version of the game.
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: patches.pat
