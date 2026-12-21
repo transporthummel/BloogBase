@@ -1,0 +1,9 @@
+name: "Commander Bleen"
+description: "Two short parodies with coarse language about Coolmander Bleen, a hero in the style of seventies blaxploitation films. Tulip invented him for Keen 2; VikingBoyBilly and Paramultart brought him to Keen 1."
+translations:
+  de:
+    name: "Commander Bleen"
+    description: "Zwei kurze Parodien mit derber Sprache um Coolmander Bleen, einen Helden im Stil der Blaxploitation-Filme der Siebziger. Tulip erfand ihn für Keen 2, VikingBoyBilly und Paramultart holten ihn in Keen 1."
+episodes:
+  - mod: commander-bleen
+  - mod: how-bleen-saved-kwanzaa

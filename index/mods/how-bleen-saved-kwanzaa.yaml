@@ -1,0 +1,66 @@
+id: how-bleen-saved-kwanzaa
+name: "How Bleen Saved Kwanzaa"
+game: keen1
+authors: ["VikingBoyBilly", "Paramultart"]
+authorLinks:
+  "Paramultart": https://keenwiki.shikadi.net/wiki/User:Paramultart
+  "VikingBoyBilly": https://keenwiki.shikadi.net/wiki/User:VikingBoyBilly
+released: 2011-01-08
+added: 2026-12-21
+type: episode
+description: "Coolmander Bleen is celebrating Kwanzaa with his aunt and uncle when racists throw a brick through the window, and he goes after them. A one-level parody with its own music and coarse language."
+translations:
+  de:
+    description: "Coolmander Bleen feiert mit Tante und Onkel Kwanzaa, als Rassisten einen Ziegelstein durchs Fenster werfen, und nimmt die Verfolgung auf. Eine Parodie mit einem Level, eigener Musik und derber Sprache."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/How_Bleen_Saved_Kwanzaa
+  pckf: https://pckf.com/viewtopic.php?t=1782
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen1/m.paramultart_vikingboybilly.how_bleen_saved_kwanzaa.k1.2011-01-08.zip
+    sha256: 2f6ad1f00e88ee9b23508ee4358c470d78e841745ed620692ae9d9cd6b82f5ff
+    size: 280642
+    fingerprint:
+      sha256: 58352d8a45d2e6710c49a4ee273294c94e5e67a87aa6b794ddcd28803f0d7b49
+      files:
+        [
+          "2brdz1cp.imf",
+          atrseg.bin,
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGAHHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          KEENGRAPH.EXE,
+          kfcblues.imf,
+          KWANZAA.bat,
+          KWANZAA.pat,
+          LEVEL02.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          loader.bin,
+          mapslope.bin,
+          ORDER.FRM,
+          pCTRLol.imf,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          songlist.lst,
+          SOUNDS.CK1,
+          status.ck1,
+          STORYTXT.CK1,
+          TILEHEAD.CK1,
+          tileset.tls,
+          tsrmusic.asm,
+          tsrmusic.com,
+          wkwnza.imf,
+        ]
+# The patch names no version; the mod brings its own KEEN1.EXE (v1.31), so it
+# runs on any version of the game.
+recipe:
+  type: batch
+  file: KWANZAA.bat
