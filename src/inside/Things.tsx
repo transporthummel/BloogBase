@@ -1,0 +1,94 @@
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
+import { type Places, type Profile, type Thing } from "../bindings";
+import { useThings } from "./useThings";
+
+type Counts = Pick<Places, "easy" | "normal" | "hard">;
+
+function total(places: Places[]): Counts {
+  const sum = (key: keyof Counts) => places.reduce((n, p) => n + p[key], 0);
+  return { easy: sum("easy"), normal: sum("normal"), hard: sum("hard") };
+}
+
+/** Its name; those of the creatures are the same in every language. */
+function nameOf(t: TFunction, thing: Thing) {
+  if (/^points\d/.test(thing.id))
+    return t("inside.things.points", { points: thing.points ?? Number(thing.id.slice(6)) });
+  if (!/^[a-z]/.test(thing.id)) return thing.id;
+  const name = t(`inside.things.${thing.id}`);
+  return thing.points ? `${name} (${t("inside.things.points", { points: thing.points })})` : name;
+}
+
+/** All enemies or items, with how many there are in the whole game. */
+export function ThingList({ things }: { things: Thing[] }) {
+  const { t } = useTranslation();
+  return (
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2">
+      {things.map((thing) => {
+        const { easy, normal, hard } = total(thing.levels);
+        return (
+          <li
+            key={thing.id}
+            className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2"
+          >
+            <span className="flex size-16 shrink-0 items-center justify-center rounded bg-surface-raised p-1">
+              {thing.image && (
+                <img
+                  src={thing.image}
+                  alt=""
+                  className="max-h-full max-w-full object-contain [image-rendering:pixelated]"
+                />
+              )}
+            </span>
+            <span className="grid min-w-0">
+              <span className="text-sm font-semibold">{nameOf(t, thing)}</span>
+              <span className="text-sm text-muted">
+                {easy === hard
+                  ? t("inside.thingCount", { count: hard })
+                  : t("inside.thingCounts", { easy, normal, hard })}
+              </span>
+              <span className="text-xs text-muted">
+                {t("inside.thingLevels", { count: thing.levels.length })}
+              </span>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** What there is in one level, small. */
+export function LevelThings({ profile, level }: { profile: Profile; level: number }) {
+  const { t } = useTranslation();
+  const things = useThings(profile);
+  const { enemies = [], items = [] } = things.data ?? {};
+  const here = [...enemies, ...items].flatMap((thing) => {
+    const places = thing.levels.find((l) => l.level === level);
+    return places ? [{ thing, places }] : [];
+  });
+  if (here.length === 0) return null;
+  return (
+    <ul aria-label={t("inside.inLevel")} className="flex flex-wrap gap-x-4 gap-y-2">
+      {here.map(({ thing, places: { easy, hard } }) => {
+        const name = nameOf(t, thing);
+        return (
+          <li key={thing.id} title={name} className="flex items-center gap-1.5 text-sm">
+            {thing.image ? (
+              <img
+                src={thing.image}
+                alt={name}
+                className="size-6 object-contain [image-rendering:pixelated]"
+              />
+            ) : (
+              <span>{name}</span>
+            )}
+            <span className="text-muted">
+              {easy === hard ? hard : t("inside.fromTo", { from: easy, to: hard })}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

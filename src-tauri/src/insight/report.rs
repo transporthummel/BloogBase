@@ -106,6 +106,17 @@ impl From<Level> for Tiles {
     }
 }
 
+/// What tells the things in a game's levels.
+pub(super) struct Program {
+    /// As patched, and as it was.
+    pub image: Option<Vec<u8>>,
+    pub original: Option<Vec<u8>>,
+    /// Where the map header is in it, if it's a known release.
+    pub maphead: Option<usize>,
+    /// The planes of every level, by number.
+    pub levels: BTreeMap<u8, Vec<Vec<u16>>>,
+}
+
 /// The profile's game or mod, ready to read.
 pub(super) struct Opened {
     pub game: &'static Game,
@@ -210,6 +221,27 @@ impl Opened {
             &files,
             &dirs,
         )
+    }
+
+    /// Its program and levels, to tell what is in them; `None` where the
+    /// program is a source mod's, which has numbers of its own.
+    pub fn program(&self) -> Option<Program> {
+        let dirs = own_dirs(&self.layers, self.own_files);
+        let files = Files(&dirs);
+        let run = Run::new(self.game, self.recipe(), &files, self.version);
+        if run.own_program && run.release.is_none() {
+            return None;
+        }
+        let levels = run.maps(self.game, self.recipe(), &files, &dirs);
+        let levels = levels.into_iter().filter(|(n, (name, tiles))| {
+            !is_blank(self.game, name.as_deref(), tiles) && kind(self.game, *n) != LevelKind::Scene
+        });
+        Some(Program {
+            levels: levels.map(|(n, (_, tiles))| (n, tiles.planes)).collect(),
+            maphead: run.release.map(|r| r.maphead),
+            image: run.image,
+            original: run.original,
+        })
     }
 
     pub fn level_numbers(&self) -> Vec<u8> {
@@ -920,10 +952,18 @@ mod tests {
             Ok((
                 i.levels.len(),
                 format!(
-                    "{label} [{id}]: {:?} {} levels, {} new {} changed {} same, title {:?}, \
+                    "{label} [{id}]: {:?} {} {} levels, {} new {} changed {} same, title {:?}, \
                      {} texts, {} patches, {:?}, {}, {:?}",
                     i.sounds
                         .map(|s| (s.sounds.own, s.sounds.total, s.music.own, s.music.total)),
+                    {
+                        let t = crate::insight::things::things(&db, id, None).unwrap();
+                        let count = |list: &[crate::insight::things::Thing]| {
+                            let without = list.iter().filter(|t| t.image.is_none()).count();
+                            format!("{} ({without} without a picture)", list.len())
+                        };
+                        format!("enemies {} items {}", count(&t.enemies), count(&t.items))
+                    },
                     i.levels.len(),
                     count(LevelChange::New),
                     count(LevelChange::Changed),

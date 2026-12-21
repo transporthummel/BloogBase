@@ -149,7 +149,7 @@ fn own_images<'a>(
     (new, total)
 }
 
-fn data_url(image: &Image, colors: &Colors) -> Option<String> {
+pub(super) fn data_url(image: &Image, colors: &Colors) -> Option<String> {
     let png = png(image, colors).ok()?;
     let data = base64::engine::general_purpose::STANDARD.encode(png);
     Some(format!("data:image/png;base64,{data}"))

@@ -24,7 +24,9 @@ import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
 import { GraphicsSheets } from "./GraphicsSheets";
 import { LevelMap } from "./LevelMap";
+import { ThingList } from "./Things";
 import { TileSheets } from "./TileSheets";
+import { useThings } from "./useThings";
 
 export function InsideRoute() {
   const { profileId } = useParams({ from: "/profiles/$profileId/inside" });
@@ -79,6 +81,7 @@ export function InsidePage({ profileId }: { profileId: string }) {
 function Contents({ profile, insight }: { profile: Profile; insight: Insight }) {
   const { t } = useTranslation();
   const { contents, files, texts, patches, tool } = insight;
+  const things = useThings(profile).data;
   return (
     <div className="grid gap-8">
       <Summary profile={profile} insight={insight} />
@@ -89,6 +92,16 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
           <p className="text-sm text-muted">{t("inside.noLevels")}</p>
         )}
       </Section>
+      {!!things?.enemies.length && (
+        <Section title={t("inside.enemies")}>
+          <ThingList things={things.enemies} />
+        </Section>
+      )}
+      {!!things?.items.length && (
+        <Section title={t("inside.items")}>
+          <ThingList things={things.items} />
+        </Section>
+      )}
       {(!!contents?.graphics || insight.levels.length > 0) && (
         <Section title={t("inside.graphics")}>
           {!!contents?.graphics && (

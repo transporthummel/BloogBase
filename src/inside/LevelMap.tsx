@@ -9,6 +9,7 @@ import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
+import { LevelThings } from "./Things";
 
 const ZOOMS = ["fit", 1, 2] as const;
 type Zoom = (typeof ZOOMS)[number];
@@ -100,6 +101,7 @@ export function LevelMap({
             ))}
           </div>
         </div>
+        <LevelThings profile={profile} level={level.number} />
       </Dialog>
     </div>
   );

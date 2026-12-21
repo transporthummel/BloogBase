@@ -82,6 +82,8 @@ export const commands = {
 	 * a mod has of its own.
 	 */
 	insightGraphics: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<GraphicsSheets, CommandError>(__TAURI_INVOKE("insight_graphics", { profileId, variant }, options)),
+	/** The enemies and items in the levels of the profile's game or mod. */
+	insightThings: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<Things, CommandError>(__TAURI_INVOKE("insight_things", { profileId, variant }, options)),
 	/**
 	 * Where the mods played on `install_id` go when it is removed without
 	 * them: the removal dialog of one of several versions names it.
@@ -1522,6 +1524,14 @@ export type Part = {
 	size: number,
 };
 
+/**  How many there are in a level when playing on easy, normal and hard. */
+export type Places = {
+	level: number,
+	easy: number,
+	normal: number,
+	hard: number,
+};
+
 export type PlaySessionEnded = {
 	profileId: string,
 	exitCode?: number | null,
@@ -1973,6 +1983,26 @@ export type StoreInstall = {
 	store: Store,
 	path: string,
 	games: FoundGame[],
+};
+
+export type Thing = {
+	/**
+	 *  The name in the original game; one starting with a small letter is
+	 *  a key to translate.
+	 */
+	id: string,
+	/**  A `data:` URL of a PNG, as the mod has it. */
+	image?: string | null,
+	/**  What it gives, where the game's list of points is found. */
+	points?: number | null,
+	/**  Where it is, by level number. */
+	levels: Places[],
+};
+
+/**  Empty where they can't be told: a source mod has its own. */
+export type Things = {
+	enemies: Thing[],
+	items: Thing[],
 };
 
 /**  All 16x16 tiles, as `data:` URLs of PNGs. */

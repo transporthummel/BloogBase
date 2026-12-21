@@ -22,6 +22,7 @@ vi.mock("../bindings", async () => {
       insightMap: vi.fn(),
       insightTiles: vi.fn(),
       insightGraphics: vi.fn(),
+      insightThings: vi.fn(),
     },
   };
 });
@@ -60,7 +61,13 @@ function open(insight: Insight, levelPack = false) {
   );
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(commands.insightThings).mockResolvedValue({
+    status: "ok",
+    data: { enemies: [], items: [] },
+  });
+});
 
 test("a mod's levels, with what changed", async () => {
   open(
@@ -198,4 +205,39 @@ test("a game's sounds, without music in Keen 1", async () => {
   });
   expect(await screen.findByText("63 sounds")).toBeVisible();
   expect(screen.queryByText(/music:|pieces/)).toBeNull();
+});
+
+test("enemies and items in all levels and in one", async () => {
+  const at = (level: number, easy: number, normal = easy, hard = normal) => ({
+    level,
+    easy,
+    normal,
+    hard,
+  });
+  vi.mocked(commands.insightThings).mockResolvedValue({
+    status: "ok",
+    data: {
+      enemies: [
+        { id: "Lick", image: "data:lick", points: null, levels: [at(1, 1, 2, 4), at(2, 0, 1, 1)] },
+      ],
+      items: [
+        { id: "points100", image: null, points: 300, levels: [at(2, 7)] },
+        { id: "raygun", image: null, points: null, levels: [at(2, 3)] },
+      ],
+    },
+  });
+  vi.mocked(commands.insightMap).mockResolvedValue({ status: "ok", data: null });
+  open({ ...empty, levels: [level(1), level(2)] });
+  const lick = (await screen.findByText("Lick")).closest("li")!;
+  expect(lick).toHaveTextContent("Easy 1 · Normal 3 · Hard 5");
+  expect(lick).toHaveTextContent("in 2 levels");
+  // As the mod has the points.
+  const points = screen.getByText("300 points").closest("li")!;
+  expect(points).toHaveTextContent("7 in all");
+  await userEvent.click(screen.getByRole("button", { name: /Level 1/ }));
+  const here = await screen.findByRole("list", { name: "In this level" });
+  expect(within(here).getAllByRole("listitem")).toHaveLength(1);
+  expect(here).toHaveTextContent("1–4");
+  await userEvent.click(screen.getByRole("button", { name: "Next level" }));
+  expect(within(here).getByText("Raygun")).toBeVisible();
 });

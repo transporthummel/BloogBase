@@ -12,6 +12,7 @@ use crate::db::Db;
 use crate::error::CommandResult;
 use crate::free_games::{self, FreeGame};
 use crate::insight::pictures::{self, GraphicsSheets, TileSheets};
+use crate::insight::things::{self, Things};
 use crate::insight::{self, Insight};
 use crate::jobs::{self, Job, JobKind};
 use crate::launcher::Running;
@@ -139,6 +140,16 @@ pub async fn insight_graphics(
     variant: Option<String>,
 ) -> CommandResult<GraphicsSheets> {
     blocking(move || pictures::graphics(&app.state::<Db>(), &profile_id, variant.as_deref())).await
+}
+
+/// The enemies and items in the levels of the profile's game or mod.
+#[tauri::command]
+pub async fn insight_things(
+    app: AppHandle,
+    profile_id: String,
+    variant: Option<String>,
+) -> CommandResult<Things> {
+    blocking(move || things::things(&app.state::<Db>(), &profile_id, variant.as_deref())).await
 }
 
 /// A mod played on a copy of a game and, were the copy removed, the copy

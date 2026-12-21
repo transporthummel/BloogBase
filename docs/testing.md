@@ -226,7 +226,11 @@ tiles are read from the wrong place (`tile_layouts` in `covers.rs`), and the
 maps come out scrambled; look at one in the app. The first numbers of a line
 are the sounds and pieces of music, how many are the mod's own and how many
 there are; `None` where they can't be read: as of 2026-12-21 Revival of Bliss,
-Operation Station Infiltration and Keen Dreams Gold Edition.
+Operation Station Infiltration and Keen Dreams Gold Edition. Then come the
+enemies and items there are, and how many of them have no picture. None at all
+means they can't be told: source mods number them their own way, and some
+patches bring all enemies anew. The demos number their sprites otherwise and
+have no pictures.
 
 "NO TILES" gives the reason they can't be read: as of 2026-12-21 only for
 Foray in the Forest, a source mod with its own numbers of tiles. How Bleen Saved Kwanzaa misses 100 %, as

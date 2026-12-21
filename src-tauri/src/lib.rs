@@ -108,6 +108,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::insight_map,
             commands::insight_tiles,
             commands::insight_graphics,
+            commands::insight_things,
             commands::mods_after_removal,
             commands::delete_screenshot,
             commands::list_videos,

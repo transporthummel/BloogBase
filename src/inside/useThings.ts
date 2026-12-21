@@ -1,0 +1,13 @@
+import { useQuery } from "@tanstack/react-query";
+import { commands, type Profile } from "../bindings";
+import { unwrap } from "../ipc";
+
+/** The enemies and items in the levels, read once for page and level dialog. */
+export function useThings(profile: Profile) {
+  const variant = profile.activeVariant?.id ?? null;
+  return useQuery({
+    queryKey: ["insightThings", profile.id, profile.installId, variant],
+    queryFn: () => unwrap(commands.insightThings(profile.id, variant)),
+    retry: false,
+  });
+}

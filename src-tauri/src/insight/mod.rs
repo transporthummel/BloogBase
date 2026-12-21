@@ -7,6 +7,7 @@ pub mod pictures;
 mod report;
 pub mod sounds;
 mod stored;
+pub mod things;
 
 pub use report::{Insight, insight};
 #[cfg(test)]
