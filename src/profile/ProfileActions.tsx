@@ -10,6 +10,7 @@ import {
   FolderOutput,
   Keyboard,
   MonitorCog,
+  PackageOpen,
   Pencil,
   RefreshCw,
   Save,
@@ -45,6 +46,7 @@ import { useUpdatingMods } from "../jobs/queries";
 import { InstallRuntimeButton } from "../runtime/InstallRuntimeButton";
 import { useRuntimeStatus } from "../runtime/queries";
 import { Button } from "../ui/Button";
+import { buttonClass } from "../ui/buttonClass";
 import { Dialog } from "../ui/Dialog";
 import { Menu, type MenuItem } from "../ui/Menu";
 import { Notice } from "../ui/Notice";
@@ -270,6 +272,16 @@ export function ProfileActions({
           className="px-4 text-base"
           items={actions}
         />
+        {profile.missingGame === null && (
+          <Link
+            to="/profiles/$profileId/inside"
+            params={{ profileId: profile.id }}
+            className={buttonClass("secondary", "text-base")}
+          >
+            <PackageOpen className="size-4" aria-hidden />
+            {t("inside.title")}
+          </Link>
+        )}
       </div>
       {choices.split?.kind === "newLevels" && profile.newLevels && !blocked && (
         <p className="text-sm text-muted">

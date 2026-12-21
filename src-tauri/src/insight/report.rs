@@ -1,0 +1,760 @@
+//! What the "What's inside" page of a game or mod shows
+//! (`.local/plans/mod-insight.md`, phase 1): its levels, whether the world
+//! map and title screen are its own, and what its patch file says. Read from
+//! the installed files when the page opens; nothing is stored.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use keen_graphics::maps::{Level, Maps};
+use keen_graphics::titlemap;
+use serde::Serialize;
+use specta::Type;
+
+use super::files::{Changes, Contents};
+use super::stored;
+use crate::catalog::{self, Engine, Game};
+use crate::covers;
+use crate::db::Db;
+use crate::error::{Error, Result};
+use crate::new_levels::galaxy;
+use crate::patchfile::{Files, Target, apply_writes, number, targets, tokens};
+use crate::profiles::{self, Layers};
+use crate::recipe::{self, Recipe};
+
+/// What a game or mod holds, and for a mod what it changes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Insight {
+    /// By number, the world map and other special maps among them; empty
+    /// where they can't be read.
+    pub levels: Vec<LevelInfo>,
+    /// Whether the title screen is another than the game's; `None` for a
+    /// game and where one of the two can't be read.
+    pub new_title: Option<bool>,
+    /// How much a mod changes of each kind; `None` for a game.
+    pub contents: Option<Contents>,
+    /// The files a mod brings or changes, by kind.
+    pub files: Changes,
+    /// Texts its patch file writes into the game.
+    pub texts: Vec<String>,
+    /// How many places in the program its patch file changes.
+    pub patches: u32,
+    /// The tool that wrote the patch file, "Abiathar 2.11.3".
+    pub tool: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LevelInfo {
+    pub number: u8,
+    pub kind: LevelKind,
+    /// As the game shows it, else as the level editor has it. Keen 1-3
+    /// have none.
+    pub name: Option<String>,
+    /// What a mod's patch file has the game say on entering it.
+    pub entry: Option<String>,
+    /// In tiles.
+    pub width: u16,
+    pub height: u16,
+    /// Against the game copy and the mod it's played over; `None` for a
+    /// game and where there is nothing to compare with.
+    pub change: Option<LevelChange>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum LevelKind {
+    Level,
+    WorldMap,
+    /// The map behind the title screen, the high scores or the ending.
+    Scene,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum LevelChange {
+    /// The game has no level of this number.
+    New,
+    Changed,
+    Same,
+}
+
+/// A map as any of the games has it, to compare.
+#[derive(Debug, PartialEq, Eq)]
+struct Tiles {
+    width: u16,
+    height: u16,
+    planes: Vec<Vec<u16>>,
+}
+
+/// Maps by number, with their names.
+type AllMaps = BTreeMap<u8, (Option<String>, Tiles)>;
+
+impl From<Level> for Tiles {
+    fn from(l: Level) -> Self {
+        Tiles {
+            width: l.width,
+            height: l.height,
+            planes: l.planes.into(),
+        }
+    }
+}
+
+/// What the profile's game or mod holds, as `variant` of it, or the one
+/// played.
+pub fn insight(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Insight> {
+    let (profile, mut layers) = match variant {
+        Some(v) => profiles::get_as_variant(db, profile_id, v)?,
+        None => profiles::get(db, profile_id)?,
+    };
+    let game = catalog::game(&profile.game_id)
+        .ok_or_else(|| Error::NotFound(format!("game {}", profile.game_id)))?;
+    let mut own_files = match &profile.mod_id {
+        Some(id) => crate::mods::own_files(db, id)?,
+        None => false,
+    };
+    let version = game
+        .versions
+        .iter()
+        .find(|v| Some(&v.id) == profile.version_id.as_ref())
+        .and_then(|v| v.patch_version.as_deref());
+    // A mod that brings the whole game plays on no copy; any of the game's
+    // tells what is new in it.
+    if profile.mod_id.is_some() && layers.lower.is_none() {
+        layers.lower = any_copy(db, game)?;
+        own_files = true;
+    }
+    let mut insight = read(game, &layers, own_files, version)?;
+    if let Some(id) = &profile.mod_id
+        // A launcher's root holds no title screen of its own.
+        && crate::mods::cover_from(db, id)?.is_none()
+    {
+        insight.new_title = covers::title_changed(
+            game,
+            profile.version_id.as_deref(),
+            crate::mods::cover_program(db, id)?.as_deref(),
+            &layers,
+        );
+    }
+    Ok(insight)
+}
+
+/// The files of a copy of `game` in the library, if there is one: of the
+/// release mods are usually made for, else of any.
+fn any_copy(db: &Db, game: &Game) -> Result<Option<PathBuf>> {
+    let copies: Vec<(String, Option<String>)> = db
+        .conn()
+        .prepare(
+            "SELECT p.id, i.version_id FROM profiles p JOIN installs i ON i.id = p.install_id
+             WHERE p.mod_id IS NULL AND i.game_id = ?1 ORDER BY p.id",
+        )?
+        .query_map([&game.id], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    let usual = |version_id: &Option<String>| {
+        game.versions.iter().any(|v| {
+            Some(&v.id) == version_id.as_ref()
+                && v.patch_version.as_deref() == Some(usual_version(game))
+        })
+    };
+    let copy = copies.iter().find(|(_, v)| usual(v)).or(copies.first());
+    Ok(match copy {
+        Some((id, _)) => profiles::get(db, id)?.1.lower,
+        None => None,
+    })
+}
+
+/// What patch files call the release mods are usually made for.
+fn usual_version(game: &Game) -> &'static str {
+    match game.engine {
+        Engine::Vorticons => "1.31",
+        Engine::Galaxy => "1.4",
+        Engine::Dreams => "1.13",
+    }
+}
+
+/// [`insight`] from the folders alone, without the title screen.
+/// `own_files`: the mod plays without the copy's; `version`: what patch
+/// files call the game copy's.
+fn read(game: &Game, layers: &Layers, own_files: bool, version: Option<&str>) -> Result<Insight> {
+    let m = layers.mod_layer.as_ref();
+    let mut dirs = layers.sources();
+    if own_files && layers.lower.is_some() {
+        dirs.pop();
+    }
+    let files = Files(&dirs);
+    let recipe = m.map_or(&Recipe::Episode, |m| &m.recipe);
+    let run = Run::new(game, recipe, &files, version);
+    let maps = run.maps(game, recipe, &files, &dirs);
+
+    let below_dirs: Vec<&Path> = m
+        .and_then(|m| m.base.as_deref())
+        .into_iter()
+        .chain(layers.lower.as_deref())
+        .filter(|_| m.is_some())
+        .collect();
+    let below = (!below_dirs.is_empty()).then(|| {
+        let files = Files(&below_dirs);
+        let episode = Run::new(game, &Recipe::Episode, &files, version);
+        let mut old = episode.maps(game, &Recipe::Episode, &files, &below_dirs);
+        if old.is_empty() {
+            // A base mod's maps go with a header its own patch file names,
+            // often under the same name as this one's.
+            let run = Run {
+                patch: run.patch.clone(),
+                directives: run.directives.clone(),
+                ..episode
+            };
+            old = run.maps(game, &Recipe::Episode, &files, &below_dirs);
+        }
+        old
+    });
+    let below = below.filter(|b| !b.is_empty());
+
+    let levels = maps
+        .into_iter()
+        .filter(|(_, (name, tiles))| !is_blank(game, name.as_deref(), tiles))
+        .map(|(n, (name, tiles))| LevelInfo {
+            number: n,
+            kind: kind(game, n),
+            name: run.level_name(n).or(name),
+            entry: run.entry(n),
+            width: tiles.width,
+            height: tiles.height,
+            change: below.as_ref().map(|b| match b.get(&n) {
+                None => LevelChange::New,
+                Some((_, old)) if *old == tiles => LevelChange::Same,
+                Some(_) => LevelChange::Changed,
+            }),
+        })
+        .collect();
+    let (contents, files) = match m {
+        Some(_) => {
+            let (contents, changes) = stored::changes(game, layers)?;
+            (Some(contents), changes)
+        }
+        None => (None, Changes::default()),
+    };
+    Ok(Insight {
+        levels,
+        new_title: None,
+        contents,
+        files,
+        texts: run.texts(),
+        patches: run.count("patch"),
+        tool: run.patch.as_deref().and_then(tool),
+    })
+}
+
+/// What a recipe runs: the program as patched, and the patch file.
+struct Run {
+    /// The load image with the patches in, and as it was.
+    image: Option<Vec<u8>>,
+    original: Option<Vec<u8>>,
+    release: Option<&'static galaxy::Release>,
+    patch: Option<String>,
+    directives: Vec<(String, String)>,
+    /// It runs a program of the mod's own rather than the episode's.
+    own_program: bool,
+}
+
+impl Run {
+    fn new(game: &Game, recipe: &Recipe, files: &Files, version: Option<&str>) -> Run {
+        // Of several, as a launcher names them, the first.
+        let (exe, patch) = match targets(game, recipe, files).into_iter().next() {
+            Some(Target::Exe(exe)) => (Some(exe), None),
+            Some(Target::Patch(path)) => (
+                files.episode_exe(game),
+                fs::read(path)
+                    .ok()
+                    .map(|t| String::from_utf8_lossy(&t).into_owned()),
+            ),
+            None => (files.episode_exe(game), None),
+        };
+        let episode = exe.is_none() || exe == files.episode_exe(game);
+        let original = exe
+            .and_then(|e| fs::read(e).ok())
+            .and_then(|e| keen_graphics::load_image(&e).ok());
+        let release = original
+            .as_deref()
+            .and_then(|i| galaxy::identify(&game.id, i));
+        // Patch files are made for these where the program doesn't tell.
+        let version = release
+            .and_then(|r| r.patch_version)
+            .or(version)
+            .unwrap_or(usual_version(game));
+        let mut image = original.clone();
+        if let (Some(image), Some(text)) = (&mut image, &patch) {
+            apply_writes(image, text, files, version);
+        }
+        let directives = patch
+            .as_deref()
+            .map(|text| galaxy::directives(text, version))
+            .unwrap_or_default();
+        Run {
+            own_program: patch.is_none() && !episode,
+            image,
+            original,
+            release,
+            patch,
+            directives,
+        }
+    }
+
+    /// The first word after the directive `name`.
+    fn named(&self, name: &str) -> Option<String> {
+        let (_, rest) = self.directives.iter().find(|(n, _)| n == name)?;
+        let word = tokens(rest).into_iter().next()?;
+        Some(word.trim_matches('"').to_string())
+    }
+
+    fn count(&self, name: &str) -> u32 {
+        self.directives.iter().filter(|(n, _)| n == name).count() as u32
+    }
+
+    fn maps(&self, game: &Game, recipe: &Recipe, files: &Files, dirs: &[&Path]) -> AllMaps {
+        match game.engine {
+            Engine::Vorticons => vorticons(game, recipe, dirs),
+            Engine::Galaxy => self.galaxy(game, files).unwrap_or_default(),
+            Engine::Dreams => self.dreams(files).unwrap_or_default(),
+        }
+    }
+
+    fn galaxy(&self, game: &Game, files: &Files) -> Option<AllMaps> {
+        let read = |name: &str| files.find(name).and_then(|p| fs::read(p).ok());
+        let ext = format!("CK{}", game.id.trim_start_matches("keen"));
+        let data = self
+            .named("gamemaps")
+            .and_then(|n| read(&n))
+            .or_else(|| read(&format!("GAMEMAPS.{ext}")).filter(|_| !self.own_program));
+        let Some(data) = data else {
+            return self.own_maps(files);
+        };
+        let linked = |image: &Option<Vec<u8>>| {
+            let at = self.release?.maphead;
+            Some(image.as_ref()?.get(at..)?.to_vec())
+        };
+        let new = |head: Option<Vec<u8>>| Maps::new(&head?, data.clone());
+        // The one that reads the most maps, the first of those: a header
+        // that belongs to other maps leads to a few by chance.
+        let mut best: Option<(usize, AllMaps)> = None;
+        let candidates = [
+            new(self.named("maphead").and_then(|n| read(&n))),
+            // The header as a program part, which holds it whole.
+            self.named("ckmhead.obj")
+                .and_then(|n| read(&n))
+                .and_then(|object| Maps::find(&object, &data)),
+            new(linked(&self.image)),
+            new(linked(&self.original)),
+            self.image.as_deref().and_then(|i| Maps::find(i, &data)),
+            new(read(&format!("MAPHEAD.{ext}"))),
+        ];
+        for maps in candidates.into_iter().flatten() {
+            let all = all_maps(&maps);
+            if !all.is_empty() && best.as_ref().is_none_or(|(n, _)| all.len() > *n) {
+                best = Some((all.len(), all));
+            }
+        }
+        best.map(|(_, all)| all)
+    }
+
+    /// The maps a source mod's program opens under names of its own:
+    /// `GAMEMAPS.CKS`, `MAPTEMP.CKS` with its `MAPHEAD.CKS`, or `KDGOLD.MAP`.
+    fn own_maps(&self, files: &Files) -> Option<AllMaps> {
+        let image = self.image.as_deref()?;
+        let names = files.names();
+        let read = |name: &str| files.find(name).and_then(|p| fs::read(p).ok());
+        let split = |name: &str| {
+            let upper = name.to_ascii_uppercase();
+            let (stem, ext) = upper.split_once('.').unwrap_or((&upper, ""));
+            (stem.to_string(), ext.to_string())
+        };
+        // A program started by a menu may be the one that names them.
+        names.iter().find_map(|name| {
+            let (stem, ext) = split(name);
+            let unpacked = stem == "MAPTEMP";
+            if ext == "MAP" {
+                let data = read(name)?;
+                return dreams_maps(image, &data)
+                    .or_else(|| Maps::find(image, &data).map(|m| all_maps(&m)));
+            }
+            if !unpacked && stem != "GAMEMAPS" {
+                return None;
+            }
+            let data = read(name)?;
+            let head = read(&format!("MAPHEAD.{ext}")).or_else(|| read(&format!("MAPTHEAD.{ext}")));
+            let maps = match head {
+                Some(head) if unpacked => Maps::new_unpacked(&head, data),
+                Some(head) => Maps::new(&head, data),
+                None => Maps::find(image, &data),
+            }?;
+            Some(all_maps(&maps)).filter(|all| !all.is_empty())
+        })
+    }
+
+    fn dreams(&self, files: &Files) -> Option<AllMaps> {
+        let data = ["KDREAMS.MAP", "GAMEMAPS.KDR"]
+            .iter()
+            .find_map(|n| fs::read(files.find(n)?).ok())?;
+        [&self.image, &self.original]
+            .into_iter()
+            .flatten()
+            .find_map(|image| dreams_maps(image, &data))
+    }
+
+    /// The name the game shows for level `n`: the patch file's, else the
+    /// program's.
+    fn level_name(&self, n: u8) -> Option<String> {
+        galaxy::level_name(&self.directives, n.into())
+            .or_else(|| galaxy::program_name(self.image.as_deref()?, self.release?.names, n.into()))
+    }
+
+    /// What `%level.entry` has the game say on entering level `n`.
+    fn entry(&self, n: u8) -> Option<String> {
+        self.directives
+            .iter()
+            .filter(|(name, _)| name == "level.entry")
+            .filter_map(|(_, rest)| {
+                let (number_, text) = rest.trim_start().split_once(char::is_whitespace)?;
+                // Some spell the line breaks out.
+                (number(number_)? == u32::from(n))
+                    .then(|| galaxy::one_line(&text.replace("\\n", " ")))
+            })
+            .rfind(|text| !text.is_empty())
+    }
+
+    /// The texts `%patch` lines write, each once.
+    fn texts(&self) -> Vec<String> {
+        let mut texts: Vec<String> = Vec::new();
+        for (_, rest) in self.directives.iter().filter(|(n, _)| n == "patch") {
+            let strings: Vec<String> = tokens(rest)
+                .iter()
+                .filter_map(|t| t.strip_prefix('"'))
+                .map(|t| t.strip_suffix('"').unwrap_or(t).trim().to_string())
+                .filter(|t| !t.is_empty())
+                .collect();
+            let text = strings.join("\n").replace("\\n", "\n");
+            // Not a file's name, nor padding or a letter or two.
+            let file = text.contains('.') && !text.contains(char::is_whitespace);
+            let letters = text.chars().filter(|c| c.is_alphabetic()).count();
+            if letters >= 3 && !file && !texts.contains(&text) {
+                texts.push(text);
+            }
+        }
+        texts
+    }
+}
+
+fn all_maps(maps: &Maps) -> AllMaps {
+    maps.numbers()
+        .filter_map(|n| Some((n as u8, (maps.name(n), maps.level(n)?.into()))))
+        .collect()
+}
+
+fn dreams_maps(image: &[u8], data: &[u8]) -> Option<AllMaps> {
+    let maps = titlemap::maps(image, data).ok()?;
+    Some(
+        maps.into_iter()
+            .map(|(n, m)| {
+                let tiles = Tiles {
+                    width: m.width as u16,
+                    height: m.height as u16,
+                    planes: vec![m.background, m.foreground, m.info],
+                };
+                (n as u8, (Some(m.name).filter(|n| !n.is_empty()), tiles))
+            })
+            .collect(),
+    )
+}
+
+/// The `LEVELnn` files of Keen 1-3, under the names the patched game opens.
+fn vorticons(game: &Game, recipe: &Recipe, dirs: &[&Path]) -> AllMaps {
+    let Ok(files) = covers::Files::new(dirs) else {
+        return AllMaps::new();
+    };
+    let names = covers::vorticons_files(
+        game,
+        recipe,
+        &files,
+        (0..100).map(|n| format!("LEVEL{n:02}")),
+    );
+    let found: Vec<(u8, String)> = (0..)
+        .zip(names)
+        .filter(|(_, name)| files.has(name))
+        .collect();
+    // Under an extension of the mod's own, the game's levels aren't opened.
+    let ext = format!("CK{}", game.id.trim_start_matches("keen"));
+    let renamed = found.iter().any(|(_, n)| !recipe::has_ext(n, &ext));
+    found
+        .into_iter()
+        .filter(|(_, name)| !renamed || !recipe::has_ext(name, &ext))
+        .filter_map(|(n, name)| {
+            let map = crate::new_levels::map::Map::read(&files.read(&name)?)?;
+            let tiles = Tiles {
+                width: map.width as u16,
+                height: map.height as u16,
+                planes: vec![
+                    map.tiles().collect(),
+                    map.spots().map(|(x, y)| map.info(x, y)).collect(),
+                ],
+            };
+            Some((n, (None, tiles)))
+        })
+        .collect()
+}
+
+fn kind(game: &Game, n: u8) -> LevelKind {
+    match (game.engine, n) {
+        (Engine::Vorticons, 80) | (Engine::Galaxy | Engine::Dreams, 0) => LevelKind::WorldMap,
+        (Engine::Vorticons, 81 | 90) | (Engine::Dreams, 20) => LevelKind::Scene,
+        (Engine::Galaxy, n) if u16::from(n) == galaxy::high_scores(&game.id) => LevelKind::Scene,
+        _ => LevelKind::Level,
+    }
+}
+
+/// Keen Dreams' empty rooms in place of levels that were never made
+/// ("TEMP1", "TEMP13").
+fn is_blank(game: &Game, name: Option<&str>, tiles: &Tiles) -> bool {
+    let number = name.and_then(|n| n.strip_prefix("TEMP"));
+    game.engine == Engine::Dreams
+        && number.is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit()))
+        && tiles.width == 26
+        && matches!(tiles.height, 28 | 30)
+}
+
+/// The tool a patch file says it was written with.
+fn tool(patch: &str) -> Option<String> {
+    let line = patch
+        .lines()
+        .filter(|l| l.trim_start().starts_with('#'))
+        .map(str::to_ascii_lowercase)
+        .find(|l| l.contains("created with abiathar") || l.contains("abiathar-generated"))?;
+    let version = line
+        .split_whitespace()
+        .filter_map(|w| w.strip_prefix('v'))
+        .find(|w| w.starts_with(|c: char| c.is_ascii_digit()));
+    Some(match version {
+        Some(v) => format!("Abiathar {v}"),
+        None => "Abiathar".into(),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::new_levels::galaxy::tests::{TestMap, map_files};
+    use crate::new_levels::map::tests::map_file;
+    use crate::profiles::ModLayer;
+    use crate::source::testutil::write_folder;
+
+    /// A mod's files over a game copy's.
+    fn layers(root: &Path, own: &[(&str, &[u8])], game: &[(&str, &[u8])], patch: &str) -> Layers {
+        write_folder(&root.join("own"), own);
+        write_folder(&root.join("game"), game);
+        Layers {
+            lower: Some(root.join("game")),
+            upper: PathBuf::new(),
+            mod_layer: Some(ModLayer {
+                files: root.join("own"),
+                base: None,
+                recipe: Recipe::Patch {
+                    patcher: "PATCH.EXE".into(),
+                    patch: patch.into(),
+                    args: Vec::new(),
+                },
+                save_dirs: Vec::new(),
+            }),
+        }
+    }
+
+    fn map(n: u16, tile: u16, name: &'static str) -> TestMap {
+        TestMap {
+            n,
+            width: 2,
+            height: 1,
+            planes: [vec![tile, 2], vec![0, 0], vec![0, 0]],
+            name,
+        }
+    }
+
+    /// Number, kind, name and change of each level.
+    type Row<'a> = (u8, LevelKind, Option<&'a str>, Option<LevelChange>);
+    fn rows(insight: &Insight) -> Vec<Row<'_>> {
+        let row = |l: &'_ LevelInfo| (l.number, l.kind, l.change);
+        insight
+            .levels
+            .iter()
+            .map(|l| (row(l).0, row(l).1, l.name.as_deref(), row(l).2))
+            .collect()
+    }
+
+    #[test]
+    fn galaxy_levels_by_name_and_what_changed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (old_head, old) = map_files(&[map(0, 1, "ShadowLands"), map(1, 1, "Border Village")]);
+        let (head, new) = map_files(&[
+            map(0, 1, "ShadowLands"),
+            map(1, 9, "Border Village"),
+            map(2, 1, "Slug Village"),
+            map(19, 1, "HighScores"),
+        ]);
+        let pat = "%ext ck4\n%version 1.4\n%maphead MAPHEAD.CK4\n\
+                   # Created with Abiathar v2.11.3 by Fleexy\n\
+                   %level.name 1\nThe Attic\n\n%level.entry 1\nKeen climbs\\n\nup the ladder\n\n\
+                   %patch $10 \"Press a key\" $00\n%patch $20 \"STORY.CK4\"\n%patch $30 $90\n%end\n";
+        let layers = layers(
+            tmp.path(),
+            &[
+                ("MAPHEAD.CK4", &head),
+                ("GAMEMAPS.CK4", &new),
+                ("MOD.PAT", pat.as_bytes()),
+            ],
+            &[("MAPHEAD.CK4", &old_head), ("GAMEMAPS.CK4", &old)],
+            "MOD.PAT",
+        );
+        let insight = read(catalog::game("keen4").unwrap(), &layers, false, None).unwrap();
+        use {LevelChange::*, LevelKind::*};
+        assert_eq!(
+            rows(&insight),
+            [
+                (0, WorldMap, Some("ShadowLands"), Some(Same)),
+                (1, Level, Some("The Attic"), Some(Changed)),
+                (2, Level, Some("Slug Village"), Some(New)),
+                (19, Scene, Some("HighScores"), Some(New)),
+            ]
+        );
+        assert_eq!(
+            insight.levels[1].entry.as_deref(),
+            Some("Keen climbs up the ladder")
+        );
+        assert_eq!(insight.texts, ["Press a key"]);
+        assert_eq!(insight.patches, 3);
+        assert_eq!(insight.tool.as_deref(), Some("Abiathar 2.11.3"));
+    }
+
+    #[test]
+    fn vorticons_levels_have_numbers_only() {
+        let tmp = tempfile::tempdir().unwrap();
+        let a = map_file(2, 1, &[1, 2], &[0, 0]);
+        let b = map_file(2, 1, &[3, 2], &[0, 0]);
+        let layers = layers(
+            tmp.path(),
+            &[
+                ("LEVEL01.CK1", &b),
+                ("LEVEL17.CK1", &a),
+                ("LEVEL80.CK1", &a),
+            ],
+            &[
+                ("LEVEL01.CK1", &a),
+                ("LEVEL02.CK1", &a),
+                ("LEVEL80.CK1", &a),
+            ],
+            "MISSING.PAT",
+        );
+        let insight = read(catalog::game("keen1").unwrap(), &layers, false, None).unwrap();
+        use {LevelChange::*, LevelKind::*};
+        assert_eq!(
+            rows(&insight),
+            [
+                (1, Level, None, Some(Changed)),
+                (2, Level, None, Some(Same)),
+                (17, Level, None, Some(New)),
+                (80, WorldMap, None, Some(Same)),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_game_has_nothing_to_compare_with() {
+        let tmp = tempfile::tempdir().unwrap();
+        write_folder(
+            tmp.path(),
+            &[("LEVEL01.CK1", &map_file(2, 1, &[1, 2], &[0, 0]))],
+        );
+        let layers = Layers {
+            lower: Some(tmp.path().to_path_buf()),
+            upper: PathBuf::new(),
+            mod_layer: None,
+        };
+        let insight = read(catalog::game("keen1").unwrap(), &layers, false, None).unwrap();
+        assert_eq!(rows(&insight), [(1, LevelKind::Level, None, None)]);
+        assert_eq!(insight.contents, None);
+    }
+
+    /// Reads every game and mod installed in the data folder of debug
+    /// builds. None may fail; prints what each holds, those without levels
+    /// first.
+    ///
+    /// `cargo test --lib insight::report -- --ignored --nocapture`
+    #[test]
+    #[ignore = "needs installed mods"]
+    fn installed() {
+        let (_tmp, db) = stored::tests::dev_data();
+        let ids: Vec<(String, String)> = db
+            .conn()
+            .prepare(
+                "SELECT p.id, COALESCE(i.game_id, m.game_id) || ' ' || COALESCE(m.name, i.label)
+                 FROM profiles p LEFT JOIN installs i ON i.id = p.install_id
+                 LEFT JOIN mods m ON m.id = p.mod_id",
+            )
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        let started = std::time::Instant::now();
+        let describe = |id: &str, label: &str| {
+            let at = std::time::Instant::now();
+            let i = match insight(&db, id, None) {
+                Ok(i) => i,
+                Err(e) => return Err(format!("{label}: {e}")),
+            };
+            let count = |c| i.levels.iter().filter(|l| l.change == Some(c)).count();
+            Ok((
+                i.levels.len(),
+                format!(
+                    "{label} [{id}]: {} levels, {} new {} changed {} same, title {:?}, \
+                     {} texts, {} patches, {:?}, {:?}",
+                    i.levels.len(),
+                    count(LevelChange::New),
+                    count(LevelChange::Changed),
+                    count(LevelChange::Same),
+                    i.new_title,
+                    i.texts.len(),
+                    i.patches,
+                    i.tool,
+                    at.elapsed()
+                ),
+            ))
+        };
+        // Half the processors, so the computer stays usable.
+        let threads = std::thread::available_parallelism().map_or(1, |n| n.get().div_ceil(2));
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let results: Vec<_> = std::thread::scope(|s| {
+            let work = || {
+                let mut done = Vec::new();
+                while let Some((id, label)) =
+                    ids.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+                {
+                    done.push(describe(id, label));
+                }
+                done
+            };
+            let running: Vec<_> = (0..threads).map(|_| s.spawn(work)).collect();
+            running
+                .into_iter()
+                .flat_map(|t| t.join().unwrap())
+                .collect()
+        });
+        let (lines, failed): (Vec<_>, Vec<_>) = results.into_iter().partition(Result::is_ok);
+        let mut lines: Vec<(usize, String)> = lines.into_iter().flatten().collect();
+        lines.sort();
+        for (_, line) in &lines {
+            eprintln!("{line}");
+        }
+        eprintln!("{} in {:?}", lines.len(), started.elapsed());
+        let failed: Vec<String> = failed.into_iter().filter_map(Result::err).collect();
+        assert!(failed.is_empty(), "{failed:#?}");
+    }
+}

@@ -68,6 +68,8 @@ export const commands = {
 	 * keeps the placeholder.
 	 */
 	profileCover: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<ProfileCover | null, CommandError>(__TAURI_INVOKE("profile_cover", { profileId, variant }, options)),
+	/** What the profile's game or mod holds and changes, read from its files. */
+	profileInsight: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<Insight, CommandError>(__TAURI_INVOKE("profile_insight", { profileId, variant }, options)),
 	/**
 	 * Where the mods played on `install_id` go when it is removed without
 	 * them: the removal dialog of one of several versions names it.
@@ -463,6 +465,17 @@ export type BaseMod = {
 	standalone: boolean,
 };
 
+/**
+ *  The names of the files a mod brings or changes, by kind; levels are told
+ *  apart by what they hold instead.
+ */
+export type Changes = {
+	graphics: string[],
+	sound: string[],
+	texts: string[],
+	program: string[],
+};
+
 /**  The error shape every command returns to the frontend. */
 export type CommandError = {
 	kind: ErrorKind,
@@ -487,6 +500,15 @@ export type ConfigWarning = {
 	/**  1-based. */
 	line: number,
 	kind: WarningKind,
+};
+
+/**  How many changed files and patch directives there are of each kind. */
+export type Contents = {
+	levels: number,
+	graphics: number,
+	sound: number,
+	texts: number,
+	program: number,
 };
 
 /**
@@ -1082,6 +1104,30 @@ export type IndexStatus = {
 /**  Sent after every check of the index, successful or not. */
 export type IndexUpdated = IndexStatus;
 
+/**  What a game or mod holds, and for a mod what it changes. */
+export type Insight = {
+	/**
+	 *  By number, the world map and other special maps among them; empty
+	 *  where they can't be read.
+	 */
+	levels: LevelInfo[],
+	/**
+	 *  Whether the title screen is another than the game's; `None` for a
+	 *  game and where one of the two can't be read.
+	 */
+	newTitle?: boolean | null,
+	/**  How much a mod changes of each kind; `None` for a game. */
+	contents?: Contents | null,
+	/**  The files a mod brings or changes, by kind. */
+	files: Changes,
+	/**  Texts its patch file writes into the game. */
+	texts: string[],
+	/**  How many places in the program its patch file changes. */
+	patches: number,
+	/**  The tool that wrote the patch file, "Abiathar 2.11.3". */
+	tool?: string | null,
+};
+
 export type Install = {
 	id: string,
 	gameId: string,
@@ -1209,8 +1255,36 @@ export type LaunchPhase = "starting" |
 /**  It didn't start; the command returns the error. */
 "failed";
 
+export type LevelChange = 
+/**  The game has no level of this number. */
+"new" | "changed" | "same";
+
 /**  How hard a Keen 4-6 level is played, as `/TEDLEVEL` takes it. */
 export type LevelDifficulty = "easy" | "normal" | "hard";
+
+export type LevelInfo = {
+	number: number,
+	kind: LevelKind,
+	/**
+	 *  As the game shows it, else as the level editor has it. Keen 1-3
+	 *  have none.
+	 */
+	name?: string | null,
+	/**  What a mod's patch file has the game say on entering it. */
+	entry?: string | null,
+	/**  In tiles. */
+	width: number,
+	height: number,
+	/**
+	 *  Against the game copy and the mod it's played over; `None` for a
+	 *  game and where there is nothing to compare with.
+	 */
+	change?: LevelChange | null,
+};
+
+export type LevelKind = "level" | "worldMap" | 
+/**  The map behind the title screen, the high scores or the ending. */
+"scene";
 
 /**  The Keen 4-6 level a run starts, picked by the player. */
 export type LevelStart = {

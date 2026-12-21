@@ -206,6 +206,20 @@ mod they're played with instead of being played over it, and source mods that
 play like one, are declared by their KeenWiki page in `DECLARED_LEVEL_PACKS`
 (`insight/stored.rs`).
 
+### What's inside the installed games and mods
+
+```sh
+cd src-tauri
+cargo test --lib insight::report::tests::installed -- --ignored --nocapture
+```
+
+Reads every game and mod in `.local/dev-data` as the "What's inside" page does
+(`src-tauri/src/insight/report.rs`) and prints how many levels each has and how
+many are new or changed, those with the fewest first. None may fail, and it
+takes seconds. Look at those with 0 levels: as of 2026-12-21 that's Revival of
+Bliss, whose root holds only a launcher, Keen Meets the Meats and The Grand
+Intelligence Gold.
+
 ### Only the new levels of the installed level packs
 
 ```sh

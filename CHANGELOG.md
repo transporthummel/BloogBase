@@ -4,6 +4,7 @@
 
 ### Features
 
+- The page of a game or mod leads to "What's inside": its levels and, for a mod, which are new and what else it changes.
 - Players without a GitHub account can write an email to bloogbase@transporthummel.de, from About and with a bug report.
 - Esc or B/Circle on the controller calls off a game's start while BloogBase waits for DOSBox.
 - Moving through BloogBase with a controller plays short retro bleeps, and a jingle when a game starts; Settings > Controls sets their volume or turns them off.

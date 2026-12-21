@@ -8,17 +8,21 @@ import { useId, useState, type ReactNode } from "react";
 export function Disclosure({
   title,
   defaultOpen = false,
+  level = 2,
   children,
 }: {
   title: string;
   defaultOpen?: boolean;
+  /** 3 for one inside a section with a heading of its own. */
+  level?: 2 | 3;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const panel = useId();
+  const Heading = level === 3 ? "h3" : "h2";
   return (
     <section className="grid gap-2">
-      <h2 className="font-semibold">
+      <Heading className="font-semibold">
         <button
           type="button"
           aria-expanded={open}
@@ -34,7 +38,7 @@ export function Disclosure({
           />
           {title}
         </button>
-      </h2>
+      </Heading>
       {open && (
         <div id={panel} className="grid gap-2">
           {children}

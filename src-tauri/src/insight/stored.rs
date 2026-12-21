@@ -9,7 +9,7 @@ use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::files::{self, Contents, Layer, VERSION};
+use super::files::{self, Changes, Contents, Layer, VERSION};
 use crate::catalog;
 use crate::db::Db;
 use crate::error::{Error, Result};
@@ -207,8 +207,13 @@ pub fn refresh_pending(db: &Db) -> Result<u32> {
 
 /// What the mod of `layers` changes against the layers below it.
 fn classify(game: &catalog::Game, layers: &Layers) -> Result<Contents> {
+    Ok(changes(game, layers)?.0)
+}
+
+/// [`classify`], with the files that do.
+pub(super) fn changes(game: &catalog::Game, layers: &Layers) -> Result<(Contents, Changes)> {
     let Some(m) = &layers.mod_layer else {
-        return Ok(Contents::default());
+        return Ok(Default::default());
     };
     let own = Source::open(&m.files)?;
     let below: Vec<Source> = m
@@ -222,7 +227,7 @@ fn classify(game: &catalog::Game, layers: &Layers) -> Result<Contents> {
         .iter()
         .map(|s| Layer::new(s, ""))
         .collect::<Result<_>>()?;
-    Ok(files::classify(
+    Ok(files::changes(
         game,
         &Layer::new(&own, "")?,
         &below,
@@ -231,7 +236,7 @@ fn classify(game: &catalog::Game, layers: &Layers) -> Result<Contents> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use std::path::Path;
 
     use super::*;
@@ -256,7 +261,7 @@ mod tests {
     /// A copy of the database of the data folder of debug builds,
     /// `.local/dev-data` (or `BLOOGBASE_DATA_DIR`), so nothing changes
     /// there.
-    fn dev_data() -> (tempfile::TempDir, Db) {
+    pub(crate) fn dev_data() -> (tempfile::TempDir, Db) {
         let root = std::env::var_os("BLOOGBASE_DATA_DIR")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../.local/dev-data"));

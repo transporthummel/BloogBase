@@ -1,0 +1,224 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link, useParams } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
+import { type ReactNode, useLayoutEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { commands, type Insight, type LevelInfo, type Profile } from "../bindings";
+import { errorMessage } from "../errors";
+import { unwrap } from "../ipc";
+import { useProfiles } from "../library/queries";
+import { scroller } from "../library/scroll";
+import { variantName } from "../profile/variants";
+import { Badge } from "../ui/Badge";
+import { Card } from "../ui/Card";
+import { Disclosure } from "../ui/Disclosure";
+import { Loading } from "../ui/Loading";
+import { Notice } from "../ui/Notice";
+import { PageHeader } from "../ui/PageHeader";
+
+export function InsideRoute() {
+  const { profileId } = useParams({ from: "/profiles/$profileId/inside" });
+  return <InsidePage key={profileId} profileId={profileId} />;
+}
+
+/** "What's inside": the levels of a game or mod, and what a mod changes. */
+export function InsidePage({ profileId }: { profileId: string }) {
+  const { t, i18n } = useTranslation();
+  const profiles = useProfiles();
+  const profile = profiles.data?.find((p) => p.id === profileId);
+  const variant = profile?.activeVariant ?? null;
+  const insight = useQuery({
+    // Read anew on every visit: it's quick, and the files may have changed.
+    queryKey: ["insight", profileId, profile?.installId, variant?.id],
+    queryFn: () => unwrap(commands.profileInsight(profileId, variant?.id ?? null)),
+    enabled: !!profile,
+    retry: false,
+  });
+
+  // The page shares its scrolling area with the one it was opened from.
+  useLayoutEffect(() => {
+    const main = scroller();
+    if (main) main.scrollTop = 0;
+  }, []);
+
+  if (profiles.data && !profile && !profiles.isFetching)
+    return <Notice tone="error">{t("profile.notFound")}</Notice>;
+  if (!profile) return <Loading />;
+  return (
+    <>
+      <Link
+        to="/profiles/$profileId"
+        params={{ profileId }}
+        className="mb-2 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        {variant ? `${profile.label} (${variantName(variant, i18n.language)})` : profile.label}
+      </Link>
+      <PageHeader title={t("inside.title")} />
+      {insight.isError ? (
+        <Notice tone="error">{errorMessage(t, insight.error)}</Notice>
+      ) : insight.data ? (
+        <Contents profile={profile} insight={insight.data} />
+      ) : (
+        <Loading />
+      )}
+    </>
+  );
+}
+
+function Contents({ profile, insight }: { profile: Profile; insight: Insight }) {
+  const { t } = useTranslation();
+  const { contents, files, texts, patches, tool } = insight;
+  return (
+    <div className="grid gap-8">
+      <Summary profile={profile} insight={insight} />
+      <Section title={t("inside.levels")}>
+        {insight.levels.length > 0 ? (
+          <Levels levels={insight.levels} />
+        ) : (
+          <p className="text-sm text-muted">{t("inside.noLevels")}</p>
+        )}
+      </Section>
+      {!!contents?.graphics && (
+        <Section title={t("inside.graphics")}>
+          <p className="text-sm">{t("inside.graphicsText")}</p>
+          <Files names={files.graphics} />
+        </Section>
+      )}
+      {!!contents?.sound && (
+        <Section title={t("inside.sound")}>
+          <p className="text-sm">{t("inside.soundText")}</p>
+          <Files names={files.sound} />
+        </Section>
+      )}
+      {(texts.length > 0 || files.texts.length > 0) && (
+        <Section title={t("inside.texts")}>
+          <Files names={files.texts} />
+          {texts.length > 0 && (
+            // Folded away: they may tell how the story ends.
+            <Disclosure title={t("inside.gameTexts", { count: texts.length })} level={3}>
+              <ul className="grid max-w-prose gap-2 text-sm select-text">
+                {texts.map((text) => (
+                  <li key={text} className="border-l-2 border-border pl-3 whitespace-pre-line">
+                    {text}
+                  </li>
+                ))}
+              </ul>
+            </Disclosure>
+          )}
+        </Section>
+      )}
+      {(patches > 0 || files.program.length > 0) && (
+        <Section title={t("inside.program")}>
+          {patches > 0 && <p className="text-sm">{t("inside.patches", { count: patches })}</p>}
+          {files.program.length > 0 && (
+            <>
+              <p className="text-sm">{t("inside.programFiles")}</p>
+              <Files names={files.program} />
+            </>
+          )}
+          {tool && <p className="text-sm text-muted">{t("inside.tool", { tool })}</p>}
+        </Section>
+      )}
+    </div>
+  );
+}
+
+/** What matters most, at a glance. */
+function Summary({ profile, insight }: { profile: Profile; insight: Insight }) {
+  const { t } = useTranslation();
+  const levels = insight.levels.filter((l) => l.kind === "level");
+  const own = levels.filter((l) => l.change === "new" || l.change === "changed").length;
+  const compared = levels.some((l) => l.change !== null);
+  const worldMap = insight.levels.find((l) => l.kind === "worldMap");
+  const facts = [
+    levels.length > 0 &&
+      (compared
+        ? own === 0
+          ? t("inside.noneNew", { count: levels.length })
+          : own === levels.length
+            ? t("inside.allNew", { count: own })
+            : t("inside.someNew", { count: levels.length, own })
+        : t("inside.levelCount", { count: levels.length })),
+    (worldMap?.change === "changed" || worldMap?.change === "new") && t("inside.newWorldMap"),
+    insight.newTitle && t("inside.newTitle"),
+    !!insight.contents?.graphics && t("inside.newGraphics"),
+    !!insight.contents?.sound && t("inside.newSound"),
+  ].filter((f): f is string => !!f);
+  if (facts.length === 0) return null;
+  return (
+    <Card className="flex flex-wrap items-center gap-x-6 gap-y-2 p-5">
+      {profile.levelPack && <Badge>{t("discover.kind.levelpack")}</Badge>}
+      <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold">
+        {facts.map((fact) => (
+          <li key={fact}>{fact}</li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-3">
+      <h2 className="font-pixel text-sm leading-relaxed">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Levels({ levels }: { levels: LevelInfo[] }) {
+  const { t } = useTranslation();
+  // Where every one is the mod's own, the summary says so once.
+  const mixed = levels.some((l) => l.change === "same");
+  return (
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2">
+      {levels.map((l) => {
+        const kept = l.change === "same";
+        return (
+          <li
+            key={l.number}
+            className="flex items-start gap-3 rounded-lg border border-border bg-surface px-3 py-2"
+          >
+            <span
+              className="w-6 shrink-0 pt-1 text-right font-pixel text-[0.6rem] text-muted"
+              aria-hidden
+            >
+              {l.number}
+            </span>
+            <div className="min-w-0 flex-1 select-text">
+              <p className={`text-sm font-semibold ${kept ? "text-muted" : ""}`}>
+                {l.name ??
+                  (l.kind === "worldMap"
+                    ? t("inside.worldMap")
+                    : l.kind === "scene"
+                      ? t("inside.scene")
+                      : t("inside.level", { number: l.number }))}
+              </p>
+              {l.entry && <p className="text-sm text-muted">{l.entry}</p>}
+              <p className="text-xs text-muted">
+                {[
+                  l.name !== null && l.kind === "worldMap" && t("inside.worldMap"),
+                  l.name !== null && l.kind === "scene" && t("inside.scene"),
+                  t("inside.size", { width: l.width, height: l.height }),
+                  kept && t("inside.same"),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </div>
+            {mixed && (l.change === "new" || l.change === "changed") && (
+              <Badge>{t(l.change === "new" ? "inside.new" : "inside.changed")}</Badge>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** File names, for those who know them. */
+function Files({ names }: { names: string[] }) {
+  if (names.length === 0) return null;
+  return <p className="text-xs break-words text-muted select-text">{names.join(", ")}</p>;
+}

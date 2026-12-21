@@ -250,6 +250,10 @@ impl Files {
             .map(|e| e.1.as_path())
     }
 
+    pub(crate) fn has(&self, name: &str) -> bool {
+        self.path(name).is_some()
+    }
+
     pub(crate) fn read(&self, name: &str) -> Option<Vec<u8>> {
         fs::read(self.path(name)?).ok()
     }
@@ -493,6 +497,45 @@ pub(crate) fn renamer<'a>(
         });
         renamed.unwrap_or_else(|| original.to_string())
     }
+}
+
+/// The names a Vorticons game opens the files `stems` under among `files`
+/// (see [`vorticons_names`]).
+pub(crate) fn vorticons_files(
+    game: &Game,
+    recipe: &Recipe,
+    files: &Files,
+    stems: impl Iterator<Item = String>,
+) -> Vec<String> {
+    let texts = patch_texts(game, recipe, files);
+    let name = vorticons_names(game, files, &texts, &extension(game));
+    stems.map(|s| name(&s)).collect()
+}
+
+/// Whether the title screen of the mod in `layers` is another than that of
+/// what it's played over; `None` where one of the two can't be read.
+pub(crate) fn title_changed(
+    game: &Game,
+    version_id: Option<&str>,
+    cover_program: Option<&str>,
+    layers: &profiles::Layers,
+) -> Option<bool> {
+    let m = layers.mod_layer.as_ref()?;
+    let below: Vec<&Path> = m
+        .base
+        .iter()
+        .chain(&layers.lower)
+        .map(PathBuf::as_path)
+        .collect();
+    if below.is_empty() {
+        return None;
+    }
+    let title = |dirs: &[&Path], recipe, program| {
+        extract(game, version_id, recipe, program, &Files::new(dirs).ok()?).ok()
+    };
+    let old = title(&below, None, None)?;
+    let new = title(&layers.sources(), Some(&m.recipe), cover_program)?;
+    Some((new.image, new.colors) != (old.image, old.colors))
 }
 
 /// The names a Vorticons game opens its `EGAHEAD`, `EGALATCH` and

@@ -2,7 +2,8 @@
 //! but map 20 of `GAMEMAPS.KDR`, drawn from the 16x16 tiles of the graphics
 //! file. The map's header table (MAPHEAD) and its Huffman dictionary (MAPDICT)
 //! are built into the executable. See `DemoLoop` in `kd_demo.c` and
-//! `CA_CacheMap` in `id_ca.c` of the game's source.
+//! `CA_CacheMap` in `id_ca.c` of the game's source. [`maps`] reads the other
+//! maps the same way.
 
 use crate::egagraph::EgaGraph;
 use crate::huffman::Dictionary;
@@ -21,12 +22,16 @@ const TILE: usize = 16;
 const ORIGIN: (usize, usize) = (88, 44);
 const SCREEN: (usize, usize) = (320, 200);
 
-/// The title map's size and its background and foreground tile numbers.
-struct TitleMap {
-    width: usize,
-    height: usize,
-    background: Vec<u16>,
-    foreground: Vec<u16>,
+/// A map's name and size, its background and foreground tile numbers and
+/// what stands on them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Map {
+    pub name: String,
+    pub width: usize,
+    pub height: usize,
+    pub background: Vec<u16>,
+    pub foreground: Vec<u16>,
+    pub info: Vec<u16>,
 }
 
 /// Draws the title map from `maps` and `graph`, with the header table and
@@ -105,13 +110,11 @@ fn foreground(graph: &EgaGraph, tile: u16, cga: bool) -> Result<(Vec<u8>, Vec<u8
     Ok((mask, tile_pixels(over, cga)?))
 }
 
-/// Searches `image` for the header table and dictionary that read the title
-/// map of `maps`. Neither has a mark, so the proof is a map that decodes.
-fn find_map(image: &[u8], maps: &[u8]) -> Result<TitleMap, Error> {
-    let header = image
-        .windows(MAP_HEAD_LEN)
-        .filter(|w| w[..2] == RLEW_TAG.to_le_bytes())
-        .find_map(|head| title_header(head, maps))
+/// The title map of `maps`, read with the header table and dictionary in
+/// `image`. Neither has a mark, so the proof is a map that decodes.
+fn find_map(image: &[u8], maps: &[u8]) -> Result<Map, Error> {
+    let header = heads(image, maps)
+        .find_map(|head| map_header(head, maps, TITLE_MAP))
         .ok_or(Error::Format("MAPHEAD not found in the executable"))?;
     (0..image.len())
         .filter_map(|at| Dictionary::parse(&image[at..]).ok())
@@ -119,20 +122,48 @@ fn find_map(image: &[u8], maps: &[u8]) -> Result<TitleMap, Error> {
         .ok_or(Error::Format("MAPDICT not found in the executable"))
 }
 
-/// The compressed header of the title map, if `head` is a header table for
-/// `maps`: every offset is empty or inside the file.
-fn title_header<'a>(head: &[u8], maps: &'a [u8]) -> Option<&'a [u8]> {
-    let offset = |i: usize| i32::from_le_bytes(head[2 + i * 4..][..4].try_into().expect("4 bytes"));
-    let valid = (0..100).all(|i| {
-        let o = offset(i);
-        o <= 0 || (o as usize) < maps.len()
-    });
-    let start = usize::try_from(offset(TITLE_MAP)).ok().filter(|_| valid)?;
-    let size = usize::from(head[402 + TITLE_MAP]);
-    (start > 0 && size > 0).then(|| maps.get(start..start + size))?
+/// Every map of `maps` by number, read with the header table and dictionary
+/// in the unpacked executable `image`.
+pub fn maps(image: &[u8], maps: &[u8]) -> Result<Vec<(usize, Map)>, Error> {
+    let (head, first) = heads(image, maps)
+        .find_map(|head| Some((head, (0..100).find_map(|n| map_header(head, maps, n))?)))
+        .ok_or(Error::Format("MAPHEAD not found in the executable"))?;
+    let dict = (0..image.len())
+        .filter_map(|at| Dictionary::parse(&image[at..]).ok())
+        .find(|dict| read_map(first, maps, dict).is_some())
+        .ok_or(Error::Format("MAPDICT not found in the executable"))?;
+    Ok((0..100)
+        .filter_map(|n| Some((n, read_map(map_header(head, maps, n)?, maps, &dict)?)))
+        .collect())
 }
 
-fn read_map(header: &[u8], maps: &[u8], dict: &Dictionary) -> Option<TitleMap> {
+/// The header tables for `maps` in `image`: every offset is empty or inside
+/// the file.
+fn heads<'a>(image: &'a [u8], maps: &[u8]) -> impl Iterator<Item = &'a [u8]> {
+    let len = maps.len();
+    image
+        .windows(MAP_HEAD_LEN)
+        .filter(|w| w[..2] == RLEW_TAG.to_le_bytes())
+        .filter(move |head| {
+            (0..100).all(|n| {
+                let offset = map_offset(head, n);
+                offset <= 0 || (offset as usize) < len
+            })
+        })
+}
+
+fn map_offset(head: &[u8], n: usize) -> i32 {
+    i32::from_le_bytes(head[2 + n * 4..][..4].try_into().expect("4 bytes"))
+}
+
+/// Where the compressed header of map `n` starts, if there is one. Its size
+/// in the table isn't asked: mods made with TOM patch in the offsets alone.
+fn map_header<'a>(head: &[u8], maps: &'a [u8], n: usize) -> Option<&'a [u8]> {
+    let start = usize::try_from(map_offset(head, n)).ok()?;
+    (start > 0).then(|| maps.get(start..))?
+}
+
+fn read_map(header: &[u8], maps: &[u8], dict: &Dictionary) -> Option<Map> {
     let header = dict.decode(header, MAP_HEADER_LEN).ok()?;
     let word = |at: usize| usize::from(u16::from_le_bytes([header[at], header[at + 1]]));
     let long = |at: usize| u32::from_le_bytes(header[at..at + 4].try_into().expect("4 bytes"));
@@ -149,11 +180,15 @@ fn read_map(header: &[u8], maps: &[u8], dict: &Dictionary) -> Option<TitleMap> {
             .ok()?;
         rlew_expand(expanded.get(2..)?, width * height)
     };
-    Some(TitleMap {
+    let name = header[22..].split(|&b| b == 0).next().unwrap_or_default();
+    Some(Map {
+        name: String::from_utf8_lossy(name).trim().to_string(),
         width,
         height,
         background: plane(0)?,
         foreground: plane(1)?,
+        // Drawing the title goes without it.
+        info: plane(2).unwrap_or_default(),
     })
 }
 

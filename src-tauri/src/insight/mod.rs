@@ -1,10 +1,12 @@
 //! Mod Insight: what an installed mod holds and changes
-//! (`.local/plans/mod-insight.md`). So far the file categories, which tell
-//! level packs from other mods.
+//! (`.local/plans/mod-insight.md`): the file categories, which tell level
+//! packs from other mods, and what the "What's inside" page shows.
 
 pub mod files;
+mod report;
 mod stored;
 
+pub use report::{Insight, insight};
 #[cfg(test)]
 pub(crate) use stored::declared_level_pack;
 pub use stored::{ContentsUpdated, plan, refresh, refresh_pending, refresh_with_dependents};

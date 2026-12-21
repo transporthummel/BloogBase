@@ -3,6 +3,7 @@ import { About } from "./about/About";
 import { Discover } from "./discover/Discover";
 import { isSort, type Sort } from "./discover/fit";
 import { isDiscoverTab, type DiscoverTab } from "./discover/tabs";
+import { InsideRoute } from "./inside/InsidePage";
 import { Library } from "./library/Library";
 import { ProfileRoute } from "./profile/ProfilePage";
 import { SeriesRoute } from "./series/SeriesPage";
@@ -43,6 +44,12 @@ const profileRoute = createRoute({
   }),
 });
 
+const insideRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/profiles/$profileId/inside",
+  component: InsideRoute,
+});
+
 const seriesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/series/$seriesId",
@@ -72,6 +79,7 @@ export const router = createRouter({
     libraryRoute,
     discoverRoute,
     profileRoute,
+    insideRoute,
     seriesRoute,
     settingsRoute,
     aboutRoute,

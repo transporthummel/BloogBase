@@ -13,6 +13,8 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
+use keen_graphics::maps::{Level, Maps};
+
 use super::{Patch, Stack, extension};
 use crate::catalog::Game;
 use crate::custom_patches::{self, CustomStatus};
@@ -417,7 +419,7 @@ pub(super) struct Offer {
 }
 
 /// The level whose map is the high score screen's, never offered.
-fn high_scores(game: &str) -> u16 {
+pub(crate) fn high_scores(game: &str) -> u16 {
     match game {
         "keen4" => 19,
         "keen5" => 15,
@@ -573,7 +575,7 @@ pub(super) fn plan_with(
         .map(|(n, _)| {
             let name = level_name(&directives, n)
                 .or_else(|| program_name(&image, release.names, n))
-                .or_else(|| maps.name(n))
+                .or_else(|| maps.name(n).map(|n| one_line(&n)))
                 .unwrap_or_default();
             (n, name)
         })
@@ -685,7 +687,7 @@ fn after_words(line: &[u8], count: usize) -> usize {
 
 /// The directives of a patch file for `version`, by lower-case name, with
 /// the text up to the next one: values go on over several lines.
-fn directives(text: &str, version: &str) -> Vec<(String, String)> {
+pub(crate) fn directives(text: &str, version: &str) -> Vec<(String, String)> {
     let text = without_comments(text.split('\u{1A}').next().unwrap_or(""));
     let wanted = version.to_ascii_uppercase();
     let mut section: Option<String> = None;
@@ -709,7 +711,7 @@ fn directives(text: &str, version: &str) -> Vec<(String, String)> {
 }
 
 /// The name `%level.name` gives level `n`, the last one that does.
-fn level_name(directives: &[(String, String)], n: u16) -> Option<String> {
+pub(crate) fn level_name(directives: &[(String, String)], n: u16) -> Option<String> {
     directives
         .iter()
         .filter(|(name, _)| name == "level.name")
@@ -722,14 +724,14 @@ fn level_name(directives: &[(String, String)], n: u16) -> Option<String> {
 }
 
 /// A name as one line, without its quotes.
-fn one_line(text: &str) -> String {
+pub(crate) fn one_line(text: &str) -> String {
     let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let words = words.strip_prefix('"').unwrap_or(&words);
     words.strip_suffix('"').unwrap_or(words).to_string()
 }
 
 /// Level `n`'s name in the program, `image` as the patches leave it.
-fn program_name(image: &[u8], names: usize, n: u16) -> Option<String> {
+pub(crate) fn program_name(image: &[u8], names: usize, n: u16) -> Option<String> {
     let bytes = image.get(far_pointer(image, names, n)?..)?;
     let end = bytes.iter().take(64).position(|&b| b == 0)?;
     let name = one_line(&String::from_utf8_lossy(&bytes[..end]));
@@ -756,126 +758,6 @@ fn far_pointer(image: &[u8], table: usize, n: u16) -> Option<usize> {
 fn has_texts(image: &[u8], names: usize, n: u16) -> bool {
     let enter = names + usize::from(GAMELEVELS) * 4;
     far_pointer(image, names, n).is_some() && far_pointer(image, enter, n).is_some()
-}
-
-/// A level's three planes (tiles, foreground, info), unpacked.
-#[derive(Debug, PartialEq, Eq)]
-struct Level {
-    width: u16,
-    height: u16,
-    planes: [Vec<u16>; 3],
-}
-
-/// `GAMEMAPS` with its map header (`MAPHEAD`): the RLEW tag, then where
-/// each map's header is ("Galaxy file formats", ModdingWiki).
-struct Maps {
-    tag: u16,
-    offsets: Vec<u32>,
-    data: Vec<u8>,
-}
-
-impl Maps {
-    fn new(head: &[u8], data: Vec<u8>) -> Option<Maps> {
-        let tag = u16::from_le_bytes(head.get(..2)?.try_into().ok()?);
-        let offsets = head
-            .get(2..2 + 100 * 4)?
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|b| u32::from_le_bytes(*b))
-            .collect();
-        Some(Maps { tag, offsets, data })
-    }
-
-    /// Map `n`'s header: where its planes are and how long, its size and
-    /// name.
-    fn header(&self, n: u16) -> Option<&[u8]> {
-        let at = *self.offsets.get(usize::from(n))? as usize;
-        if at == 0 || at == 0xFFFF_FFFF {
-            return None;
-        }
-        self.data.get(at..at + 38)
-    }
-
-    fn name(&self, n: u16) -> Option<String> {
-        let name = &self.header(n)?[22..38];
-        let end = name.iter().position(|&b| b == 0).unwrap_or(name.len());
-        let name = one_line(&String::from_utf8_lossy(&name[..end]));
-        (!name.is_empty()).then_some(name)
-    }
-
-    /// Map `n`, unpacked: Carmack, then RLEW.
-    fn level(&self, n: u16) -> Option<Level> {
-        let h = self.header(n)?;
-        let word = |at: usize| u16::from_le_bytes([h[at], h[at + 1]]);
-        let (width, height) = (word(18), word(20));
-        let size = usize::from(width) * usize::from(height);
-        let plane = |p: usize| -> Option<Vec<u16>> {
-            let start = u32::from_le_bytes(h[p * 4..p * 4 + 4].try_into().ok()?) as usize;
-            let length = usize::from(word(12 + p * 2));
-            if length == 0 {
-                return Some(Vec::new());
-            }
-            let packed = self.data.get(start..start + length)?;
-            let expanded = usize::from(u16::from_le_bytes(packed.get(..2)?.try_into().ok()?));
-            let words = carmack(&packed[2..], expanded / 2)?;
-            Some(rlew(words.get(1..)?, self.tag, size))
-        };
-        Some(Level {
-            width,
-            height,
-            planes: [plane(0)?, plane(1)?, plane(2)?],
-        })
-    }
-}
-
-/// `count` words unpacked from Carmack compression: `$A7` and a count
-/// copy words from a byte's distance back, `$A8` from a word's offset from
-/// the start; a count of 0 is the tag's own word, its low byte following.
-fn carmack(data: &[u8], count: usize) -> Option<Vec<u16>> {
-    let mut out: Vec<u16> = Vec::with_capacity(count);
-    let mut bytes = data.iter().copied();
-    while out.len() < count {
-        let (low, high) = (bytes.next()?, bytes.next()?);
-        let n = usize::from(low);
-        match high {
-            0xA7 | 0xA8 if n == 0 => out.push(u16::from_le_bytes([bytes.next()?, high])),
-            0xA7 | 0xA8 => {
-                let from = if high == 0xA7 {
-                    out.len().checked_sub(usize::from(bytes.next()?))?
-                } else {
-                    usize::from(u16::from_le_bytes([bytes.next()?, bytes.next()?]))
-                };
-                for i in from..from + n {
-                    out.push(*out.get(i)?);
-                }
-            }
-            _ => out.push(u16::from_le_bytes([low, high])),
-        }
-    }
-    out.truncate(count);
-    Some(out)
-}
-
-/// `size` words unpacked from RLEW: `tag`, a count, a word; 0 where the
-/// data ends early.
-fn rlew(words: &[u16], tag: u16, size: usize) -> Vec<u16> {
-    let mut out = Vec::with_capacity(size);
-    let mut input = words.iter().copied();
-    while out.len() < size {
-        match input.next() {
-            Some(w) if w == tag => {
-                let (Some(n), Some(v)) = (input.next(), input.next()) else {
-                    break;
-                };
-                out.extend(std::iter::repeat_n(v, usize::from(n)));
-            }
-            Some(w) => out.push(w),
-            None => break,
-        }
-    }
-    out.resize(size, 0);
-    out
 }
 
 /// A Keen 4 v1.4 release with its parts where a test put them.
@@ -1288,22 +1170,6 @@ pub(crate) mod tests {
         assert_eq!(run.args(start(2)).unwrap(), ["/TEDLEVEL", "2", "hard"]);
         assert_eq!(run.args(start(1)), None);
         assert_eq!(run.args(Start::World), None);
-    }
-
-    #[test]
-    fn carmack_copies_near_and_far() {
-        // 1, 2, the two again from 2 back, $A7 as a word, the first three
-        // again from the start.
-        let data = [
-            0x01, 0x00, 0x02, 0x00, 0x02, 0xA7, 0x02, 0x00, 0xA7, 0x33, 0x03, 0xA8, 0x00, 0x00,
-        ];
-        assert_eq!(carmack(&data, 8).unwrap(), [1, 2, 1, 2, 0xA733, 1, 2, 1]);
-        assert_eq!(carmack(&[0x05, 0xA7, 0x09], 5), None);
-    }
-
-    #[test]
-    fn rlew_repeats_and_pads() {
-        assert_eq!(rlew(&[7, 0xABCD, 3, 9, 8], 0xABCD, 6), [7, 9, 9, 9, 8, 0]);
     }
 
     #[test]

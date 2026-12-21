@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
+use specta::Type;
 
 use crate::catalog::{Engine, Game};
 use crate::detect;
@@ -22,7 +23,7 @@ use crate::source::{Source, split_dir};
 pub const VERSION: i64 = 18;
 
 /// How many changed files and patch directives there are of each kind.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Contents {
     pub levels: u32,
@@ -58,6 +59,30 @@ impl Contents {
             Category::Program => &mut self.program,
         };
         *count += 1;
+    }
+}
+
+/// The names of the files a mod brings or changes, by kind; levels are told
+/// apart by what they hold instead.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Changes {
+    pub graphics: Vec<String>,
+    pub sound: Vec<String>,
+    pub texts: Vec<String>,
+    pub program: Vec<String>,
+}
+
+impl Changes {
+    fn add(&mut self, category: Category, file: &str) {
+        let names = match category {
+            Category::Level => return,
+            Category::Graphics => &mut self.graphics,
+            Category::Sound => &mut self.sound,
+            Category::Text => &mut self.texts,
+            Category::Program => &mut self.program,
+        };
+        names.push(file.to_ascii_uppercase());
     }
 }
 
@@ -104,19 +129,24 @@ impl<'a> Layer<'a> {
 /// What the mod in `own` changes against `below`, top first, played with
 /// `recipe`.
 pub fn classify(game: &Game, own: &Layer, below: &[Layer], recipe: &Recipe) -> Contents {
-    classify_with(game, own, below, recipe, &|name, data| {
+    changes(game, own, below, recipe).0
+}
+
+/// [`classify`], with the files that do.
+pub fn changes(game: &Game, own: &Layer, below: &[Layer], recipe: &Recipe) -> (Contents, Changes) {
+    changes_with(game, own, below, recipe, &|name, data| {
         detect::is_original(&game.id, name, data)
     })
 }
 
-/// [`classify`], with `is_original` telling a release's own data files.
-fn classify_with(
+/// [`changes`], with `is_original` telling a release's own data files.
+fn changes_with(
     game: &Game,
     own: &Layer,
     below: &[Layer],
     recipe: &Recipe,
     is_original: &dyn Fn(&str, &[u8]) -> bool,
-) -> Contents {
+) -> (Contents, Changes) {
     let engine = game.engine;
     let lower = |name: &str| below.iter().find_map(|l| l.read(name));
     let unchanged =
@@ -157,6 +187,7 @@ fn classify_with(
         .find_map(|e| own.read(e).or_else(|| lower(e)))
         .and_then(|exe| keen_graphics::lzexe::load_image(&exe).ok());
     let mut contents = Contents::default();
+    let mut changes = Changes::default();
     let patches = patch_files(recipe, own, below);
     let started = started(game, recipe, own);
     for name in &patches {
@@ -207,6 +238,7 @@ fn classify_with(
                 && !detect::is_original_executable(&game.id, &data);
             if game_program {
                 contents.add(Category::Program);
+                changes.add(Category::Program, name);
             }
             continue;
         }
@@ -214,9 +246,10 @@ fn classify_with(
             by_name(engine, name).or_else(|| loaded.get(&name.to_ascii_uppercase()).copied());
         if let Some(category) = category {
             contents.add(category);
+            changes.add(category, name);
         }
     }
-    contents
+    (contents, changes)
 }
 
 /// Files no game reads, besides documents.
@@ -582,13 +615,14 @@ mod tests {
             .map(|d| Source::open(&tmp.path().join(d)).unwrap())
             .collect();
         let layers: Vec<Layer> = sources.iter().map(|s| Layer::new(s, "").unwrap()).collect();
-        classify_with(
+        changes_with(
             catalog::game(game).unwrap(),
             &layers[0],
             &layers[1..],
             recipe,
             &|_, data| data == b"original",
         )
+        .0
     }
 
     #[test]

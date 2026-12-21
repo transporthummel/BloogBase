@@ -18,6 +18,7 @@ pub mod egagraph;
 pub mod huffman;
 pub mod ilbm;
 pub mod lzexe;
+pub mod maps;
 pub mod pklite;
 pub mod slib;
 pub mod titlemap;

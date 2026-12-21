@@ -1,0 +1,99 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test, vi } from "vitest";
+import { commands, type Insight, type LevelInfo } from "../bindings";
+import "../i18n";
+import { profile } from "../profile/ProfileDetail.fixtures";
+import { InsidePage } from "./InsidePage";
+
+vi.mock(
+  "@tanstack/react-router",
+  async () => (await import("../profile/ProfileDetail.mocks")).router,
+);
+vi.mock("../bindings", async () => {
+  const { bindings } = await import("../profile/ProfileDetail.mocks");
+  const mocked = bindings();
+  return { ...mocked, commands: { ...mocked.commands, profileInsight: vi.fn() } };
+});
+
+const level = (number: number, more: Partial<LevelInfo> = {}): LevelInfo => ({
+  number,
+  kind: "level",
+  name: null,
+  entry: null,
+  width: 40,
+  height: 30,
+  change: null,
+  ...more,
+});
+
+const empty: Insight = {
+  levels: [],
+  newTitle: null,
+  contents: null,
+  files: { graphics: [], sound: [], texts: [], program: [] },
+  texts: [],
+  patches: 0,
+  tool: null,
+};
+
+function open(insight: Insight, levelPack = false) {
+  vi.mocked(commands.listProfiles).mockResolvedValue({
+    status: "ok",
+    data: [{ ...profile, modId: "m", levelPack }],
+  });
+  vi.mocked(commands.profileInsight).mockResolvedValue({ status: "ok", data: insight });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <InsidePage profileId={profile.id} />
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => vi.clearAllMocks());
+
+test("a mod's levels, with what changed", async () => {
+  open(
+    {
+      ...empty,
+      levels: [
+        level(0, { kind: "worldMap", name: "Shadowlands", change: "changed" }),
+        level(1, { name: "The Attic", entry: "Keen climbs up", change: "changed" }),
+        level(2, { change: "same" }),
+      ],
+      newTitle: true,
+    },
+    true,
+  );
+  expect(await screen.findByText("2 levels, 1 of them its own")).toBeVisible();
+  expect(screen.getByText("Its own world map")).toBeVisible();
+  expect(screen.getByText("Its own title screen")).toBeVisible();
+  const attic = screen.getByText("The Attic").closest("li")!;
+  expect(within(attic).getByText("changed")).toBeVisible();
+  expect(within(attic).getByText("Keen climbs up")).toBeVisible();
+  // Keen 1-3 have no names.
+  expect(screen.getByText("Level 2").closest("li")).toHaveTextContent("unchanged");
+  expect(screen.queryByRole("heading", { name: "Graphics" })).toBeNull();
+});
+
+test("levels that are all the mod's own aren't marked one by one", async () => {
+  open({ ...empty, levels: [level(1, { change: "changed" }), level(2, { change: "new" })] });
+  expect(await screen.findByText("2 levels, all its own")).toBeVisible();
+  expect(screen.queryByText("changed")).toBeNull();
+  expect(screen.queryByText("new")).toBeNull();
+});
+
+test("texts stay folded away until asked for", async () => {
+  open({ ...empty, levels: [level(1)], texts: ["Keen wins!"], patches: 3, tool: "Abiathar 2.9" });
+  const button = await screen.findByRole("button", { name: /1 text/ });
+  expect(screen.queryByText("Keen wins!")).toBeNull();
+  await userEvent.click(button);
+  expect(screen.getByText("Keen wins!")).toBeVisible();
+  expect(screen.getByText(/Abiathar 2.9/)).toBeVisible();
+});
+
+test("says when the levels can't be read", async () => {
+  open(empty);
+  expect(await screen.findByText(/can't read the levels/)).toBeVisible();
+});

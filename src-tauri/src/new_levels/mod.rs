@@ -6,8 +6,8 @@
 //! Where the pack keeps the game's world map, Keen starts by its nearest
 //! new level. Keen 4-6: one new level, picked at the start (`galaxy`).
 
-mod galaxy;
-mod map;
+pub(crate) mod galaxy;
+pub(crate) mod map;
 mod reach;
 mod release;
 
