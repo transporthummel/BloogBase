@@ -2,7 +2,7 @@
 //! (`.local/plans/mod-insight.md`, phase 3): how many there are where, and
 //! what they look like there. Read when asked; nothing is stored.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use keen_graphics::Image;
 use keen_graphics::tiles::{TRANSPARENT, Tiles};
@@ -161,17 +161,19 @@ const KEEN3_ENEMIES: &[Kind] = &[
             with_sprite: true,
         },
     ),
-    Kind {
-        id: "heart",
-        sprite: None,
-        values: [&[13], &[], &[]],
-        tiles: None,
-    },
+    one("heart", 0x92, &[13]),
+    // One that shoots to the side; it has no sprite.
     Kind {
         id: "gun",
         sprite: None,
         values: [&[14, 15], &[], &[]],
-        tiles: None,
+        tiles: Some(Cutout {
+            left: 1,
+            above: 0,
+            width: 2,
+            height: 1,
+            with_sprite: false,
+        }),
     },
     Kind {
         id: "Mangling Machine",
@@ -631,10 +633,11 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
     let mut found: BTreeMap<&'static str, Vec<Places>> = BTreeMap::new();
     // The first level with it and its tile there.
     let mut tile_of: BTreeMap<&'static str, (u8, u16)> = BTreeMap::new();
-    // The first level with one to show with its tiles, and where it is there.
-    let mut place_of: BTreeMap<&'static str, (u8, usize)> = BTreeMap::new();
-    let levels = program.levels.iter().map(|(&n, map)| (n, &map.planes));
-    for (level, planes) in levels.filter(|(n, _)| has_things(game, *n)) {
+    // For those shown with their tiles: these, everywhere one is, by level.
+    let mut around: BTreeMap<&'static str, Vec<(u8, Around)>> = BTreeMap::new();
+    let levels = program.levels.iter().map(|(&n, map)| (n, map));
+    for (level, map) in levels.filter(|(n, _)| has_things(game, *n)) {
+        let planes = &map.planes;
         let mut here: BTreeMap<&'static str, Places> = BTreeMap::new();
         let mut add = |id, from: usize| {
             let p = here.entry(id).or_insert(Places {
@@ -650,8 +653,9 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
                 .contains_key(&value)
                 .then(|| spawns.original(value));
             if let Some(&(kind, from)) = kind.flatten().and_then(|v| by_value.get(&v)) {
-                if kind.tiles.is_some() {
-                    place_of.entry(kind.id).or_insert((level, at));
+                if let (Some(cutout), Some(plane)) = (kind.tiles, planes.get(tile_plane)) {
+                    let tiles = tiles_around(cutout, plane, map.width.into(), at);
+                    around.entry(kind.id).or_default().push((level, tiles));
                 }
                 add(kind.id, from);
             }
@@ -670,8 +674,12 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
     let graphics = opened.graphics().ok();
     // Keen 1-3 mods may have others for each level.
     let mut tiles: BTreeMap<u8, Option<(Tiles, Colors)>> = BTreeMap::new();
+    let around: BTreeMap<_, _> = around
+        .into_iter()
+        .filter_map(|(id, places)| Some((id, usual(places)?)))
+        .collect();
     let shown = tile_of.values().map(|&(level, _)| level);
-    for level in shown.chain(place_of.values().map(|&(level, _)| level)) {
+    for level in shown.chain(around.values().map(|&(level, _)| level)) {
         tiles
             .entry(level)
             .or_insert_with(|| opened.tiles(Some(level)).ok());
@@ -688,21 +696,12 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
         };
         let in_level = || {
             let cutout = cutout?;
-            let &(level, at) = place_of.get(id)?;
-            let (tiles, colors) = tiles.get(&level)?.as_ref()?;
-            let map = program.levels.get(&level)?;
-            let plane = map.planes.get(tile_plane)?;
+            let (level, around) = around.get(id)?;
+            let (tiles, colors) = tiles.get(level)?.as_ref()?;
             let sprite = sprite()
                 .filter(|_| cutout.with_sprite)
                 .map(|(image, _)| image);
-            let image = cut_out(
-                cutout,
-                &tiles.background,
-                plane,
-                map.width.into(),
-                at,
-                sprite,
-            )?;
+            let image = cut_out(cutout, &tiles.background, around, sprite);
             data_url(&image, colors)
         };
         let tile = || {
@@ -745,37 +744,57 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
     })
 }
 
-/// The tiles around the place `at` in a level's `plane`, with `sprite` on
-/// that place. What is past the level's edge stays empty. `None` where they
-/// are all the same: some mods have ice come out of a wall or thin air.
+/// The tiles of a cutout, row by row; `None` past the level's edge.
+type Around = Vec<Option<u16>>;
+
+/// The tiles around the place `at` in a level's `plane`.
+fn tiles_around(cutout: Cutout, plane: &[u16], level_width: usize, at: usize) -> Around {
+    let (x, y) = (at % level_width, at / level_width);
+    let tile = |row: usize, column: usize| {
+        let line = (y + row).checked_sub(cutout.above)?;
+        let column = (x + column).checked_sub(cutout.left)?;
+        (column < level_width).then_some(())?;
+        plane.get(line * level_width + column).copied()
+    };
+    (0..cutout.height)
+        .flat_map(|row| (0..cutout.width).map(move |column| (row, column)))
+        .map(|(row, column)| tile(row, column))
+        .collect()
+}
+
+/// What most of them look like, with the first level where they do: the odd
+/// one is hidden behind something else. Not where the tiles are all the
+/// same, as nothing is built there: some mods have ice come out of a wall or
+/// thin air.
+fn usual(places: Vec<(u8, Around)>) -> Option<(u8, Around)> {
+    let mut count: BTreeMap<&Around, usize> = BTreeMap::new();
+    let built = |tiles: &Around| tiles.len() == 1 || tiles.iter().any(|t| *t != tiles[0]);
+    for (_, tiles) in places.iter().filter(|(_, tiles)| built(tiles)) {
+        *count.entry(tiles).or_default() += 1;
+    }
+    let most = *count.values().max()?;
+    let first = places
+        .iter()
+        .find(|(_, tiles)| count.get(tiles) == Some(&most));
+    first.cloned()
+}
+
+/// A picture of the tiles `around` a place, with `sprite` on that place.
 fn cut_out(
     cutout: Cutout,
     tiles: &[Option<[u8; 256]>],
-    plane: &[u16],
-    level_width: usize,
-    at: usize,
+    around: &Around,
     sprite: Option<&Image>,
-) -> Option<Image> {
-    let (x, y) = (at.checked_rem(level_width)?, at / level_width);
+) -> Image {
     let (width, height) = (cutout.width * 16, cutout.height * 16);
     let mut pixels = vec![TRANSPARENT; width * height];
-    let mut used = BTreeSet::new();
     for (n, row) in pixels.chunks_exact_mut(width).enumerate() {
         for (m, pixel) in row.iter_mut().enumerate() {
-            let column = (x + m / 16).checked_sub(cutout.left);
-            let line = (y + n / 16).checked_sub(cutout.above);
-            let (Some(column), Some(line)) = (column.filter(|&c| c < level_width), line) else {
-                continue;
-            };
-            let tile = plane.get(line * level_width + column);
-            used.insert(tile);
-            if let Some(Some(tile)) = tile.and_then(|&t| tiles.get(usize::from(t))) {
+            let tile = around[n / 16 * cutout.width + m / 16];
+            if let Some(Some(tile)) = tile.and_then(|t| tiles.get(usize::from(t))) {
                 *pixel = tile[n % 16 * 16 + m % 16];
             }
         }
-    }
-    if used.len() < 2 && cutout.width * cutout.height > 1 {
-        return None;
     }
     if let Some(sprite) = sprite.filter(|s| s.width > 0) {
         for (n, row) in sprite.pixels.chunks_exact(sprite.width).enumerate() {
@@ -787,11 +806,11 @@ fn cut_out(
             }
         }
     }
-    Some(Image {
+    Image {
         width,
         height,
         pixels,
-    })
+    }
 }
 
 /// The first sprite, or one of the next few where there is next to nothing
@@ -938,7 +957,10 @@ mod tests {
             height: 2,
             with_sprite: true,
         };
-        let cut = |at| cut_out(cutout, &tiles, &plane, 3, at, Some(&sprite)).unwrap();
+        let cut = |at| {
+            let around = tiles_around(cutout, &plane, 3, at);
+            cut_out(cutout, &tiles, &around, Some(&sprite))
+        };
         // The second pixel of each tile, besides the sprite's.
         let shown =
             |i: &Image| [0, 1].map(|y| [0, 1, 2].map(|x| i.pixels[y * 16 * i.width + x * 16 + 1]));
@@ -950,17 +972,20 @@ mod tests {
         const T: u8 = TRANSPARENT;
         assert_eq!(shown(&cut(0)), [[T, T, T], [T, 0, 1]]);
         assert_eq!(shown(&cut(5)), [[1, 2, T], [4, 5, T]]);
-        // Nothing is built there; a single tile always counts.
-        let cut = |cutout| cut_out(cutout, &tiles, &[1; 6], 3, 4, None);
-        assert_eq!(cut(cutout), None);
-        let single = Cutout {
-            left: 0,
-            above: 0,
-            width: 1,
-            height: 1,
-            ..cutout
-        };
-        assert!(cut(single).is_some());
+    }
+
+    #[test]
+    fn a_thing_built_of_tiles_is_shown_as_most_of_them_look() {
+        let place = |level, tiles: &[u16]| (level, tiles.iter().copied().map(Some).collect());
+        let hidden = place(4, &[262, 203]);
+        let gun = |level| place(level, &[384, 385]);
+        let wall = |level| place(level, &[7, 7]);
+        let places = vec![wall(1), wall(2), wall(3), hidden.clone(), gun(9), gun(10)];
+        assert_eq!(usual(places), Some(gun(9)));
+        assert_eq!(usual(vec![wall(1), hidden.clone(), gun(9)]), Some(hidden));
+        assert_eq!(usual(vec![wall(1)]), None);
+        // A single tile always counts.
+        assert_eq!(usual(vec![place(1, &[7])]), Some(place(1, &[7])));
     }
 
     /// Every value of the info plane is one thing only.
