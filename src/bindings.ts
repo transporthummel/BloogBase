@@ -2039,12 +2039,13 @@ export type Thing = {
 	image?: string | null,
 	/**  What it gives, where the game's list of points is found. */
 	points?: number | null,
-	/**  Where it is, by level number. */
+	/**  Where it is, by level number; empty for Keen, who is in all. */
 	levels: Places[],
 };
 
 /**  Empty where they can't be told: a source mod has its own. */
 export type Things = {
+	/**  Keen first, where there's a picture of him. */
 	enemies: Thing[],
 	items: Thing[],
 	/**  Whether the levels can be drawn with their sprites. */

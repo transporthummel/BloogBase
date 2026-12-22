@@ -345,6 +345,12 @@ fn places(game: &str) -> &'static [Place] {
     }
 }
 
+/// The sprite Keen starts the levels with, as `things.rs` numbers them.
+pub(super) fn keen(game: &str) -> usize {
+    // The first in each list.
+    places(game)[0].sprite
+}
+
 /// The values of the info plane that stand for something in `game`, items
 /// aside.
 pub(super) fn values(game: &str) -> impl Iterator<Item = u16> {
@@ -624,6 +630,15 @@ mod tests {
             };
             assert_eq!(without, expected, "{id}");
         }
+    }
+
+    #[test]
+    fn keen_stands_first() {
+        let first = [
+            "keen1", "keen2", "keen3", "keen4", "keen5", "keen6", "kdreams",
+        ]
+        .map(keen);
+        assert_eq!(first, [0, 0, 0, 130, 108, 52, 72]);
     }
 
     #[test]

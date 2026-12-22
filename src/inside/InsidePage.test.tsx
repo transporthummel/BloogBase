@@ -357,6 +357,7 @@ test("enemies and items in all levels and in one", async () => {
     status: "ok",
     data: {
       enemies: [
+        { id: "Commander Keen", look: 0, image: "data:keen", points: null, levels: [] },
         {
           id: "Lick",
           look: 0,
@@ -376,6 +377,8 @@ test("enemies and items in all levels and in one", async () => {
   vi.mocked(commands.insightMap).mockResolvedValue({ status: "ok", data: null });
   open({ ...empty, levels: [level(1), level(2)] });
   const lick = (await screen.findByText("Lick")).closest("li")!;
+  const keen = screen.getByText("Commander Keen").closest("li")!;
+  expect(keen).toHaveTextContent(/^Commander KeenThe player$/);
   expect(lick).toHaveTextContent("Easy 1 · Normal 3 · Hard 5");
   expect(screen.getByText(/names of the original game/)).toBeVisible();
   expect(lick).toHaveTextContent("in 2 levels");

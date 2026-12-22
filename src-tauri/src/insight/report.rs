@@ -1154,8 +1154,10 @@ mod tests {
                     {
                         let t = crate::insight::things::things(&db, id, None).unwrap();
                         let count = |list: &[crate::insight::things::Thing]| {
-                            let without = list.iter().filter(|t| t.image.is_none()).count();
-                            format!("{} ({without} without a picture)", list.len())
+                            // Without Keen, who is in no list of levels.
+                            let list = list.iter().filter(|t| !t.levels.is_empty());
+                            let without = list.clone().filter(|t| t.image.is_none()).count();
+                            format!("{} ({without} without a picture)", list.count())
                         };
                         format!("enemies {} items {}", count(&t.enemies), count(&t.items))
                     },

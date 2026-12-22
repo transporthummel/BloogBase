@@ -21,6 +21,7 @@ use crate::error::Result;
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Things {
+    /// Keen first, where there's a picture of him.
     pub enemies: Vec<Thing>,
     pub items: Vec<Thing>,
     /// Whether the levels can be drawn with their sprites.
@@ -40,7 +41,7 @@ pub struct Thing {
     pub image: Option<String>,
     /// What it gives, where the game's list of points is found.
     pub points: Option<u32>,
-    /// Where it is, by level number.
+    /// Where it is, by level number; empty for Keen, who is in all.
     pub levels: Vec<Places>,
 }
 
@@ -789,17 +790,18 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             .entry(level)
             .or_insert_with(|| opened.tiles(Some(level)).ok());
     }
+    let sprite_of = |n: usize| {
+        let (own, colors, _) = graphics.as_ref()?;
+        let n = n.checked_sub(known.first_sprite)?;
+        if own.sprites.len() < known.sprites {
+            return None;
+        }
+        let n = first_visible(&own.sprites, n)?;
+        Some((own.sprites[n].as_ref()?, colors))
+    };
     let thing = |(id, look): (&'static str, u8), sprite: Option<usize>, cutout: Option<Cutout>| {
         let levels = found.get(&(id, look))?.clone();
-        let sprite = || {
-            let (own, colors, _) = graphics.as_ref()?;
-            let n = sprite?.checked_sub(known.first_sprite)?;
-            if own.sprites.len() < known.sprites {
-                return None;
-            }
-            let n = first_visible(&own.sprites, n)?;
-            Some((own.sprites[n].as_ref()?, colors))
-        };
+        let sprite = || sprite_of(sprite?);
         let in_level = || {
             let cutout = cutout?;
             let (level, around) = around.get(id)?;
@@ -854,8 +856,17 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             .filter_map(|look| thing(look, None, None)),
     );
     let sprites = graphics.as_ref().map(|(own, _, _)| own.sprites.len());
+    let keen = sprite_of(super::sprites::keen(&game.id));
+    let keen = keen.and_then(|(image, colors)| data_url(image, colors));
+    let keen = keen.map(|image| Thing {
+        id: "Commander Keen".into(),
+        look: 0,
+        image: Some(image),
+        points: None,
+        levels: Vec::new(),
+    });
     Ok(Things {
-        enemies: of(known.enemies),
+        enemies: keen.into_iter().chain(of(known.enemies)).collect(),
         items,
         sprites: sprites.is_some_and(|n| n >= known.sprites),
     })

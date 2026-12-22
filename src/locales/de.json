@@ -764,6 +764,7 @@
     "tool": "Erstellt mit {{tool}}.",
     "enemies": "Gegner und Figuren",
     "items": "Gegenstände",
+    "player": "Spielfigur",
     "thingCount_one": "insgesamt {{count}}",
     "thingCount_other": "insgesamt {{count}}",
     "thingCounts": "Leicht {{easy}} · Normal {{normal}} · Schwer {{hard}}",

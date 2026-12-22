@@ -43,14 +43,20 @@ export function ThingList({ things }: { things: Thing[] }) {
             </span>
             <span className="grid min-w-0">
               <span className="text-sm font-semibold">{nameOf(t, thing)}</span>
-              <span className="text-sm text-muted">
-                {easy === hard
-                  ? t("inside.thingCount", { count: hard })
-                  : t("inside.thingCounts", { easy, normal, hard })}
-              </span>
-              <span className="text-xs text-muted">
-                {t("inside.thingLevels", { count: thing.levels.length })}
-              </span>
+              {thing.levels.length === 0 ? (
+                <span className="text-sm text-muted">{t("inside.player")}</span>
+              ) : (
+                <>
+                  <span className="text-sm text-muted">
+                    {easy === hard
+                      ? t("inside.thingCount", { count: hard })
+                      : t("inside.thingCounts", { easy, normal, hard })}
+                  </span>
+                  <span className="text-xs text-muted">
+                    {t("inside.thingLevels", { count: thing.levels.length })}
+                  </span>
+                </>
+              )}
             </span>
           </li>
         );
@@ -72,11 +78,13 @@ export function LevelThings({
   const { t } = useTranslation();
   const things = useThings(profile);
   const { enemies = [], items = [] } = things.data ?? {};
-  const here = [...enemies, ...items].flatMap((thing) => {
+  // Without Keen, who is in every level.
+  const all = [...enemies, ...items].filter((thing) => thing.levels.length > 0);
+  const here = all.flatMap((thing) => {
     const places = thing.levels.find((l) => l.level === level);
     return places ? [{ thing, places }] : [];
   });
-  if (enemies.length + items.length === 0) return null;
+  if (all.length === 0) return null;
   // Without pictures of the sprites there is no difficulty to choose.
   const difficulty = things.data?.sprites ? view : null;
   return (

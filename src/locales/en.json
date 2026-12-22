@@ -764,6 +764,7 @@
     "tool": "Made with {{tool}}.",
     "enemies": "Enemies and characters",
     "items": "Items",
+    "player": "The player",
     "thingCount_one": "{{count}} in all",
     "thingCount_other": "{{count}} in all",
     "thingCounts": "Easy {{easy}} · Normal {{normal}} · Hard {{hard}}",
