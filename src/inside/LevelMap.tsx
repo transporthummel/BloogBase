@@ -1,6 +1,13 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { type PointerEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import {
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type LevelInfo, type Profile } from "../bindings";
 import { errorMessage } from "../errors";
@@ -47,7 +54,7 @@ export function LevelMap({
   const name = title(level);
   return (
     <div className="select-text">
-      <Dialog wide closeButton title={name} onClose={onClose}>
+      <Dialog fill closeButton title={name} onClose={onClose}>
         {levels.some((l) => l.entry) && (
           // Holds its place in levels without one, so the arrows stay put.
           <p className="min-h-5 text-sm text-muted">{level.entry}</p>
@@ -114,7 +121,8 @@ export function LevelMap({
 
 /**
  * Holds a picture that is moved by dragging, scrolling or the arrow keys.
- * Always as high, so the buttons below don't move from level to level.
+ * As high as the dialog has room for, whatever the level, so the buttons
+ * below don't move from one to the next.
  */
 function Pannable({
   label,
@@ -148,7 +156,7 @@ function Pannable({
       tabIndex={0}
       data-autofocus
       ref={box}
-      className={`flex h-[60vh] overflow-auto overscroll-contain rounded bg-surface-raised ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
+      className={`flex min-h-60 flex-1 overflow-auto overscroll-contain rounded bg-surface-raised ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
       onPointerDown={(e) => {
         // Touch scrolls by itself.
         if (!movable || e.button !== 0 || e.pointerType === "touch") return;
@@ -176,15 +184,33 @@ function Picture({
   stale: boolean;
 }) {
   const [width, setWidth] = useState(0);
+  const image = useRef<HTMLImageElement>(null);
+  // Sharp pixels when enlarged; made smaller, they'd drop out.
+  const [enlarged, setEnlarged] = useState(false);
+  const measure = () => {
+    const img = image.current;
+    if (!img?.naturalWidth) return;
+    const { clientWidth: w, clientHeight: h, naturalWidth, naturalHeight } = img;
+    setEnlarged(Math.min(w / naturalWidth, h / naturalHeight) * window.devicePixelRatio >= 1);
+  };
+  useEffect(() => {
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [zoom]);
   return (
     <img
+      ref={image}
       src={src}
       alt={label}
       draggable={false}
-      onLoad={(e) => setWidth(e.currentTarget.naturalWidth)}
+      onLoad={(e) => {
+        setWidth(e.currentTarget.naturalWidth);
+        measure();
+      }}
       className={`m-auto ${stale ? "opacity-50" : ""} ${
         zoom === "fit"
-          ? "max-h-full max-w-full object-contain"
+          ? `size-full object-contain ${enlarged ? "[image-rendering:pixelated]" : ""}`
           : "max-w-none shrink-0 [image-rendering:pixelated]"
       }`}
       style={zoom === "fit" || !width ? undefined : { width: width * zoom }}

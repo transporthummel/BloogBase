@@ -16,6 +16,7 @@ export function Dialog({
   onClose,
   icon,
   wide = false,
+  fill = false,
   footer,
   closeButton = false,
   children,
@@ -26,6 +27,8 @@ export function Dialog({
   icon?: ReactNode;
   /** For pictures. */
   wide?: boolean;
+  /** As big as the window lets it, in a column whose `flex-1` child grows. */
+  fill?: boolean;
   /** Buttons that stay at the bottom while a long dialog scrolls. */
   footer?: ReactNode;
   /** A cross at the top right, for dialogs without a button that closes them. */
@@ -93,7 +96,7 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`bb-dialog-in grid max-h-full w-full gap-4 overflow-y-auto overscroll-none rounded-xl border border-border bg-surface p-5 shadow-card outline-none ${wide ? "max-w-4xl" : "max-w-lg"} ${footer ? "pb-0" : ""}`}
+        className={`bb-dialog-in max-h-full w-full gap-4 overflow-y-auto overscroll-none rounded-xl border border-border bg-surface p-5 shadow-card outline-none ${fill ? "flex h-full flex-col" : `grid ${wide ? "max-w-4xl" : "max-w-lg"}`} ${footer ? "pb-0" : ""}`}
       >
         {closeButton ? (
           <div className="-mt-1 -mr-2 flex items-start gap-2">

@@ -72,7 +72,7 @@ export function LevelThings({ profile, level }: { profile: Profile; level: numbe
     // Two rows high in every level, so the arrows above stay put.
     <ul
       aria-label={t("inside.inLevel")}
-      className="flex h-14 flex-wrap content-start gap-x-4 gap-y-2 overflow-y-auto"
+      className="flex h-14 shrink-0 flex-wrap content-start gap-x-4 gap-y-2 overflow-y-auto"
     >
       {here.map(({ thing, places: { easy, hard } }) => {
         const name = nameOf(t, thing);
