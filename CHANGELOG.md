@@ -11,6 +11,7 @@
 - "What's inside" lists the enemies and items with their pictures, and how many there are in each level.
 - "What's inside" marks levels that aren't on the world map.
 - "What's inside" shows the levels of the current world in mods that generate them.
+- "What's inside" exports pictures of all levels in original size to a folder.
 - Players without a GitHub account can write an email to bloogbase@transporthummel.de, from About and with a bug report.
 - Esc or B/Circle on the controller calls off a game's start while BloogBase waits for DOSBox.
 - Moving through BloogBase with a controller plays short retro bleeps, and a jingle when a game starts; Settings > Controls sets their volume or turns them off.

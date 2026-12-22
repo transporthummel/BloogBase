@@ -236,6 +236,14 @@ have no pictures.
 Foray in the Forest, a source mod with its own numbers of tiles. How Bleen Saved Kwanzaa misses 100 %, as
 only its level 2 was made.
 
+To look at the levels as "Export level pictures…" writes them, name profile ids
+and a folder:
+
+```sh
+BLOOGBASE_EXPORT=keen4-1 BLOOGBASE_EXPORT_TO=../.local/tmp \
+  cargo test --lib exports_installed -- --ignored --nocapture
+```
+
 ### Only the new levels of the installed level packs
 
 ```sh

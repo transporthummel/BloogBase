@@ -80,6 +80,11 @@ export const commands = {
 	 * drawn.
 	 */
 	insightThumbnails: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<LevelThumbnail[], CommandError>(__TAURI_INVOKE("insight_thumbnails", { profileId, variant }, options)),
+	/**
+	 * Writes pictures of `levels` of the profile's game or mod in original
+	 * size into a new folder `folder` in `dest`.
+	 */
+	exportLevelPictures: (profileId: string, variant: string | null, levels: LevelName[], dest: string, folder: string, options?: InvokeOptions) => typedError<ExportedLevels, CommandError>(__TAURI_INVOKE("export_level_pictures", { profileId, variant, levels, dest, folder }, options)),
 	/** Pictures of all tiles of the profile's game or mod. */
 	insightTiles: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<TileSheets, CommandError>(__TAURI_INVOKE("insight_tiles", { profileId, variant }, options)),
 	/**
@@ -802,6 +807,14 @@ export type ExportSummary = {
 	changed: number,
 };
 
+/**  What [`export`] wrote. */
+export type ExportedLevels = {
+	folder: string,
+	files: number,
+	/**  Levels that can't be drawn. */
+	missing: number,
+};
+
 /**
  *  The files of a download's mod root that make its version (levels,
  *  graphics, sounds, patches, programs; no documents, saves or settings),
@@ -1331,6 +1344,12 @@ export type LevelInfo = {
 export type LevelKind = "level" | "worldMap" | 
 /**  The map behind the title screen, the high scores or the ending. */
 "scene";
+
+/**  A level to export, by what the player's language calls it. */
+export type LevelName = {
+	number: number,
+	name: string,
+};
 
 /**  The Keen 4-6 level a run starts, picked by the player. */
 export type LevelStart = {

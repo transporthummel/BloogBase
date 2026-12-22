@@ -687,6 +687,11 @@
   "inside": {
     "title": "What's inside",
     "openLevel": "Pick a level to see its map. It may give secrets away.",
+    "exportLevels": "Export level pictures…",
+    "exported_one": "Exported {{count}} level to:",
+    "exported_other": "Exported {{count}} levels to:",
+    "exportMissing_one": "BloogBase can't draw {{count}} level, so it is missing.",
+    "exportMissing_other": "BloogBase can't draw {{count}} levels, so they are missing.",
     "noMap": "BloogBase can't draw this level.",
     "previousLevel": "Previous level",
     "nextLevel": "Next level",

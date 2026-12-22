@@ -687,6 +687,11 @@
   "inside": {
     "title": "Was steckt drin?",
     "openLevel": "Wähle ein Level, um es ganz zu sehen. Das kann Geheimnisse verraten.",
+    "exportLevels": "Levelbilder exportieren…",
+    "exported_one": "{{count}} Level exportiert nach:",
+    "exported_other": "{{count}} Levels exportiert nach:",
+    "exportMissing_one": "{{count}} Level fehlt, weil BloogBase es nicht zeichnen kann.",
+    "exportMissing_other": "{{count}} Levels fehlen, weil BloogBase sie nicht zeichnen kann.",
     "noMap": "BloogBase kann dieses Level nicht zeichnen.",
     "previousLevel": "Voriges Level",
     "nextLevel": "Nächstes Level",

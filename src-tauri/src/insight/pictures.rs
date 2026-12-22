@@ -1,22 +1,26 @@
 //! Pictures for the "What's inside" page (`.local/plans/mod-insight.md`,
 //! phases 2 and 3): a level as the game draws it, all tiles, and the pictures
 //! and sprites a mod has of its own. Made when asked
-//! for and handed over as `data:` URLs; nothing is stored.
+//! for and handed over as `data:` URLs; nothing is stored but what the player
+//! exports.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
+use std::fs;
+use std::path::Path;
 
 use base64::Engine as _;
 use keen_graphics::Image;
 use keen_graphics::graphics::{arrange, is_blank};
 use keen_graphics::tiles::{TRANSPARENT, Tiles, sheet};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use super::report::Opened;
 use crate::catalog::Engine;
 use crate::covers::Colors;
 use crate::db::Db;
-use crate::error::Result;
+use crate::error::{Error, Result};
+use crate::paths::{free_folder_name, safe_name};
 
 /// Tiles side by side in a sheet, as level editors for Keen 4-6 have them.
 const COLUMNS: usize = 18;
@@ -73,6 +77,84 @@ pub fn thumbnails(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Ve
         }
     });
     Ok(thumbnails)
+}
+
+/// A level to export, by what the player's language calls it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LevelName {
+    pub number: u8,
+    pub name: String,
+}
+
+/// What [`export`] wrote.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportedLevels {
+    pub folder: String,
+    pub files: u32,
+    /// Levels that can't be drawn.
+    pub missing: u32,
+}
+
+/// Writes the pictures of `levels` in original size into a new folder
+/// `folder` in `dest`, each as "01 - Name.png". A folder of that name that
+/// is there already stays as it is; the new one gets a number.
+pub fn export(
+    db: &Db,
+    profile_id: &str,
+    variant: Option<&str>,
+    levels: &[LevelName],
+    dest: &Path,
+    folder: &str,
+) -> Result<ExportedLevels> {
+    let opened = Opened::new(db, profile_id, variant)?;
+    write_levels(levels, dest, &safe_name(folder, profile_id), |show| {
+        opened.draw_each(show);
+    })
+}
+
+/// [`export`], with `draw` handing over every level there is.
+fn write_levels(
+    levels: &[LevelName],
+    dest: &Path,
+    folder: &str,
+    draw: impl FnOnce(&mut dyn FnMut(u8, &Image, &Colors)),
+) -> Result<ExportedLevels> {
+    let names: BTreeMap<u8, &str> = levels.iter().map(|l| (l.number, &*l.name)).collect();
+    let dir = dest.join(free_folder_name(folder, |n| dest.join(n).exists()));
+    fs::create_dir(&dir)?;
+    let mut files = 0;
+    let mut failed: Option<Error> = None;
+    draw(&mut |number, image, colors| {
+        let (Some(name), None) = (names.get(&number), &failed) else {
+            return;
+        };
+        let file = safe_name(&format!("{number:02} - {name}"), "");
+        // To keep, so rather small than fast.
+        let written = png(image, colors, png::Compression::Balanced)
+            .map_err(std::io::Error::from)
+            .and_then(|png| fs::write(dir.join(format!("{file}.png")), png));
+        match written {
+            Ok(()) => files += 1,
+            Err(e) => failed = Some(e.into()),
+        }
+    });
+    if let Some(e) = failed {
+        // Half an export is of no use, e.g. on a full disk.
+        let _ = fs::remove_dir_all(&dir);
+        return Err(e);
+    }
+    if files == 0 {
+        fs::remove_dir(&dir)?;
+        return Err(Error::NotFound("levels that can be drawn".into()));
+    }
+    tracing::info!("exported {files} levels to {}", dir.display());
+    Ok(ExportedLevels {
+        folder: dir.display().to_string(),
+        files,
+        missing: names.len() as u32 - files,
+    })
 }
 
 /// The tiles of the profile's game or mod; none where they can't be read.
@@ -183,7 +265,11 @@ fn own_images<'a>(
 }
 
 pub(super) fn data_url(image: &Image, colors: &Colors) -> Option<String> {
-    Some(png_url(&png(image, colors).ok()?))
+    // Shown at once and never kept: five times as fast as the default, which
+    // takes longer than all the rest of drawing a level.
+    Some(png_url(
+        &png(image, colors, png::Compression::Fastest).ok()?,
+    ))
 }
 
 fn png_url(png: &[u8]) -> String {
@@ -204,13 +290,15 @@ fn rgb_png(
     Ok(out)
 }
 
-fn png(image: &Image, colors: &Colors) -> std::result::Result<Vec<u8>, png::EncodingError> {
+fn png(
+    image: &Image,
+    colors: &Colors,
+    compression: png::Compression,
+) -> std::result::Result<Vec<u8>, png::EncodingError> {
     let mut out = Vec::new();
     let mut encoder = png::Encoder::new(&mut out, image.width as u32, image.height as u32);
     encoder.set_depth(png::BitDepth::Eight);
-    // Shown at once and never kept: five times as fast as the default, which
-    // takes longer than all the rest of drawing a level.
-    encoder.set_compression(png::Compression::Fastest);
+    encoder.set_compression(compression);
     encoder.set_filter(png::Filter::Up);
     match colors {
         Colors::Palette(palette) => {
@@ -255,13 +343,86 @@ mod tests {
     }
 
     #[test]
+    fn exports_the_levels_asked_for_into_a_folder_of_their_own() {
+        let tmp = tempfile::tempdir().unwrap();
+        let image = Image {
+            width: 16,
+            height: 32,
+            pixels: vec![4; 16 * 32],
+        };
+        let level = |number, name: &str| LevelName {
+            number,
+            name: name.into(),
+        };
+        let levels = [
+            level(1, "Border Village?"),
+            level(2, "Level 2"),
+            level(80, "World map"),
+        ];
+        let export = |drawn: &[u8]| {
+            write_levels(&levels, tmp.path(), "Keen 4 (v1.4 EGA)", |show| {
+                for n in drawn {
+                    show(*n, &image, &Colors::Palette(keen_graphics::EGA_PALETTE));
+                }
+            })
+        };
+        // 3 is empty, so it isn't listed; 2 can't be drawn.
+        let done = export(&[1, 3, 80]).unwrap();
+        let dir = tmp.path().join("Keen 4 (v1.4 EGA)");
+        assert_eq!(done.folder, dir.display().to_string());
+        assert_eq!((done.files, done.missing), (2, 1));
+        let mut files: Vec<String> = fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        files.sort();
+        assert_eq!(files, ["01 - Border Village_.png", "80 - World map.png"]);
+        let file = std::io::BufReader::new(fs::File::open(dir.join(&files[0])).unwrap());
+        let reader = png::Decoder::new(file).read_info().unwrap();
+        assert_eq!((reader.info().width, reader.info().height), (16, 32));
+
+        // The next goes beside it, and nothing drawn leaves no folder.
+        let again = export(&[1]).unwrap();
+        assert!(again.folder.ends_with("Keen 4 (v1.4 EGA) (2)"));
+        assert!(matches!(export(&[]), Err(Error::NotFound(_))));
+        assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 2);
+    }
+
+    /// Exports the levels of the games and mods in `BLOOGBASE_EXPORT`
+    /// (profile ids, separated by commas) from the data folder of debug
+    /// builds to `BLOOGBASE_EXPORT_TO`, to look at them.
+    ///
+    /// `cargo test --lib insight::pictures -- --ignored --nocapture`
+    #[test]
+    #[ignore = "needs installed mods"]
+    fn exports_installed() {
+        let (_tmp, db) = crate::insight::stored::tests::dev_data();
+        let dest = std::env::var("BLOOGBASE_EXPORT_TO").unwrap();
+        for id in std::env::var("BLOOGBASE_EXPORT").unwrap().split(',') {
+            let started = std::time::Instant::now();
+            let insight = crate::insight::insight(&db, id, None).unwrap();
+            let levels: Vec<LevelName> = insight
+                .levels
+                .into_iter()
+                .map(|l| LevelName {
+                    number: l.number,
+                    name: l.name.unwrap_or_else(|| format!("Level {}", l.number)),
+                })
+                .collect();
+            let done = export(&db, id, None, &levels, Path::new(&dest), id).unwrap();
+            eprintln!("{done:?} {:?}", started.elapsed());
+        }
+    }
+
+    #[test]
     fn writes_the_palette_and_what_shows_through() {
         let image = Image {
             width: 3,
             height: 1,
             pixels: vec![4, TRANSPARENT, 15],
         };
-        let written = png(&image, &Colors::Palette(keen_graphics::EGA_PALETTE)).unwrap();
+        let colors = Colors::Palette(keen_graphics::EGA_PALETTE);
+        let written = png(&image, &colors, png::Compression::Fastest).unwrap();
         let mut decoder = png::Decoder::new(std::io::Cursor::new(written));
         decoder.set_transformations(png::Transformations::EXPAND);
         let mut reader = decoder.read_info().unwrap();

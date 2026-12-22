@@ -1,8 +1,17 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import { commands, type Insight, type LevelInfo, type LevelThumbnail } from "../bindings";
+import {
+  commands,
+  type Insight,
+  type LevelInfo,
+  type LevelThumbnail,
+  type Mod,
+  type Profile,
+  type ProfileWorlds,
+} from "../bindings";
 import "../i18n";
 import { profile } from "../profile/ProfileDetail.fixtures";
 import { InsidePage } from "./InsidePage";
@@ -11,6 +20,7 @@ vi.mock(
   "@tanstack/react-router",
   async () => (await import("../profile/ProfileDetail.mocks")).router,
 );
+vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 vi.mock("../bindings", async () => {
   const { bindings } = await import("../profile/ProfileDetail.mocks");
   const mocked = bindings();
@@ -21,6 +31,7 @@ vi.mock("../bindings", async () => {
       profileInsight: vi.fn(),
       insightMap: vi.fn(),
       insightThumbnails: vi.fn(),
+      exportLevelPictures: vi.fn(),
       insightTiles: vi.fn(),
       insightGraphics: vi.fn(),
       insightThings: vi.fn(),
@@ -50,10 +61,15 @@ const empty: Insight = {
   tool: null,
 };
 
-function open(insight: Insight, levelPack = false, thumbnails: LevelThumbnail[] = []) {
+function open(
+  insight: Insight,
+  levelPack = false,
+  thumbnails: LevelThumbnail[] = [],
+  more: Partial<Profile> = {},
+) {
   vi.mocked(commands.listProfiles).mockResolvedValue({
     status: "ok",
-    data: [{ ...profile, modId: "m", levelPack }],
+    data: [{ ...profile, modId: "m", levelPack, ...more }],
   });
   vi.mocked(commands.profileInsight).mockResolvedValue({ status: "ok", data: insight });
   vi.mocked(commands.insightThumbnails).mockResolvedValue({ status: "ok", data: thumbnails });
@@ -119,6 +135,78 @@ test("levels show a small picture once it's drawn", async () => {
   await waitFor(() => expect(second.querySelector("img")).toHaveAttribute("src", image));
   // One that can't be drawn keeps its place.
   expect(screen.getByRole("button", { name: /Level 1/ }).querySelector("img")).toBeNull();
+});
+
+test("exports the pictures of all levels into a folder named after the mod", async () => {
+  vi.mocked(commands.listMods).mockResolvedValue({
+    status: "ok",
+    data: [{ id: "m", version: "1.2" } as Mod],
+  });
+  vi.mocked(commands.profileWorlds).mockResolvedValue({
+    status: "ok",
+    data: { active: 6, worlds: [{ id: 6, name: "Mine", seed: 666 }] } as ProfileWorlds,
+  });
+  vi.mocked(commands.exportLevelPictures).mockResolvedValue({
+    status: "ok",
+    data: { folder: "D:\\Pictures\\Random", files: 3, missing: 1 },
+  });
+  const levels = [
+    level(1, { name: "The Attic" }),
+    level(2),
+    level(80, { kind: "worldMap" }),
+    level(81, { kind: "scene" }),
+  ];
+  open({ ...empty, levels }, false, [{ number: 1, image: "data:x" }], {
+    label: "Random",
+    worlds: true,
+    activeVariant: { id: "easy", name: "Easy" } as Profile["activeVariant"],
+  });
+  const button = await screen.findByRole("button", { name: "Export level pictures…" });
+  await waitFor(() => expect(button).toBeEnabled());
+  // Calling the folder dialog off exports nothing.
+  vi.mocked(openDialog).mockResolvedValueOnce(null);
+  await userEvent.click(button);
+  expect(commands.exportLevelPictures).not.toHaveBeenCalled();
+  vi.mocked(openDialog).mockResolvedValueOnce("D:\\Pictures");
+  await userEvent.click(button);
+  expect(await screen.findByText(/Exported 3 levels to/)).toBeVisible();
+  expect(screen.getByText(/can't draw 1 level,/)).toBeVisible();
+  expect(commands.exportLevelPictures).toHaveBeenCalledWith(
+    profile.id,
+    "easy",
+    [
+      { number: 1, name: "The Attic" },
+      { number: 2, name: "Level 2" },
+      { number: 80, name: "World map" },
+      { number: 81, name: "Level 81" },
+    ],
+    "D:\\Pictures",
+    "Random (v1.2, Easy, Seed 666)",
+  );
+});
+
+test("a game's folder has its version", async () => {
+  vi.mocked(commands.listGames).mockResolvedValue([
+    { id: "keen4", versions: [{ id: "v14", label: "v1.4 EGA" }] },
+  ] as never);
+  vi.mocked(commands.exportLevelPictures).mockResolvedValue({
+    status: "ok",
+    data: { folder: "D:\\K", files: 1, missing: 0 },
+  });
+  vi.mocked(openDialog).mockResolvedValueOnce("D:\\");
+  open({ ...empty, levels: [level(1)] }, false, [{ number: 1, image: "data:x" }], {
+    label: "Commander Keen 4",
+    modId: null,
+    gameId: "keen4",
+    versionId: "v14",
+  });
+  const button = await screen.findByRole("button", { name: "Export level pictures…" });
+  await waitFor(() => expect(button).toBeEnabled());
+  await userEvent.click(button);
+  await screen.findByText(/Exported 1 level to/);
+  expect(vi.mocked(commands.exportLevelPictures).mock.calls[0][4]).toBe(
+    "Commander Keen 4 (v1.4 EGA)",
+  );
 });
 
 test("a level's map opens only when it's picked", async () => {

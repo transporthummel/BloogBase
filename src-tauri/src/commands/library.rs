@@ -133,6 +133,30 @@ pub async fn insight_thumbnails(
         .await
 }
 
+/// Writes pictures of `levels` of the profile's game or mod in original
+/// size into a new folder `folder` in `dest`.
+#[tauri::command]
+pub async fn export_level_pictures(
+    app: AppHandle,
+    profile_id: String,
+    variant: Option<String>,
+    levels: Vec<pictures::LevelName>,
+    dest: String,
+    folder: String,
+) -> CommandResult<pictures::ExportedLevels> {
+    blocking(move || {
+        pictures::export(
+            &app.state::<Db>(),
+            &profile_id,
+            variant.as_deref(),
+            &levels,
+            std::path::Path::new(&dest),
+            &folder,
+        )
+    })
+    .await
+}
+
 /// Pictures of all tiles of the profile's game or mod.
 #[tauri::command]
 pub async fn insight_tiles(

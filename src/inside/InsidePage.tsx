@@ -22,6 +22,7 @@ import { Disclosure } from "../ui/Disclosure";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
+import { useExportLevels } from "./exportLevels";
 import { GraphicsSheets } from "./GraphicsSheets";
 import { LevelMap } from "./LevelMap";
 import { ThingList } from "./Things";
@@ -220,11 +221,17 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
         ? t("inside.scene")
         : t("inside.level", { number: l.number }));
   const thumbnails = useThumbnails(profile);
+  const pictures = useExportLevels(profile, levels, title);
   // Where every one is the mod's own, the summary says so once.
   const mixed = levels.some((l) => l.change === "same");
   return (
     <>
-      <p className="text-sm text-muted">{t("inside.openLevel")}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted">{t("inside.openLevel")}</p>
+        {/* Nothing to export where none can be drawn. */}
+        {thumbnails && pictures.button}
+      </div>
+      {pictures.result}
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-2">
         {levels.map((l, i) => {
           const kept = l.change === "same";
