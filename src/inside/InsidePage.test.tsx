@@ -377,7 +377,7 @@ test("enemies and items in all levels and in one", async () => {
   await userEvent.click(screen.getByRole("button", { name: /Level 1/ }));
   const here = await screen.findByRole("list", { name: "In this level" });
   expect(within(here).getAllByRole("listitem")).toHaveLength(1);
-  expect(here).toHaveTextContent("1–4");
+  expect(here).toHaveTextContent(/^2$/);
   await userEvent.click(screen.getByRole("button", { name: "Next level" }));
   expect(within(here).getByText("Raygun")).toBeVisible();
 });
@@ -425,6 +425,8 @@ test("a level on a difficulty in Keen 4-6, at first on normal", async () => {
   const shows = (name: string, src: string) =>
     waitFor(() => expect(screen.getByRole("img", { name })).toHaveAttribute("src", src));
   await shows("Level 1", "data:1-hard");
+  const here = screen.getByRole("list", { name: "In this level" });
+  expect(here).toHaveTextContent("Lick3");
   // It stays for the other levels, and when the dialog opens again.
   await userEvent.click(screen.getByRole("button", { name: "Next level" }));
   await shows("Level 2", "data:2-hard");
@@ -433,6 +435,7 @@ test("a level on a difficulty in Keen 4-6, at first on normal", async () => {
   await shows("Level 1", "data:1-hard");
   await userEvent.selectOptions(screen.getByRole("combobox"), "Empty");
   await shows("Level 1", "data:1-null");
+  expect(screen.getByRole("list", { name: "In this level" })).toHaveTextContent("Lick1–3");
 });
 
 test("Keen 1-3 are the same on every difficulty", async () => {
@@ -444,4 +447,5 @@ test("Keen 1-3 are the same on every difficulty", async () => {
 test("no choice where there are no known sprites", async () => {
   await openLevel({ gameId: "keen4" }, false);
   expect(screen.queryByRole("combobox")).toBeNull();
+  expect(screen.getByRole("list", { name: "In this level" })).toHaveTextContent("Lick1–3");
 });

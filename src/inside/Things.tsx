@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { type Places, type Profile, type Thing } from "../bindings";
+import type { LevelView } from "./LevelMap";
 import { useThings } from "./useThings";
 
 type Counts = Pick<Places, "easy" | "normal" | "hard">;
@@ -58,8 +59,16 @@ export function ThingList({ things }: { things: Thing[] }) {
   );
 }
 
-/** What there is in one level, small. */
-export function LevelThings({ profile, level }: { profile: Profile; level: number }) {
+/** What there is in one level, small: on the difficulty it's shown on, else from easy to hard. */
+export function LevelThings({
+  profile,
+  level,
+  view,
+}: {
+  profile: Profile;
+  level: number;
+  view: LevelView;
+}) {
   const { t } = useTranslation();
   const things = useThings(profile);
   const { enemies = [], items = [] } = things.data ?? {};
@@ -68,13 +77,16 @@ export function LevelThings({ profile, level }: { profile: Profile; level: numbe
     return places ? [{ thing, places }] : [];
   });
   if (enemies.length + items.length === 0) return null;
+  // Without pictures of the sprites there is no difficulty to choose.
+  const difficulty = things.data?.sprites ? view : null;
   return (
     // Two rows high in every level, so the arrows above stay put.
     <ul
       aria-label={t("inside.inLevel")}
       className="flex h-14 shrink-0 flex-wrap content-start gap-x-4 gap-y-2 overflow-y-auto"
     >
-      {here.map(({ thing, places: { easy, hard } }) => {
+      {here.map(({ thing, places }) => {
+        const { easy, hard } = places;
         const name = nameOf(t, thing);
         return (
           <li key={thing.id} title={name} className="flex items-center gap-1.5 text-sm">
@@ -88,7 +100,11 @@ export function LevelThings({ profile, level }: { profile: Profile; level: numbe
               <span>{name}</span>
             )}
             <span className="text-muted">
-              {easy === hard ? hard : t("inside.fromTo", { from: easy, to: hard })}
+              {difficulty
+                ? places[difficulty]
+                : easy === hard
+                  ? hard
+                  : t("inside.fromTo", { from: easy, to: hard })}
             </span>
           </li>
         );

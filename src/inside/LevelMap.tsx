@@ -153,7 +153,7 @@ export function LevelMap({
             ))}
           </div>
         </div>
-        <LevelThings profile={profile} level={level.number} />
+        <LevelThings profile={profile} level={level.number} view={view} />
       </Dialog>
     </div>
   );
