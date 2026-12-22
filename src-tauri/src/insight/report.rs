@@ -124,7 +124,7 @@ pub(super) struct Program {
 /// A level as [`Opened::draw_each`] hands it over, and what it's made of.
 pub(super) struct Drawn<'a> {
     pub number: u8,
-    pub image: &'a Image,
+    pub image: Image,
     pub colors: &'a covers::Colors,
     pub map: &'a Tiles,
     pub tiles: &'a tiles::Tiles,
@@ -318,7 +318,7 @@ impl Opened {
             {
                 show(Drawn {
                     number: n,
-                    image: &image,
+                    image,
                     colors,
                     map: &map,
                     tiles,

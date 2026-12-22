@@ -13,10 +13,9 @@ import { Button } from "../ui/Button";
 import { Notice } from "../ui/Notice";
 
 /**
- * "Export level pictures…": every level in original size, without and with
- * enemies, into a folder
- * named after the game or mod in the one the player picks. The button and
- * what came of it, to be placed apart.
+ * "Export level pictures…": every level in original size, empty and as it
+ * starts, into a folder named after the game or mod in the one the player
+ * picks. The button and what came of it, to be placed apart.
  */
 export function useExportLevels(
   profile: Profile,

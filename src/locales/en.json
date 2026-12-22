@@ -699,13 +699,13 @@
     "zoomFit": "Whole level",
     "zoomOriginal": "Original size",
     "zoomDouble": "Double size",
-    "showEnemies": "Enemies",
-    "withoutEnemies": "Without enemies",
-    "withEnemies": "With enemies",
-    "withEnemiesOn": {
-      "easy": "With enemies (easy)",
-      "normal": "With enemies (normal)",
-      "hard": "With enemies (hard)"
+    "levelView": {
+      "label": "View",
+      "empty": "Empty",
+      "sprites": "With sprites",
+      "easy": "Easy",
+      "normal": "Normal",
+      "hard": "Hard"
     },
     "sprites": "Keen, enemies and items",
     "pictures": "Pictures and menus",

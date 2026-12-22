@@ -22,6 +22,8 @@ use crate::error::Result;
 pub struct Things {
     pub enemies: Vec<Thing>,
     pub items: Vec<Thing>,
+    /// Whether the levels can be drawn with their sprites.
+    pub sprites: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
@@ -52,7 +54,7 @@ pub struct Places {
 pub(super) struct Kind {
     pub id: &'static str,
     /// The sprite to show, by its number in the release most mods are for.
-    sprite: Option<usize>,
+    pub sprite: Option<usize>,
     /// The values that stand for it on every difficulty, from normal on and
     /// on hard only.
     values: [&'static [u16]; 3],
@@ -218,7 +220,8 @@ const KEEN4_ITEMS: &[Kind] = &[
     one("points2000", 235, &[65]),
     one("points5000", 237, &[66]),
     one("extraLife", 239, &[67]),
-    one("raygun", 251, &[68]),
+    // The second only if Keen has less than five shots, as in Keen 5 and 6.
+    one("raygun", 251, &[68, 34]),
     one("redGem", 242, &[57]),
     one("yellowGem", 244, &[58]),
     one("blueGem", 246, &[59]),
@@ -258,7 +261,7 @@ const KEEN5_ITEMS: &[Kind] = &[
     one("points2000", 218, &[65]),
     one("points5000", 220, &[66]),
     one("extraLife", 222, &[67]),
-    one("raygun", 233, &[68]),
+    one("raygun", 233, &[68, 69]),
     one("redGem", 224, &[57]),
     one("yellowGem", 226, &[58]),
     one("blueGem", 228, &[59]),
@@ -280,7 +283,7 @@ const KEEN6_ENEMIES: &[Kind] = &[
     kind("Blooguard", 254, [&[85], &[86], &[87]]),
     kind("Babobba", 285, [&[102], &[103], &[104]]),
     one("laser", 176, &[53, 54, 55, 56]),
-    one("Molly", 433, &[24]),
+    one("Molly", 433, &[21, 22, 23, 24]),
 ];
 const KEEN6_ITEMS: &[Kind] = &[
     one("points100", 150, &[61]),
@@ -290,7 +293,7 @@ const KEEN6_ITEMS: &[Kind] = &[
     one("points2000", 158, &[65]),
     one("points5000", 160, &[66]),
     one("extraLife", 162, &[67]),
-    one("raygun", 173, &[68]),
+    one("raygun", 173, &[68, 69]),
     one("redGem", 164, &[57]),
     one("yellowGem", 166, &[58]),
     one("blueGem", 168, &[59]),
@@ -331,7 +334,7 @@ const DREAMS_ITEMS: &[Kind] = &[
 /// Of a game, what is known about the levels' info plane and tiles.
 pub(super) struct Known {
     pub enemies: &'static [Kind],
-    items: &'static [Kind],
+    pub items: &'static [Kind],
     /// The chunk of the first sprite, which the tables count from.
     pub first_sprite: usize,
     /// How many sprites there are; the demos have fewer, numbered
@@ -450,39 +453,40 @@ pub(super) struct Spawns<'a> {
 }
 
 impl Spawns<'_> {
-    /// The value of the original game that `value` stands for: mods may
-    /// have it become something else. `None` where that is nothing the
-    /// game has.
-    pub fn original(&self, value: u16) -> Option<u16> {
+    /// Of each value that stands for something in the original game, or does
+    /// now, the original's value for it: mods may have it become something
+    /// else. `others`: values that aren't enemies or items.
+    pub fn originals(&self, others: impl Iterator<Item = u16>) -> BTreeMap<u16, u16> {
+        let kinds = self.known.enemies.iter().chain(self.known.items);
+        let mut values: Vec<u16> = kinds.flat_map(|k| k.values.concat()).collect();
+        values.extend(others);
         let (at, start) = self.known.list;
         let entry =
             |image: Option<&[u8]>, n: u16| word(image?, at + usize::from(n.checked_sub(1)?) * 2);
         let documented = [1, 2].map(|n| entry(self.original, n)) == start.map(Some);
-        if !documented || !self.values().contains(&value) {
-            return Some(value);
-        }
-        let now = entry(self.patched, value);
-        if now == entry(self.original, value) {
-            return Some(value);
-        }
-        self.values()
-            .into_iter()
-            .find(|&n| entry(self.original, n) == now)
+        let last = self.last();
+        let original = |value: u16| {
+            let now = entry(self.patched, value);
+            if !documented || value > last || now == entry(self.original, value) {
+                return Some(value);
+            }
+            let mut listed = values.iter().copied().filter(|&n| n <= last);
+            listed.find(|&n| entry(self.original, n) == now)
+        };
+        values
+            .iter()
+            .filter_map(|&v| Some((v, original(v)?)))
+            .collect()
     }
 
-    /// The values the list is for: those of the tables, besides the ones
-    /// Keen 1 and 2 treat apart.
-    fn values(&self) -> Vec<u16> {
-        let last = match self.known.list.0 {
+    /// The last value the list is for; Keen 1 and 2 treat the others apart.
+    fn last(&self) -> u16 {
+        match self.known.list.0 {
             0x1709 => 5,
             0x3BE2 => 4,
-            _ => u16::MAX,
-        };
-        let kinds = self.known.enemies.iter().chain(self.known.items);
-        kinds
-            .flat_map(|k| k.values.concat())
-            .filter(|&v| v <= last)
-            .collect()
+            0x3BFA => 18,
+            _ => 254,
+        }
     }
 }
 
@@ -505,7 +509,7 @@ fn points(known: &Known, original: &[u8], patched: &[u8]) -> BTreeMap<&'static s
 }
 
 /// What Keen 1-3 do when Keen touches a tile, by the tile's number: 6 and
-/// up are items (<https://moddingwiki.shikadi.net/wiki/Commander_Keen_1-3_Tileinfo_Format>).
+/// up are items (<https://moddingwiki.shikadi.net/wiki/Keen_1-3_Tileinfo_format>).
 fn vorticons_item(game: &str, behavior: u16) -> Option<&'static str> {
     Some(match behavior {
         6..=10 => VORTICONS_POINT_ITEMS[usize::from(behavior) - 6],
@@ -657,6 +661,7 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
     };
 
     let by_value = by_value(known.enemies.iter().chain(known.items));
+    let originals = spawns.originals(super::sprites::values(&game.id));
     let mut found: BTreeMap<&'static str, Vec<Places>> = BTreeMap::new();
     // The first level with it and its tile there.
     let mut tile_of: BTreeMap<&'static str, (u8, u16)> = BTreeMap::new();
@@ -676,10 +681,7 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             p.hard += 1;
         };
         for (at, &value) in planes.get(info_plane).into_iter().flatten().enumerate() {
-            let kind = by_value
-                .contains_key(&value)
-                .then(|| spawns.original(value));
-            if let Some(&(kind, from)) = kind.flatten().and_then(|v| by_value.get(&v)) {
+            if let Some(&(kind, from)) = originals.get(&value).and_then(|v| by_value.get(v)) {
                 if let (Some(cutout), Some(plane)) = (kind.tiles, planes.get(tile_plane)) {
                     let tiles = tiles_around(cutout, plane, map.width.into(), at);
                     around.entry(kind.id).or_default().push((level, tiles));
@@ -766,9 +768,11 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
     let more = POINTS.iter().chain(&TILE_ITEMS);
     let more = more.filter(|id| known.items.iter().all(|k| k.id != **id));
     items.extend(more.filter_map(|id| thing(id, None, None)));
+    let sprites = graphics.as_ref().map(|(own, _, _)| own.sprites.len());
     Ok(Things {
         enemies: of(known.enemies),
         items,
+        sprites: sprites.is_some_and(|n| n >= known.sprites),
     })
 }
 
@@ -895,7 +899,10 @@ mod tests {
             patched: Some(&patched),
             original: Some(original),
         };
-        let values = |s: Spawns| [1, 2, 3, 4, 5].map(|v| s.original(v));
+        let values = |s: Spawns| {
+            let originals = s.originals(std::iter::empty());
+            [1, 2, 3, 4, 5].map(|v| originals.get(&v).copied())
+        };
         let found = values(spawns(&original));
         assert_eq!(found, [Some(1), Some(4), None, Some(4), Some(5)]);
         // Another release has its list elsewhere: as in the original game.

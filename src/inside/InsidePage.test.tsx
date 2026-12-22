@@ -84,7 +84,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(commands.insightThings).mockResolvedValue({
     status: "ok",
-    data: { enemies: [], items: [] },
+    data: { enemies: [], items: [], sprites: false },
   });
 });
 
@@ -223,7 +223,7 @@ test("a level's map opens only when it's picked", async () => {
   const dialog = screen.getByRole("dialog", { name: "The Attic" });
   const map = await within(dialog).findByRole("img", { name: "The Attic" });
   expect(map).toHaveAttribute("src", "data:image/png;base64,x");
-  expect(commands.insightMap).toHaveBeenCalledWith(profile.id, null, 1, null);
+  expect(commands.insightMap).toHaveBeenCalledWith(profile.id, null, 1, "normal");
   expect(within(dialog).getByRole("group", { name: "The Attic" })).toHaveFocus();
   const twice = within(dialog).getByRole("button", { name: "Double size" });
   await userEvent.click(twice);
@@ -266,7 +266,9 @@ test("the levels next to the one shown are drawn ahead", async () => {
   });
   open({ ...empty, levels: [level(1), level(2), level(3), level(4)] });
   await userEvent.click(await screen.findByRole("button", { name: /Level 1/ }));
-  await waitFor(() => expect(commands.insightMap).toHaveBeenCalledWith(profile.id, null, 2, null));
+  await waitFor(() =>
+    expect(commands.insightMap).toHaveBeenCalledWith(profile.id, null, 2, "normal"),
+  );
   expect(commands.insightMap).toHaveBeenCalledTimes(2);
   const next = screen.getByRole("button", { name: "Next level" });
   await userEvent.click(next);
@@ -360,6 +362,7 @@ test("enemies and items in all levels and in one", async () => {
         { id: "points100", image: null, points: 300, levels: [at(2, 7)] },
         { id: "raygun", image: null, points: null, levels: [at(2, 3)] },
       ],
+      sprites: true,
     },
   });
   vi.mocked(commands.insightMap).mockResolvedValue({ status: "ok", data: null });
@@ -388,35 +391,37 @@ test("a level the world map doesn't lead to", async () => {
 });
 
 /** A level dialog whose levels have a Lick, as `more` says of the profile. */
-async function openLevel(more: Partial<Profile>, image: string | null = "data:lick") {
+async function openLevel(more: Partial<Profile>, sprites = true) {
   const places = [{ level: 1, easy: 1, normal: 2, hard: 3 }];
   vi.mocked(commands.insightThings).mockResolvedValue({
     status: "ok",
-    data: { enemies: [{ id: "Lick", image, points: null, levels: places }], items: [] },
+    data: {
+      enemies: [{ id: "Lick", image: null, points: null, levels: places }],
+      items: [],
+      sprites,
+    },
   });
-  vi.mocked(commands.insightMap).mockImplementation((_, __, n, enemies) =>
-    Promise.resolve({ status: "ok", data: `data:${n}-${enemies}` }),
+  vi.mocked(commands.insightMap).mockImplementation((_, __, n, view) =>
+    Promise.resolve({ status: "ok", data: `data:${n}-${view}` }),
   );
   open({ ...empty, levels: [level(1), level(2)] }, false, [], more);
   await screen.findByText("Lick");
   await userEvent.click(screen.getByRole("button", { name: /Level 1/ }));
 }
 
-test("a level with the enemies of a difficulty in Keen 4-6", async () => {
+test("a level on a difficulty in Keen 4-6, at first on normal", async () => {
   await openLevel({ gameId: "keen4" });
-  const choice = screen.getByRole("combobox", { name: "Enemies" });
+  const choice = screen.getByRole("combobox", { name: "View" });
   expect(
     within(choice)
       .getAllByRole("option")
       .map((o) => o.textContent),
-  ).toEqual([
-    "Without enemies",
-    "With enemies (easy)",
-    "With enemies (normal)",
-    "With enemies (hard)",
-  ]);
-  expect(await screen.findByRole("img", { name: "Level 1" })).toHaveAttribute("src", "data:1-null");
-  await userEvent.selectOptions(choice, "With enemies (hard)");
+  ).toEqual(["Empty", "Easy", "Normal", "Hard"]);
+  expect(await screen.findByRole("img", { name: "Level 1" })).toHaveAttribute(
+    "src",
+    "data:1-normal",
+  );
+  await userEvent.selectOptions(choice, "Hard");
   const shows = (name: string, src: string) =>
     waitFor(() => expect(screen.getByRole("img", { name })).toHaveAttribute("src", src));
   await shows("Level 1", "data:1-hard");
@@ -426,17 +431,17 @@ test("a level with the enemies of a difficulty in Keen 4-6", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Close" }));
   await userEvent.click(screen.getByRole("button", { name: /Level 1/ }));
   await shows("Level 1", "data:1-hard");
-  await userEvent.selectOptions(screen.getByRole("combobox"), "Without enemies");
+  await userEvent.selectOptions(screen.getByRole("combobox"), "Empty");
   await shows("Level 1", "data:1-null");
 });
 
-test("Keen 1-3 have the same enemies on every difficulty", async () => {
+test("Keen 1-3 are the same on every difficulty", async () => {
   await openLevel({ gameId: "keen1" });
-  const options = within(screen.getByRole("combobox", { name: "Enemies" })).getAllByRole("option");
-  expect(options.map((o) => o.textContent)).toEqual(["Without enemies", "With enemies"]);
+  const options = within(screen.getByRole("combobox", { name: "View" })).getAllByRole("option");
+  expect(options.map((o) => o.textContent)).toEqual(["Empty", "With sprites"]);
 });
 
-test("no choice of enemies where they have no pictures", async () => {
-  await openLevel({ gameId: "keen4" }, null);
+test("no choice where there are no known sprites", async () => {
+  await openLevel({ gameId: "keen4" }, false);
   expect(screen.queryByRole("combobox")).toBeNull();
 });

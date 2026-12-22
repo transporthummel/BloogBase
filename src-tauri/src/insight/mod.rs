@@ -2,11 +2,11 @@
 //! (`.local/plans/mod-insight.md`): the file categories, which tell level
 //! packs from other mods, and what the "What's inside" page shows.
 
-mod enemies;
 pub mod files;
 pub mod pictures;
 mod report;
 pub mod sounds;
+mod sprites;
 mod stored;
 pub mod things;
 

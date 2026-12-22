@@ -236,10 +236,10 @@ have no pictures.
 Foray in the Forest, a source mod with its own numbers of tiles. How Bleen Saved Kwanzaa misses 100 %, as
 only its level 2 was made.
 
-To look at the levels as "Export level pictures…" writes them, without and with
-enemies, name profile ids and a folder. Enemies must stand on the ground, not
-in it, and behind what is in front of them, such as Keen 2's window bars; their
-places are in `insight/enemies.rs`:
+To look at the levels as "Export level pictures…" writes them, empty and with
+sprites, name profile ids and a folder. Keen and enemies must stand on the
+ground, not in it, and behind what is in front of them, such as Keen 2's window
+bars; their places are in `insight/sprites.rs`:
 
 ```sh
 BLOOGBASE_EXPORT=keen4-1 BLOOGBASE_EXPORT_TO=../.local/tmp \

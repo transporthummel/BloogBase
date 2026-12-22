@@ -72,10 +72,11 @@ export const commands = {
 	profileInsight: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<Insight, CommandError>(__TAURI_INVOKE("profile_insight", { profileId, variant }, options)),
 	/**
 	 * A picture of level `level` of the profile's game or mod, as a `data:`
-	 * URL, with the `enemies` there are on a difficulty; `None` where it can't be
-	 * drawn. Only Keen 4-6 have other enemies on each.
+	 * URL, with its items, and with Keen, enemies and platforms as on a
+	 * `difficulty`; `None` where it can't be drawn. Only in Keen 4-6 does it
+	 * matter which.
 	 */
-	insightMap: (profileId: string, variant: string | null, level: number, enemies: LevelDifficulty | null, options?: InvokeOptions) => typedError<string | null, CommandError>(__TAURI_INVOKE("insight_map", { profileId, variant, level, enemies }, options)),
+	insightMap: (profileId: string, variant: string | null, level: number, difficulty: LevelDifficulty | null, options?: InvokeOptions) => typedError<string | null, CommandError>(__TAURI_INVOKE("insight_map", { profileId, variant, level, difficulty }, options)),
 	/**
 	 * Small pictures of all levels of the profile's game or mod that can be
 	 * drawn.
@@ -2041,6 +2042,8 @@ export type Thing = {
 export type Things = {
 	enemies: Thing[],
 	items: Thing[],
+	/**  Whether the levels can be drawn with their sprites. */
+	sprites: boolean,
 };
 
 /**  All 16x16 tiles, as `data:` URLs of PNGs. */

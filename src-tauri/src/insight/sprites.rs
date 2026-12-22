@@ -1,0 +1,725 @@
+//! Where the games put their sprites in a level when it starts, to draw them
+//! there (`.local/plans/mod-insight.md`): items, which "What's inside" always
+//! shows, and Keen, enemies and platforms, which it shows by difficulty.
+
+use std::collections::BTreeMap;
+
+use keen_graphics::Image;
+use keen_graphics::graphics::Graphics;
+use keen_graphics::tiles::{self, Tile, draw_in_front, draw_sprite, masked};
+
+use super::report::{LevelKind, Opened, Program, Tiles, kind_of};
+use super::things::{ByValue, Known, Spawns, by_value, first_visible, known, tile_behaviors};
+use crate::catalog::{Engine, Game};
+use crate::new_levels::LevelDifficulty;
+
+/// How the game puts something in the level.
+#[derive(Debug, Clone, Copy)]
+struct Place {
+    /// The values of the info plane that stand for it.
+    values: &'static [u16],
+    /// The sprite it starts with, numbered as in `things.rs`.
+    sprite: usize,
+    /// How far right and down of its tile, in sixteenths of a pixel.
+    offset: [i32; 2],
+    /// Those with a higher one are drawn over the others, those with
+    /// [`IN_FRONT`] over every tile too.
+    priority: u8,
+    /// The hardest difficulty it's there on.
+    last: usize,
+}
+
+const IN_FRONT: u8 = 3;
+const HARD: usize = 2;
+
+const fn place(values: &'static [u16], sprite: usize, offset: [i32; 2], priority: u8) -> Place {
+    Place {
+        values,
+        sprite,
+        offset,
+        priority,
+        last: HARD,
+    }
+}
+
+/// One that is there up to difficulty `last` only.
+const fn up_to(last: usize, place: Place) -> Place {
+    Place { last, ..place }
+}
+
+// Measured: what the original programs (v1.31, v1.4 and Keen Dreams v1.13)
+// do with each value, run one by one (`.local/scripts/spawns/`). Of those
+// that start to either side by chance, the one the list of enemies shows.
+// Lasers have no sprite until they fire; they're shown by their shot.
+// Not listed is what is built of the level's tiles only: Keen 1's ice
+// cannons, Keen 3's guns and the Mangling Machine.
+
+const KEEN1_PLACES: &[Place] = &[
+    // Keen
+    place(&[255], 0, [0, 128], 0),
+    // The chain that holds a block
+    place(&[10], 0x72, [0, 0], 0),
+    // Yorp
+    place(&[1], 0x30, [0, 128], 0),
+    // Garg
+    place(&[2], 0x3C, [0, 0], 0),
+    // Vorticon
+    place(&[3], 0x4E, [0, 0], 0),
+    // Butler Robot
+    place(&[4], 0x60, [0, 0], 0),
+    // Tank Robot
+    place(&[5], 0x6A, [0, 128], 0),
+];
+const KEEN2_PLACES: &[Place] = &[
+    // Keen
+    place(&[255], 0, [0, 128], 0),
+    // platform
+    place(&[6], 0x7E, [0, -64], 0),
+    // Vorticon
+    place(&[1], 0x52, [0, 0], 0),
+    // Vorticon Youth
+    place(&[2], 0x30, [0, 0], 0),
+    // Vorticon Elite
+    place(&[3], 0x58, [0, 0], 0),
+    // Scrub
+    place(&[4], 0x66, [0, 0], 0),
+    // Guard Robot
+    place(&[5], 0x78, [0, 0], 0),
+    // Tantalus Ray
+    place(&[7], 0x80, [0, 0], 0),
+];
+const KEEN3_PLACES: &[Place] = &[
+    // Keen
+    place(&[255], 0, [0, 128], 0),
+    // platform
+    place(&[9], 0x6B, [0, -64], 0),
+    place(&[10], 0x6B, [0, 0], 0),
+    // Vorticon
+    place(&[1, 11], 0x47, [0, 0], 0),
+    // Vortikid
+    place(&[2], 0x2F, [0, 0], 0),
+    // Vortimom
+    place(&[3], 0x55, [0, 0], 0),
+    // Meep
+    place(&[4], 0x78, [0, 128], 0),
+    // Vortininja
+    place(&[5], 0x4D, [0, 0], 0),
+    // Foob
+    place(&[6], 0x5D, [0, 0], 0),
+    // ball
+    place(&[7], 0x6D, [0, 0], 0),
+    // jack
+    place(&[8], 0x6E, [0, 0], 0),
+    // spark
+    place(&[12], 0x72, [0, 0], 0),
+    // heart
+    place(&[13], 0x92, [0, 0], 0),
+];
+const KEEN4_PLACES: &[Place] = &[
+    // Keen
+    place(&[1], 130, [0, -241], 1),
+    place(&[2], 138, [0, -241], 1),
+    // Keen, swimming
+    place(&[42], 311, [0, 0], 1),
+    // Keen on the world map
+    place(&[3], 256, [0, 0], 1),
+    // The Foot
+    place(&[10], 337, [0, -768], 0),
+    // platform, with its jets
+    place(&[27, 28, 29, 30, 32], 484, [0, 0], 0),
+    place(&[27], 489, [32, 144], 0),
+    place(&[27], 487, [736, 128], 0),
+    place(&[28], 485, [-16, 48], 0),
+    place(&[30], 485, [768, 80], 1),
+    // Berkeloid
+    place(&[5, 49, 50], 503, [0, -512], 0),
+    // Wormouth
+    place(&[7, 51, 52], 457, [0, 143], 0),
+    // Skypest
+    place(&[8, 45, 46], 443, [0, 0], 0),
+    // Thundercloud
+    place(&[9], 498, [0, 0], 2),
+    // Inchworm
+    place(&[11], 333, [0, 0], 2),
+    // Bounder
+    place(&[12], 495, [0, -128], 0),
+    // Blue Eagle
+    place(&[76, 77, 78], 371, [0, -241], 2),
+    // egg
+    place(&[13], 362, [0, -113], 2),
+    // Lick
+    place(&[14, 47, 48], 471, [0, 0], 2),
+    // Dopefish
+    place(&[15, 87, 88], 404, [0, -768], 2),
+    // Schoolfish
+    place(&[16], 423, [0, 0], 0),
+    // Sprite
+    place(&[17, 23, 24], 431, [0, 0], 0),
+    // Treasure Eater
+    place(&[18], 338, [0, -384], 3),
+    // Mimrock
+    place(&[19], 388, [0, -208], 3),
+    // Arachnut
+    place(&[20, 73, 74], 425, [0, -369], 0),
+    // Mad Mushroom
+    place(&[21], 327, [0, -241], 0),
+    // Poison Slug
+    place(&[22, 43, 44], 315, [0, -113], 2),
+    // mine
+    place(&[69, 70, 71, 72], 440, [0, 0], 0),
+    // dart
+    place(&[53, 79, 83], 380, [144, -48], 0),
+    place(&[54, 80, 84], 384, [128, 80], 0),
+    place(&[55, 81, 85], 382, [144, 0], 0),
+    place(&[56, 82, 86], 386, [-48, 112], 0),
+    // Council Member
+    place(&[4], 356, [0, -369], 0),
+    // Princess Lindsey
+    place(&[6], 329, [0, -256], 0),
+];
+const KEEN5_PLACES: &[Place] = &[
+    // Keen
+    place(&[1], 108, [0, -241], 1),
+    place(&[2], 116, [0, -241], 1),
+    // Keen on the world map
+    place(&[3], 244, [0, 0], 1),
+    // platform
+    place(
+        &[27, 28, 29, 30, 32, 35, 36, 37, 38, 39, 40],
+        446,
+        [0, 0],
+        0,
+    ),
+    up_to(0, place(&[33], 446, [0, 0], 0)),
+    up_to(1, place(&[34], 446, [0, 0], 0)),
+    place(&[80, 81, 82, 83, 84, 85, 86, 87], 422, [64, 64], 0),
+    // Sparky
+    place(&[4, 5, 6], 366, [0, -256], 0),
+    // Shikadi Mine
+    place(&[7, 8, 9], 378, [0, -497], 0),
+    // Its eye, which the game draws on it.
+    place(&[7, 8, 9], 379, [256, -497 + 208], 2),
+    // Slicestar
+    place(&[10, 19, 22, 11, 20, 23, 12, 21, 24], 385, [0, 0], 2),
+    // Robo Red
+    place(&[13, 14, 15], 387, [0, -1024], 0),
+    // Spirogrip
+    place(&[16, 17, 18], 393, [0, -256], 0),
+    // Little Ampton
+    place(&[42, 43, 44], 405, [0, -128], 0),
+    // Volte-Face
+    place(&[71, 72, 73], 417, [0, 0], 2),
+    // Shelley
+    place(&[74, 75, 76], 428, [0, 0], 0),
+    // Spindred
+    place(&[77, 78, 79], 424, [0, -128], 0),
+    // Shikadi Master
+    place(&[88, 89, 90], 304, [0, -384], 0),
+    // Shikadi
+    place(&[99, 100, 101], 320, [0, -256], 0),
+    // Shockshund
+    place(&[102, 103, 104], 339, [0, -128], 0),
+    // Sphereful
+    place(&[105, 106, 107], 358, [0, -256], 1),
+    // The stars around it
+    place(&[105, 106, 107], 362, [384, 128], 0),
+    place(&[105, 106, 107], 362, [0, 128], 0),
+    place(&[105, 106, 107], 362, [0, -256], 2),
+    place(&[105, 106, 107], 362, [384, -256], 2),
+    // laser
+    place(
+        &[45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56],
+        236,
+        [0, 0],
+        0,
+    ),
+    // Korath
+    place(&[124], 294, [0, -128], 0),
+];
+const KEEN6_PLACES: &[Place] = &[
+    // Keen
+    place(&[1], 52, [0, -241], 1),
+    place(&[2], 60, [0, -241], 1),
+    // Keen on the world map
+    place(&[3], 186, [0, 0], 1),
+    // platform, and what shows where it goes
+    place(
+        &[27, 28, 29, 30, 32, 35, 36, 37, 38, 39, 40],
+        424,
+        [0, 0],
+        0,
+    ),
+    up_to(0, place(&[33], 424, [0, 0], 0)),
+    up_to(1, place(&[34], 424, [0, 0], 0)),
+    place(&[36], 425, [256, 256], 0),
+    place(&[37], 426, [256, 256], 0),
+    place(&[38], 427, [256, 256], 0),
+    place(&[39], 428, [256, 256], 0),
+    // Grabbiter, satellite and rocket on the world map
+    place(&[88], 217, [0, 0], 2),
+    place(&[89], 213, [0, 0], 2),
+    place(&[105], 210, [0, 0], 3),
+    // Bloog
+    place(&[4, 5, 6], 342, [0, -512], 0),
+    // Blooglet
+    place(&[7, 11], 351, [0, -128], 0),
+    place(&[8, 12], 360, [0, -128], 0),
+    place(&[9, 13], 369, [0, -128], 0),
+    place(&[10, 14], 378, [0, -128], 0),
+    // Fleex
+    place(&[18, 19, 20], 239, [0, -640], 0),
+    // Bobba
+    place(&[41, 42, 43], 406, [0, -512], 0),
+    // Nospike
+    place(&[47, 48, 49], 298, [0, -384], 0),
+    // Gik
+    place(&[50, 51, 52], 387, [0, 0], 0),
+    // Orbatrix
+    place(&[70, 71, 72], 335, [0, -384], 0),
+    // Bipship
+    place(&[73, 74, 75], 269, [0, -384], 0),
+    // Flect
+    place(&[76, 77, 78], 319, [0, -256], 0),
+    // Blorb
+    place(&[79, 80, 81], 399, [0, -128], 0),
+    // Ceilick
+    place(&[82, 83, 84], 248, [0, 0], 0),
+    // Blooguard
+    place(&[85, 86, 87], 254, [0, -640], 0),
+    // Babobba
+    place(&[102, 103, 104], 289, [0, -512], 0),
+    // laser
+    place(&[53, 54, 55, 56], 176, [0, 0], 0),
+    // Molly
+    place(&[21, 22, 23, 24], 433, [0, -128], 0),
+];
+const DREAMS_PLACES: &[Place] = &[
+    // Keen
+    place(&[1], 72, [0, -256], 1),
+    place(&[2], 80, [0, -256], 1),
+    // Keen on the world map
+    place(&[19], 215, [0, 0], 1),
+    // door
+    place(&[33], 211, [0, -256], 1),
+    // cart
+    place(&[48], 293, [0, -48], 0),
+    // Broccolash
+    place(&[41], 249, [0, -256], 0),
+    // Tomatooth
+    place(&[42], 259, [0, -128], 0),
+    // Carrot Courier
+    place(&[43], 266, [0, -256], 0),
+    // Asparagusto
+    place(&[45], 275, [0, 0], 0),
+    // Sour Grape
+    place(&[46], 279, [0, 0], 1),
+    // Tater Trooper
+    place(&[47], 281, [0, -241], 0),
+    // Frenchy
+    place(&[49], 295, [0, -256], 0),
+    // Melon Lips
+    place(&[50], 311, [0, 0], 1),
+    place(&[51], 309, [0, 0], 1),
+    place(&[52], 313, [0, 0], 1),
+    // Squasher
+    place(&[57], 321, [0, -256], 0),
+    // Apel
+    place(&[58], 329, [0, -256], 0),
+    // Pea Pod
+    place(&[59], 341, [0, -256], 0),
+    // Pea Brain
+    place(&[60], 355, [0, 0], 0),
+    // Boobus Tuber
+    place(&[61], 359, [0, -1408], 0),
+];
+
+fn places(game: &str) -> &'static [Place] {
+    match game {
+        "keen1" => KEEN1_PLACES,
+        "keen2" => KEEN2_PLACES,
+        "keen3" => KEEN3_PLACES,
+        "keen4" => KEEN4_PLACES,
+        "keen5" => KEEN5_PLACES,
+        "keen6" => KEEN6_PLACES,
+        _ => DREAMS_PLACES,
+    }
+}
+
+/// The values of the info plane that stand for something in `game`, items
+/// aside.
+pub(super) fn values(game: &str) -> impl Iterator<Item = u16> {
+    places(game).iter().flat_map(|p| p.values).copied()
+}
+
+/// How a tile is in front of sprites.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Front {
+    Whole,
+    /// But for what the tile after it has white.
+    Masked,
+}
+
+/// The tiles in front of sprites, by what they do.
+fn fronts(engine: Engine, behaviors: Vec<(u16, u16)>) -> BTreeMap<u16, Front> {
+    let front = |behavior: u16| match (engine, behavior as i16) {
+        (Engine::Vorticons, -1) => Some(Front::Whole),
+        (Engine::Vorticons, -2) => Some(Front::Masked),
+        (Engine::Vorticons, _) => None,
+        _ => (behavior & 0x80 != 0).then_some(Front::Whole),
+    };
+    behaviors
+        .into_iter()
+        .filter_map(|(n, b)| Some((n, front(b)?)))
+        .collect()
+}
+
+/// Keen on the world map of Keen 1-3, which has numbers of its own.
+const KEEN1_ON_MAP: Place = place(&[255], 0x24, [0, 0], 0);
+const KEEN3_ON_MAP: Place = place(&[255], 0x23, [0, 0], 0);
+/// Keen 3's Messie, and what its way over the water is marked with.
+const MESSIE: Place = place(&[0x2000], 0x82, [0, 0], 0);
+
+/// How an item is put in the level: where its tile is, but for two.
+fn item_place(game: &str, value: u16, sprite: usize) -> Place {
+    match (game, value) {
+        // wetsuit
+        ("keen4", 35) => place(&[], sprite, [0, -256], 0),
+        // flower pot
+        ("kdreams", 30) => place(&[], sprite, [0, -128], 2),
+        _ => place(&[], sprite, [0, 0], 2),
+    }
+}
+
+/// Something in a level.
+struct There {
+    /// The tile it's at.
+    at: usize,
+    place: Place,
+    /// From which difficulty on it's there.
+    from: usize,
+    item: bool,
+}
+
+/// The sprites of a game or mod, ready to put in its levels.
+pub(super) struct LevelSprites {
+    game: &'static Game,
+    known: Known,
+    enemies: ByValue,
+    items: ByValue,
+    program: Program,
+    graphics: Graphics,
+    fronts: BTreeMap<u16, Front>,
+}
+
+impl LevelSprites {
+    /// `None` where it can't be told what is in the levels or there are no
+    /// known sprites: a source mod has its own, the demos number them
+    /// otherwise.
+    pub fn new(opened: &Opened) -> Option<LevelSprites> {
+        let game = opened.game;
+        let program = opened.program()?;
+        let known = known(&game.id);
+        let (graphics, _) = opened
+            .own_graphics()
+            .inspect_err(|e| tracing::info!("no sprites: {e}"))
+            .ok()?;
+        if graphics.sprites.len() < known.sprites {
+            return None;
+        }
+        let behaviors = match (&program.image, &program.original) {
+            (Some(p), Some(o)) => tile_behaviors(&game.id, game.engine, p, o, program.maphead),
+            _ => Vec::new(),
+        };
+        Some(LevelSprites {
+            game,
+            enemies: by_value(known.enemies.iter()),
+            items: by_value(known.items.iter()),
+            known,
+            program,
+            graphics,
+            fronts: fronts(game.engine, behaviors),
+        })
+    }
+
+    /// What there is in level `n`, the ones to draw first before the others.
+    fn there(&self, n: u8, map: &Tiles) -> Vec<There> {
+        let kind = kind_of(self.game, n);
+        if kind == LevelKind::Scene {
+            return Vec::new();
+        }
+        let vorticons = self.game.engine == Engine::Vorticons;
+        let info = map.planes.get(if vorticons { 1 } else { 2 });
+        let info = info.map(Vec::as_slice).unwrap_or_default();
+        if vorticons && kind == LevelKind::WorldMap {
+            return self.on_early_world_map(info, map.width.into());
+        }
+        let others = places(&self.game.id);
+        let spawns = Spawns {
+            known: &self.known,
+            patched: self.program.image.as_deref(),
+            original: self.program.original.as_deref(),
+        };
+        let originals = spawns.originals(values(&self.game.id));
+        let mut there = Vec::new();
+        for (at, value) in info.iter().enumerate() {
+            let Some(&value) = originals.get(value) else {
+                continue;
+            };
+            if let Some(&(kind, from)) = self.items.get(&value)
+                && let Some(sprite) = kind.sprite
+            {
+                there.push(There {
+                    at,
+                    place: item_place(&self.game.id, value, sprite),
+                    from,
+                    item: true,
+                });
+            }
+            let from = self.enemies.get(&value).map_or(0, |&(_, from)| from);
+            let here = others.iter().filter(|p| p.values.contains(&value));
+            there.extend(here.map(|&place| There {
+                at,
+                place,
+                from,
+                item: false,
+            }));
+        }
+        there.sort_by_key(|t| t.place.priority);
+        there
+    }
+
+    /// Keen, and Messie in the middle of the first row that has it swim
+    /// there.
+    fn on_early_world_map(&self, info: &[u16], width: usize) -> Vec<There> {
+        let keen3 = self.game.id == "keen3";
+        let there = |at, place| There {
+            at,
+            place,
+            from: 0,
+            item: false,
+        };
+        let messie = (width / 2..info.len())
+            .step_by(width.max(1))
+            .find(|&at| keen3 && MESSIE.values.contains(&info[at]));
+        let keen = if keen3 { KEEN3_ON_MAP } else { KEEN1_ON_MAP };
+        let start = info.iter().position(|v| keen.values.contains(v));
+        let messie = messie.map(|at| there(at, MESSIE));
+        messie
+            .into_iter()
+            .chain(start.map(|at| there(at, keen)))
+            .collect()
+    }
+
+    /// The difficulties level `n` looks different on: all or just one,
+    /// none where there is nothing but items in it.
+    pub fn difficulties(&self, n: u8, map: &Tiles) -> &'static [LevelDifficulty] {
+        let there = self.there(n, map);
+        let mut there = there.iter().filter(|t| !t.item).peekable();
+        if there.peek().is_none() {
+            &[]
+        } else if there.all(|t| t.from == 0 && t.place.last == HARD) {
+            &[LevelDifficulty::Normal]
+        } else {
+            &[
+                LevelDifficulty::Easy,
+                LevelDifficulty::Normal,
+                LevelDifficulty::Hard,
+            ]
+        }
+    }
+
+    /// Draws the items of level `n` on its picture, and what else there is on
+    /// a `difficulty`, behind the tiles that are in front of them.
+    pub fn draw(
+        &self,
+        image: &mut Image,
+        n: u8,
+        map: &Tiles,
+        tiles: &tiles::Tiles,
+        difficulty: Option<LevelDifficulty>,
+    ) {
+        let difficulty = difficulty.map(|d| match d {
+            LevelDifficulty::Easy => 0,
+            LevelDifficulty::Normal => 1,
+            LevelDifficulty::Hard => HARD,
+        });
+        let mut there = self.there(n, map);
+        there
+            .retain(|t| t.item || difficulty.is_some_and(|d| (t.from..=t.place.last).contains(&d)));
+        if there.is_empty() {
+            return;
+        }
+        let (width, height) = (usize::from(map.width), usize::from(map.height));
+        let draw = |image: &mut Image, there: &[There]| {
+            for There { at, place, .. } in there {
+                let sprite = place.sprite.checked_sub(self.known.first_sprite);
+                let Some(sprite) = sprite.and_then(|s| first_visible(&self.graphics.sprites, s))
+                else {
+                    continue;
+                };
+                let Some(picture) = &self.graphics.sprites[sprite] else {
+                    continue;
+                };
+                let origin = self.graphics.origins.get(sprite).copied();
+                let (right, down) = origin.unwrap_or_default();
+                let [x, y] = place.offset;
+                let pixel = |tile: usize, offset: i32| tile as i32 * 16 + offset.div_euclid(16);
+                let (x, y) = (pixel(at % width, x + right), pixel(at / width, y + down));
+                draw_sprite(image, (width, height), picture, x, y);
+            }
+        };
+        let (behind, before) =
+            there.split_at(there.partition_point(|t| t.place.priority < IN_FRONT));
+        draw(image, behind);
+        let (plane, set) = match self.game.engine {
+            Engine::Vorticons => (0, &tiles.background),
+            _ => (1, &tiles.foreground),
+        };
+        if let Some(plane) = map.planes.get(plane) {
+            draw_in_front(image, width, plane, &self.in_front(set));
+        }
+        draw(image, before);
+    }
+
+    /// Of a level's `tiles`, those in front of sprites, as they're drawn
+    /// there.
+    fn in_front(&self, tiles: &[Option<Tile>]) -> BTreeMap<u16, Tile> {
+        let tile = |n: usize| tiles.get(n).copied().flatten();
+        self.fronts
+            .iter()
+            .filter_map(|(&n, front)| {
+                let own = tile(n.into())?;
+                Some(match front {
+                    Front::Whole => (n, own),
+                    Front::Masked => (n, masked(&own, &tile(usize::from(n) + 1)?)),
+                })
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::catalog::game;
+
+    /// Only what is built of tiles has no place.
+    #[test]
+    fn every_enemy_has_a_place() {
+        for id in [
+            "keen1", "keen2", "keen3", "keen4", "keen5", "keen6", "kdreams",
+        ] {
+            let enemies = by_value(known(id).enemies.iter());
+            let placed: Vec<u16> = places(id).iter().flat_map(|p| p.values).copied().collect();
+            let without: Vec<&str> = enemies
+                .iter()
+                .filter(|(v, _)| !placed.contains(v))
+                .map(|(_, (kind, _))| kind.id)
+                .collect();
+            let expected: &[&str] = match id {
+                "keen1" => &["iceCannon"; 4],
+                "keen3" => &["gun", "gun", "Mangling Machine"],
+                _ => &[],
+            };
+            assert_eq!(without, expected, "{id}");
+        }
+    }
+
+    #[test]
+    fn tiles_in_front_of_sprites() {
+        let of = |engine, behaviors: &[(u16, i16)]| {
+            fronts(
+                engine,
+                behaviors.iter().map(|&(n, b)| (n, b as u16)).collect(),
+            )
+        };
+        let keen1 = of(Engine::Vorticons, &[(1, 0), (2, -1), (3, -2), (4, 0x80)]);
+        assert_eq!(
+            keen1,
+            BTreeMap::from([(2, Front::Whole), (3, Front::Masked)])
+        );
+        let keen4 = of(Engine::Galaxy, &[(1, 4), (2, 0x80), (3, 0x83)]);
+        assert_eq!(
+            keen4,
+            BTreeMap::from([(2, Front::Whole), (3, Front::Whole)])
+        );
+    }
+
+    #[test]
+    fn sprites_by_difficulty_behind_tiles_and_at_their_place() {
+        let sprite = |color| {
+            Some(Image {
+                width: 8,
+                height: 24,
+                pixels: vec![color; 8 * 24],
+            })
+        };
+        let known = known("keen4");
+        let mut sprites = vec![sprite(1); known.sprites];
+        sprites[315 - known.first_sprite] = sprite(9);
+        sprites[227 - known.first_sprite] = sprite(12);
+        let mut origins = vec![(0, 0); known.sprites];
+        origins[315 - known.first_sprite] = (32, 0);
+        let found = LevelSprites {
+            game: game("keen4").unwrap(),
+            enemies: by_value(known.enemies.iter()),
+            items: by_value(known.items.iter()),
+            known,
+            program: Program {
+                image: None,
+                original: None,
+                maphead: None,
+                levels: BTreeMap::new(),
+            },
+            graphics: Graphics {
+                pictures: Vec::new(),
+                sprites,
+                origins,
+            },
+            fronts: BTreeMap::from([(1, Front::Whole)]),
+        };
+        // Two by three tiles; slugs in the last row, the second from normal
+        // on, a tile in front of the first one's feet, and 100 points at the
+        // top.
+        let map = Tiles {
+            width: 2,
+            height: 3,
+            planes: vec![
+                vec![0; 6],
+                vec![0, 0, 0, 0, 1, 0],
+                vec![0, 61, 0, 0, 22, 43],
+            ],
+        };
+        let tiles = tiles::Tiles {
+            background: vec![Some([2; 256])],
+            foreground: vec![None, Some([3; 256])],
+        };
+        let drawn = |difficulty| {
+            let mut image = tiles.draw(2, &map.planes[0], &map.planes[1]).unwrap();
+            found.draw(&mut image, 1, &map, &tiles, difficulty);
+            move |x: usize, y: usize| image.pixels[y * 32 + x]
+        };
+        let easy = drawn(Some(LevelDifficulty::Easy));
+        // 113 sixteenths up is 8 pixels, the origin 2 to the right.
+        assert_eq!([easy(1, 24), easy(2, 23), easy(2, 24)], [2, 2, 9]);
+        assert_eq!([easy(9, 31), easy(10, 31), easy(2, 32)], [9, 2, 3]);
+        assert_eq!(easy(18, 40), 2);
+        assert_eq!(drawn(Some(LevelDifficulty::Normal))(18, 40), 9);
+        // Items are there without the others too.
+        let empty = drawn(None);
+        assert_eq!([empty(16, 0), easy(16, 0), empty(2, 24)], [12, 12, 2]);
+        assert_eq!(found.difficulties(1, &map).len(), 3);
+        // Not on the high scores.
+        assert!(found.difficulties(19, &map).is_empty());
+        // One picture is enough where all are the same.
+        let same = |info: Vec<u16>| {
+            let map = Tiles {
+                planes: vec![vec![0; 6], vec![0; 6], info],
+                ..map
+            };
+            found.difficulties(1, &map)
+        };
+        assert_eq!(same(vec![0, 0, 0, 0, 1, 27]), [LevelDifficulty::Normal]);
+        assert!(same(vec![0, 0, 61, 0, 0, 0]).is_empty());
+    }
+}

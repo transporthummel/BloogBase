@@ -15,8 +15,8 @@ use keen_graphics::tiles::{TRANSPARENT, Tiles, sheet};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::enemies::Enemies;
 use super::report::{Drawn, Opened};
+use super::sprites::LevelSprites;
 use crate::catalog::Engine;
 use crate::covers::Colors;
 use crate::db::Db;
@@ -39,22 +39,22 @@ pub struct TileSheets {
     pub foreground: Option<String>,
 }
 
-/// Level `n` of the profile's game or mod, with the `enemies` there are on a
-/// difficulty; `None` where there is no such level or its tiles can't be
-/// read.
+/// Level `n` of the profile's game or mod, with its items, and with Keen,
+/// enemies and platforms as they are on a `difficulty`; `None` where there is
+/// no such level or its tiles can't be read.
 pub fn level(
     db: &Db,
     profile_id: &str,
     variant: Option<&str>,
     n: u8,
-    enemies: Option<LevelDifficulty>,
+    difficulty: Option<LevelDifficulty>,
 ) -> Result<Option<String>> {
     let opened = Opened::new(db, profile_id, variant)?;
-    let enemies = enemies.and_then(|d| Some((Enemies::new(&opened)?, d)));
+    let sprites = LevelSprites::new(&opened);
     Ok(opened
         .draw(n, |image, map, tiles| {
-            if let Some((enemies, difficulty)) = &enemies {
-                enemies.draw(image, n, map, tiles, *difficulty);
+            if let Some(sprites) = &sprites {
+                sprites.draw(image, n, map, tiles, difficulty);
             }
         })
         .and_then(|(image, colors)| data_url(&image, &colors)))
@@ -73,16 +73,24 @@ pub struct LevelThumbnail {
 /// screens with small pixels.
 const THUMBNAIL: (usize, usize) = (192, 120);
 
-/// All levels of the profile's game or mod that can be drawn, small.
+/// All levels of the profile's game or mod that can be drawn, small, with
+/// their sprites as on normal.
 pub fn thumbnails(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Vec<LevelThumbnail>> {
     let mut thumbnails = Vec::new();
-    Opened::new(db, profile_id, variant)?.draw_each(|drawn| {
+    let opened = Opened::new(db, profile_id, variant)?;
+    let sprites = LevelSprites::new(&opened);
+    opened.draw_each(|drawn| {
         let Drawn {
             number,
-            image,
+            mut image,
             colors,
-            ..
+            map,
+            tiles,
         } = drawn;
+        if let Some(sprites) = &sprites {
+            let normal = Some(LevelDifficulty::Normal);
+            sprites.draw(&mut image, number, map, tiles, normal);
+        }
         let rgb = match colors {
             Colors::Palette(palette) => image.to_rgb_with(palette),
             Colors::Composite => image.to_composite_rgb(),
@@ -119,11 +127,11 @@ pub struct ExportedLevels {
 }
 
 /// Writes the pictures of `levels` in original size into a new folder
-/// `folder` in `dest`, each as "01 - Name.png". One with enemies is there
-/// with them too: as "01 - Name (easy).png", normal and hard in Keen 4-6, as
-/// "01 - Name (enemies).png" in the others, where they're always the same. A
-/// folder of that name that is there already stays as it is; the new one gets
-/// a number.
+/// `folder` in `dest`, each as "01 - Name.png", with nothing but items in it.
+/// One with Keen, enemies or platforms is there with them too: as "01 - Name
+/// (easy).png", normal and hard, or as "01 - Name (sprites).png" where that
+/// makes no difference, as in all but Keen 4-6. A folder of that name that is
+/// there already stays as it is; the new one gets a number.
 pub fn export(
     db: &Db,
     profile_id: &str,
@@ -133,29 +141,31 @@ pub fn export(
     folder: &str,
 ) -> Result<ExportedLevels> {
     let opened = Opened::new(db, profile_id, variant)?;
-    let enemies = Enemies::new(&opened);
-    let kinds: &[(LevelDifficulty, &str)] = match opened.game.engine {
-        Engine::Galaxy => &[
-            (LevelDifficulty::Easy, " (easy)"),
-            (LevelDifficulty::Normal, " (normal)"),
-            (LevelDifficulty::Hard, " (hard)"),
-        ],
-        _ => &[(LevelDifficulty::Normal, " (enemies)")],
-    };
+    let sprites = LevelSprites::new(&opened);
     write_levels(levels, dest, &safe_name(folder, profile_id), |show| {
         opened.draw_each(|level| {
             let n = level.number;
-            let enemies = enemies.as_ref().filter(|e| e.any(n, level.map));
-            let with_enemies = enemies.into_iter().flat_map(|enemies| {
-                kinds.iter().map(move |(difficulty, suffix)| {
+            let mut pictures = Vec::new();
+            if let Some(sprites) = &sprites {
+                let mut add = |difficulty, suffix| {
                     let mut image = level.image.clone();
-                    enemies.draw(&mut image, n, level.map, level.tiles, *difficulty);
-                    (*suffix, image)
-                })
-            });
-            let with_enemies: Vec<_> = with_enemies.collect();
-            let mut pictures = vec![("", level.image)];
-            pictures.extend(with_enemies.iter().map(|(suffix, image)| (*suffix, image)));
+                    sprites.draw(&mut image, n, level.map, level.tiles, difficulty);
+                    pictures.push((suffix, image));
+                };
+                add(None, "");
+                let difficulties = sprites.difficulties(n, level.map);
+                for difficulty in difficulties {
+                    let suffix = match difficulty {
+                        _ if difficulties.len() == 1 => " (sprites)",
+                        LevelDifficulty::Easy => " (easy)",
+                        LevelDifficulty::Normal => " (normal)",
+                        LevelDifficulty::Hard => " (hard)",
+                    };
+                    add(Some(*difficulty), suffix);
+                }
+            } else {
+                pictures.push(("", level.image));
+            }
             show(n, &pictures, level.colors);
         });
     })
@@ -163,7 +173,7 @@ pub fn export(
 
 /// Takes the pictures of a level: its number, each with what to add to the
 /// level's name, and their colors.
-type Show<'a> = dyn FnMut(u8, &[(&str, &Image)], &Colors) + 'a;
+type Show<'a> = dyn FnMut(u8, &[(&str, Image)], &Colors) + 'a;
 
 /// [`export`], with `draw` handing over every level there is.
 fn write_levels(
@@ -424,7 +434,7 @@ mod tests {
             write_levels(&levels, tmp.path(), "Keen 4 (v1.4 EGA)", |show| {
                 for n in drawn {
                     let colors = Colors::Palette(keen_graphics::EGA_PALETTE);
-                    let pictures = [("", &image), (" (easy)", &image)];
+                    let pictures = [("", image.clone()), (" (easy)", image.clone())];
                     let count = if *n == 1 { 2 } else { 1 };
                     show(*n, &pictures[..count], &colors);
                 }
@@ -440,7 +450,7 @@ mod tests {
             .map(|e| e.unwrap().file_name().into_string().unwrap())
             .collect();
         files.sort();
-        // A level counts once, with and without enemies.
+        // A level counts once, with and without sprites.
         assert_eq!(
             files,
             [

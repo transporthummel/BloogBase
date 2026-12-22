@@ -110,15 +110,16 @@ pub async fn profile_insight(
 }
 
 /// A picture of level `level` of the profile's game or mod, as a `data:`
-/// URL, with the `enemies` there are on a difficulty; `None` where it can't be
-/// drawn. Only Keen 4-6 have other enemies on each.
+/// URL, with its items, and with Keen, enemies and platforms as on a
+/// `difficulty`; `None` where it can't be drawn. Only in Keen 4-6 does it
+/// matter which.
 #[tauri::command]
 pub async fn insight_map(
     app: AppHandle,
     profile_id: String,
     variant: Option<String>,
     level: u8,
-    enemies: Option<LevelDifficulty>,
+    difficulty: Option<LevelDifficulty>,
 ) -> CommandResult<Option<String>> {
     blocking(move || {
         pictures::level(
@@ -126,7 +127,7 @@ pub async fn insight_map(
             &profile_id,
             variant.as_deref(),
             level,
-            enemies,
+            difficulty,
         )
     })
     .await

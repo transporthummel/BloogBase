@@ -699,13 +699,13 @@
     "zoomFit": "Ganzes Level",
     "zoomOriginal": "Originalgröße",
     "zoomDouble": "Doppelte Größe",
-    "showEnemies": "Gegner",
-    "withoutEnemies": "Ohne Gegner",
-    "withEnemies": "Mit Gegnern",
-    "withEnemiesOn": {
-      "easy": "Mit Gegnern (leicht)",
-      "normal": "Mit Gegnern (normal)",
-      "hard": "Mit Gegnern (schwer)"
+    "levelView": {
+      "label": "Ansicht",
+      "empty": "Leer",
+      "sprites": "Mit Sprites",
+      "easy": "Leicht",
+      "normal": "Normal",
+      "hard": "Schwer"
     },
     "sprites": "Keen, Gegner und Gegenstände",
     "pictures": "Bilder und Menüs",
