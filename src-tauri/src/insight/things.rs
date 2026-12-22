@@ -2,7 +2,7 @@
 //! (`.local/plans/mod-insight.md`, phase 3): how many there are where, and
 //! what they look like there. Read when asked; nothing is stored.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use keen_graphics::Image;
 use keen_graphics::tiles::{TRANSPARENT, Tiles};
@@ -56,6 +56,21 @@ struct Kind {
     /// The values that stand for it on every difficulty, from normal on and
     /// on hard only.
     values: [&'static [u16]; 3],
+    /// For one that is built of the level's tiles, or sits in them: those
+    /// to show. The sprite alone is for where a mod has nothing there.
+    tiles: Option<Cutout>,
+}
+
+/// The tiles of a level around a place in it.
+#[derive(Clone, Copy)]
+struct Cutout {
+    /// How many there are left of the place and above it.
+    left: usize,
+    above: usize,
+    width: usize,
+    height: usize,
+    /// Whether the sprite is on them from the start.
+    with_sprite: bool,
 }
 
 const fn kind(id: &'static str, sprite: usize, values: [&'static [u16]; 3]) -> Kind {
@@ -63,12 +78,21 @@ const fn kind(id: &'static str, sprite: usize, values: [&'static [u16]; 3]) -> K
         id,
         sprite: Some(sprite),
         values,
+        tiles: None,
     }
 }
 
 /// One that is the same on every difficulty, as all in Keen 1-3.
 const fn one(id: &'static str, sprite: usize, values: &'static [u16]) -> Kind {
     kind(id, sprite, [values, &[], &[]])
+}
+
+/// One in Keen 1-3 that is shown with the tiles around it.
+const fn built(id: &'static str, sprite: usize, values: &'static [u16], tiles: Cutout) -> Kind {
+    Kind {
+        tiles: Some(tiles),
+        ..one(id, sprite, values)
+    }
 }
 
 // From KeenWiki's "Patch:Sprite spawning", "Patch:Sprite cache" and
@@ -81,8 +105,19 @@ const KEEN1_ENEMIES: &[Kind] = &[
     one("Vorticon", 0x4E, &[3]),
     one("Butler Robot", 0x60, &[4]),
     one("Tank Robot", 0x6A, &[5]),
-    // The ice it shoots; it is built of tiles itself.
-    one("iceCannon", 0x70, &[6, 7, 8, 9]),
+    // Its only sprite is the ice it shoots.
+    built(
+        "iceCannon",
+        0x70,
+        &[6, 7, 8, 9],
+        Cutout {
+            left: 0,
+            above: 0,
+            width: 2,
+            height: 2,
+            with_sprite: false,
+        },
+    ),
 ];
 const KEEN2_ENEMIES: &[Kind] = &[
     one("Vorticon", 0x52, &[1]),
@@ -90,7 +125,19 @@ const KEEN2_ENEMIES: &[Kind] = &[
     one("Vorticon Elite", 0x58, &[3]),
     one("Scrub", 0x66, &[4]),
     one("Guard Robot", 0x78, &[5]),
-    one("Tantalus Ray", 0x80, &[7]),
+    // The spark in its glass dome.
+    built(
+        "Tantalus Ray",
+        0x80,
+        &[7],
+        Cutout {
+            left: 1,
+            above: 1,
+            width: 3,
+            height: 2,
+            with_sprite: true,
+        },
+    ),
 ];
 const KEEN3_ENEMIES: &[Kind] = &[
     one("Vorticon", 0x47, &[1, 11]),
@@ -101,22 +148,37 @@ const KEEN3_ENEMIES: &[Kind] = &[
     one("Foob", 0x5D, &[6]),
     one("ball", 0x6D, &[7]),
     one("jack", 0x6E, &[8]),
-    one("spark", 0x72, &[12]),
+    // On a panel of the Mangling Machine.
+    built(
+        "spark",
+        0x72,
+        &[12],
+        Cutout {
+            left: 0,
+            above: 0,
+            width: 1,
+            height: 1,
+            with_sprite: true,
+        },
+    ),
     Kind {
         id: "heart",
         sprite: None,
         values: [&[13], &[], &[]],
+        tiles: None,
     },
     Kind {
         id: "gun",
         sprite: None,
         values: [&[14, 15], &[], &[]],
+        tiles: None,
     },
     Kind {
         id: "Mangling Machine",
         sprite: None,
         // Its left foot; its hands and the other foot count for it.
         values: [&[17], &[], &[]],
+        tiles: None,
     },
 ];
 const KEEN4_ENEMIES: &[Kind] = &[
@@ -560,16 +622,18 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
         _ => (1, 2),
     };
 
-    let mut by_value: BTreeMap<u16, (&'static str, usize)> = BTreeMap::new();
+    let mut by_value: BTreeMap<u16, (&'static Kind, usize)> = BTreeMap::new();
     for kind in known.enemies.iter().chain(known.items) {
         for (from, values) in kind.values.iter().enumerate() {
-            by_value.extend(values.iter().map(|&v| (v, (kind.id, from))));
+            by_value.extend(values.iter().map(|&v| (v, (kind, from))));
         }
     }
     let mut found: BTreeMap<&'static str, Vec<Places>> = BTreeMap::new();
     // The first level with it and its tile there.
     let mut tile_of: BTreeMap<&'static str, (u8, u16)> = BTreeMap::new();
-    let levels = program.levels.into_iter();
+    // The first level with one to show with its tiles, and where it is there.
+    let mut place_of: BTreeMap<&'static str, (u8, usize)> = BTreeMap::new();
+    let levels = program.levels.iter().map(|(&n, map)| (n, &map.planes));
     for (level, planes) in levels.filter(|(n, _)| has_things(game, *n)) {
         let mut here: BTreeMap<&'static str, Places> = BTreeMap::new();
         let mut add = |id, from: usize| {
@@ -581,12 +645,15 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             p.normal += u32::from(from <= 1);
             p.hard += 1;
         };
-        for &value in planes.get(info_plane).into_iter().flatten() {
+        for (at, &value) in planes.get(info_plane).into_iter().flatten().enumerate() {
             let kind = by_value
                 .contains_key(&value)
                 .then(|| spawns.original(value));
-            if let Some(&(id, from)) = kind.flatten().and_then(|v| by_value.get(&v)) {
-                add(id, from);
+            if let Some(&(kind, from)) = kind.flatten().and_then(|v| by_value.get(&v)) {
+                if kind.tiles.is_some() {
+                    place_of.entry(kind.id).or_insert((level, at));
+                }
+                add(kind.id, from);
             }
         }
         for tile in planes.get(tile_plane).into_iter().flatten() {
@@ -603,12 +670,13 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
     let graphics = opened.graphics().ok();
     // Keen 1-3 mods may have others for each level.
     let mut tiles: BTreeMap<u8, Option<(Tiles, Colors)>> = BTreeMap::new();
-    for &(level, _) in tile_of.values() {
+    let shown = tile_of.values().map(|&(level, _)| level);
+    for level in shown.chain(place_of.values().map(|&(level, _)| level)) {
         tiles
             .entry(level)
             .or_insert_with(|| opened.tiles(Some(level)).ok());
     }
-    let thing = |id: &'static str, sprite: Option<usize>| {
+    let thing = |id: &'static str, sprite: Option<usize>, cutout: Option<Cutout>| {
         let levels = found.get(id)?.clone();
         let sprite = || {
             let (own, colors, _) = graphics.as_ref()?;
@@ -616,7 +684,26 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             if own.sprites.len() < known.sprites {
                 return None;
             }
-            data_url(first_visible(own.sprites.get(n..)?)?, colors)
+            Some((first_visible(own.sprites.get(n..)?)?, colors))
+        };
+        let in_level = || {
+            let cutout = cutout?;
+            let &(level, at) = place_of.get(id)?;
+            let (tiles, colors) = tiles.get(&level)?.as_ref()?;
+            let map = program.levels.get(&level)?;
+            let plane = map.planes.get(tile_plane)?;
+            let sprite = sprite()
+                .filter(|_| cutout.with_sprite)
+                .map(|(image, _)| image);
+            let image = cut_out(
+                cutout,
+                &tiles.background,
+                plane,
+                map.width.into(),
+                at,
+                sprite,
+            )?;
+            data_url(&image, colors)
         };
         let tile = || {
             let &(level, tile) = tile_of.get(id)?;
@@ -635,21 +722,75 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
         };
         Some(Thing {
             id: id.into(),
-            image: sprite().or_else(tile),
+            image: in_level()
+                .or_else(|| sprite().and_then(|(image, colors)| data_url(image, colors)))
+                .or_else(tile),
             points: points.get(id).copied().filter(|&p| p > 0),
             levels,
         })
     };
     let of = |kinds: &'static [Kind]| -> Vec<Thing> {
-        kinds.iter().filter_map(|k| thing(k.id, k.sprite)).collect()
+        kinds
+            .iter()
+            .filter_map(|k| thing(k.id, k.sprite, k.tiles))
+            .collect()
     };
     let mut items = of(known.items);
     let more = POINTS.iter().chain(&TILE_ITEMS);
     let more = more.filter(|id| known.items.iter().all(|k| k.id != **id));
-    items.extend(more.filter_map(|id| thing(id, None)));
+    items.extend(more.filter_map(|id| thing(id, None, None)));
     Ok(Things {
         enemies: of(known.enemies),
         items,
+    })
+}
+
+/// The tiles around the place `at` in a level's `plane`, with `sprite` on
+/// that place. What is past the level's edge stays empty. `None` where they
+/// are all the same: some mods have ice come out of a wall or thin air.
+fn cut_out(
+    cutout: Cutout,
+    tiles: &[Option<[u8; 256]>],
+    plane: &[u16],
+    level_width: usize,
+    at: usize,
+    sprite: Option<&Image>,
+) -> Option<Image> {
+    let (x, y) = (at.checked_rem(level_width)?, at / level_width);
+    let (width, height) = (cutout.width * 16, cutout.height * 16);
+    let mut pixels = vec![TRANSPARENT; width * height];
+    let mut used = BTreeSet::new();
+    for (n, row) in pixels.chunks_exact_mut(width).enumerate() {
+        for (m, pixel) in row.iter_mut().enumerate() {
+            let column = (x + m / 16).checked_sub(cutout.left);
+            let line = (y + n / 16).checked_sub(cutout.above);
+            let (Some(column), Some(line)) = (column.filter(|&c| c < level_width), line) else {
+                continue;
+            };
+            let tile = plane.get(line * level_width + column);
+            used.insert(tile);
+            if let Some(Some(tile)) = tile.and_then(|&t| tiles.get(usize::from(t))) {
+                *pixel = tile[n % 16 * 16 + m % 16];
+            }
+        }
+    }
+    if used.len() < 2 && cutout.width * cutout.height > 1 {
+        return None;
+    }
+    if let Some(sprite) = sprite.filter(|s| s.width > 0) {
+        for (n, row) in sprite.pixels.chunks_exact(sprite.width).enumerate() {
+            for (m, &pixel) in row.iter().enumerate() {
+                let (left, top) = (cutout.left * 16 + m, cutout.above * 16 + n);
+                if pixel != TRANSPARENT && left < width && top < height {
+                    pixels[top * width + left] = pixel;
+                }
+            }
+        }
+    }
+    Some(Image {
+        width,
+        height,
+        pixels,
     })
 }
 
@@ -777,6 +918,49 @@ mod tests {
         assert_eq!(first_visible(&sprites), sprites[2].as_ref());
         assert_eq!(first_visible(&sprites[..2]), sprites[0].as_ref());
         assert_eq!(first_visible(&sprites[3..]), sprites[3].as_ref());
+    }
+
+    #[test]
+    fn a_thing_built_of_tiles_is_cut_out_of_the_level() {
+        let tiles: Vec<_> = (0..6).map(|n| Some([n; 256])).collect();
+        // Two rows of three.
+        let plane = [0, 1, 2, 3, 4, 5];
+        let mut sprite = Image {
+            width: 16,
+            height: 16,
+            pixels: vec![TRANSPARENT; 256],
+        };
+        sprite.pixels[0] = 9;
+        let cutout = Cutout {
+            left: 1,
+            above: 1,
+            width: 3,
+            height: 2,
+            with_sprite: true,
+        };
+        let cut = |at| cut_out(cutout, &tiles, &plane, 3, at, Some(&sprite)).unwrap();
+        // The second pixel of each tile, besides the sprite's.
+        let shown =
+            |i: &Image| [0, 1].map(|y| [0, 1, 2].map(|x| i.pixels[y * 16 * i.width + x * 16 + 1]));
+        let image = cut(4);
+        assert_eq!((image.width, image.height), (48, 32));
+        assert_eq!(shown(&image), [[0, 1, 2], [3, 4, 5]]);
+        assert_eq!(image.pixels[16 * 48 + 16], 9);
+        // At the level's edges.
+        const T: u8 = TRANSPARENT;
+        assert_eq!(shown(&cut(0)), [[T, T, T], [T, 0, 1]]);
+        assert_eq!(shown(&cut(5)), [[1, 2, T], [4, 5, T]]);
+        // Nothing is built there; a single tile always counts.
+        let cut = |cutout| cut_out(cutout, &tiles, &[1; 6], 3, 4, None);
+        assert_eq!(cut(cutout), None);
+        let single = Cutout {
+            left: 0,
+            above: 0,
+            width: 1,
+            height: 1,
+            ..cutout
+        };
+        assert!(cut(single).is_some());
     }
 
     /// Every value of the info plane is one thing only.

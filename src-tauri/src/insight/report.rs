@@ -90,10 +90,10 @@ pub enum LevelChange {
 
 /// A map as any of the games has it, to compare.
 #[derive(Debug, PartialEq, Eq)]
-struct Tiles {
-    width: u16,
-    height: u16,
-    planes: Vec<Vec<u16>>,
+pub(super) struct Tiles {
+    pub width: u16,
+    pub height: u16,
+    pub planes: Vec<Vec<u16>>,
 }
 
 /// Maps by number, with their names.
@@ -116,8 +116,8 @@ pub(super) struct Program {
     pub original: Option<Vec<u8>>,
     /// Where the map header is in it, if it's a known release.
     pub maphead: Option<usize>,
-    /// The planes of every level, by number.
-    pub levels: BTreeMap<u8, Vec<Vec<u16>>>,
+    /// By number.
+    pub levels: BTreeMap<u8, Tiles>,
 }
 
 /// The profile's game or mod, ready to read.
@@ -241,7 +241,7 @@ impl Opened {
                 && kind_of(self.game, *n) != LevelKind::Scene
         });
         Some(Program {
-            levels: levels.map(|(n, (_, tiles))| (n, tiles.planes)).collect(),
+            levels: levels.map(|(n, (_, tiles))| (n, tiles)).collect(),
             maphead: run.release.map(|r| r.maphead),
             image: run.image,
             original: run.original,
