@@ -15,6 +15,9 @@ pub struct Graphics {
     /// The masked ones after the others.
     pub pictures: Vec<Option<Image>>,
     pub sprites: Vec<Option<Image>>,
+    /// How far right and down of its place in the level the game draws each
+    /// sprite, in sixteenths of a pixel; none in Keen 1-3.
+    pub origins: Vec<(i32, i32)>,
 }
 
 impl Graphics {
@@ -30,6 +33,9 @@ impl Graphics {
                 .collect()
         };
         let (masked, sprites) = (sizes(1, 4), sizes(2, 18));
+        // The sprites' table goes on with their origins.
+        let origins = graph.chunk(2).unwrap_or_default();
+        let signed = |e: &[u8], at: usize| i32::from(i16::from_le_bytes([e[at], e[at + 1]]));
         let first_masked = graph.first_picture_chunk()? + table.len();
         let first_sprite = first_masked + masked.len();
         let read = |first: usize, sizes: &[(usize, usize)]| -> Vec<Option<Image>> {
@@ -44,6 +50,12 @@ impl Graphics {
                 .chain(read(first_masked, &masked))
                 .collect(),
             sprites: read(first_sprite, &sprites),
+            origins: origins
+                .as_chunks::<18>()
+                .0
+                .iter()
+                .map(|e| (signed(e, 4), signed(e, 6)))
+                .collect(),
         })
     }
 }

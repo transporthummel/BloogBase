@@ -15,11 +15,13 @@ use keen_graphics::tiles::{TRANSPARENT, Tiles, sheet};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::report::Opened;
+use super::enemies::Enemies;
+use super::report::{Drawn, Opened};
 use crate::catalog::Engine;
 use crate::covers::Colors;
 use crate::db::Db;
 use crate::error::{Error, Result};
+use crate::new_levels::LevelDifficulty;
 use crate::paths::{free_folder_name, safe_name};
 
 /// Tiles side by side in a sheet, as level editors for Keen 4-6 have them.
@@ -37,12 +39,24 @@ pub struct TileSheets {
     pub foreground: Option<String>,
 }
 
-/// Level `n` of the profile's game or mod; `None` where there is no such
-/// level or its tiles can't be read.
-pub fn level(db: &Db, profile_id: &str, variant: Option<&str>, n: u8) -> Result<Option<String>> {
+/// Level `n` of the profile's game or mod, with the `enemies` there are on a
+/// difficulty; `None` where there is no such level or its tiles can't be
+/// read.
+pub fn level(
+    db: &Db,
+    profile_id: &str,
+    variant: Option<&str>,
+    n: u8,
+    enemies: Option<LevelDifficulty>,
+) -> Result<Option<String>> {
     let opened = Opened::new(db, profile_id, variant)?;
+    let enemies = enemies.and_then(|d| Some((Enemies::new(&opened)?, d)));
     Ok(opened
-        .draw(n)
+        .draw(n, |image, map, tiles| {
+            if let Some((enemies, difficulty)) = &enemies {
+                enemies.draw(image, n, map, tiles, *difficulty);
+            }
+        })
         .and_then(|(image, colors)| data_url(&image, &colors)))
 }
 
@@ -62,7 +76,13 @@ const THUMBNAIL: (usize, usize) = (192, 120);
 /// All levels of the profile's game or mod that can be drawn, small.
 pub fn thumbnails(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Vec<LevelThumbnail>> {
     let mut thumbnails = Vec::new();
-    Opened::new(db, profile_id, variant)?.draw_each(|number, image, colors| {
+    Opened::new(db, profile_id, variant)?.draw_each(|drawn| {
+        let Drawn {
+            number,
+            image,
+            colors,
+            ..
+        } = drawn;
         let rgb = match colors {
             Colors::Palette(palette) => image.to_rgb_with(palette),
             Colors::Composite => image.to_composite_rgb(),
@@ -92,14 +112,18 @@ pub struct LevelName {
 #[serde(rename_all = "camelCase")]
 pub struct ExportedLevels {
     pub folder: String,
-    pub files: u32,
+    /// How many levels, however many pictures there are of each.
+    pub levels: u32,
     /// Levels that can't be drawn.
     pub missing: u32,
 }
 
 /// Writes the pictures of `levels` in original size into a new folder
-/// `folder` in `dest`, each as "01 - Name.png". A folder of that name that
-/// is there already stays as it is; the new one gets a number.
+/// `folder` in `dest`, each as "01 - Name.png". One with enemies is there
+/// with them too: as "01 - Name (easy).png", normal and hard in Keen 4-6, as
+/// "01 - Name (enemies).png" in the others, where they're always the same. A
+/// folder of that name that is there already stays as it is; the new one gets
+/// a number.
 pub fn export(
     db: &Db,
     profile_id: &str,
@@ -109,34 +133,71 @@ pub fn export(
     folder: &str,
 ) -> Result<ExportedLevels> {
     let opened = Opened::new(db, profile_id, variant)?;
+    let enemies = Enemies::new(&opened);
+    let kinds: &[(LevelDifficulty, &str)] = match opened.game.engine {
+        Engine::Galaxy => &[
+            (LevelDifficulty::Easy, " (easy)"),
+            (LevelDifficulty::Normal, " (normal)"),
+            (LevelDifficulty::Hard, " (hard)"),
+        ],
+        _ => &[(LevelDifficulty::Normal, " (enemies)")],
+    };
     write_levels(levels, dest, &safe_name(folder, profile_id), |show| {
-        opened.draw_each(show);
+        opened.draw_each(|level| {
+            let n = level.number;
+            let enemies = enemies.as_ref().filter(|e| e.any(n, level.map));
+            let with_enemies = enemies.into_iter().flat_map(|enemies| {
+                kinds.iter().map(move |(difficulty, suffix)| {
+                    let mut image = level.image.clone();
+                    enemies.draw(&mut image, n, level.map, level.tiles, *difficulty);
+                    (*suffix, image)
+                })
+            });
+            let with_enemies: Vec<_> = with_enemies.collect();
+            let mut pictures = vec![("", level.image)];
+            pictures.extend(with_enemies.iter().map(|(suffix, image)| (*suffix, image)));
+            show(n, &pictures, level.colors);
+        });
     })
 }
+
+/// Takes the pictures of a level: its number, each with what to add to the
+/// level's name, and their colors.
+type Show<'a> = dyn FnMut(u8, &[(&str, &Image)], &Colors) + 'a;
 
 /// [`export`], with `draw` handing over every level there is.
 fn write_levels(
     levels: &[LevelName],
     dest: &Path,
     folder: &str,
-    draw: impl FnOnce(&mut dyn FnMut(u8, &Image, &Colors)),
+    draw: impl FnOnce(&mut Show),
 ) -> Result<ExportedLevels> {
     let names: BTreeMap<u8, &str> = levels.iter().map(|l| (l.number, &*l.name)).collect();
     let dir = dest.join(free_folder_name(folder, |n| dest.join(n).exists()));
     fs::create_dir(&dir)?;
-    let mut files = 0;
+    let mut written_levels = 0;
     let mut failed: Option<Error> = None;
-    draw(&mut |number, image, colors| {
+    draw(&mut |number, pictures, colors| {
         let (Some(name), None) = (names.get(&number), &failed) else {
             return;
         };
-        let file = safe_name(&format!("{number:02} - {name}"), "");
-        // To keep, so rather small than fast.
-        let written = png(image, colors, png::Compression::Balanced)
-            .map_err(std::io::Error::from)
-            .and_then(|png| fs::write(dir.join(format!("{file}.png")), png));
+        let write = |suffix: &str, image: &Image| {
+            let file = safe_name(&format!("{number:02} - {name}{suffix}"), "");
+            // To keep, so rather small than fast.
+            let png = png(image, colors, png::Compression::Balanced)?;
+            fs::write(dir.join(format!("{file}.png")), png)
+        };
+        // Packing takes most of the time: those of a level all at once.
+        let written: std::io::Result<()> = std::thread::scope(|scope| {
+            let threads: Vec<_> = pictures
+                .iter()
+                .map(|(suffix, image)| scope.spawn(|| write(suffix, image)))
+                .collect();
+            let mut results = threads.into_iter().map(|t| t.join());
+            results.try_for_each(|r| r.unwrap_or_else(|e| std::panic::resume_unwind(e)))
+        });
         match written {
-            Ok(()) => files += 1,
+            Ok(()) => written_levels += 1,
             Err(e) => failed = Some(e.into()),
         }
     });
@@ -145,15 +206,15 @@ fn write_levels(
         let _ = fs::remove_dir_all(&dir);
         return Err(e);
     }
-    if files == 0 {
+    if written_levels == 0 {
         fs::remove_dir(&dir)?;
         return Err(Error::NotFound("levels that can be drawn".into()));
     }
-    tracing::info!("exported {files} levels to {}", dir.display());
+    tracing::info!("exported {written_levels} levels to {}", dir.display());
     Ok(ExportedLevels {
         folder: dir.display().to_string(),
-        files,
-        missing: names.len() as u32 - files,
+        levels: written_levels,
+        missing: names.len() as u32 - written_levels,
     })
 }
 
@@ -362,7 +423,10 @@ mod tests {
         let export = |drawn: &[u8]| {
             write_levels(&levels, tmp.path(), "Keen 4 (v1.4 EGA)", |show| {
                 for n in drawn {
-                    show(*n, &image, &Colors::Palette(keen_graphics::EGA_PALETTE));
+                    let colors = Colors::Palette(keen_graphics::EGA_PALETTE);
+                    let pictures = [("", &image), (" (easy)", &image)];
+                    let count = if *n == 1 { 2 } else { 1 };
+                    show(*n, &pictures[..count], &colors);
                 }
             })
         };
@@ -370,14 +434,22 @@ mod tests {
         let done = export(&[1, 3, 80]).unwrap();
         let dir = tmp.path().join("Keen 4 (v1.4 EGA)");
         assert_eq!(done.folder, dir.display().to_string());
-        assert_eq!((done.files, done.missing), (2, 1));
+        assert_eq!((done.levels, done.missing), (2, 1));
         let mut files: Vec<String> = fs::read_dir(&dir)
             .unwrap()
             .map(|e| e.unwrap().file_name().into_string().unwrap())
             .collect();
         files.sort();
-        assert_eq!(files, ["01 - Border Village_.png", "80 - World map.png"]);
-        let file = std::io::BufReader::new(fs::File::open(dir.join(&files[0])).unwrap());
+        // A level counts once, with and without enemies.
+        assert_eq!(
+            files,
+            [
+                "01 - Border Village_ (easy).png",
+                "01 - Border Village_.png",
+                "80 - World map.png"
+            ]
+        );
+        let file = std::io::BufReader::new(fs::File::open(dir.join(&files[1])).unwrap());
         let reader = png::Decoder::new(file).read_info().unwrap();
         assert_eq!((reader.info().width, reader.info().height), (16, 32));
 

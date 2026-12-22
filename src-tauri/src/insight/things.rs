@@ -49,8 +49,8 @@ pub struct Places {
 }
 
 /// An enemy or item the level editor puts in the info plane.
-struct Kind {
-    id: &'static str,
+pub(super) struct Kind {
+    pub id: &'static str,
     /// The sprite to show, by its number in the release most mods are for.
     sprite: Option<usize>,
     /// The values that stand for it on every difficulty, from normal on and
@@ -329,14 +329,14 @@ const DREAMS_ITEMS: &[Kind] = &[
 ];
 
 /// Of a game, what is known about the levels' info plane and tiles.
-struct Known {
-    enemies: &'static [Kind],
+pub(super) struct Known {
+    pub enemies: &'static [Kind],
     items: &'static [Kind],
     /// The chunk of the first sprite, which the tables count from.
-    first_sprite: usize,
+    pub first_sprite: usize,
     /// How many sprites there are; the demos have fewer, numbered
     /// otherwise.
-    sprites: usize,
+    pub sprites: usize,
     /// Where the list is that says what each value of the info plane
     /// becomes, with its first two words, in the release mods are made for.
     list: (usize, [u16; 2]),
@@ -375,7 +375,20 @@ const GALAXY_POINT_ITEMS: &[&str] = &[
 const VORTICONS_POINTS: &[u16] = &[500, 100, 200, 1000, 5000];
 const VORTICONS_POINT_ITEMS: &[&str] = &[POINTS[2], POINTS[0], POINTS[1], POINTS[3], POINTS[5]];
 
-fn known(game: &str) -> Known {
+/// Of each value of the info plane, what it is and from which difficulty on.
+pub(super) type ByValue = BTreeMap<u16, (&'static Kind, usize)>;
+
+pub(super) fn by_value(kinds: impl Iterator<Item = &'static Kind>) -> ByValue {
+    let mut by_value = ByValue::new();
+    for kind in kinds {
+        for (from, values) in kind.values.iter().enumerate() {
+            by_value.extend(values.iter().map(|&v| (v, (kind, from))));
+        }
+    }
+    by_value
+}
+
+pub(super) fn known(game: &str) -> Known {
     let vorticons = |enemies, list| Known {
         enemies,
         items: &[],
@@ -430,17 +443,17 @@ fn known(game: &str) -> Known {
 }
 
 /// What the game does with the info plane's values, as patched.
-struct Spawns<'a> {
-    known: &'a Known,
-    patched: Option<&'a [u8]>,
-    original: Option<&'a [u8]>,
+pub(super) struct Spawns<'a> {
+    pub known: &'a Known,
+    pub patched: Option<&'a [u8]>,
+    pub original: Option<&'a [u8]>,
 }
 
 impl Spawns<'_> {
     /// The value of the original game that `value` stands for: mods may
     /// have it become something else. `None` where that is nothing the
     /// game has.
-    fn original(&self, value: u16) -> Option<u16> {
+    pub fn original(&self, value: u16) -> Option<u16> {
         let (at, start) = self.known.list;
         let entry =
             |image: Option<&[u8]>, n: u16| word(image?, at + usize::from(n.checked_sub(1)?) * 2);
@@ -544,8 +557,41 @@ fn find_points(points: &[u16], image: &[u8]) -> Option<usize> {
     image.windows(pattern.len()).position(|w| w == pattern)
 }
 
-/// What each tile is as an item. `maphead`: where the map header is, which
-/// the tile properties follow in Keen 4-6.
+/// What each tile does by its number: of Keen 1-3 the background tiles, of
+/// the others the foreground ones. `maphead`: where the map header is, which
+/// the tile properties follow from Keen 4 on.
+pub(super) fn tile_behaviors(
+    game: &str,
+    engine: Engine,
+    image: &[u8],
+    original: &[u8],
+    maphead: Option<usize>,
+) -> Vec<(u16, u16)> {
+    if engine == Engine::Vorticons {
+        let Some((at, tiles)) = vorticons_tile_info(game, original) else {
+            return Vec::new();
+        };
+        return (0..tiles)
+            .filter_map(|n| Some((n as u16, word(image, at + (tiles + n) * 2)?)))
+            .collect();
+    }
+    // After the map header: two lists of a byte per background tile, then
+    // seven per foreground tile, the sixth what it is.
+    let (head, background, foreground) = match game {
+        "keen4" => (402, 1296, 2916),
+        "keen5" => (402, 1512, 2952),
+        "keen6" => (402, 2376, 2736),
+        _ => (keen_graphics::titlemap::MAP_HEAD_LEN, 1440, 1206),
+    };
+    let Some(at) = maphead.map(|at| at + head + 2 * background + 5 * foreground) else {
+        return Vec::new();
+    };
+    (1..foreground)
+        .filter_map(|n| Some((n as u16, u16::from(*image.get(at + n)?))))
+        .collect()
+}
+
+/// What each tile is as an item.
 fn tile_items(
     game: &str,
     engine: Engine,
@@ -553,37 +599,23 @@ fn tile_items(
     original: &[u8],
     maphead: Option<usize>,
 ) -> BTreeMap<u16, &'static str> {
-    if engine == Engine::Vorticons {
-        let Some((at, tiles)) = vorticons_tile_info(game, original) else {
-            return BTreeMap::new();
-        };
-        return (0..tiles)
-            .filter_map(|n| {
-                let behavior = word(image, at + (tiles + n) * 2)?;
-                Some((n as u16, vorticons_item(game, behavior)?))
-            })
-            .collect();
-    }
-    // After the map header: two lists of a byte per background tile, then
-    // seven per foreground tile, the sixth what it is.
-    let (background, foreground) = match game {
-        "keen4" => (1296, 2916),
-        "keen5" => (1512, 2952),
-        _ => (2376, 2736),
+    let galaxy_item = |behavior: u16| {
+        Some(match behavior & 0x7F {
+            4 => "drop",
+            p @ 21..=26 => POINTS[usize::from(p) - 21],
+            27 => "extraLife",
+            28 => "raygun",
+            _ => return None,
+        })
     };
-    let Some(at) = maphead.map(|at| at + 402 + 2 * background + 5 * foreground) else {
-        return BTreeMap::new();
-    };
-    (1..foreground)
-        .filter_map(|n| {
-            let id = match image.get(at + n)? & 0x7F {
-                4 => "drop",
-                p @ 21..=26 => POINTS[usize::from(p) - 21],
-                27 => "extraLife",
-                28 => "raygun",
-                _ => return None,
+    tile_behaviors(game, engine, image, original, maphead)
+        .into_iter()
+        .filter_map(|(n, behavior)| {
+            let item = match engine {
+                Engine::Vorticons => vorticons_item(game, behavior),
+                _ => galaxy_item(behavior),
             };
-            Some((n as u16, id))
+            Some((n, item?))
         })
         .collect()
 }
@@ -591,7 +623,7 @@ fn tile_items(
 /// Whether a level can have enemies and items. The world map of Keen 1-3
 /// can't: its info plane holds the numbers of the levels it leads to, and
 /// tiles that are items elsewhere are only decoration.
-fn has_things(game: &Game, level: u8) -> bool {
+pub(super) fn has_things(game: &Game, level: u8) -> bool {
     game.engine != Engine::Vorticons || kind_of(game, level) != LevelKind::WorldMap
 }
 
@@ -624,12 +656,7 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
         _ => (1, 2),
     };
 
-    let mut by_value: BTreeMap<u16, (&'static Kind, usize)> = BTreeMap::new();
-    for kind in known.enemies.iter().chain(known.items) {
-        for (from, values) in kind.values.iter().enumerate() {
-            by_value.extend(values.iter().map(|&v| (v, (kind, from))));
-        }
-    }
+    let by_value = by_value(known.enemies.iter().chain(known.items));
     let mut found: BTreeMap<&'static str, Vec<Places>> = BTreeMap::new();
     // The first level with it and its tile there.
     let mut tile_of: BTreeMap<&'static str, (u8, u16)> = BTreeMap::new();
@@ -692,7 +719,8 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             if own.sprites.len() < known.sprites {
                 return None;
             }
-            Some((first_visible(own.sprites.get(n..)?)?, colors))
+            let n = first_visible(&own.sprites, n)?;
+            Some((own.sprites[n].as_ref()?, colors))
         };
         let in_level = || {
             let cutout = cutout?;
@@ -813,15 +841,18 @@ fn cut_out(
     }
 }
 
-/// The first sprite, or one of the next few where there is next to nothing
-/// on it: mods have creatures come out of nowhere.
-fn first_visible(sprites: &[Option<Image>]) -> Option<&Image> {
-    let visible = |i: &&Image| {
-        let drawn = i.pixels.iter().filter(|&&p| p != TRANSPARENT).count();
-        drawn * 20 >= i.pixels.len()
+/// The number of sprite `n`, or of one of the next few where there is next to
+/// nothing on it: mods have creatures come out of nowhere.
+pub(super) fn first_visible(sprites: &[Option<Image>], n: usize) -> Option<usize> {
+    let visible = |n: &usize| {
+        let image = sprites.get(*n).and_then(Option::as_ref);
+        image.is_some_and(|i| {
+            let drawn = i.pixels.iter().filter(|&&p| p != TRANSPARENT).count();
+            drawn * 20 >= i.pixels.len()
+        })
     };
-    let mut next = sprites.iter().take(4).flatten();
-    next.find(visible).or(sprites.first()?.as_ref())
+    let there = sprites.get(n)?.is_some();
+    (n..n + 4).find(visible).or(there.then_some(n))
 }
 
 /// Items that are tiles, besides the points, in the order to show them.
@@ -934,9 +965,10 @@ mod tests {
             })
         };
         let sprites = [image(1), None, image(50), image(60)];
-        assert_eq!(first_visible(&sprites), sprites[2].as_ref());
-        assert_eq!(first_visible(&sprites[..2]), sprites[0].as_ref());
-        assert_eq!(first_visible(&sprites[3..]), sprites[3].as_ref());
+        assert_eq!(first_visible(&sprites, 0), Some(2));
+        assert_eq!(first_visible(&sprites[..2], 0), Some(0));
+        assert_eq!(first_visible(&sprites, 3), Some(3));
+        assert_eq!(first_visible(&sprites, 4), None);
     }
 
     #[test]

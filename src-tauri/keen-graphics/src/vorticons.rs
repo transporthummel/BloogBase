@@ -276,6 +276,7 @@ pub fn graphics(
     Ok(crate::graphics::Graphics {
         pictures: pictures.collect(),
         sprites: (0..count(40)).map(sprite).collect(),
+        origins: Vec::new(),
     })
 }
 

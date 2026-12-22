@@ -699,6 +699,14 @@
     "zoomFit": "Whole level",
     "zoomOriginal": "Original size",
     "zoomDouble": "Double size",
+    "showEnemies": "Enemies",
+    "withoutEnemies": "Without enemies",
+    "withEnemies": "With enemies",
+    "withEnemiesOn": {
+      "easy": "With enemies (easy)",
+      "normal": "With enemies (normal)",
+      "hard": "With enemies (hard)"
+    },
     "sprites": "Keen, enemies and items",
     "pictures": "Pictures and menus",
     "graphicsOwn_one": "{{own}} of {{count}} is the mod's own. Only that is shown.",

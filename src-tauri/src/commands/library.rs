@@ -19,6 +19,7 @@ use crate::launcher::Running;
 use crate::library::{self, Install};
 use crate::mod_index::ModIndex;
 use crate::mods;
+use crate::new_levels::LevelDifficulty;
 use crate::paths::AppPaths;
 use crate::profiles::{self, Profile};
 use crate::stores::{self, Store, StoreInstall};
@@ -109,16 +110,26 @@ pub async fn profile_insight(
 }
 
 /// A picture of level `level` of the profile's game or mod, as a `data:`
-/// URL; `None` where it can't be drawn.
+/// URL, with the `enemies` there are on a difficulty; `None` where it can't be
+/// drawn. Only Keen 4-6 have other enemies on each.
 #[tauri::command]
 pub async fn insight_map(
     app: AppHandle,
     profile_id: String,
     variant: Option<String>,
     level: u8,
+    enemies: Option<LevelDifficulty>,
 ) -> CommandResult<Option<String>> {
-    blocking(move || pictures::level(&app.state::<Db>(), &profile_id, variant.as_deref(), level))
-        .await
+    blocking(move || {
+        pictures::level(
+            &app.state::<Db>(),
+            &profile_id,
+            variant.as_deref(),
+            level,
+            enemies,
+        )
+    })
+    .await
 }
 
 /// Small pictures of all levels of the profile's game or mod that can be

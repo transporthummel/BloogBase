@@ -4,6 +4,9 @@
 //! ([`crate::vorticons::tiles`]). See
 //! <https://moddingwiki.shikadi.net/wiki/EGAGraph_Format>.
 
+use std::collections::BTreeMap;
+use std::ops::Range;
+
 use crate::egagraph::EgaGraph;
 use crate::{CGA_COLORS, Error, Image};
 
@@ -16,7 +19,7 @@ pub const TRANSPARENT: u8 = 16;
 const BORDER: usize = 2;
 
 /// Colors, row by row; [`TRANSPARENT`] in a foreground tile.
-type Tile = [u8; TILE * TILE];
+pub type Tile = [u8; TILE * TILE];
 
 /// Where a release of a game has its tiles in EGAGRAPH.
 #[derive(Debug, Clone, Copy)]
@@ -112,14 +115,7 @@ impl Tiles {
     /// that's all.
     pub fn draw(&self, width: usize, background: &[u16], foreground: &[u16]) -> Option<Image> {
         let height = background.len().checked_div(width)?;
-        let across = |n: usize| {
-            if n > 2 * BORDER {
-                BORDER..n - BORDER
-            } else {
-                0..n
-            }
-        };
-        let (columns, rows) = (across(width), across(height));
+        let (columns, rows) = (shown(width), shown(height));
         let mut image = Image {
             width: columns.len() * TILE,
             height: rows.len() * TILE,
@@ -139,6 +135,55 @@ impl Tiles {
         }
         drawn.then_some(image)
     }
+}
+
+/// Of `n` rows or columns of a level, those without the border.
+fn shown(n: usize) -> Range<usize> {
+    if n > 2 * BORDER {
+        BORDER..n - BORDER
+    } else {
+        0..n
+    }
+}
+
+/// Puts `sprite` on `image`, a picture [`Tiles::draw`] made of a level of
+/// `size` tiles, `x` and `y` pixels from the level's top left, border
+/// included. What sticks out is cut off.
+pub fn draw_sprite(image: &mut Image, size: (usize, usize), sprite: &Image, x: i32, y: i32) {
+    let border = |n: usize| (shown(n).start * TILE) as i32;
+    let (left, top) = (x - border(size.0), y - border(size.1));
+    for (row, pixels) in (top..).zip(sprite.pixels.chunks(sprite.width.max(1))) {
+        for (column, &p) in (left..).zip(pixels) {
+            if let (Ok(column), Ok(row)) = (usize::try_from(column), usize::try_from(row))
+                && p != TRANSPARENT
+                && column < image.width
+                && row < image.height
+            {
+                image.pixels[row * image.width + column] = p;
+            }
+        }
+    }
+}
+
+/// Draws the tiles of a level's `plane` again that are in front of its
+/// sprites: those `front` has something for.
+pub fn draw_in_front(image: &mut Image, width: usize, plane: &[u16], front: &BTreeMap<u16, Tile>) {
+    let Some(height) = plane.len().checked_div(width) else {
+        return;
+    };
+    for (y, row) in shown(height).enumerate() {
+        for (x, column) in shown(width).enumerate() {
+            if let Some(tile) = front.get(&plane[row * width + column]) {
+                put(image, x, y, Some(&Some(*tile)));
+            }
+        }
+    }
+}
+
+/// `tile` with what `mask` has white left out, as Keen 1-3 draw a tile that
+/// is partly in front of sprites.
+pub fn masked(tile: &Tile, mask: &Tile) -> Tile {
+    std::array::from_fn(|i| if mask[i] == 15 { TRANSPARENT } else { tile[i] })
 }
 
 /// `tiles` in rows of `columns`, as level editors show them. Rows without
@@ -228,6 +273,35 @@ mod tests {
         let image = tiles().draw(6, &map, &[]).unwrap();
         assert_eq!((image.width, image.height), (32, 32));
         assert_eq!((image.pixels[0], image.pixels[16]), (2, 1));
+    }
+
+    #[test]
+    fn sprites_go_behind_tiles_in_front() {
+        let map = [0; 36];
+        let mut image = tiles().draw(6, &map, &[]).unwrap();
+        let sprite = Image {
+            width: 16,
+            height: 1,
+            pixels: [vec![7; 15], vec![TRANSPARENT]].concat(),
+        };
+        // One in the level, one halfway in the border, one outside.
+        draw_sprite(&mut image, (6, 6), &sprite, 40, 33);
+        draw_sprite(&mut image, (6, 6), &sprite, 24, 32);
+        draw_sprite(&mut image, (6, 6), &sprite, 0, -5);
+        assert_eq!(image.pixels[..9], [7, 7, 7, 7, 7, 7, 7, 1, 1]);
+        assert_eq!(
+            image.pixels[32 + 7..32 + 24],
+            [[1].as_slice(), &[7; 15], &[1]].concat()
+        );
+
+        let mut mask = [0; TILE * TILE];
+        mask[0] = 15;
+        let mut plane = map;
+        plane[2 * 6 + 2] = 5;
+        let front = BTreeMap::from([(5, masked(&[3; TILE * TILE], &mask))]);
+        draw_in_front(&mut image, 6, &plane, &front);
+        assert_eq!(image.pixels[..2], [7, 3]);
+        assert_eq!(image.pixels[32 + 15..32 + 17], [3, 7]);
     }
 
     #[test]

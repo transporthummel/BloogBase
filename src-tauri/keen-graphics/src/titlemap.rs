@@ -13,7 +13,7 @@ const TITLE_MAP: usize = 20;
 /// The tag of RLEW runs, which MAPHEAD starts with.
 const RLEW_TAG: u16 = 0xABCD;
 /// The tag, 100 offsets of 4 bytes and 100 header sizes of 1 byte.
-const MAP_HEAD_LEN: usize = 2 + 400 + 100;
+pub const MAP_HEAD_LEN: usize = 2 + 400 + 100;
 const MAP_HEADER_LEN: usize = 38;
 const START_TILE16: usize = 370;
 const START_TILE16M: usize = 1810;
@@ -135,6 +135,14 @@ pub fn maps(image: &[u8], maps: &[u8]) -> Result<Vec<(usize, Map)>, Error> {
     Ok((0..100)
         .filter_map(|n| Some((n, read_map(map_header(head, maps, n)?, maps, &dict)?)))
         .collect())
+}
+
+/// Where the header table for `maps` is in the unpacked executable `image`.
+/// The properties of the tiles follow it, [`MAP_HEAD_LEN`] bytes on.
+pub fn head_at(image: &[u8], maps: &[u8]) -> Option<usize> {
+    let head =
+        heads(image, maps).find(|head| (0..100).any(|n| map_header(head, maps, n).is_some()))?;
+    Some(head.as_ptr() as usize - image.as_ptr() as usize)
 }
 
 /// The header tables for `maps` in `image`: every offset is empty or inside

@@ -72,9 +72,10 @@ export const commands = {
 	profileInsight: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<Insight, CommandError>(__TAURI_INVOKE("profile_insight", { profileId, variant }, options)),
 	/**
 	 * A picture of level `level` of the profile's game or mod, as a `data:`
-	 * URL; `None` where it can't be drawn.
+	 * URL, with the `enemies` there are on a difficulty; `None` where it can't be
+	 * drawn. Only Keen 4-6 have other enemies on each.
 	 */
-	insightMap: (profileId: string, variant: string | null, level: number, options?: InvokeOptions) => typedError<string | null, CommandError>(__TAURI_INVOKE("insight_map", { profileId, variant, level }, options)),
+	insightMap: (profileId: string, variant: string | null, level: number, enemies: LevelDifficulty | null, options?: InvokeOptions) => typedError<string | null, CommandError>(__TAURI_INVOKE("insight_map", { profileId, variant, level, enemies }, options)),
 	/**
 	 * Small pictures of all levels of the profile's game or mod that can be
 	 * drawn.
@@ -810,7 +811,8 @@ export type ExportSummary = {
 /**  What [`export`] wrote. */
 export type ExportedLevels = {
 	folder: string,
-	files: number,
+	/**  How many levels, however many pictures there are of each. */
+	levels: number,
 	/**  Levels that can't be drawn. */
 	missing: number,
 };

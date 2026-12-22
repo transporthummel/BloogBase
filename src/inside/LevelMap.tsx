@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, type LevelInfo, type Profile } from "../bindings";
+import { commands, type LevelDifficulty, type LevelInfo, type Profile } from "../bindings";
 import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
 import { Button } from "../ui/Button";
@@ -17,15 +17,27 @@ import { Dialog } from "../ui/Dialog";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
 import { LevelThings } from "./Things";
+import { useThings } from "./useThings";
 
 const ZOOMS = ["fit", 1, 2] as const;
 type Zoom = (typeof ZOOMS)[number];
 
-const mapOf = (profile: Profile, level: number) => {
+/** The difficulty whose enemies to show; `null` for none. */
+export type Enemies = LevelDifficulty | null;
+
+const mapOf = (profile: Profile, level: number, enemies: Enemies) => {
   const variant = profile.activeVariant?.id ?? null;
   return queryOptions({
-    queryKey: ["insightMap", profile.id, profile.installId, variant, profile.activeWorld, level],
-    queryFn: () => unwrap(commands.insightMap(profile.id, variant, level)),
+    queryKey: [
+      "insightMap",
+      profile.id,
+      profile.installId,
+      variant,
+      profile.activeWorld,
+      level,
+      enemies,
+    ],
+    queryFn: () => unwrap(commands.insightMap(profile.id, variant, level, enemies)),
     // Drawn ahead, it isn't drawn again when its turn comes.
     staleTime: 60_000,
     retry: false,
@@ -33,14 +45,16 @@ const mapOf = (profile: Profile, level: number) => {
 };
 
 /**
- * A level as the game draws it, without enemies, with arrows to the ones
- * before and after. Opens only when asked for: it gives secrets away.
+ * A level as the game draws it, with or without enemies, with arrows to the
+ * ones before and after. Opens only when asked for: it gives secrets away.
  */
 export function LevelMap({
   profile,
   levels,
   initial,
   title,
+  enemies,
+  onEnemies,
   onClose,
 }: {
   profile: Profile;
@@ -48,6 +62,8 @@ export function LevelMap({
   /** The index of the level to open with. */
   initial: number;
   title: (level: LevelInfo) => string;
+  enemies: Enemies;
+  onEnemies: (enemies: Enemies) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -55,7 +71,7 @@ export function LevelMap({
   const [index, setIndex] = useState(initial);
   const level = levels[index];
   const map = useQuery({
-    ...mapOf(profile, level.number),
+    ...mapOf(profile, level.number, enemies),
     // The last level stays, dimmed, until the next is drawn.
     placeholderData: keepPreviousData,
   });
@@ -66,9 +82,9 @@ export function LevelMap({
   useEffect(() => {
     if (!settled) return;
     for (const near of [levels[index + 1], levels[index - 1]]) {
-      if (near) void client.prefetchQuery(mapOf(profile, near.number));
+      if (near) void client.prefetchQuery(mapOf(profile, near.number, enemies));
     }
-  }, [client, profile, levels, index, settled]);
+  }, [client, profile, levels, index, enemies, settled]);
   const name = title(level);
   return (
     <div className="select-text">
@@ -117,6 +133,7 @@ export function LevelMap({
           >
             <ChevronRight className="size-4" aria-hidden />
           </Button>
+          <EnemyChoice profile={profile} value={enemies} onChange={onEnemies} />
           <div role="group" aria-label={t("inside.zoom")} className="ml-auto flex flex-wrap gap-2">
             {ZOOMS.map((z) => (
               <Button
@@ -139,6 +156,41 @@ export function LevelMap({
         <LevelThings profile={profile} level={level.number} />
       </Dialog>
     </div>
+  );
+}
+
+/** Whether to show enemies: in Keen 4-6, which of them depends on the difficulty. */
+function EnemyChoice({
+  profile,
+  value,
+  onChange,
+}: {
+  profile: Profile;
+  value: Enemies;
+  onChange: (enemies: Enemies) => void;
+}) {
+  const { t } = useTranslation();
+  const things = useThings(profile).data;
+  // Not where they can't be told or have no known pictures.
+  if (!things?.enemies.some((e) => e.image)) return null;
+  const difficulties: LevelDifficulty[] = /^keen[456]$/.test(profile.gameId)
+    ? ["easy", "normal", "hard"]
+    : [];
+  return (
+    <select
+      aria-label={t("inside.showEnemies")}
+      className="rounded-lg border border-border bg-surface-raised px-2 py-1.5 text-sm"
+      value={value ?? ""}
+      onChange={(e) => onChange((e.target.value || null) as Enemies)}
+    >
+      <option value="">{t("inside.withoutEnemies")}</option>
+      {difficulties.length === 0 && <option value="normal">{t("inside.withEnemies")}</option>}
+      {difficulties.map((d) => (
+        <option key={d} value={d}>
+          {t(`inside.withEnemiesOn.${d}`)}
+        </option>
+      ))}
+    </select>
   );
 }
 

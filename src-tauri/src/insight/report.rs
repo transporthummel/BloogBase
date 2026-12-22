@@ -114,10 +114,20 @@ pub(super) struct Program {
     /// As patched, and as it was.
     pub image: Option<Vec<u8>>,
     pub original: Option<Vec<u8>>,
-    /// Where the map header is in it, if it's a known release.
+    /// Where the map header is in it: of Keen 4-6 if it's a known release,
+    /// of Keen Dreams if it's found.
     pub maphead: Option<usize>,
     /// By number.
     pub levels: BTreeMap<u8, Tiles>,
+}
+
+/// A level as [`Opened::draw_each`] hands it over, and what it's made of.
+pub(super) struct Drawn<'a> {
+    pub number: u8,
+    pub image: &'a Image,
+    pub colors: &'a covers::Colors,
+    pub map: &'a Tiles,
+    pub tiles: &'a tiles::Tiles,
 }
 
 /// The profile's game or mod, ready to read.
@@ -206,21 +216,32 @@ impl Opened {
     pub fn graphics(
         &self,
     ) -> std::result::Result<(Graphics, covers::Colors, Option<Graphics>), String> {
-        let version = self.version_id.as_deref();
-        let read = |dirs: &[&Path], recipe, program| {
-            let files = covers::Files::new(dirs).map_err(|e| e.to_string())?;
-            covers::graphics(self.game, version, recipe, program, &files)
-        };
-        let (own, colors) = read(
+        let (own, colors) = self.own_graphics()?;
+        let below = below_dirs(&self.layers);
+        let below = (!below.is_empty())
+            .then(|| self.graphics_in(&below, None, None))
+            .and_then(std::result::Result::ok);
+        Ok((own, colors, below.map(|(g, _)| g)))
+    }
+
+    /// Its pictures and sprites alone.
+    pub fn own_graphics(&self) -> std::result::Result<(Graphics, covers::Colors), String> {
+        self.graphics_in(
             &self.dirs(),
             Some(self.recipe()),
             self.cover_program.as_deref(),
-        )?;
-        let below = below_dirs(&self.layers);
-        let below = (!below.is_empty())
-            .then(|| read(&below, None, None))
-            .and_then(std::result::Result::ok);
-        Ok((own, colors, below.map(|(g, _)| g)))
+        )
+    }
+
+    fn graphics_in(
+        &self,
+        dirs: &[&Path],
+        recipe: Option<&Recipe>,
+        program: Option<&str>,
+    ) -> std::result::Result<(Graphics, covers::Colors), String> {
+        let files = covers::Files::new(dirs).map_err(|e| e.to_string())?;
+        let version = self.version_id.as_deref();
+        covers::graphics(self.game, version, recipe, program, &files)
     }
 
     fn maps(&self) -> AllMaps {
@@ -250,7 +271,10 @@ impl Opened {
         });
         Some(Program {
             levels: levels.map(|(n, (_, tiles))| (n, tiles)).collect(),
-            maphead: run.release.map(|r| r.maphead),
+            maphead: match self.game.engine {
+                Engine::Dreams => run.dreams_head(&files),
+                _ => run.release.map(|r| r.maphead),
+            },
             image: run.image,
             original: run.original,
         })
@@ -260,16 +284,22 @@ impl Opened {
         self.maps().into_keys().collect()
     }
 
-    /// Level `n` as the game draws it.
-    pub fn draw(&self, n: u8) -> Option<(Image, covers::Colors)> {
+    /// Level `n` as the game draws it, with `more` adding to the picture.
+    pub fn draw(
+        &self,
+        n: u8,
+        more: impl FnOnce(&mut Image, &Tiles, &tiles::Tiles),
+    ) -> Option<(Image, covers::Colors)> {
         let (_, map) = self.maps().remove(&n)?;
         let (tiles, colors) = self.tiles(Some(n)).ok()?;
-        Some((self.draw_map(&map, &tiles)?, colors))
+        let mut image = self.draw_map(&map, &tiles)?;
+        more(&mut image, &map, &tiles);
+        Some((image, colors))
     }
 
     /// Hands every level that can be drawn to `show`, one after the other:
     /// together they'd take a lot of memory.
-    pub fn draw_each(&self, mut show: impl FnMut(u8, &Image, &covers::Colors)) {
+    pub fn draw_each(&self, mut show: impl FnMut(Drawn)) {
         // Only Keen 1-3 mods may have others for each level.
         let shared = match self.game.engine {
             Engine::Vorticons => None,
@@ -286,7 +316,13 @@ impl Opened {
             if let Some((tiles, colors)) = own.as_ref().or(shared.as_ref())
                 && let Some(image) = self.draw_map(&map, tiles)
             {
-                show(n, &image, colors);
+                show(Drawn {
+                    number: n,
+                    image: &image,
+                    colors,
+                    map: &map,
+                    tiles,
+                });
             }
         }
     }
@@ -637,10 +673,12 @@ impl Run {
         })
     }
 
+    fn dreams_head(&self, files: &Files) -> Option<usize> {
+        titlemap::head_at(self.image.as_deref()?, &dreams_data(files)?)
+    }
+
     fn dreams(&self, files: &Files) -> Option<AllMaps> {
-        let data = ["KDREAMS.MAP", "GAMEMAPS.KDR"]
-            .iter()
-            .find_map(|n| fs::read(files.find(n)?).ok())?;
+        let data = dreams_data(files)?;
         [&self.image, &self.original]
             .into_iter()
             .flatten()
@@ -694,6 +732,12 @@ fn all_maps(maps: &Maps) -> AllMaps {
     maps.numbers()
         .filter_map(|n| Some((n as u8, (maps.name(n), maps.level(n)?.into()))))
         .collect()
+}
+
+fn dreams_data(files: &Files) -> Option<Vec<u8>> {
+    ["KDREAMS.MAP", "GAMEMAPS.KDR"]
+        .iter()
+        .find_map(|n| fs::read(files.find(n)?).ok())
 }
 
 fn dreams_maps(image: &[u8], data: &[u8]) -> Option<AllMaps> {
@@ -1071,7 +1115,9 @@ mod tests {
                 Engine::Vorticons => 0,
                 _ => missing(1, &tiles.foreground),
             };
-            let undrawn = maps.keys().filter(|&&n| n < 3 && opened.draw(n).is_none());
+            let undrawn = maps
+                .keys()
+                .filter(|&&n| n < 3 && opened.draw(n, |_, _, _| ()).is_none());
             format!(
                 "{behind}% and {over}% of its tiles missing, {} undrawn, {}",
                 undrawn.count(),

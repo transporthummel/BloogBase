@@ -24,7 +24,7 @@ import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
 import { useExportLevels } from "./exportLevels";
 import { GraphicsSheets } from "./GraphicsSheets";
-import { LevelMap } from "./LevelMap";
+import { type Enemies, LevelMap } from "./LevelMap";
 import { ThingList } from "./Things";
 import { TileSheets } from "./TileSheets";
 import { useThings } from "./useThings";
@@ -216,6 +216,8 @@ const SCENES = { 81: "inside.ending", 90: "inside.titleAndMenus" } as const;
 function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<number | null>(null);
+  // Stays for the next level opened.
+  const [enemies, setEnemies] = useState<Enemies>(null);
   const title = (l: LevelInfo) =>
     l.name ??
     (l.kind === "worldMap"
@@ -297,6 +299,8 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
           levels={levels}
           initial={open}
           title={title}
+          enemies={enemies}
+          onEnemies={setEnemies}
           onClose={() => setOpen(null)}
         />
       )}

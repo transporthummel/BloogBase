@@ -13,7 +13,8 @@ import { Button } from "../ui/Button";
 import { Notice } from "../ui/Notice";
 
 /**
- * "Export level pictures…": every level in original size, into a folder
+ * "Export level pictures…": every level in original size, without and with
+ * enemies, into a folder
  * named after the game or mod in the one the player picks. The button and
  * what came of it, to be placed apart.
  */
@@ -52,7 +53,7 @@ export function useExportLevels(
     <>
       {done && (
         <Notice>
-          {t("inside.exported", { count: done.files })}{" "}
+          {t("inside.exported", { count: done.levels })}{" "}
           <span className="break-all select-text">{done.folder}</span>
           {done.missing > 0 && (
             <span className="block">{t("inside.exportMissing", { count: done.missing })}</span>
