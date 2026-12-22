@@ -2030,6 +2030,11 @@ export type Thing = {
 	 *  a key to translate.
 	 */
 	id: string,
+	/**
+	 *  Mods may have several that give the same but look different: 0 for
+	 *  the one there is most of.
+	 */
+	look: number,
 	/**  A `data:` URL of a PNG, as the mod has it. */
 	image?: string | null,
 	/**  What it gives, where the game's list of points is found. */

@@ -5,12 +5,13 @@
 use std::collections::BTreeMap;
 
 use keen_graphics::Image;
-use keen_graphics::tiles::{TRANSPARENT, Tiles};
+use keen_graphics::tiles::{TRANSPARENT, Tile, Tiles};
 use serde::Serialize;
 use specta::Type;
 
+use super::looks::{ItemTile, looks};
 use super::pictures::data_url;
-use super::report::{LevelKind, Opened, kind_of};
+use super::report::{LevelKind, Opened, Program, kind_of};
 use crate::catalog::{Engine, Game};
 use crate::covers::Colors;
 use crate::db::Db;
@@ -32,6 +33,9 @@ pub struct Thing {
     /// The name in the original game; one starting with a small letter is
     /// a key to translate.
     pub id: String,
+    /// Mods may have several that give the same but look different: 0 for
+    /// the one there is most of.
+    pub look: u8,
     /// A `data:` URL of a PNG, as the mod has it.
     pub image: Option<String>,
     /// What it gives, where the game's list of points is found.
@@ -617,6 +621,44 @@ pub(super) fn tile_behaviors(
         .collect()
 }
 
+/// The tile that follows each animated one: of Keen 1-3 the background tiles,
+/// of the others the foreground ones.
+fn next_tiles(
+    game: &str,
+    engine: Engine,
+    image: &[u8],
+    original: &[u8],
+    maphead: Option<usize>,
+) -> BTreeMap<u16, u16> {
+    let mut next = BTreeMap::new();
+    if engine == Engine::Vorticons {
+        let Some((at, tiles)) = vorticons_tile_info(game, original) else {
+            return next;
+        };
+        // The first of 2 or 4 starts a loop of as many, whatever follows.
+        let mut n = 0;
+        while n < tiles {
+            let frames = word(image, at + n * 2);
+            let frames = frames.filter(|f| matches!(f, 2 | 4)).unwrap_or(1);
+            for i in (0..frames).filter(|_| frames > 1) {
+                next.insert(n as u16 + i, n as u16 + (i + 1) % frames);
+            }
+            n += usize::from(frames);
+        }
+        return next;
+    }
+    let Some(maphead) = maphead else { return next };
+    let (at, background, foreground) = galaxy_tile_info(game, image, maphead);
+    // The fifth list: how many tiles further on.
+    let at = at + 2 * background + 4 * foreground;
+    let step = |n: usize| Some(*image.get(at + n)? as i8);
+    next.extend((1..foreground).filter_map(|n| {
+        let step = step(n).filter(|&s| s != 0)?;
+        Some((n as u16, (n as u16).checked_add_signed(step.into())?))
+    }));
+    next
+}
+
 /// What each tile is as an item.
 fn tile_items(
     game: &str,
@@ -667,14 +709,15 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
         patched,
         original,
     };
-    let (tile_items, points) = match (patched, original) {
-        (Some(p), Some(o)) => (
-            match game.engine {
-                Engine::Dreams => BTreeMap::new(),
-                engine => tile_items(&game.id, engine, p, o, program.maphead),
-            },
-            points(&known, o, p),
-        ),
+    let (tile_items, next_tiles, points) = match (patched, original) {
+        (Some(p), Some(o)) => match game.engine {
+            Engine::Dreams => (BTreeMap::new(), BTreeMap::new(), points(&known, o, p)),
+            engine => (
+                tile_items(&game.id, engine, p, o, program.maphead),
+                next_tiles(&game.id, engine, p, o, program.maphead),
+                points(&known, o, p),
+            ),
+        },
         _ => Default::default(),
     };
     let (tile_plane, info_plane) = match game.engine {
@@ -684,15 +727,27 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
 
     let by_value = by_value(known.enemies.iter().chain(known.items));
     let originals = spawns.originals(super::sprites::values(&game.id));
-    let mut found: BTreeMap<&'static str, Vec<Places>> = BTreeMap::new();
+    // Keen 1-3 mods may have others for each level.
+    let mut tiles: BTreeMap<u8, Option<(Tiles, Colors)>> = BTreeMap::new();
+    // How many tiles the set has in a row.
+    let row = match game.engine {
+        Engine::Vorticons => 13,
+        _ => 18,
+    };
+    let looks = looks(
+        &items_in_levels(&opened, &program, tile_plane, row, &tile_items, &mut tiles),
+        &next_tiles,
+        row,
+    );
+    let mut found: BTreeMap<(&'static str, u8), Vec<Places>> = BTreeMap::new();
     // The first level with it and its tile there.
-    let mut tile_of: BTreeMap<&'static str, (u8, u16)> = BTreeMap::new();
+    let mut tile_of: BTreeMap<(&'static str, u8), (u8, u16)> = BTreeMap::new();
     // For those shown with their tiles: these, everywhere one is, by level.
     let mut around: BTreeMap<&'static str, Vec<(u8, Around)>> = BTreeMap::new();
     let levels = program.levels.iter().map(|(&n, map)| (n, map));
     for (level, map) in levels.filter(|(n, _)| has_things(game, *n)) {
         let planes = &map.planes;
-        let mut here: BTreeMap<&'static str, Places> = BTreeMap::new();
+        let mut here: BTreeMap<(&'static str, u8), Places> = BTreeMap::new();
         let mut add = |id, from: usize| {
             let p = here.entry(id).or_insert(Places {
                 level,
@@ -708,13 +763,14 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
                     let tiles = tiles_around(cutout, plane, map.width.into(), at);
                     around.entry(kind.id).or_default().push((level, tiles));
                 }
-                add(kind.id, from);
+                add((kind.id, 0), from);
             }
         }
         for tile in planes.get(tile_plane).into_iter().flatten() {
             if let Some(&id) = tile_items.get(tile) {
-                tile_of.entry(id).or_insert((level, *tile));
-                add(id, 0);
+                let look = (id, looks.get(tile).copied().unwrap_or_default());
+                tile_of.entry(look).or_insert((level, *tile));
+                add(look, 0);
             }
         }
         for (id, places) in here {
@@ -723,8 +779,6 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
     }
 
     let graphics = opened.graphics().ok();
-    // Keen 1-3 mods may have others for each level.
-    let mut tiles: BTreeMap<u8, Option<(Tiles, Colors)>> = BTreeMap::new();
     let around: BTreeMap<_, _> = around
         .into_iter()
         .filter_map(|(id, places)| Some((id, usual(places)?)))
@@ -735,8 +789,8 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             .entry(level)
             .or_insert_with(|| opened.tiles(Some(level)).ok());
     }
-    let thing = |id: &'static str, sprite: Option<usize>, cutout: Option<Cutout>| {
-        let levels = found.get(id)?.clone();
+    let thing = |(id, look): (&'static str, u8), sprite: Option<usize>, cutout: Option<Cutout>| {
+        let levels = found.get(&(id, look))?.clone();
         let sprite = || {
             let (own, colors, _) = graphics.as_ref()?;
             let n = sprite?.checked_sub(known.first_sprite)?;
@@ -757,7 +811,7 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             data_url(&image, colors)
         };
         let tile = || {
-            let &(level, tile) = tile_of.get(id)?;
+            let &(level, tile) = tile_of.get(&(id, look))?;
             let (tiles, colors) = tiles.get(&level)?.as_ref()?;
             let set = match game.engine {
                 Engine::Vorticons => &tiles.background,
@@ -773,6 +827,7 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
         };
         Some(Thing {
             id: id.into(),
+            look,
             image: in_level()
                 .or_else(|| sprite().and_then(|(image, colors)| data_url(image, colors)))
                 .or_else(tile),
@@ -780,22 +835,105 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             levels,
         })
     };
+    let other_looks = |id: &'static str| found.range((id, 1)..=(id, u8::MAX)).map(|(&l, _)| l);
     let of = |kinds: &'static [Kind]| -> Vec<Thing> {
         kinds
             .iter()
-            .filter_map(|k| thing(k.id, k.sprite, k.tiles))
+            .flat_map(|k| {
+                let others = other_looks(k.id).filter_map(|l| thing(l, None, None));
+                let first = thing((k.id, 0), k.sprite, k.tiles);
+                first.into_iter().chain(others).collect::<Vec<_>>()
+            })
             .collect()
     };
     let mut items = of(known.items);
     let more = POINTS.iter().chain(&TILE_ITEMS);
     let more = more.filter(|id| known.items.iter().all(|k| k.id != **id));
-    items.extend(more.filter_map(|id| thing(id, None, None)));
+    items.extend(
+        more.flat_map(|&id| std::iter::once((id, 0)).chain(other_looks(id)))
+            .filter_map(|look| thing(look, None, None)),
+    );
     let sprites = graphics.as_ref().map(|(own, _, _)| own.sprites.len());
     Ok(Things {
         enemies: of(known.enemies),
         items,
         sprites: sprites.is_some_and(|n| n >= known.sprites),
     })
+}
+
+/// The tiles in the levels that are items, with their pictures from the
+/// first level that has them; `tiles` keeps what is read for them.
+fn items_in_levels(
+    opened: &Opened,
+    program: &Program,
+    plane: usize,
+    row: u16,
+    tile_items: &BTreeMap<u16, &'static str>,
+    tiles: &mut BTreeMap<u8, Option<(Tiles, Colors)>>,
+) -> BTreeMap<u16, ItemTile> {
+    let vorticons = opened.game.engine == Engine::Vorticons;
+    // With the first level, and how often each other tile is next to it.
+    let mut items: BTreeMap<u16, (u8, ItemTile, BTreeMap<u16, u32>)> = BTreeMap::new();
+    let levels = program.levels.iter().map(|(&n, map)| (n, map));
+    for (level, map) in levels.filter(|(n, _)| has_things(opened.game, *n)) {
+        let width = usize::from(map.width);
+        let plane = map.planes.get(plane).map(Vec::as_slice).unwrap_or_default();
+        for (at, tile) in plane.iter().enumerate() {
+            let Some(&id) = tile_items.get(tile) else {
+                continue;
+            };
+            let (_, item, around) = items.entry(*tile).or_insert_with(|| {
+                let item = ItemTile {
+                    id,
+                    ..ItemTile::default()
+                };
+                (level, item, BTreeMap::new())
+            });
+            item.count += 1;
+            let there = |at: Option<usize>| at.and_then(|at| plane.get(at)).copied();
+            let (right, below) = (there(Some(at + 1)), there(Some(at + width)));
+            item.continued[0] += u32::from(right == Some(tile + 1));
+            item.continued[1] += u32::from(below == Some(tile + row));
+            let (left, above) = (there(at.checked_sub(1)), there(at.checked_sub(width)));
+            for other in [left, right, above].into_iter().flatten() {
+                if !tile_items.contains_key(&other) {
+                    *around.entry(other).or_default() += 1;
+                }
+            }
+        }
+    }
+    items
+        .into_iter()
+        .map(|(n, (level, mut item, around))| {
+            let read = || opened.tiles(Some(level)).ok();
+            if let Some((tiles, _)) = tiles.entry(level).or_insert_with(read) {
+                let set = if vorticons {
+                    &tiles.background
+                } else {
+                    &tiles.foreground
+                };
+                let picture = |n: u16| set.get(usize::from(n)).copied().flatten();
+                item.pixels = set.get(usize::from(n)).copied().flatten();
+                if let Some(pixels) = item.pixels.filter(|_| vorticons) {
+                    item.background = background_of(&pixels, &around, picture);
+                }
+            }
+            (n, item)
+        })
+        .collect()
+}
+
+/// What is behind an item: of the tiles often found `around` it, by how
+/// often, the one it has most in common with.
+fn background_of(
+    item: &Tile,
+    around: &BTreeMap<u16, u32>,
+    picture: impl Fn(u16) -> Option<Tile>,
+) -> Option<Tile> {
+    let all: u32 = around.values().sum();
+    let often = around.iter().filter(|&(_, count)| count * 20 >= all);
+    let same = |tile: &Tile| item.iter().zip(tile).filter(|(a, b)| a == b).count();
+    often.filter_map(|(&n, _)| picture(n)).max_by_key(same)
 }
 
 /// The tiles of a cutout, row by row; `None` past the level's edge.
@@ -994,6 +1132,29 @@ mod tests {
         }
         let items = tile_items("keen6", Engine::Galaxy, &image, &image, Some(0));
         assert_eq!(items, BTreeMap::from([(1039, "drop"), (1040, "drop")]));
+        let next = next_tiles("keen6", Engine::Galaxy, &image, &image, Some(0));
+        assert_eq!(next, BTreeMap::from([(1039, 1040), (1040, 1039)]));
+    }
+
+    #[test]
+    fn a_loop_of_tiles_starts_with_the_first_animated_one() {
+        let at = 5000;
+        let mut image = vec![0xFF; at + 8000];
+        image[at - 12..at + 611 * 12].fill(0);
+        image.extend(words(VORTICONS_POINTS));
+        for tile in [95, 96, 97, 98, 120] {
+            image[at + tile * 2] = if tile == 120 { 2 } else { 4 };
+        }
+        let next = next_tiles("keen1", Engine::Vorticons, &image, &image, None);
+        let loops = [
+            (95, 96),
+            (96, 97),
+            (97, 98),
+            (98, 95),
+            (120, 121),
+            (121, 120),
+        ];
+        assert_eq!(next, BTreeMap::from(loops));
     }
 
     #[test]

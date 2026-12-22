@@ -357,11 +357,18 @@ test("enemies and items in all levels and in one", async () => {
     status: "ok",
     data: {
       enemies: [
-        { id: "Lick", image: "data:lick", points: null, levels: [at(1, 1, 2, 4), at(2, 0, 1, 1)] },
+        {
+          id: "Lick",
+          look: 0,
+          image: "data:lick",
+          points: null,
+          levels: [at(1, 1, 2, 4), at(2, 0, 1, 1)],
+        },
       ],
       items: [
-        { id: "points100", image: null, points: 300, levels: [at(2, 7)] },
-        { id: "raygun", image: null, points: null, levels: [at(2, 3)] },
+        { id: "points100", look: 0, image: null, points: 300, levels: [at(2, 7)] },
+        { id: "points100", look: 1, image: null, points: 300, levels: [at(2, 4)] },
+        { id: "raygun", look: 0, image: null, points: null, levels: [at(2, 3)] },
       ],
       sprites: true,
     },
@@ -373,8 +380,10 @@ test("enemies and items in all levels and in one", async () => {
   expect(screen.getByText(/names of the original game/)).toBeVisible();
   expect(lick).toHaveTextContent("in 2 levels");
   // As the mod has the points.
-  const points = screen.getByText("300 points").closest("li")!;
+  const [points, others] = screen.getAllByText("300 points").map((e) => e.closest("li"));
   expect(points).toHaveTextContent("7 in all");
+  // Others of the mod's that give as many.
+  expect(others).toHaveTextContent("4 in all");
   await userEvent.click(screen.getByRole("button", { name: /Level 1/ }));
   const here = await screen.findByRole("list", { name: "In this level" });
   expect(within(here).getAllByRole("listitem")).toHaveLength(1);
@@ -397,7 +406,7 @@ async function openLevel(more: Partial<Profile>, sprites = true) {
   vi.mocked(commands.insightThings).mockResolvedValue({
     status: "ok",
     data: {
-      enemies: [{ id: "Lick", image: null, points: null, levels: places }],
+      enemies: [{ id: "Lick", look: 0, image: null, points: null, levels: places }],
       items: [],
       sprites,
     },

@@ -29,7 +29,7 @@ export function ThingList({ things }: { things: Thing[] }) {
         const { easy, normal, hard } = total(thing.levels);
         return (
           <li
-            key={thing.id}
+            key={`${thing.id} ${thing.look}`}
             className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2"
           >
             <span className="flex size-16 shrink-0 items-center justify-center rounded bg-surface-raised p-1">
@@ -89,7 +89,11 @@ export function LevelThings({
         const { easy, hard } = places;
         const name = nameOf(t, thing);
         return (
-          <li key={thing.id} title={name} className="flex items-center gap-1.5 text-sm">
+          <li
+            key={`${thing.id} ${thing.look}`}
+            title={name}
+            className="flex items-center gap-1.5 text-sm"
+          >
             {thing.image ? (
               <img
                 src={thing.image}

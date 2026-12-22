@@ -1,0 +1,179 @@
+//! Which of the tiles that give the same are the same item: mods put
+//! several to take that all give 500 points, say. The original games have
+//! each on other backgrounds too, and as several pictures that take turns.
+
+use std::collections::BTreeMap;
+
+use keen_graphics::tiles::{TRANSPARENT, Tile};
+
+/// A tile that is an item, as it's in the levels.
+#[derive(Default)]
+pub(super) struct ItemTile {
+    /// What it gives.
+    pub id: &'static str,
+    /// How many there are, and how many of them have the next tile of the
+    /// set on their right, or the one a row further on in it below.
+    pub count: u32,
+    pub continued: [u32; 2],
+    pub pixels: Option<Tile>,
+    /// The tile most of them have next to them, for one that isn't masked.
+    pub background: Option<Tile>,
+}
+
+/// How much of the smaller of two items has to be the same, in percent.
+const SAME: usize = 70;
+/// How many pixels an item has at least; one with less is hidden.
+const VISIBLE: usize = 12;
+
+/// The look of each of `items`, by tile number: 0 for the one there is most
+/// of with its id, then 1 and so on. `next`: the tile that follows each in
+/// its animation. `row`: how many tiles the set has in a row.
+pub(super) fn looks(
+    items: &BTreeMap<u16, ItemTile>,
+    next: &BTreeMap<u16, u16>,
+    row: u16,
+) -> BTreeMap<u16, u8> {
+    // Of each tile, the first of those it's the same item as.
+    let mut first: BTreeMap<u16, u16> = items.keys().map(|&n| (n, n)).collect();
+    let mut join = |a: u16, b: u16| {
+        let (Some(&a), Some(&b)) = (first.get(&a), first.get(&b)) else {
+            return;
+        };
+        let (low, high) = (a.min(b), a.max(b));
+        for f in first.values_mut().filter(|f| **f == high) {
+            *f = low;
+        }
+    };
+    let same_id = |a: &ItemTile, n: u16| items.get(&n).is_some_and(|b| a.id == b.id);
+    for (&n, item) in items {
+        // The other pictures of an animation may not be in any level.
+        let mut at = n;
+        for _ in 0..8 {
+            let Some(&then) = next.get(&at) else { break };
+            if same_id(item, then) {
+                join(n, then);
+            }
+            at = then;
+        }
+        for (step, count) in [1, row].into_iter().zip(item.continued) {
+            if count * 2 > item.count && same_id(item, n + step) {
+                join(n, n + step);
+            }
+        }
+        for (&m, other) in items.range(n + 1..) {
+            if item.id == other.id && look_alike(item, other) {
+                join(n, m);
+            }
+        }
+    }
+    let mut groups: BTreeMap<(&str, u16), (u32, bool)> = BTreeMap::new();
+    for (n, item) in items {
+        let (count, visible) = groups.entry((item.id, first[n])).or_default();
+        *count += item.count;
+        *visible |= item.pixels.is_none() || own_pixels(item).count() >= VISIBLE;
+    }
+    // Most first; hidden ones have nothing to show, so they're the first's.
+    let mut order: Vec<_> = groups.into_iter().collect();
+    order.sort_by_key(|&((id, first), (count, visible))| {
+        (id, !visible, std::cmp::Reverse(count), first)
+    });
+    let mut found: BTreeMap<&str, u8> = BTreeMap::new();
+    let mut look_of = BTreeMap::new();
+    for ((id, first), (_, visible)) in order {
+        let next = found.entry(id).or_default();
+        look_of.insert(first, if visible { *next } else { 0 });
+        *next = next.saturating_add(visible.into());
+    }
+    first
+        .iter()
+        .map(|(&n, first)| (n, look_of[first]))
+        .collect()
+}
+
+/// Where a tile differs from what's behind it; nowhere if it's plain.
+fn own_pixels(item: &ItemTile) -> impl Iterator<Item = usize> {
+    let pixels = item.pixels.filter(|p| p.iter().any(|&c| c != p[0]));
+    let differs = move |i: &usize| {
+        pixels
+            .is_some_and(|p| p[*i] != TRANSPARENT && item.background.is_none_or(|b| p[*i] != b[*i]))
+    };
+    (0..256).filter(differs)
+}
+
+/// Whether two tiles show the same, maybe on another background: what is
+/// behind them isn't always known right, so the smaller one counts.
+fn look_alike(a: &ItemTile, b: &ItemTile) -> bool {
+    let (Some(pa), Some(pb)) = (&a.pixels, &b.pixels) else {
+        return false;
+    };
+    let (a, b): (Vec<_>, Vec<_>) = (own_pixels(a).collect(), own_pixels(b).collect());
+    let own = if a.len() <= b.len() { a } else { b };
+    let same = own.iter().filter(|&&i| pa[i] == pb[i]).count();
+    own.len() >= VISIBLE && same * 100 >= own.len() * SAME
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A square of `color` from `from` on, on a plain `background`.
+    fn item(id: &'static str, count: u32, color: u8, from: usize, background: u8) -> ItemTile {
+        let square = |i: usize| (from..from + 8).contains(&(i / 16)) && i % 16 < 10;
+        ItemTile {
+            id,
+            count,
+            pixels: Some(std::array::from_fn(|i| {
+                if square(i) { color } else { background }
+            })),
+            background: Some([background; 256]),
+            ..ItemTile::default()
+        }
+    }
+
+    #[test]
+    fn items_that_give_the_same_but_look_different() {
+        let mut hidden = item("points500", 9, 7, 0, 7);
+        hidden.count = 90;
+        let items = BTreeMap::from([
+            // Four pictures of one, by turns.
+            (95, item("points500", 33, 1, 0, 7)),
+            (96, item("points500", 42, 2, 0, 7)),
+            (98, item("points500", 27, 3, 0, 7)),
+            (201, item("points500", 143, 6, 4, 7)),
+            // The same on another background.
+            (202, item("points500", 5, 6, 4, 1)),
+            (203, item("points100", 5, 6, 4, 1)),
+            (204, hidden),
+        ]);
+        let next = BTreeMap::from([(95, 96), (96, 97), (97, 98), (98, 95)]);
+        let looks = looks(&items, &next, 13);
+        let expected = [
+            (95, 1),
+            (96, 1),
+            (98, 1),
+            (201, 0),
+            (202, 0),
+            (203, 0),
+            (204, 0),
+        ];
+        assert_eq!(looks, BTreeMap::from(expected));
+    }
+
+    #[test]
+    fn one_picture_of_several_tiles_is_one_item() {
+        let mut items = BTreeMap::from([
+            (10, item("battery", 2, 1, 0, 7)),
+            (11, item("battery", 2, 2, 0, 7)),
+            (23, item("battery", 2, 3, 0, 7)),
+            (24, item("battery", 2, 4, 0, 7)),
+        ]);
+        let all = |items: &BTreeMap<u16, ItemTile>| {
+            let looks = looks(items, &BTreeMap::new(), 13);
+            looks.into_values().collect::<Vec<_>>()
+        };
+        assert_eq!(all(&items), [0, 1, 2, 3]);
+        items.get_mut(&10).unwrap().continued = [2, 2];
+        items.get_mut(&11).unwrap().continued = [0, 2];
+        assert_eq!(all(&items), [0; 4]);
+    }
+}

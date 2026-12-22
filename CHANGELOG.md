@@ -8,7 +8,7 @@
 - "What's inside" shows small pictures of the levels, the whole one when you pick it, and the tiles the levels are built from.
 - "What's inside" shows the characters, items and pictures a mod has of its own.
 - "What's inside" counts the sounds and pieces of music, and how many of them are the mod's own.
-- "What's inside" lists the enemies and items with their pictures, and how many there are in each level, in Keen 4-6 on the difficulty shown.
+- "What's inside" lists the enemies and items with their pictures, and how many there are in each level, in Keen 4-6 on the difficulty shown. Items that give the same but look different are listed one by one.
 - "What's inside" marks levels that aren't on the world map.
 - "What's inside" shows the levels of the current world in mods that generate them.
 - "What's inside" exports pictures of all levels in original size to a folder.
