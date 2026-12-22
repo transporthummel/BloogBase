@@ -247,12 +247,29 @@ impl Opened {
     fn maps(&self) -> AllMaps {
         let dirs = self.dirs();
         let files = Files(&dirs);
-        Run::new(self.game, self.recipe(), &files, self.version).maps(
-            self.game,
-            self.recipe(),
-            &files,
-            &dirs,
-        )
+        let run = Run::new(self.game, self.recipe(), &files, self.version);
+        run.maps(self.game, self.recipe(), &files, &dirs)
+    }
+
+    /// Those without what is left over of what it's played over.
+    fn own_maps(&self) -> AllMaps {
+        let dirs = self.dirs();
+        let run = Run::new(self.game, self.recipe(), &Files(&dirs), self.version);
+        self.without_leftovers(&run, self.maps())
+    }
+
+    fn without_leftovers(&self, run: &Run, mut maps: AllMaps) -> AllMaps {
+        let dirs = below_dirs(&self.layers);
+        if !dirs.is_empty() {
+            let files = Files(&dirs);
+            let episode = Run::new(self.game, &Recipe::Episode, &files, self.version);
+            let below = below_maps(self.game, episode, run, &files, &dirs);
+            let entrances = entrances(self.game, &maps);
+            maps.retain(|&n, (_, tiles)| {
+                !is_leftover(self.game, &entrances, n, change(&below, n, tiles))
+            });
+        }
+        maps
     }
 
     /// Its program and levels, to tell what is in them; `None` where the
@@ -265,10 +282,10 @@ impl Opened {
             return None;
         }
         let levels = run.maps(self.game, self.recipe(), &files, &dirs);
+        let levels = self.without_leftovers(&run, levels);
         // The high scores of Keen 4-6 are a level with enemies.
-        let scene = |n| {
-            self.game.engine != Engine::Galaxy && kind_of(self.game, n) == LevelKind::Scene
-        };
+        let scene =
+            |n| self.game.engine != Engine::Galaxy && kind_of(self.game, n) == LevelKind::Scene;
         let levels = levels.into_iter().filter(|(n, (name, tiles))| {
             !is_blank(self.game, name.as_deref(), tiles) && !scene(*n)
         });
@@ -284,7 +301,7 @@ impl Opened {
     }
 
     pub fn level_numbers(&self) -> Vec<u8> {
-        self.maps().into_keys().collect()
+        self.own_maps().into_keys().collect()
     }
 
     /// Level `n` as the game draws it, with `more` adding to the picture.
@@ -300,7 +317,7 @@ impl Opened {
         Some((image, colors))
     }
 
-    /// Hands every level that can be drawn to `show`, one after the other:
+    /// Hands every level that is listed and can be drawn to `show`, one after the other:
     /// together they'd take a lot of memory.
     pub fn draw_each(&self, mut show: impl FnMut(Drawn)) {
         // Only Keen 1-3 mods may have others for each level.
@@ -311,7 +328,7 @@ impl Opened {
                 Err(_) => return,
             },
         };
-        for (n, (_, map)) in self.maps() {
+        for (n, (_, map)) in self.own_maps() {
             let own = match shared {
                 None => self.tiles(Some(n)).ok(),
                 Some(_) => None,
@@ -467,18 +484,7 @@ fn read(
         let files = Files(&below_dirs);
         let episode = Run::new(game, &Recipe::Episode, &files, version);
         below_sounds = sounds::read(game, &files, [episode.image.as_deref(), None], None, &[]);
-        let mut old = episode.maps(game, &Recipe::Episode, &files, &below_dirs);
-        if old.is_empty() {
-            // A base mod's maps go with a header its own patch file names,
-            // often under the same name as this one's.
-            let run = Run {
-                patch: run.patch.clone(),
-                directives: run.directives.clone(),
-                ..episode
-            };
-            old = run.maps(game, &Recipe::Episode, &files, &below_dirs);
-        }
-        old
+        below_maps(game, episode, &run, &files, &below_dirs)
     });
     let below = below.filter(|b| !b.is_empty());
 
@@ -487,22 +493,18 @@ fn read(
         .into_iter()
         .filter(|(_, (name, tiles))| !is_blank(game, name.as_deref(), tiles))
         .map(|(n, (name, tiles))| LevelInfo {
-            off_map: !entrances.is_empty()
-                && kind_of(game, n) == LevelKind::Level
-                && !entrances.contains(&n)
-                // From 80 on Keen 1-3 have maps for other things.
-                && !(game.engine == Engine::Vorticons && n >= 80),
+            off_map: is_off_map(game, &entrances, n),
             number: n,
             kind: kind_of(game, n),
             name: run.level_name(n).or(name),
             entry: run.entry(n),
             width: tiles.width,
             height: tiles.height,
-            change: below.as_ref().map(|b| match b.get(&n) {
-                None => LevelChange::New,
-                Some((_, old)) if *old == tiles => LevelChange::Same,
-                Some(_) => LevelChange::Changed,
-            }),
+            change: below.as_ref().map(|b| change(b, n, &tiles)),
+        })
+        .filter(|l| {
+            !l.change
+                .is_some_and(|c| is_leftover(game, &entrances, l.number, c))
         })
         .collect();
     Ok(Insight {
@@ -515,6 +517,47 @@ fn read(
         patches: run.count("patch"),
         tool: run.patch.as_deref().and_then(tool),
     })
+}
+
+/// The maps of what a mod is played over, in `dirs`, which runs `episode`;
+/// `run`: what the mod runs.
+fn below_maps(game: &Game, episode: Run, run: &Run, files: &Files, dirs: &[&Path]) -> AllMaps {
+    let old = episode.maps(game, &Recipe::Episode, files, dirs);
+    if !old.is_empty() {
+        return old;
+    }
+    // A base mod's maps go with a header its own patch file names, often
+    // under the same name as this one's.
+    let run = Run {
+        patch: run.patch.clone(),
+        directives: run.directives.clone(),
+        ..episode
+    };
+    run.maps(game, &Recipe::Episode, files, dirs)
+}
+
+/// Level `n` against what the mod is played over.
+fn change(below: &AllMaps, n: u8, tiles: &Tiles) -> LevelChange {
+    match below.get(&n) {
+        None => LevelChange::New,
+        Some((_, old)) if old == tiles => LevelChange::Same,
+        Some(_) => LevelChange::Changed,
+    }
+}
+
+/// Whether none of the `entrances` leads to level `n`.
+fn is_off_map(game: &Game, entrances: &BTreeSet<u8>, n: u8) -> bool {
+    !entrances.is_empty()
+        && kind_of(game, n) == LevelKind::Level
+        && !entrances.contains(&n)
+        // From 80 on Keen 1-3 have maps for other things.
+        && !(game.engine == Engine::Vorticons && n >= 80)
+}
+
+/// Whether a mod only has level `n` because the game does: nothing leads
+/// there, and its tiles may be others by now.
+fn is_leftover(game: &Game, entrances: &BTreeSet<u8>, n: u8, change: LevelChange) -> bool {
+    change == LevelChange::Same && is_off_map(game, entrances, n)
 }
 
 /// What a recipe runs: the program as patched, and the patch file.
@@ -1008,6 +1051,51 @@ mod tests {
                 (80, WorldMap, None, Some(Same)),
             ]
         );
+    }
+
+    #[test]
+    fn levels_left_over_of_the_game_are_not_the_mods() {
+        let tmp = tempfile::tempdir().unwrap();
+        let a = map_file(2, 1, &[1, 2], &[0, 0]);
+        let b = map_file(2, 1, &[3, 2], &[0, 0]);
+        // Leads to level 6 and, blocked, to 7.
+        let world = map_file(2, 1, &[1, 2], &[6, 0x8007]);
+        let old = map_file(2, 1, &[1, 2], &[1, 6]);
+        let layers = layers(
+            tmp.path(),
+            // Level 9 may be a secret.
+            &[
+                ("LEVEL06.CK1", &b),
+                ("LEVEL09.CK1", &b),
+                ("LEVEL80.CK1", &world),
+            ],
+            &[
+                ("LEVEL01.CK1", &a),
+                ("LEVEL06.CK1", &a),
+                ("LEVEL07.CK1", &a),
+                ("LEVEL80.CK1", &old),
+                ("LEVEL81.CK1", &a),
+            ],
+            "MISSING.PAT",
+        );
+        let game = catalog::game("keen1").unwrap();
+        let insight = read(game, &layers, false, None, None).unwrap();
+        let listed: Vec<u8> = insight.levels.iter().map(|l| l.number).collect();
+        assert_eq!(listed, [6, 7, 9, 80, 81]);
+        // Nor drawn or counted.
+        let opened = Opened {
+            game,
+            layers,
+            own_files: false,
+            world: None,
+            version_id: None,
+            version: None,
+            mod_id: Some("mod".into()),
+            cover_program: None,
+        };
+        assert_eq!(opened.level_numbers(), listed);
+        let counted: Vec<u8> = opened.program().unwrap().levels.into_keys().collect();
+        assert_eq!(counted, [6, 7, 9, 80]);
     }
 
     #[test]
