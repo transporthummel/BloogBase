@@ -30,8 +30,7 @@ export function useExportLevels(
       if (!dest) return null;
       const names = levels.map((l) => ({
         number: l.number,
-        // As the player numbers them, not "Not a level to play".
-        name: l.name ?? (l.kind === "scene" ? t("inside.level", { number: l.number }) : title(l)),
+        name: title(l),
       }));
       const variant = profile.activeVariant?.id ?? null;
       return unwrap(commands.exportLevelPictures(profile.id, variant, names, dest, folder));

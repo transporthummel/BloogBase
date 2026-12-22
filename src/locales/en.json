@@ -728,6 +728,8 @@
     "level": "Level {{number}}",
     "worldMap": "World map",
     "scene": "Not a level to play",
+    "ending": "Ending",
+    "titleAndMenus": "Title and menus",
     "size": "{{width}} × {{height}} tiles",
     "new": "new",
     "changed": "changed",

@@ -728,6 +728,8 @@
     "level": "Level {{number}}",
     "worldMap": "Weltkarte",
     "scene": "Kein Level zum Spielen",
+    "ending": "Schlussszene",
+    "titleAndMenus": "Titel und Menüs",
     "size": "{{width}} × {{height}} Kacheln",
     "new": "neu",
     "changed": "geändert",

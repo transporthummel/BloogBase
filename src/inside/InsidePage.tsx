@@ -210,6 +210,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** The scenes of Keen 1-3, whose levels have no names of their own. */
+const SCENES = { 81: "inside.ending", 90: "inside.titleAndMenus" } as const;
+
 function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<number | null>(null);
@@ -218,7 +221,7 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
     (l.kind === "worldMap"
       ? t("inside.worldMap")
       : l.kind === "scene"
-        ? t("inside.scene")
+        ? t(SCENES[l.number as keyof typeof SCENES] ?? "inside.scene")
         : t("inside.level", { number: l.number }));
   const thumbnails = useThumbnails(profile);
   const pictures = useExportLevels(profile, levels, title);

@@ -155,6 +155,7 @@ test("exports the pictures of all levels into a folder named after the mod", asy
     level(2),
     level(80, { kind: "worldMap" }),
     level(81, { kind: "scene" }),
+    level(90, { kind: "scene" }),
   ];
   open({ ...empty, levels }, false, [{ number: 1, image: "data:x" }], {
     label: "Random",
@@ -178,7 +179,8 @@ test("exports the pictures of all levels into a folder named after the mod", asy
       { number: 1, name: "The Attic" },
       { number: 2, name: "Level 2" },
       { number: 80, name: "World map" },
-      { number: 81, name: "Level 81" },
+      { number: 81, name: "Ending" },
+      { number: 90, name: "Title and menus" },
     ],
     "D:\\Pictures",
     "Random (v1.2, Easy, Seed 666)",
