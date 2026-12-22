@@ -26,6 +26,7 @@ pub mod ilbm;
 pub mod lzexe;
 pub mod maps;
 pub mod pklite;
+pub mod shrink;
 pub mod slib;
 pub mod tiles;
 pub mod titlemap;

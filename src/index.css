@@ -503,6 +503,11 @@ select {
   animation: bb-fade 150ms ease-out 150ms backwards;
 }
 
+/* A picture that is there later than the page. */
+.bb-appear {
+  animation: bb-fade 300ms ease-out;
+}
+
 .bb-scrim-in {
   animation: bb-fade 150ms ease-out;
 }

@@ -42,6 +42,39 @@ pub fn level(db: &Db, profile_id: &str, variant: Option<&str>, n: u8) -> Result<
         .and_then(|(image, colors)| data_url(&image, &colors)))
 }
 
+/// A level, small.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LevelThumbnail {
+    pub number: u8,
+    /// A `data:` URL of a PNG.
+    pub image: String,
+}
+
+/// The most a level's thumbnail measures: twice what the list shows, for
+/// screens with small pixels.
+const THUMBNAIL: (usize, usize) = (192, 120);
+
+/// All levels of the profile's game or mod that can be drawn, small.
+pub fn thumbnails(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Vec<LevelThumbnail>> {
+    let mut thumbnails = Vec::new();
+    Opened::new(db, profile_id, variant)?.draw_each(|number, image, colors| {
+        let rgb = match colors {
+            Colors::Palette(palette) => image.to_rgb_with(palette),
+            Colors::Composite => image.to_composite_rgb(),
+        };
+        let (width, height, rgb) =
+            keen_graphics::shrink::shrink(image.width, image.height, &rgb, THUMBNAIL);
+        if let Ok(png) = rgb_png(width, height, &rgb) {
+            thumbnails.push(LevelThumbnail {
+                number,
+                image: png_url(&png),
+            });
+        }
+    });
+    Ok(thumbnails)
+}
+
 /// The tiles of the profile's game or mod; none where they can't be read.
 pub fn tiles(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<TileSheets> {
     let opened = Opened::new(db, profile_id, variant)?;
@@ -150,9 +183,25 @@ fn own_images<'a>(
 }
 
 pub(super) fn data_url(image: &Image, colors: &Colors) -> Option<String> {
-    let png = png(image, colors).ok()?;
+    Some(png_url(&png(image, colors).ok()?))
+}
+
+fn png_url(png: &[u8]) -> String {
     let data = base64::engine::general_purpose::STANDARD.encode(png);
-    Some(format!("data:image/png;base64,{data}"))
+    format!("data:image/png;base64,{data}")
+}
+
+fn rgb_png(
+    width: usize,
+    height: usize,
+    rgb: &[u8],
+) -> std::result::Result<Vec<u8>, png::EncodingError> {
+    let mut out = Vec::new();
+    let mut encoder = png::Encoder::new(&mut out, width as u32, height as u32);
+    encoder.set_color(png::ColorType::Rgb);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.write_header()?.write_image_data(rgb)?;
+    Ok(out)
 }
 
 fn png(image: &Image, colors: &Colors) -> std::result::Result<Vec<u8>, png::EncodingError> {

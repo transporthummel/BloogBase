@@ -106,6 +106,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::profile_cover,
             commands::profile_insight,
             commands::insight_map,
+            commands::insight_thumbnails,
             commands::insight_tiles,
             commands::insight_graphics,
             commands::insight_things,

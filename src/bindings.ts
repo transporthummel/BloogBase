@@ -75,6 +75,11 @@ export const commands = {
 	 * URL; `None` where it can't be drawn.
 	 */
 	insightMap: (profileId: string, variant: string | null, level: number, options?: InvokeOptions) => typedError<string | null, CommandError>(__TAURI_INVOKE("insight_map", { profileId, variant, level }, options)),
+	/**
+	 * Small pictures of all levels of the profile's game or mod that can be
+	 * drawn.
+	 */
+	insightThumbnails: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<LevelThumbnail[], CommandError>(__TAURI_INVOKE("insight_thumbnails", { profileId, variant }, options)),
 	/** Pictures of all tiles of the profile's game or mod. */
 	insightTiles: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<TileSheets, CommandError>(__TAURI_INVOKE("insight_tiles", { profileId, variant }, options)),
 	/**
@@ -1331,6 +1336,13 @@ export type LevelKind = "level" | "worldMap" |
 export type LevelStart = {
 	level: number,
 	difficulty: LevelDifficulty,
+};
+
+/**  A level, small. */
+export type LevelThumbnail = {
+	number: number,
+	/**  A `data:` URL of a PNG. */
+	image: string,
 };
 
 export type Links = {

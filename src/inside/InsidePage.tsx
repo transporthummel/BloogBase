@@ -27,6 +27,7 @@ import { LevelMap } from "./LevelMap";
 import { ThingList } from "./Things";
 import { TileSheets } from "./TileSheets";
 import { useThings } from "./useThings";
+import { useThumbnails } from "./useThumbnails";
 
 export function InsideRoute() {
   const { profileId } = useParams({ from: "/profiles/$profileId/inside" });
@@ -218,12 +219,13 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
       : l.kind === "scene"
         ? t("inside.scene")
         : t("inside.level", { number: l.number }));
+  const thumbnails = useThumbnails(profile);
   // Where every one is the mod's own, the summary says so once.
   const mixed = levels.some((l) => l.change === "same");
   return (
     <>
       <p className="text-sm text-muted">{t("inside.openLevel")}</p>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-2">
         {levels.map((l, i) => {
           const kept = l.change === "same";
           return (
@@ -240,6 +242,18 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
                 >
                   {l.number}
                 </span>
+                {thumbnails && (
+                  // Holds its place until the picture is there.
+                  <span className="flex h-15 w-24 shrink-0 items-center justify-center overflow-hidden rounded bg-surface-raised">
+                    {thumbnails.has(l.number) && (
+                      <img
+                        src={thumbnails.get(l.number)}
+                        alt=""
+                        className="bb-appear max-h-full max-w-full"
+                      />
+                    )}
+                  </span>
+                )}
                 <span className="grid min-w-0 flex-1">
                   <span className={`text-sm font-semibold ${kept ? "text-muted" : ""}`}>
                     {title(l)}
@@ -256,10 +270,12 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
+                  {mixed && (l.change === "new" || l.change === "changed") && (
+                    <span className="mt-1 justify-self-start">
+                      <Badge>{t(l.change === "new" ? "inside.new" : "inside.changed")}</Badge>
+                    </span>
+                  )}
                 </span>
-                {mixed && (l.change === "new" || l.change === "changed") && (
-                  <Badge>{t(l.change === "new" ? "inside.new" : "inside.changed")}</Badge>
-                )}
               </button>
             </li>
           );

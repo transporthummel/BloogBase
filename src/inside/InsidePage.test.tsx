@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import { commands, type Insight, type LevelInfo } from "../bindings";
+import { commands, type Insight, type LevelInfo, type LevelThumbnail } from "../bindings";
 import "../i18n";
 import { profile } from "../profile/ProfileDetail.fixtures";
 import { InsidePage } from "./InsidePage";
@@ -20,6 +20,7 @@ vi.mock("../bindings", async () => {
       ...mocked.commands,
       profileInsight: vi.fn(),
       insightMap: vi.fn(),
+      insightThumbnails: vi.fn(),
       insightTiles: vi.fn(),
       insightGraphics: vi.fn(),
       insightThings: vi.fn(),
@@ -49,12 +50,13 @@ const empty: Insight = {
   tool: null,
 };
 
-function open(insight: Insight, levelPack = false) {
+function open(insight: Insight, levelPack = false, thumbnails: LevelThumbnail[] = []) {
   vi.mocked(commands.listProfiles).mockResolvedValue({
     status: "ok",
     data: [{ ...profile, modId: "m", levelPack }],
   });
   vi.mocked(commands.profileInsight).mockResolvedValue({ status: "ok", data: insight });
+  vi.mocked(commands.insightThumbnails).mockResolvedValue({ status: "ok", data: thumbnails });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <InsidePage profileId={profile.id} />
@@ -108,6 +110,15 @@ test("texts stay folded away until asked for", async () => {
   await userEvent.click(button);
   expect(screen.getByText("Keen wins!")).toBeVisible();
   expect(screen.getByText(/Abiathar 2.9/)).toBeVisible();
+});
+
+test("levels show a small picture once it's drawn", async () => {
+  const image = "data:image/png;base64,small";
+  open({ ...empty, levels: [level(1), level(2)] }, false, [{ number: 2, image }]);
+  const second = await screen.findByRole("button", { name: /Level 2/ });
+  await waitFor(() => expect(second.querySelector("img")).toHaveAttribute("src", image));
+  // One that can't be drawn keeps its place.
+  expect(screen.getByRole("button", { name: /Level 1/ }).querySelector("img")).toBeNull();
 });
 
 test("a level's map opens only when it's picked", async () => {

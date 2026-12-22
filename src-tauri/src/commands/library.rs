@@ -121,6 +121,18 @@ pub async fn insight_map(
         .await
 }
 
+/// Small pictures of all levels of the profile's game or mod that can be
+/// drawn.
+#[tauri::command]
+pub async fn insight_thumbnails(
+    app: AppHandle,
+    profile_id: String,
+    variant: Option<String>,
+) -> CommandResult<Vec<pictures::LevelThumbnail>> {
+    blocking(move || pictures::thumbnails(&app.state::<Db>(), &profile_id, variant.as_deref()))
+        .await
+}
+
 /// Pictures of all tiles of the profile's game or mod.
 #[tauri::command]
 pub async fn insight_tiles(

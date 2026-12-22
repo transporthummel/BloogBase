@@ -256,13 +256,40 @@ impl Opened {
     pub fn draw(&self, n: u8) -> Option<(Image, covers::Colors)> {
         let (_, map) = self.maps().remove(&n)?;
         let (tiles, colors) = self.tiles(Some(n)).ok()?;
+        Some((self.draw_map(&map, &tiles)?, colors))
+    }
+
+    /// Hands every level that can be drawn to `show`, one after the other:
+    /// together they'd take a lot of memory.
+    pub fn draw_each(&self, mut show: impl FnMut(u8, &Image, &covers::Colors)) {
+        // Only Keen 1-3 mods may have others for each level.
+        let shared = match self.game.engine {
+            Engine::Vorticons => None,
+            _ => match self.tiles(None) {
+                Ok(tiles) => Some(tiles),
+                Err(_) => return,
+            },
+        };
+        for (n, (_, map)) in self.maps() {
+            let own = match shared {
+                None => self.tiles(Some(n)).ok(),
+                Some(_) => None,
+            };
+            if let Some((tiles, colors)) = own.as_ref().or(shared.as_ref())
+                && let Some(image) = self.draw_map(&map, tiles)
+            {
+                show(n, &image, colors);
+            }
+        }
+    }
+
+    fn draw_map(&self, map: &Tiles, tiles: &tiles::Tiles) -> Option<Image> {
         let foreground = match self.game.engine {
             // Their second plane is the info plane.
             Engine::Vorticons => &[][..],
             _ => map.planes.get(1)?,
         };
-        let image = tiles.draw(map.width.into(), map.planes.first()?, foreground)?;
-        Some((image, colors))
+        tiles.draw(map.width.into(), map.planes.first()?, foreground)
     }
 }
 

@@ -5,7 +5,7 @@
 ### Features
 
 - The page of a game or mod leads to "What's inside": its levels and, for a mod, which are new and what else it changes.
-- "What's inside" shows a level as a picture when you pick it, and the tiles the levels are built from.
+- "What's inside" shows small pictures of the levels, the whole one when you pick it, and the tiles the levels are built from.
 - "What's inside" shows the characters, items and pictures a mod has of its own.
 - "What's inside" counts the sounds and pieces of music, and how many of them are the mod's own.
 - "What's inside" lists the enemies and items with their pictures, and how many there are in each level.
