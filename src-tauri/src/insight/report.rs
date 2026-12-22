@@ -265,9 +265,12 @@ impl Opened {
             return None;
         }
         let levels = run.maps(self.game, self.recipe(), &files, &dirs);
+        // The high scores of Keen 4-6 are a level with enemies.
+        let scene = |n| {
+            self.game.engine != Engine::Galaxy && kind_of(self.game, n) == LevelKind::Scene
+        };
         let levels = levels.into_iter().filter(|(n, (name, tiles))| {
-            !is_blank(self.game, name.as_deref(), tiles)
-                && kind_of(self.game, *n) != LevelKind::Scene
+            !is_blank(self.game, name.as_deref(), tiles) && !scene(*n)
         });
         Some(Program {
             levels: levels.map(|(n, (_, tiles))| (n, tiles)).collect(),
