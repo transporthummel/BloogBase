@@ -561,6 +561,33 @@ fn find_points(points: &[u16], image: &[u8]) -> Option<usize> {
     image.windows(pattern.len()).position(|w| w == pattern)
 }
 
+/// Where the tile properties of Keen 4-6 and Dreams are, after the map header
+/// at `maphead`, and how many background and foreground tiles there are: two
+/// lists of a byte per background tile, then seven per foreground tile.
+fn galaxy_tile_info(game: &str, image: &[u8], maphead: usize) -> (usize, usize, usize) {
+    let (head, counts): (_, &[_]) = match game {
+        "keen4" => (402, &[(1296, 2916)]),
+        "keen5" => (402, &[(1512, 2952)]),
+        // The demos have fewer.
+        "keen6" => (402, &[(2376, 2736), (1296, 2736)]),
+        _ => (keen_graphics::titlemap::MAP_HEAD_LEN, &[(1440, 1206)]),
+    };
+    let at = maphead + head;
+    // A tile has a next one (the fifth list) if it has a speed (the last).
+    let fits = |&&(background, foreground): &&(usize, usize)| {
+        let list = |n: usize| image.get(at + 2 * background + n * foreground..);
+        let (next, speed) = (list(4).unwrap_or_default(), list(6).unwrap_or_default());
+        let both = next.iter().zip(speed).take(foreground);
+        both.filter(|(n, s)| (**n != 0) == (**s != 0)).count()
+    };
+    let &(background, foreground) = match counts {
+        [only] => only,
+        // Of equals the first.
+        _ => counts.iter().rev().max_by_key(fits).unwrap_or(&counts[0]),
+    };
+    (at, background, foreground)
+}
+
 /// What each tile does by its number: of Keen 1-3 the background tiles, of
 /// the others the foreground ones. `maphead`: where the map header is, which
 /// the tile properties follow from Keen 4 on.
@@ -579,17 +606,12 @@ pub(super) fn tile_behaviors(
             .filter_map(|n| Some((n as u16, word(image, at + (tiles + n) * 2)?)))
             .collect();
     }
-    // After the map header: two lists of a byte per background tile, then
-    // seven per foreground tile, the sixth what it is.
-    let (head, background, foreground) = match game {
-        "keen4" => (402, 1296, 2916),
-        "keen5" => (402, 1512, 2952),
-        "keen6" => (402, 2376, 2736),
-        _ => (keen_graphics::titlemap::MAP_HEAD_LEN, 1440, 1206),
-    };
-    let Some(at) = maphead.map(|at| at + head + 2 * background + 5 * foreground) else {
+    let Some(maphead) = maphead else {
         return Vec::new();
     };
+    let (at, background, foreground) = galaxy_tile_info(game, image, maphead);
+    // The sixth list: what it is.
+    let at = at + 2 * background + 5 * foreground;
     (1..foreground)
         .filter_map(|n| Some((n as u16, u16::from(*image.get(at + n)?))))
         .collect()
@@ -958,6 +980,20 @@ mod tests {
         image[property + 10] = 0x80 | 25;
         let items = tile_items("keen4", Engine::Galaxy, &image, &image, Some(0));
         assert_eq!(items, BTreeMap::from([(9, "drop"), (10, "points2000")]));
+    }
+
+    #[test]
+    fn the_keen_6_demos_have_fewer_tiles() {
+        let mut image = vec![0; 402 + 2 * 1296 + 7 * 2736];
+        let list = |n: usize| 402 + 2 * 1296 + n * 2736;
+        // Two pictures by turns.
+        for (tile, step) in [(1039, 1), (1040, 0xFF)] {
+            image[list(4) + tile] = step;
+            image[list(5) + tile] = 4;
+            image[list(6) + tile] = 8;
+        }
+        let items = tile_items("keen6", Engine::Galaxy, &image, &image, Some(0));
+        assert_eq!(items, BTreeMap::from([(1039, "drop"), (1040, "drop")]));
     }
 
     #[test]
