@@ -164,6 +164,7 @@ test("exports the pictures of all levels into a folder named after the mod", asy
   });
   const button = await screen.findByRole("button", { name: "Export level pictures…" });
   await waitFor(() => expect(button).toBeEnabled());
+  expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Random (Easy)");
   // Calling the folder dialog off exports nothing.
   vi.mocked(openDialog).mockResolvedValueOnce(null);
   await userEvent.click(button);

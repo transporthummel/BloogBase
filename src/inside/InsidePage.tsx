@@ -66,9 +66,13 @@ export function InsidePage({ profileId }: { profileId: string }) {
         className="mb-2 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"
       >
         <ArrowLeft className="size-4" aria-hidden />
-        {variant ? `${profile.label} (${variantName(variant, i18n.language)})` : profile.label}
+        {t("common.back")}
       </Link>
-      <PageHeader title={t("inside.title")} />
+      <PageHeader
+        title={
+          variant ? `${profile.label} (${variantName(variant, i18n.language)})` : profile.label
+        }
+      />
       {insight.isError ? (
         <Notice tone="error">{errorMessage(t, insight.error)}</Notice>
       ) : insight.data ? (
