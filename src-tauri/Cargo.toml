@@ -78,6 +78,13 @@ opt-level = 3
 [profile.dev.package.memchr]
 opt-level = 3
 
+# So is writing the pictures of whole levels.
+[profile.dev.package.png]
+opt-level = 3
+
+[profile.dev.package.fdeflate]
+opt-level = 3
+
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
 codegen-units = 1

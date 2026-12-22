@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { commands, type Insight, type LevelInfo } from "../bindings";
@@ -153,6 +153,37 @@ test("arrows lead from level to level", async () => {
   expect(next).toBeDisabled();
   await userEvent.click(screen.getByRole("button", { name: "Previous level" }));
   expect(screen.getByRole("dialog", { name: "Level 2" })).toBeVisible();
+});
+
+test("the levels next to the one shown are drawn ahead", async () => {
+  let draw = () => {};
+  vi.mocked(commands.insightMap).mockImplementation((_, __, n) => {
+    const drawn = { status: "ok" as const, data: `data:image/png;base64,${n}` };
+    // The last one takes its time.
+    if (n !== 3) return Promise.resolve(drawn);
+    return new Promise((resolve) => (draw = () => resolve(drawn)));
+  });
+  open({ ...empty, levels: [level(1), level(2), level(3), level(4)] });
+  await userEvent.click(await screen.findByRole("button", { name: /Level 1/ }));
+  await waitFor(() => expect(commands.insightMap).toHaveBeenCalledWith(profile.id, null, 2));
+  expect(commands.insightMap).toHaveBeenCalledTimes(2);
+  const next = screen.getByRole("button", { name: "Next level" });
+  await userEvent.click(next);
+  expect(screen.getByRole("img", { name: "Level 2" })).toHaveAttribute(
+    "src",
+    "data:image/png;base64,2",
+  );
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).queryByRole("status")).toBeNull();
+  await userEvent.click(next);
+  // Not there yet: the last one stays, with a sign that it loads.
+  expect(within(dialog).getByRole("status")).toBeVisible();
+  expect(screen.getByRole("img", { name: "Level 3" })).toHaveAttribute(
+    "src",
+    "data:image/png;base64,2",
+  );
+  draw();
+  await waitFor(() => expect(within(dialog).queryByRole("status")).toBeNull());
 });
 
 test("says when a level can't be drawn", async () => {

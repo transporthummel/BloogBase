@@ -159,6 +159,10 @@ fn png(image: &Image, colors: &Colors) -> std::result::Result<Vec<u8>, png::Enco
     let mut out = Vec::new();
     let mut encoder = png::Encoder::new(&mut out, image.width as u32, image.height as u32);
     encoder.set_depth(png::BitDepth::Eight);
+    // Shown at once and never kept: five times as fast as the default, which
+    // takes longer than all the rest of drawing a level.
+    encoder.set_compression(png::Compression::Fastest);
+    encoder.set_filter(png::Filter::Up);
     match colors {
         Colors::Palette(palette) => {
             encoder.set_color(png::ColorType::Indexed);

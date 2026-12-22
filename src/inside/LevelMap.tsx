@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   type PointerEvent,
@@ -20,6 +20,17 @@ import { LevelThings } from "./Things";
 
 const ZOOMS = ["fit", 1, 2] as const;
 type Zoom = (typeof ZOOMS)[number];
+
+const mapOf = (profile: Profile, level: number) => {
+  const variant = profile.activeVariant?.id ?? null;
+  return queryOptions({
+    queryKey: ["insightMap", profile.id, profile.installId, variant, level],
+    queryFn: () => unwrap(commands.insightMap(profile.id, variant, level)),
+    // Drawn ahead, it isn't drawn again when its turn comes.
+    staleTime: 60_000,
+    retry: false,
+  });
+};
 
 /**
  * A level as the game draws it, without enemies, with arrows to the ones
@@ -43,14 +54,21 @@ export function LevelMap({
   const [zoom, setZoom] = useState<Zoom>("fit");
   const [index, setIndex] = useState(initial);
   const level = levels[index];
-  const variant = profile.activeVariant?.id ?? null;
   const map = useQuery({
-    queryKey: ["insightMap", profile.id, profile.installId, variant, level.number],
-    queryFn: () => unwrap(commands.insightMap(profile.id, variant, level.number)),
+    ...mapOf(profile, level.number),
     // The last level stays, dimmed, until the next is drawn.
     placeholderData: keepPreviousData,
-    retry: false,
   });
+  const drawing = map.isPlaceholderData && map.isFetching && !!map.data;
+  // The ones next to it are drawn ahead, so paging doesn't wait for them.
+  const client = useQueryClient();
+  const settled = !map.isFetching;
+  useEffect(() => {
+    if (!settled) return;
+    for (const near of [levels[index + 1], levels[index - 1]]) {
+      if (near) void client.prefetchQuery(mapOf(profile, near.number));
+    }
+  }, [client, profile, levels, index, settled]);
   const name = title(level);
   return (
     <div className="select-text">
@@ -59,7 +77,12 @@ export function LevelMap({
           // Holds its place in levels without one, so the arrows stay put.
           <p className="min-h-5 text-sm text-muted">{level.entry}</p>
         )}
-        <Pannable label={name} level={level.number} movable={!!map.data && zoom !== "fit"}>
+        <Pannable
+          label={name}
+          level={level.number}
+          movable={!!map.data && zoom !== "fit"}
+          busy={drawing}
+        >
           {map.isError ? (
             <Notice tone="error">{errorMessage(t, map.error)}</Notice>
           ) : map.data ? (
@@ -128,11 +151,14 @@ function Pannable({
   label,
   level,
   movable,
+  busy,
   children,
 }: {
   label: string;
   level: number;
   movable: boolean;
+  /** Shows that the next picture is on its way, over the last one. */
+  busy: boolean;
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -150,24 +176,33 @@ function Pannable({
   };
   const drop = () => (grab.current = null);
   return (
-    <div
-      role="group"
-      aria-label={label}
-      tabIndex={0}
-      data-autofocus
-      ref={box}
-      className={`flex min-h-60 flex-1 overflow-auto overscroll-contain rounded bg-surface-raised ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
-      onPointerDown={(e) => {
-        // Touch scrolls by itself.
-        if (!movable || e.button !== 0 || e.pointerType === "touch") return;
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        grab.current = { x: e.clientX, y: e.clientY };
-      }}
-      onPointerMove={drag}
-      onPointerUp={drop}
-      onPointerCancel={drop}
-    >
-      {children}
+    <div className="relative min-h-60 flex-1">
+      <div
+        role="group"
+        aria-label={label}
+        tabIndex={0}
+        data-autofocus
+        ref={box}
+        className={`flex size-full overflow-auto overscroll-contain rounded bg-surface-raised ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
+        onPointerDown={(e) => {
+          // Touch scrolls by itself.
+          if (!movable || e.button !== 0 || e.pointerType === "touch") return;
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          grab.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerMove={drag}
+        onPointerUp={drop}
+        onPointerCancel={drop}
+      >
+        {children}
+      </div>
+      {busy && (
+        <div className="bb-late pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="rounded-lg border border-border bg-surface px-5 shadow-card">
+            <Loading />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

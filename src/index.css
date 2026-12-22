@@ -498,6 +498,11 @@ select {
   }
 }
 
+/* What shows only when something takes long, so quick work doesn't flicker. */
+.bb-late {
+  animation: bb-fade 150ms ease-out 150ms backwards;
+}
+
 .bb-scrim-in {
   animation: bb-fade 150ms ease-out;
 }
