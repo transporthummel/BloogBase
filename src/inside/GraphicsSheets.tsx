@@ -20,7 +20,7 @@ export function GraphicsSheets({
   const { t } = useTranslation();
   const variant = profile.activeVariant?.id ?? null;
   const graphics = useQuery({
-    queryKey: ["insightGraphics", profile.id, profile.installId, variant],
+    queryKey: ["insightGraphics", profile.id, profile.installId, variant, profile.activeWorld],
     queryFn: () => unwrap(commands.insightGraphics(profile.id, variant)),
     retry: false,
   });

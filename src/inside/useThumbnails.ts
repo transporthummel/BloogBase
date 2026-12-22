@@ -11,7 +11,7 @@ const NONE_YET: ReadonlyMap<number, string> = new Map();
 export function useThumbnails(profile: Profile): ReadonlyMap<number, string> | null {
   const variant = profile.activeVariant?.id ?? null;
   const { data, isError } = useQuery({
-    queryKey: ["insightThumbnails", profile.id, profile.installId, variant],
+    queryKey: ["insightThumbnails", profile.id, profile.installId, variant, profile.activeWorld],
     queryFn: async () => {
       const drawn = await unwrap(commands.insightThumbnails(profile.id, variant));
       return new Map(drawn.map((t) => [t.number, t.image]));

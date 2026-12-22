@@ -24,7 +24,7 @@ type Zoom = (typeof ZOOMS)[number];
 const mapOf = (profile: Profile, level: number) => {
   const variant = profile.activeVariant?.id ?? null;
   return queryOptions({
-    queryKey: ["insightMap", profile.id, profile.installId, variant, level],
+    queryKey: ["insightMap", profile.id, profile.installId, variant, profile.activeWorld, level],
     queryFn: () => unwrap(commands.insightMap(profile.id, variant, level)),
     // Drawn ahead, it isn't drawn again when its turn comes.
     staleTime: 60_000,

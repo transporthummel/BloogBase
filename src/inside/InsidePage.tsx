@@ -42,7 +42,7 @@ export function InsidePage({ profileId }: { profileId: string }) {
   const variant = profile?.activeVariant ?? null;
   const insight = useQuery({
     // Read anew on every visit: it's quick, and the files may have changed.
-    queryKey: ["insight", profileId, profile?.installId, variant?.id],
+    queryKey: ["insight", profileId, profile?.installId, variant?.id, profile?.activeWorld],
     queryFn: () => unwrap(commands.profileInsight(profileId, variant?.id ?? null)),
     enabled: !!profile,
     retry: false,

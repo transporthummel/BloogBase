@@ -11,7 +11,7 @@ export function TileSheets({ profile }: { profile: Profile }) {
   const { t } = useTranslation();
   const variant = profile.activeVariant?.id ?? null;
   const tiles = useQuery({
-    queryKey: ["insightTiles", profile.id, profile.installId, variant],
+    queryKey: ["insightTiles", profile.id, profile.installId, variant, profile.activeWorld],
     queryFn: () => unwrap(commands.insightTiles(profile.id, variant)),
     retry: false,
   });

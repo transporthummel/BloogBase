@@ -249,6 +249,15 @@ fn active(db: &Db, profile_id: &str) -> Result<Option<u32>> {
     )?)
 }
 
+/// What plays the active world, whose files are in `state/`; `None` for
+/// profiles without worlds and while none is played.
+pub fn played(db: &Db, profile_id: &str) -> Result<Option<Recipe>> {
+    Ok(match definition(db, profile_id)? {
+        Some(def) if active(db, profile_id)?.is_some() => Some(def.play),
+        _ => None,
+    })
+}
+
 fn set_active(db: &Db, profile_id: &str, world: Option<u32>) -> Result<()> {
     db.conn().execute(
         "UPDATE profiles SET active_world = ?2 WHERE id = ?1",

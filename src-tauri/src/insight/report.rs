@@ -126,6 +126,9 @@ pub(super) struct Opened {
     layers: Layers,
     /// The mod plays without the copy's files.
     own_files: bool,
+    /// What the world played runs, for a mod that generates its levels: they
+    /// are in the profile's `state/`.
+    world: Option<Recipe>,
     version_id: Option<String>,
     /// What patch files call the game copy's version.
     version: Option<&'static str>,
@@ -165,6 +168,7 @@ impl Opened {
             game,
             layers,
             own_files,
+            world: crate::worlds::played(db, profile_id)?,
             version_id: profile.version_id,
             version,
             mod_id: profile.mod_id,
@@ -173,7 +177,12 @@ impl Opened {
     }
 
     fn recipe(&self) -> &Recipe {
-        recipe_of(&self.layers)
+        recipe_of(&self.layers, self.world.as_ref())
+    }
+
+    /// The folders whose files it plays with.
+    fn dirs(&self) -> Vec<&Path> {
+        own_dirs(&self.layers, self.own_files, self.world.is_some())
     }
 
     /// The tiles its levels are built from, for `level` where they differ.
@@ -186,8 +195,7 @@ impl Opened {
             self.version_id.as_deref(),
             Some(self.recipe()),
             self.cover_program.as_deref(),
-            &covers::Files::new(&own_dirs(&self.layers, self.own_files))
-                .map_err(|e| e.to_string())?,
+            &covers::Files::new(&self.dirs()).map_err(|e| e.to_string())?,
             level,
         )
         .inspect_err(|e| tracing::info!("no tiles: {e}"))
@@ -204,7 +212,7 @@ impl Opened {
             covers::graphics(self.game, version, recipe, program, &files)
         };
         let (own, colors) = read(
-            &own_dirs(&self.layers, self.own_files),
+            &self.dirs(),
             Some(self.recipe()),
             self.cover_program.as_deref(),
         )?;
@@ -216,7 +224,7 @@ impl Opened {
     }
 
     fn maps(&self) -> AllMaps {
-        let dirs = own_dirs(&self.layers, self.own_files);
+        let dirs = self.dirs();
         let files = Files(&dirs);
         Run::new(self.game, self.recipe(), &files, self.version).maps(
             self.game,
@@ -229,7 +237,7 @@ impl Opened {
     /// Its program and levels, to tell what is in them; `None` where the
     /// program is a source mod's, which has numbers of its own.
     pub fn program(&self) -> Option<Program> {
-        let dirs = own_dirs(&self.layers, self.own_files);
+        let dirs = self.dirs();
         let files = Files(&dirs);
         let run = Run::new(self.game, self.recipe(), &files, self.version);
         if run.own_program && run.release.is_none() {
@@ -301,6 +309,7 @@ pub fn insight(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Insig
         opened.game,
         &opened.layers,
         opened.own_files,
+        opened.world.as_ref(),
         opened.version,
     )?;
     if let Some(id) = &opened.mod_id
@@ -318,11 +327,15 @@ pub fn insight(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Insig
 }
 
 /// The folders whose files the game or mod in `layers` plays with, without
-/// the copy's if it brings its `own_files`.
-fn own_dirs(layers: &Layers, own_files: bool) -> Vec<&Path> {
+/// the copy's if it brings its `own_files`; with a `world`, what its
+/// generator wrote on top.
+fn own_dirs(layers: &Layers, own_files: bool, world: bool) -> Vec<&Path> {
     let mut dirs = layers.sources();
     if own_files && layers.lower.is_some() {
         dirs.pop();
+    }
+    if world {
+        dirs.insert(0, &layers.upper);
     }
     dirs
 }
@@ -339,11 +352,10 @@ fn below_dirs(layers: &Layers) -> Vec<&Path> {
         .collect()
 }
 
-fn recipe_of(layers: &Layers) -> &Recipe {
-    layers
-        .mod_layer
-        .as_ref()
-        .map_or(&Recipe::Episode, |m| &m.recipe)
+fn recipe_of<'a>(layers: &'a Layers, world: Option<&'a Recipe>) -> &'a Recipe {
+    world
+        .or(layers.mod_layer.as_ref().map(|m| &m.recipe))
+        .unwrap_or(&Recipe::Episode)
 }
 
 /// The files of a copy of `game` in the library, if there is one: of the
@@ -380,13 +392,19 @@ fn usual_version(game: &Game) -> &'static str {
 }
 
 /// [`insight`] from the folders alone, without the title screen.
-/// `own_files`: the mod plays without the copy's; `version`: what patch
-/// files call the game copy's.
-fn read(game: &Game, layers: &Layers, own_files: bool, version: Option<&str>) -> Result<Insight> {
+/// `own_files`: the mod plays without the copy's; `world`: what the world
+/// played runs; `version`: what patch files call the game copy's.
+fn read(
+    game: &Game,
+    layers: &Layers,
+    own_files: bool,
+    world: Option<&Recipe>,
+    version: Option<&str>,
+) -> Result<Insight> {
     let m = layers.mod_layer.as_ref();
-    let dirs = own_dirs(layers, own_files);
+    let dirs = own_dirs(layers, own_files, world.is_some());
     let files = Files(&dirs);
-    let recipe = recipe_of(layers);
+    let recipe = recipe_of(layers, world);
     let run = Run::new(game, recipe, &files, version);
     let maps = run.maps(game, recipe, &files, &dirs);
 
@@ -893,7 +911,7 @@ mod tests {
             &[("MAPHEAD.CK4", &old_head), ("GAMEMAPS.CK4", &old)],
             "MOD.PAT",
         );
-        let insight = read(catalog::game("keen4").unwrap(), &layers, false, None).unwrap();
+        let insight = read(catalog::game("keen4").unwrap(), &layers, false, None, None).unwrap();
         use {LevelChange::*, LevelKind::*};
         assert_eq!(
             rows(&insight),
@@ -932,7 +950,7 @@ mod tests {
             ],
             "MISSING.PAT",
         );
-        let insight = read(catalog::game("keen1").unwrap(), &layers, false, None).unwrap();
+        let insight = read(catalog::game("keen1").unwrap(), &layers, false, None, None).unwrap();
         use {LevelChange::*, LevelKind::*};
         assert_eq!(
             rows(&insight),
@@ -957,9 +975,49 @@ mod tests {
             upper: PathBuf::new(),
             mod_layer: None,
         };
-        let insight = read(catalog::game("keen1").unwrap(), &layers, false, None).unwrap();
+        let insight = read(catalog::game("keen1").unwrap(), &layers, false, None, None).unwrap();
         assert_eq!(rows(&insight), [(1, LevelKind::Level, None, None)]);
         assert_eq!(insight.contents, None);
+    }
+
+    #[test]
+    fn a_generated_world_has_its_own_levels() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (game, files) = (tmp.path().join("game"), tmp.path().join("mod"));
+        let state = tmp.path().join("state");
+        let (a, b) = (
+            map_file(2, 1, &[1, 2], &[0, 0]),
+            map_file(3, 1, &[1, 2, 3], &[0, 0, 0]),
+        );
+        write_folder(&game, &[("LEVEL01.CK3", &a), ("LEVEL80.CK3", &a)]);
+        write_folder(&files, &[("PLAY.BAT", b"GEN\r\n")]);
+        write_folder(&state, &[("LEVEL01.CK3", &b), ("PATCH.PAT", b"%end\n")]);
+        let layers = Layers {
+            lower: Some(game),
+            upper: state,
+            mod_layer: Some(ModLayer {
+                files,
+                base: None,
+                recipe: Recipe::Batch {
+                    file: "PLAY.BAT".into(),
+                },
+                save_dirs: Vec::new(),
+            }),
+        };
+        let play = Recipe::Patch {
+            patcher: "CK3PATCH.EXE".into(),
+            patch: "PATCH.PAT".into(),
+            args: Default::default(),
+        };
+        let widths = |world| {
+            let game = catalog::game("keen3").unwrap();
+            let insight = read(game, &layers, false, world, None).unwrap();
+            let widths = insight.levels.iter().map(|l| (l.number, l.width));
+            widths.collect::<Vec<_>>()
+        };
+        assert_eq!(widths(Some(&play)), [(1, 3), (80, 2)]);
+        // Without a world played, only what the mod is played over.
+        assert_eq!(widths(None), [(1, 2), (80, 2)]);
     }
 
     /// Reads every game and mod installed in the data folder of debug

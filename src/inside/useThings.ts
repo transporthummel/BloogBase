@@ -6,7 +6,7 @@ import { unwrap } from "../ipc";
 export function useThings(profile: Profile) {
   const variant = profile.activeVariant?.id ?? null;
   return useQuery({
-    queryKey: ["insightThings", profile.id, profile.installId, variant],
+    queryKey: ["insightThings", profile.id, profile.installId, variant, profile.activeWorld],
     queryFn: () => unwrap(commands.insightThings(profile.id, variant)),
     retry: false,
   });
