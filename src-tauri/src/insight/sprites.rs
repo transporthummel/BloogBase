@@ -444,7 +444,8 @@ impl LevelSprites {
     /// What there is in level `n`, the ones to draw first before the others.
     fn there(&self, n: u8, map: &Tiles) -> Vec<There> {
         let kind = kind_of(self.game, n);
-        if kind == LevelKind::Scene {
+        // The high scores of Keen 4-6 are a level the game plays as a demo.
+        if kind == LevelKind::Scene && self.game.engine != Engine::Galaxy {
             return Vec::new();
         }
         let vorticons = self.game.engine == Engine::Vorticons;
@@ -709,8 +710,8 @@ mod tests {
         let empty = drawn(None);
         assert_eq!([empty(16, 0), easy(16, 0), empty(2, 24)], [12, 12, 2]);
         assert_eq!(found.difficulties(1, &map).len(), 3);
-        // Not on the high scores.
-        assert!(found.difficulties(19, &map).is_empty());
+        // On the high scores too.
+        assert_eq!(found.difficulties(19, &map).len(), 3);
         // One picture is enough where all are the same.
         let same = |info: Vec<u16>| {
             let map = Tiles {
