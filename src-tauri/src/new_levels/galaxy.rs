@@ -6,7 +6,8 @@
 //! Offered are the levels the pack changes, also those without an entrance
 //! on the world map, but none that is a copy of a level of the game or of
 //! another of the pack's, nor one off the world map named like a new level
-//! on it; never the high score level. Where the pack
+//! on it; never the high score level, which only "What's inside" starts
+//! (`Program::scores`). Where the pack
 //! changes every level on its world map, only if it has one besides.
 
 use std::collections::BTreeSet;
@@ -418,7 +419,8 @@ pub(super) struct Offer {
     pub(super) exit: Patch,
 }
 
-/// The level whose map is the high score screen's, never offered.
+/// The level whose map is the high score screen's: no new level of a
+/// pack's, but one that can be played (`Program::levels`).
 pub(crate) fn high_scores(game: &str) -> u16 {
     match game {
         "keen4" => 19,
@@ -444,6 +446,80 @@ pub(super) struct Program {
     directives: Vec<(String, String)>,
     /// Makes the game end or exit after the level.
     pub(super) exit: Patch,
+    /// What the high score level needs besides, where the program has no
+    /// texts for it (Keen 4).
+    pub(super) scores: Option<Patch>,
+}
+
+/// The high score level's name and entry text, Keen 6's.
+const SCORES_NAME: &[u8] = b"High Scores\0";
+const SCORES_ENTER: &[u8] = b"Keen is in the High\nScore screen. Call Id!\0";
+
+/// Gives Keen 4's high score level texts: null pointers stand where the
+/// program would have them, and a patch can't write pointers, whose
+/// segments DOS sets. So the code that reads them (`SetupGameLevel`,
+/// `HandleDeath`, `DrawStatusWindow`) takes those of the last level,
+/// rewritten, whatever level is played. `None` where the code or the texts
+/// aren't as the release has them.
+fn scores_texts(release: &Release, original: &[u8], image: &[u8]) -> Option<Patch> {
+    let last = high_scores(release.game).checked_sub(1)?;
+    let enter = release.names + usize::from(GAMELEVELS) * 4;
+    // mov bx, [level]; shl bx, 2 (in two ways); push [bx + table + 2];
+    // push [bx + table]
+    let mut reads: Vec<(usize, usize)> = Vec::new();
+    for (at, code) in original.windows(16).enumerate() {
+        let table = usize::from(u16::from_le_bytes([code[14], code[15]]));
+        if code[..2] == [0x8B, 0x1E]
+            && matches!(
+                code[4..8],
+                [0xD1, 0xE3, 0xD1, 0xE3] | [0xB1, 0x02, 0xD3, 0xE3]
+            )
+            && code[8..10] == [0xFF, 0xB7]
+            && code[12..14] == [0xFF, 0xB7]
+            && usize::from(u16::from_le_bytes([code[10], code[11]])) == table + 2
+        {
+            reads.push((at, table));
+        }
+    }
+    // The entry texts are read once, the names, right before them, twice.
+    let size = usize::from(GAMELEVELS) * 4;
+    let count = |table| reads.iter().filter(|(_, t)| *t == table).count();
+    let tables: BTreeSet<usize> = reads.iter().map(|&(_, table)| table).collect();
+    let mut names = tables.into_iter().filter(|&t| {
+        count(t) == 2
+            && count(t + size) == 1
+            && release.names >= t
+            && (release.names - t).is_multiple_of(16)
+    });
+    let (Some(names), None) = (names.next(), names.next()) else {
+        return None;
+    };
+    let [i0, i1] = (last * 4).to_le_bytes();
+    // mov bx, last * 4
+    let read = vec![0xBB, i0, i1, 0x90, 0x90, 0x90, 0x90, 0x90];
+    let mut writes: Vec<(usize, Vec<u8>)> = Vec::new();
+    for (at, _) in reads
+        .into_iter()
+        .filter(|&(_, t)| t == names || t == names + size)
+    {
+        if original.get(at..at + 16) != image.get(at..at + 16) {
+            return None;
+        }
+        writes.push((at, read.clone()));
+    }
+    for (table, text) in [(release.names, SCORES_NAME), (enter, SCORES_ENTER)] {
+        let at = far_pointer(original, table, last)?;
+        let room = original.get(at..)?.iter().position(|&b| b == 0)? + 1;
+        if far_pointer(image, table, last) != Some(at) || room < text.len() {
+            return None;
+        }
+        writes.push((at, text.to_vec()));
+    }
+    Some(Patch {
+        writes,
+        version: release.patch_version,
+        note: "The high score level's name and entry text",
+    })
 }
 
 impl Program {
@@ -511,6 +587,13 @@ impl Program {
         if custom_patches::status(game, recipe, &dirs, &exit.lines()) != CustomStatus::Applied {
             return None;
         }
+        let scores = if has_texts(&image, release.names, high_scores(&game.id)) {
+            None
+        } else {
+            scores_texts(&release, &original, &image).filter(|p| {
+                custom_patches::status(game, recipe, &dirs, &p.lines()) == CustomStatus::Applied
+            })
+        };
         Some(Program {
             release,
             original,
@@ -518,15 +601,16 @@ impl Program {
             patch,
             directives,
             exit,
+            scores,
         })
     }
 
-    /// Whether the game can start level `n` of `game`: not the world map or
-    /// the high scores', nor one it has no texts for.
+    /// Whether the game can start level `n` of `game`: not the world map,
+    /// nor one it has no texts for and can't be given any.
     fn starts(&self, game: &Game, n: u16) -> bool {
         (1..GAMELEVELS).contains(&n)
-            && n != high_scores(&game.id)
-            && has_texts(&self.image, self.release.names, n)
+            && (has_texts(&self.image, self.release.names, n)
+                || n == high_scores(&game.id) && self.scores.is_some())
     }
 
     /// Every level [`Program::starts`]; whether there is a map for it isn't
@@ -595,7 +679,7 @@ pub(super) fn plan_with(
         .filter_map(|&i| entrance(i))
         .collect();
     let levels: Vec<(u16, Level)> = (1..GAMELEVELS)
-        .filter(|&n| program.starts(game, n))
+        .filter(|&n| n != high_scores(&game.id) && program.starts(game, n))
         .filter_map(|n| maps.level(n).map(|l| (n, l)))
         .collect();
     type Numbered = Vec<(u16, Level)>;
@@ -1149,8 +1233,8 @@ pub(crate) mod tests {
 
     #[test]
     fn any_level_starts_in_the_game_and_mods_that_change_them_all() {
-        // Not the high scores' 19, nor 20, which has no texts.
-        let all: Vec<u8> = (1..=24).filter(|n| ![19, 20].contains(n)).collect();
+        // With the high scores' 19, but not 20, which has no texts.
+        let all: Vec<u8> = (1..=24).filter(|n| *n != 20).collect();
         let every = with(&[level(1, 9, ""), level(2, 8, ""), level(3, 7, "")]);
         let s = pack(&every, PAT);
         assert_eq!(s.plan(&patch()), None);
@@ -1163,6 +1247,72 @@ pub(crate) mod tests {
         // Where the mod patches the exit, none does.
         let s = pack(&every, &format!("%patch $42 $90\n{PAT}"));
         assert_eq!(s.any_level(Some(&patch())), None);
+    }
+
+    #[test]
+    fn the_high_scores_get_texts_where_the_program_has_none() {
+        // The names at $300, the data segment at $100.
+        let read = |table: u16| {
+            let [a, b] = table.to_le_bytes();
+            let [c, d] = (table + 2).to_le_bytes();
+            [
+                0x8B, 0x1E, 0x10, 0x00, 0xD1, 0xE3, 0xD1, 0xE3, 0xFF, 0xB7, c, d, 0xFF, 0xB7, a, b,
+            ]
+        };
+        let mut image = vec![0u8; 0x600];
+        for (at, table) in [(0x20, 0x264), (0x40, 0x200), (0x60, 0x200)] {
+            image[at..at + 16].copy_from_slice(&read(table));
+        }
+        for (table, segment) in [(0x300, 0x50), (0x364, 0x54)] {
+            image[table + 18 * 4 + 2] = segment;
+        }
+        image[0x500..0x530].fill(b'n');
+        image[0x540..0x570].fill(b'e');
+        let release = test_release(EXIT_AT, MAPHEAD_AT, NAMES_AT);
+        let texts = scores_texts(&release, &image, &image).unwrap();
+        let code = vec![0xBB, 72, 0, 0x90, 0x90, 0x90, 0x90, 0x90];
+        assert_eq!(
+            texts.writes,
+            [
+                (0x20, code.clone()),
+                (0x40, code.clone()),
+                (0x60, code),
+                (0x500, SCORES_NAME.to_vec()),
+                (0x540, SCORES_ENTER.to_vec()),
+            ]
+        );
+        // A mod that changes how they are read, or where they are.
+        for at in [0x42, 0x300 + 18 * 4] {
+            let mut patched = image.clone();
+            patched[at] ^= 1;
+            assert_eq!(scores_texts(&release, &image, &patched), None);
+        }
+
+        // Only the high scores' start gets them.
+        let run = super::super::Run {
+            how: super::super::How::Level {
+                exit: Patch {
+                    writes: Vec::new(),
+                    version: None,
+                    note: "",
+                },
+                scores: Some((19, texts.clone())),
+            },
+            ..pack(&with(&[level(4, 9, "")]), PAT).plan(&patch()).unwrap()
+        };
+        let writes = |n| {
+            let start = super::super::Start::Level(super::super::LevelStart {
+                level: n,
+                difficulty: None,
+                pogo: false,
+            });
+            match run.clone().picked(start).how {
+                super::super::How::Level { exit, .. } => exit.writes,
+                _ => unreachable!(),
+            }
+        };
+        assert_eq!(writes(19), texts.writes);
+        assert!(writes(4).is_empty());
     }
 
     #[test]
@@ -1551,6 +1701,12 @@ pub(crate) mod tests {
                 "{folder}: {}",
                 last + 1
             );
+            // The high scores, which Keen 4 has no texts for.
+            if game == "keen4" {
+                let texts = scores_texts(release, &image, &image)
+                    .unwrap_or_else(|| panic!("{folder}: no texts for the high scores"));
+                assert_eq!(texts.writes.len(), 5, "{folder}");
+            }
         }
         assert!(missing.is_empty(), "\n{}", missing.join("\n"));
         assert_eq!(known.len(), RELEASES.len());
@@ -1570,5 +1726,62 @@ pub(crate) mod tests {
         // Inside "Border".
         image[0x14] = 0x12;
         assert_eq!(program_name(&image, 0x10, 1), None);
+    }
+
+    /// The level's end and the high scores' texts, QuickSave and firing
+    /// never write the same byte.
+    #[test]
+    #[ignore = "needs .local/games/versions"]
+    fn beside_quicksave_and_firing() {
+        let mut levels = 0;
+        for &(id, folder, _) in SHIPPED {
+            let game = crate::catalog::game(id).unwrap();
+            let from = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../.local/games/versions")
+                .join(folder);
+            let dirs = [from.as_path()];
+            let exe = Files(&dirs).episode_exe(game).unwrap();
+            let original = crate::patchfile::image(&exe).unwrap();
+            let with = |change: &dyn Fn(&Path)| {
+                let tmp = tempfile::tempdir().unwrap();
+                let to = tmp.path().join(exe.file_name().unwrap());
+                fs::copy(&exe, &to).unwrap();
+                change(tmp.path());
+                crate::patchfile::image(&to).unwrap()
+            };
+            let stack = Stack {
+                own: &from,
+                base: None,
+                install: None,
+                own_files: false,
+            };
+            let episode = &Recipe::Episode;
+            let Some(run) = super::super::any_level(game, episode, &stack) else {
+                continue;
+            };
+            levels += 1;
+            let number = high_scores(id) as u8;
+            assert!(run.shown.levels.contains(&number), "{folder}");
+            let run = run.picked(super::super::Start::Level(super::super::LevelStart {
+                level: number,
+                difficulty: None,
+                pogo: false,
+            }));
+            let alone = [
+                with(&|dir| {
+                    crate::firing::apply(game, episode, dir, crate::firing::SPACE).unwrap();
+                }),
+                with(&|dir| {
+                    crate::quicksave::apply(game, episode, dir).unwrap();
+                }),
+                with(&|dir| super::super::apply(game, episode, dir, &run).unwrap()),
+            ];
+            assert!(alone[2] != original, "{folder}");
+            for (i, was) in original.iter().enumerate() {
+                let writers = alone.iter().filter(|a| a[i] != *was).count();
+                assert!(writers < 2, "{folder}: {i:04X} written twice");
+            }
+        }
+        assert!(levels > 10, "{levels}");
     }
 }

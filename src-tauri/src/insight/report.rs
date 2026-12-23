@@ -408,9 +408,20 @@ pub fn insight(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Insig
     if !opened.worlds
         && let Some(run) = stored::any_level(opened.game, &opened.layers, opened.own_files)
     {
+        // Some mods' high scores have no Keen, whom the game can't do without.
+        let scores_playable = opened.game.engine == Engine::Galaxy
+            && opened
+                .maps()
+                .get(&(galaxy::high_scores(&opened.game.id) as u8))
+                .and_then(|(_, map)| map.planes.get(2))
+                .is_some_and(|info| info.iter().any(|v| matches!(v, 1 | 2)));
         for level in &mut insight.levels {
-            level.playable =
-                level.kind == LevelKind::Level && run.shown.levels.contains(&level.number);
+            level.playable = run.shown.levels.contains(&level.number)
+                && match level.kind {
+                    LevelKind::Level => true,
+                    LevelKind::Scene => scores_playable,
+                    LevelKind::WorldMap => false,
+                };
         }
     }
     Ok(insight)

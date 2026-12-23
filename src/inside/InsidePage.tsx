@@ -232,7 +232,8 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
     l.name ??
     (l.kind === "worldMap"
       ? t("inside.worldMap")
-      : l.kind === "scene"
+      : // The high scores of Keen 4-6 can be played.
+        l.kind === "scene" && !l.playable
         ? t(SCENES[l.number as keyof typeof SCENES] ?? "inside.scene")
         : t("inside.level", { number: l.number }));
   const playing = usePlayLevel(profile, title);
@@ -289,7 +290,7 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
                   <span className="text-xs text-muted">
                     {[
                       l.name !== null && l.kind === "worldMap" && t("inside.worldMap"),
-                      l.name !== null && l.kind === "scene" && t("inside.scene"),
+                      l.name !== null && l.kind === "scene" && !l.playable && t("inside.scene"),
                       t("inside.size", { width: l.width, height: l.height }),
                       kept && t("inside.same"),
                       l.offMap && t("inside.offMap"),

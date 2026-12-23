@@ -167,8 +167,12 @@ so a mod started by one gets no "New levels".
 way, not only a level pack's new ones: a Play button beside each level in the
 list and below its map opens a dialog with the difficulty (Normal at first;
 from the map, the one shown). `new_levels::any_level` says which: every level
-but the high scores' that the program has a name and entry text for, whether
-changed or not. The program must pass the same checks as above (a known
+that the program has a name and entry text for, whether changed or not. The
+high score level is one too, if its map has a Keen. Keen 4 has no texts for
+it (null pointers, which a patch can't fill in, as DOS sets the segments), so
+for that start alone the three places that read them take the last level's,
+rewritten with those of Keen 6 (`galaxy::scores_texts`); where a mod changes
+one of them, the level isn't offered. The program must pass the same checks as above (a known
 release, the exit's spot left alone, no menu program, an executable run
 directly not packed with PKLITE), and mods that generate their levels are
 left out. Starting a level pack's new level takes this way too, so the

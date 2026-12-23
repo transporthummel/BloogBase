@@ -101,7 +101,11 @@ enum How {
     /// Keen 1-3: the world map written, the pogo given.
     World(World),
     /// Keen 4-6: the game exits after the level `/TEDLEVEL` starts.
-    Level { exit: Patch },
+    /// `scores`: what the high score level, of this number, needs besides.
+    Level {
+        exit: Patch,
+        scores: Option<(u8, Patch)>,
+    },
     /// Keen 1-3: the game starts in the level.
     Entry(vorticons::Entry),
 }
@@ -174,10 +178,18 @@ impl Run {
     }
 
     /// The run as `start` asks: Keen 1-3 have the level written into the
-    /// program.
+    /// program, Keen 4 the high score level's texts.
     pub fn picked(mut self, start: Start) -> Run {
-        if let (How::Entry(entry), Start::Level(l)) = (&mut self.how, start) {
-            *entry = entry.picked(l.level, l.pogo);
+        match (&mut self.how, start) {
+            (How::Entry(entry), Start::Level(l)) => *entry = entry.picked(l.level, l.pogo),
+            (How::Level { exit, scores }, Start::Level(l)) => {
+                if let Some((n, texts)) = scores.take()
+                    && n == l.level
+                {
+                    exit.writes.extend(texts.writes);
+                }
+            }
+            _ => {}
         }
         self
     }
@@ -302,7 +314,12 @@ fn any_level_with(
             names: Vec::new(),
             hidden: Vec::new(),
         },
-        how: How::Level { exit: program.exit },
+        how: How::Level {
+            exit: program.exit,
+            scores: program
+                .scores
+                .map(|p| (galaxy::high_scores(&game.id) as u8, p)),
+        },
     })
 }
 
@@ -324,7 +341,10 @@ fn galaxy_plan(
             names: offer.names,
             hidden: offer.hidden,
         },
-        how: How::Level { exit: offer.exit },
+        how: How::Level {
+            exit: offer.exit,
+            scores: None,
+        },
     })
 }
 
@@ -544,7 +564,7 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, run: &Run) -> Result<()> 
     let files = Files(&dirs);
     let run = match &run.how {
         How::World(world) => world,
-        How::Level { exit } => {
+        How::Level { exit, .. } => {
             // A batch file passes the level on to what it runs.
             if let Recipe::Batch { file } = recipe {
                 let path = files
