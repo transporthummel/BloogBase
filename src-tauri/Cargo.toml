@@ -85,6 +85,10 @@ opt-level = 3
 [profile.dev.package.fdeflate]
 opt-level = 3
 
+# And playing music.
+[profile.dev.package.oplon]
+opt-level = 3
+
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
 codegen-units = 1

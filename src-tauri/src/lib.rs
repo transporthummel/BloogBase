@@ -111,6 +111,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::insight_tiles,
             commands::insight_graphics,
             commands::insight_things,
+            commands::insight_sound,
             commands::mods_after_removal,
             commands::delete_screenshot,
             commands::list_videos,
@@ -327,6 +328,11 @@ pub fn run() {
             std::fs::create_dir_all(covers::dir(&paths))?;
             app.asset_protocol_scope()
                 .allow_directory(covers::dir(&paths), false)?;
+            if let Err(e) = insight::sounds::clear(&paths) {
+                tracing::warn!("could not clear the sounds played before: {e}");
+            }
+            app.asset_protocol_scope()
+                .allow_directory(insight::sounds::dir(&paths), false)?;
             app.manage(index);
             app.manage(paths);
             app.manage(db);

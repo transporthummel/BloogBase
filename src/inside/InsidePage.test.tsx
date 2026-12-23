@@ -21,6 +21,7 @@ vi.mock(
   "@tanstack/react-router",
   async () => (await import("../profile/ProfileDetail.mocks")).router,
 );
+vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://${p}` }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 vi.mock("../bindings", async () => {
@@ -37,6 +38,7 @@ vi.mock("../bindings", async () => {
       insightTiles: vi.fn(),
       insightGraphics: vi.fn(),
       insightThings: vi.fn(),
+      insightSound: vi.fn(),
     },
   };
 });
@@ -335,7 +337,12 @@ test("says when the levels can't be read", async () => {
 test("how many sounds and pieces of music are a mod's own", async () => {
   open({
     ...empty,
-    sounds: { sounds: { total: 52, own: 12 }, music: { total: 6, own: 6 } },
+    sounds: {
+      sounds: { total: 52, own: 12 },
+      music: { total: 6, own: 6 },
+      soundList: [],
+      musicList: [],
+    },
   });
   expect(await screen.findByText("52 sounds, 12 of them the mod's own")).toBeVisible();
   expect(screen.getByText("6 pieces of music, all the mod's own")).toBeVisible();
@@ -344,10 +351,79 @@ test("how many sounds and pieces of music are a mod's own", async () => {
 test("a game's sounds, without music in Keen 1", async () => {
   open({
     ...empty,
-    sounds: { sounds: { total: 63, own: null }, music: { total: 0, own: null } },
+    sounds: {
+      sounds: { total: 63, own: null },
+      music: { total: 0, own: null },
+      soundList: [],
+      musicList: [],
+    },
   });
   expect(await screen.findByText("63 sounds")).toBeVisible();
   expect(screen.queryByText(/music,|pieces/)).toBeNull();
+});
+
+const heard = {
+  sounds: { total: 2, own: 1 },
+  music: { total: 2, own: 1 },
+  soundList: [
+    { number: 0, name: null, own: false, adlib: true, speaker: true },
+    { number: 7, name: null, own: true, adlib: false, speaker: true },
+  ],
+  musicList: [
+    { number: 1, title: "Shadowlands", levels: [], own: false, seconds: 21 },
+    { number: 2, title: null, levels: [], own: true, seconds: 125 },
+  ],
+};
+
+test("music and sounds to listen to, the mod's own first", async () => {
+  vi.mocked(commands.insightSound).mockResolvedValue({ status: "ok", data: "x.wav" });
+  vi.stubGlobal(
+    "AudioContext",
+    class {
+      resume = () => Promise.resolve();
+      close = () => Promise.resolve();
+    },
+  );
+  open({ ...empty, sounds: heard });
+  const music = await screen.findByRole("list", { name: "Music" });
+  const rows = within(music).getAllByRole("listitem");
+  expect(rows[0]).toHaveTextContent(/Piece 2.*new.*2:05/);
+  expect(rows[1]).toHaveTextContent(/Shadowlands.*0:21/);
+  expect(rows[1]).not.toHaveTextContent("new");
+  await userEvent.click(screen.getByRole("button", { name: "Play: Shadowlands" }));
+  expect(commands.insightSound).toHaveBeenLastCalledWith(profile.id, null, "music", 1);
+
+  await userEvent.click(screen.getByRole("button", { name: "Listen to the sounds" }));
+  // The AdLib card doesn't play this one, the PC speaker does.
+  expect(screen.getByRole("button", { name: "Play: Sound 7" })).toBeDisabled();
+  await userEvent.click(screen.getByRole("button", { name: "Play: Sound 0" }));
+  expect(commands.insightSound).toHaveBeenLastCalledWith(profile.id, null, "adlib", 0);
+  await userEvent.click(screen.getByRole("button", { name: "PC Speaker" }));
+  await userEvent.click(screen.getByRole("button", { name: "Play: Sound 7" }));
+  expect(commands.insightSound).toHaveBeenLastCalledWith(profile.id, null, "speaker", 7);
+});
+
+test("music of a Keen 1-3 mod by its file, with its levels", async () => {
+  const levels = [
+    { level: 2, note: "Carrot Village" },
+    { level: 80, note: null },
+  ];
+  open({
+    ...empty,
+    sounds: {
+      sounds: { total: 1, own: 0 },
+      music: { total: 1, own: 1 },
+      soundList: [{ number: 6, name: "KEENJUMPSND", own: false, adlib: false, speaker: true }],
+      musicList: [{ number: 1, title: "mst02", levels, own: true, seconds: 60 }],
+    },
+  });
+  expect(await screen.findByText("Level 2 (Carrot Village) · World map")).toBeVisible();
+  // Its patch file may say nothing about sound.
+  expect(screen.getByText("New sounds or music")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Listen to the sounds" }));
+  // Only the PC speaker plays them: nothing to choose.
+  expect(screen.queryByRole("button", { name: "AdLib" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Play: KEENJUMPSND" })).toBeEnabled();
 });
 
 test("enemies and items in all levels and in one", async () => {

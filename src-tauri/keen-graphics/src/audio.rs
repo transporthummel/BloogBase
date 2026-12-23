@@ -9,13 +9,58 @@ use crate::Error;
 use crate::egagraph::read_offset;
 use crate::huffman::{self, Dictionary};
 
-/// As stored, unpacked; to compare and count.
+/// Unpacked, to compare, count and play ([`crate::synth`]).
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Audio {
-    /// By number, as the PC speaker and the AdLib card play it, one after
-    /// the other; empty where a slot is.
-    pub sounds: Vec<Vec<u8>>,
+    /// By number; empty where a slot is.
+    pub sounds: Vec<Sound>,
+    /// What the AdLib card is told, without the length before it.
     pub music: Vec<Vec<u8>>,
+}
+
+/// A sound as the PC speaker and the AdLib card play it.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct Sound {
+    /// Only Keen 1-3 have names.
+    pub name: Option<String>,
+    /// A sound of a lower one doesn't interrupt it; not read in Keen 1-3.
+    pub priority: u16,
+    /// What the timer's clock is divided by at each step, 0 for silence.
+    pub speaker: Vec<u16>,
+    /// The instrument, the octave and a pitch for each step; none in Keen
+    /// 1-3.
+    pub adlib: Vec<u8>,
+}
+
+impl Sound {
+    /// `speaker` and `adlib` as a chunk each.
+    fn from_galaxy(speaker: Vec<u8>, adlib: Vec<u8>) -> Sound {
+        let speaker = played(speaker, 4, SPEAKER);
+        let adlib = played(adlib, 4, ADLIB);
+        Sound {
+            name: None,
+            priority: speaker
+                .get(4..6)
+                .map_or(0, |p| u16::from_le_bytes([p[0], p[1]])),
+            speaker: speaker
+                .get(SPEAKER..)
+                .unwrap_or_default()
+                .iter()
+                .map(|s| u16::from(*s) * 60)
+                .collect(),
+            adlib: adlib.get(SPEAKER..).unwrap_or_default().to_vec(),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.speaker.is_empty() && self.adlib.is_empty()
+    }
+
+    /// Whether it plays the same, whatever it's called.
+    pub fn plays_like(&self, other: &Sound) -> bool {
+        (self.priority, &self.speaker, &self.adlib)
+            == (other.priority, &other.speaker, &other.adlib)
+    }
 }
 
 /// Unpacks a chunk.
@@ -59,11 +104,12 @@ impl Audio {
             .iter()
             .find(|c| c.len() > 4)
             .ok_or(Error::Format("no sounds"))?;
-        // Mods may leave them unpacked and patch the program to match.
-        let read: Box<Read> = if is_pc_sound(first) {
-            Box::new(<[u8]>::to_vec)
-        } else if sized(first).is_some_and(is_pc_sound) {
+        // Mods may leave them unpacked and patch the program to match. One
+        // after its size looks like a longer one without.
+        let read: Box<Read> = if sized(first).is_some_and(is_pc_sound) {
             Box::new(|c| sized(c).unwrap_or_default().to_vec())
+        } else if is_pc_sound(first) {
+            Box::new(<[u8]>::to_vec)
         } else {
             let dict = huffman::candidates(image)
                 .filter_map(|at| Dictionary::parse(&image[at..]).ok())
@@ -74,15 +120,12 @@ impl Audio {
         let (count, music_at) = kinds(&chunks, &read);
         Ok(Audio {
             sounds: (0..count)
-                .map(|n| {
-                    let pc = played(read(chunks[n]), 4, SPEAKER);
-                    [pc, played(read(chunks[count + n]), 4, ADLIB)].concat()
-                })
+                .map(|n| Sound::from_galaxy(read(chunks[n]), read(chunks[count + n])))
                 .collect(),
             music: chunks[music_at..]
                 .iter()
                 .filter(|c| !c.is_empty())
-                .map(|c| played(read(c), 2, 2))
+                .map(|c| song(read(c)))
                 .collect(),
         })
     }
@@ -156,6 +199,51 @@ fn played(mut chunk: Vec<u8>, word: usize, head: usize) -> Vec<u8> {
     chunk
 }
 
+/// The music in `chunk` or a file, without its length and what tools leave
+/// after it.
+pub fn song(mut chunk: Vec<u8>) -> Vec<u8> {
+    if chunk.starts_with(b"KMF\x1A") {
+        return from_kmf(&chunk);
+    }
+    let Some(&[low, high, a, b, register, ..]) = chunk.first_chunk::<8>() else {
+        return Vec::new();
+    };
+    let len = usize::from(u16::from_le_bytes([low, high]));
+    // Files without a length start with a pair of zeros and no wait.
+    if len == 0 || len + 2 > chunk.len() {
+        return chunk;
+    }
+    // The Keen 4 demo has a length twice as wide, and the first register
+    // right after it.
+    let wide = [a, b] == [0, 0] && register >= 0x20 && len + 4 <= chunk.len();
+    let head = if wide { 4 } else { 2 };
+    chunk.truncate(head + len);
+    chunk.drain(..head);
+    chunk
+}
+
+/// The music of Foray in the Forest, shorter by writing each wait once:
+/// after the rate and the size how many registers to set, how long to wait
+/// after, and the registers with their values.
+fn from_kmf(chunk: &[u8]) -> Vec<u8> {
+    let size = chunk
+        .get(6..8)
+        .map_or(0, |s| u16::from_le_bytes([s[0], s[1]]));
+    let mut rest = chunk.get(8..).unwrap_or_default();
+    rest = &rest[..rest.len().min(size.into())];
+    let mut out = Vec::new();
+    while let Some((&[count, wait], after)) = rest.split_first_chunk() {
+        let (pairs, after) = after.split_at(after.len().min(usize::from(count) * 2));
+        for pair in pairs.as_chunks::<2>().0 {
+            out.extend([pair[0], pair[1], 0, 0]);
+        }
+        // Register 0 does nothing.
+        out.extend([0, 0, wait, 0]);
+        rest = after;
+    }
+    out
+}
+
 /// A chunk stored as it is after its size.
 fn sized(chunk: &[u8]) -> Option<&[u8]> {
     let (len, rest) = chunk.split_first_chunk::<4>()?;
@@ -210,10 +298,13 @@ fn kinds(chunks: &[&[u8]], read: &Read) -> (usize, usize) {
     (count, count * 2)
 }
 
+/// The names tools give to unused slots.
+const UNNAMED: &str = "__UnNamed__";
+
 /// Each sound's samples up to the end mark; `None` where `data` isn't a
 /// sound file. How many there are tells the start of the first, right after
 /// the list.
-fn sounds(data: &[u8]) -> Option<Vec<Vec<u8>>> {
+fn sounds(data: &[u8]) -> Option<Vec<Sound>> {
     let word = |at: usize| {
         Some(usize::from(u16::from_le_bytes([
             *data.get(at)?,
@@ -226,11 +317,26 @@ fn sounds(data: &[u8]) -> Option<Vec<Vec<u8>>> {
         return None;
     }
     let count = first / 16 - 1;
-    let sounds: Vec<Vec<u8>> = (1..=count)
+    let sounds: Vec<Sound> = (1..=count)
         .map(|n| {
             let samples = data.get(word(n * 16)?..)?.as_chunks::<2>().0;
             let end = samples.iter().position(|s| *s == [0xFF, 0xFF])?;
-            Some(samples[..end].concat())
+            let name = data.get(n * 16 + 4..n * 16 + 16)?;
+            let name = name.split(|b| *b == 0).next()?;
+            let name = str::from_utf8(name).ok().map(str::trim);
+            let readable = |n: &&str| {
+                !n.is_empty()
+                    && *n != UNNAMED
+                    && n.bytes().all(|b| b.is_ascii_graphic() || b == b' ')
+            };
+            Some(Sound {
+                name: name.filter(readable).map(str::to_string),
+                speaker: samples[..end]
+                    .iter()
+                    .map(|s| u16::from_le_bytes(*s))
+                    .collect(),
+                ..Sound::default()
+            })
         })
         .map(Option::unwrap_or_default)
         .collect();
@@ -257,11 +363,44 @@ mod tests {
         chunk
     }
 
-    fn sound(sample: u8) -> Vec<u8> {
-        [&pc(sample)[..7], &adlib(sample)[..24]].concat()
+    fn sound(sample: u8) -> Sound {
+        Sound {
+            name: None,
+            priority: 5,
+            speaker: vec![u16::from(sample) * 60],
+            adlib: [&[9; 17][..], &[sample]].concat(),
+        }
     }
 
     const MUSIC: [u8; 9] = [4, 0, 1, 2, 3, 4, b'M', b'U', b'S'];
+
+    #[test]
+    fn music_of_foray_in_the_forest() {
+        let mut chunk = b"KMF\x1A".to_vec();
+        chunk.extend([0x30, 2, 8, 0]);
+        chunk.extend([2, 5, 0xA0, 1, 0xB0, 2, 0, 7]);
+        chunk.extend(b"rest");
+        let units = [[0xA0, 1, 0, 0], [0xB0, 2, 0, 0], [0, 0, 5, 0], [0, 0, 7, 0]];
+        assert_eq!(song(chunk), units.concat());
+        assert!(song(b"KMF\x1A".to_vec()).is_empty());
+    }
+
+    #[test]
+    fn music_has_a_length_of_either_size_or_none() {
+        let data = [0xA8, 0xB2, 0, 0, 0xB8, 6, 1, 0];
+        let zeros = [0, 0, 0, 0, 0xBD, 0, 0, 0];
+        // K5T07 waits right at the start.
+        let waits = [0, 0, 1, 0, 0xBD, 0, 0, 0];
+        for data in [data, zeros, waits] {
+            let chunk = [&[8, 0], &data[..], b"MOASIS\0"].concat();
+            assert_eq!(song(chunk), data);
+        }
+        // The Keen 4 demo's.
+        let chunk = [&[8, 0, 0, 0], &data[..], b"MOASIS\0"].concat();
+        assert_eq!(song(chunk), data);
+        assert_eq!(song(zeros.to_vec()), zeros);
+        assert_eq!(song(vec![4, 0, 1]), []);
+    }
 
     fn file(chunks: &[Vec<u8>]) -> (Vec<u8>, Vec<u8>) {
         let mut head = vec![0; 4];
@@ -291,7 +430,7 @@ mod tests {
             let audio = Audio::from_galaxy(&data, head, &exe).unwrap();
             assert_eq!(audio.sounds.len(), 2);
             assert_eq!(audio.sounds[1], sound(8));
-            assert_eq!(audio.music, [&MUSIC[..6]]);
+            assert_eq!(audio.music, [&MUSIC[2..6]]);
         }
         // Each after its size, without a dictionary.
         let sized: Vec<Vec<u8>> = [pc(7), adlib(7), none(), MUSIC.to_vec()]
@@ -302,7 +441,21 @@ mod tests {
         let (data, head) = file(&[sized[0].clone(), sized[1].clone(), none(), sized[2].clone()]);
         let audio = Audio::from_galaxy(&data, Some(&head), &[]).unwrap();
         assert_eq!(audio.sounds, [sound(7)]);
-        assert_eq!(audio.music, [&MUSIC[..6]]);
+        assert_eq!(audio.music, [&MUSIC[2..6]]);
+        // Secret of the Sorcerer's first one: its size and what follows look
+        // like a sound of 11 samples.
+        let first = [&[4, 0, 0, 0, 20, 0][..], &[0x87; 4], &[0]].concat();
+        let chunks = [first, adlib(7), MUSIC.to_vec()]
+            .map(|c| [&(c.len() as u32).to_le_bytes(), &*c].concat());
+        let (data, head) = file(&[
+            chunks[0].clone(),
+            chunks[1].clone(),
+            none(),
+            chunks[2].clone(),
+        ]);
+        let audio = Audio::from_galaxy(&data, Some(&head), &[]).unwrap();
+        assert_eq!(audio.sounds[0].speaker, [0x87 * 60; 4]);
+        assert_eq!(audio.music, [&MUSIC[2..6]]);
         // Keen Dreams has no music.
         let (data, head) = file(&[pc(7), pc(8), adlib(7), adlib(8)]);
         let audio = Audio::from_galaxy(&data, Some(&head), &[]).unwrap();
@@ -330,12 +483,19 @@ mod tests {
     fn keen_1_sounds_end_at_their_mark() {
         let mut file = b"SND\0".to_vec();
         file.extend([54, 0, 0x3C, 0, 2, 0, 0, 0, 0, 0, 0, 0]);
-        for start in [48u8, 52] {
+        for (start, name) in [(48u8, b"KEENJUMPSND\0"), (52, b"__UnNamed__\0")] {
             file.extend([start, 0, 1, 8]);
-            file.extend([0; 12]);
+            file.extend(name);
         }
         file.extend([1, 2, 0xFF, 0xFF, 0xFF, 0xFF]);
-        let sounds = vec![vec![1, 2], vec![]];
+        let sounds = [
+            Sound {
+                name: Some("KEENJUMPSND".into()),
+                speaker: vec![0x201],
+                ..Sound::default()
+            },
+            Sound::default(),
+        ];
         assert_eq!(Audio::from_vorticons(&file).unwrap().sounds, sounds);
         // Keen 2 and 3 have it in the program, past a text that only looks
         // like it.

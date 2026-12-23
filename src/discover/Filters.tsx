@@ -6,7 +6,7 @@ import { GameTile } from "./GameTile";
 import { NO_GAME } from "./fit";
 
 /** A pill that's on or off; on, it takes the green tint of the player's own state. */
-function Chip({
+export function Chip({
   on,
   onClick,
   hint,

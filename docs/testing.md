@@ -206,6 +206,22 @@ mod they're played with instead of being played over it, and source mods that
 play like one, are declared by their KeenWiki page in `DECLARED_LEVEL_PACKS`
 (`insight/stored.rs`).
 
+### Sounds and music of the installed games and mods
+
+```sh
+cd src-tauri
+cargo test --lib insight::sounds::tests::installed_sounds -- --ignored --nocapture
+BLOOGBASE_PROFILES=kube,keen4-1 cargo test --lib insight::sounds::tests::installed_sounds -- --ignored --nocapture
+```
+
+Plays every sound and piece of music in `.local/dev-data` once, without
+sending it to the speakers, and lists those that are silent or run into the
+limit of 10 minutes; many of them in one mod mean its files are read wrongly.
+All of them take over a minute, so name a few profiles while working on it.
+As of 2026-12-23 it can't read Keen Dreams Gold Edition, Operation Station
+Infiltration and Revival of Bliss, and single silent pieces are left in Kube,
+Space Evaders, The Kreeg Crisis and Atroxian Realm.
+
 ### What's inside the installed games and mods
 
 ```sh

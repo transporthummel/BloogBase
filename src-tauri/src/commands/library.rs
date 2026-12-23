@@ -12,6 +12,7 @@ use crate::db::Db;
 use crate::error::CommandResult;
 use crate::free_games::{self, FreeGame};
 use crate::insight::pictures::{self, GraphicsSheets, TileSheets};
+use crate::insight::sounds::{self, SoundKind};
 use crate::insight::things::{self, Things};
 use crate::insight::{self, Insight};
 use crate::jobs::{self, Job, JobKind};
@@ -188,6 +189,25 @@ pub async fn insight_graphics(
     variant: Option<String>,
 ) -> CommandResult<GraphicsSheets> {
     blocking(move || pictures::graphics(&app.state::<Db>(), &profile_id, variant.as_deref())).await
+}
+
+/// Sound or piece of music `number` of the profile's game or mod as a WAV
+/// file; the page plays it through the asset protocol.
+#[tauri::command]
+pub async fn insight_sound(
+    app: AppHandle,
+    profile_id: String,
+    variant: Option<String>,
+    kind: SoundKind,
+    number: u32,
+) -> CommandResult<String> {
+    blocking(move || {
+        let paths = app.state::<AppPaths>();
+        let db = app.state::<Db>();
+        let path = sounds::play(&paths, &db, &profile_id, variant.as_deref(), kind, number)?;
+        Ok(path.to_string_lossy().into_owned())
+    })
+    .await
 }
 
 /// The enemies and items in the levels of the profile's game or mod.

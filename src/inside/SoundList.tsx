@@ -1,0 +1,217 @@
+import { convertFileSrc } from "@tauri-apps/api/core";
+import type { TFunction } from "i18next";
+import { LoaderCircle, Pause, Play } from "lucide-react";
+import { useEffect, useReducer, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  commands,
+  type Piece,
+  type Profile,
+  type SoundInfo,
+  type SoundKind,
+  type Sounds,
+} from "../bindings";
+import { Chip } from "../discover/Filters";
+import { errorMessage } from "../errors";
+import { unwrap } from "../ipc";
+import { useProfiles } from "../library/queries";
+import { formatDuration } from "../profile/captures";
+import { Badge } from "../ui/Badge";
+import { Disclosure } from "../ui/Disclosure";
+import { Notice } from "../ui/Notice";
+import { SoundPlayer } from "./player";
+
+/** A player that ends with the page, and when a game starts. */
+function usePlayer() {
+  const [, changed] = useReducer((n: number) => n + 1, 0);
+  const [player] = useState(() => new SoundPlayer(changed));
+  useEffect(() => () => player.destroy(), [player]);
+  const running = useProfiles().data?.some((p) => p.running) ?? false;
+  useEffect(() => {
+    if (running) player.stop();
+  }, [running, player]);
+  // The position moves along.
+  const { playing } = player;
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(changed, 200);
+    return () => clearInterval(timer);
+  }, [playing]);
+  return player;
+}
+
+/** The mod's own first, where some are the game's. */
+const ownFirst = <T extends { own?: boolean | null }>(list: T[]) => [
+  ...list.filter((l) => l.own),
+  ...list.filter((l) => !l.own),
+];
+
+/** The music and sounds of a game or mod, to listen to. */
+export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sounds }) {
+  const { t } = useTranslation();
+  const player = usePlayer();
+  const { musicList, soundList } = sounds;
+  const both = soundList.some((s) => s.adlib) && soundList.some((s) => s.speaker);
+  const [chosen, setChosen] = useState<"adlib" | "speaker">("adlib");
+  const kind = both || soundList.some((s) => s[chosen]) ? chosen : "speaker";
+  const play = (kind: SoundKind, number: number) => {
+    const variant = profile.activeVariant?.id ?? null;
+    void player.play(`${kind} ${number}`, async () =>
+      convertFileSrc(await unwrap(commands.insightSound(profile.id, variant, kind, number))),
+    );
+  };
+  // Where all are the mod's own, the count above says so once.
+  const mixed = (list: { own?: boolean | null }[]) =>
+    list.some((l) => l.own) && list.some((l) => !l.own);
+  return (
+    <>
+      {!!player.error && <Notice tone="error">{errorMessage(t, player.error)}</Notice>}
+      {musicList.length > 0 && (
+        <ul className="grid gap-2" aria-label={t("settings.music")}>
+          {ownFirst(musicList).map((piece) => (
+            <MusicRow
+              key={piece.number}
+              piece={piece}
+              marked={!!piece.own && mixed(musicList)}
+              player={player}
+              onPlay={() => play("music", piece.number)}
+            />
+          ))}
+        </ul>
+      )}
+      {soundList.length > 0 && (
+        <Disclosure title={t("inside.listen")} level={3}>
+          {both && (
+            <div role="group" aria-label={t("inside.soundCard")} className="flex flex-wrap gap-2">
+              <Chip on={kind === "adlib"} onClick={() => setChosen("adlib")}>
+                AdLib
+              </Chip>
+              <Chip on={kind === "speaker"} onClick={() => setChosen("speaker")}>
+                PC Speaker
+              </Chip>
+            </div>
+          )}
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2">
+            {ownFirst(soundList).map((sound) => (
+              <li key={sound.number} className="grid">
+                <SoundButton
+                  sound={sound}
+                  marked={!!sound.own && mixed(soundList)}
+                  playing={player.current === `${kind} ${sound.number}` && player.playing}
+                  silent={!sound[kind]}
+                  onPlay={() => play(kind, sound.number)}
+                />
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      )}
+    </>
+  );
+}
+
+/** Where in Keen 1-3 a piece plays, with what the author wrote beside it. */
+function levelsOf(t: TFunction, { levels }: Piece) {
+  return levels
+    .map(({ level, note }) => {
+      const name =
+        level === 80
+          ? t("inside.worldMap")
+          : level === 81
+            ? t("inside.ending")
+            : level === 90
+              ? t("inside.titleAndMenus")
+              : t("inside.level", { number: level });
+      return note ? `${name} (${note})` : name;
+    })
+    .join(" · ");
+}
+
+function MusicRow({
+  piece,
+  marked,
+  player,
+  onPlay,
+}: {
+  piece: Piece;
+  marked: boolean;
+  player: SoundPlayer;
+  onPlay: () => void;
+}) {
+  const { t } = useTranslation();
+  const title = piece.title ?? t("inside.piece", { number: piece.number });
+  const current = player.current === `music ${piece.number}`;
+  const playing = current && player.playing;
+  const Icon = current && player.loading ? LoaderCircle : playing ? Pause : Play;
+  const levels = levelsOf(t, piece);
+  return (
+    <li className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2">
+      <button
+        type="button"
+        aria-label={t(playing ? "inside.pauseSound" : "inside.playSound", { name: title })}
+        onClick={() => (current && !player.loading ? player.toggle() : onPlay())}
+        className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-raised shadow-key transition hover:border-muted active:translate-y-px active:shadow-key-down active:duration-0"
+      >
+        <Icon
+          className={`size-4 ${Icon === LoaderCircle ? "animate-spin motion-reduce:animate-none" : ""}`}
+          aria-hidden
+        />
+      </button>
+      <span className="grid min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold break-words">{title}</span>
+          {marked && <Badge>{t("inside.new")}</Badge>}
+        </span>
+        {levels && <span className="text-xs text-muted">{levels}</span>}
+        {current && !player.loading && (
+          <input
+            type="range"
+            min={0}
+            max={player.duration}
+            step="any"
+            value={player.time}
+            onChange={(e) => player.seek(Number(e.target.value))}
+            aria-label={t("videos.position")}
+            className="mt-1 w-full accent-accent"
+          />
+        )}
+      </span>
+      <span className="text-sm text-muted tabular-nums">
+        {current && !player.loading && `${formatDuration(Math.floor(player.time))} / `}
+        {formatDuration(piece.seconds)}
+      </span>
+    </li>
+  );
+}
+
+function SoundButton({
+  sound,
+  marked,
+  playing,
+  silent,
+  onPlay,
+}: {
+  sound: SoundInfo;
+  marked: boolean;
+  playing: boolean;
+  /** Nothing to hear of it on the chosen card. */
+  silent: boolean;
+  onPlay: () => void;
+}) {
+  const { t } = useTranslation();
+  const name = sound.name ?? t("inside.soundNumber", { number: sound.number });
+  return (
+    <button
+      type="button"
+      onClick={onPlay}
+      disabled={silent}
+      aria-label={t("inside.playSound", { name })}
+      title={silent ? t("inside.silent") : undefined}
+      className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-left text-sm transition hover:border-muted hover:bg-surface-raised disabled:pointer-events-none disabled:opacity-50"
+    >
+      <Play className={`size-4 shrink-0 ${playing ? "text-accent" : ""}`} aria-hidden />
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      {marked && <Badge>{t("inside.new")}</Badge>}
+    </button>
+  );
+}

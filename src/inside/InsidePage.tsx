@@ -27,6 +27,7 @@ import { PageHeader } from "../ui/PageHeader";
 import { useExportLevels } from "./exportLevels";
 import { GraphicsSheets } from "./GraphicsSheets";
 import { LevelMap, type LevelView } from "./LevelMap";
+import { SoundList } from "./SoundList";
 import { ThingList } from "./Things";
 import { TileSheets } from "./TileSheets";
 import { useThings } from "./useThings";
@@ -137,6 +138,7 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
           ) : (
             <p className="text-sm">{t("inside.soundText")}</p>
           )}
+          {insight.sounds && <SoundList profile={profile} sounds={insight.sounds} />}
           <Files names={files.sound} />
         </Section>
       )}
@@ -193,7 +195,7 @@ function Summary({ profile, insight }: { profile: Profile; insight: Insight }) {
     (worldMap?.change === "changed" || worldMap?.change === "new") && t("inside.newWorldMap"),
     insight.newTitle && t("inside.newTitle"),
     !!insight.contents?.graphics && t("inside.newGraphics"),
-    !!insight.contents?.sound && t("inside.newSound"),
+    (!!insight.contents?.sound || !!insight.sounds?.music.own) && t("inside.newSound"),
   ].filter((f): f is string => !!f);
   if (facts.length === 0) return null;
   return (

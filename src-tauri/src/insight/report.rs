@@ -277,6 +277,21 @@ impl Opened {
         maps
     }
 
+    /// Its sounds and music.
+    pub fn sounds(&self) -> Option<sounds::Found> {
+        let dirs = self.dirs();
+        let files = Files(&dirs);
+        let run = Run::new(self.game, self.recipe(), &files, self.version);
+        // The names of its files only help to find them faster or where they
+        // have one of their own.
+        let changes = stored::changes(self.game, &self.layers).ok();
+        let own = match &self.layers.mod_layer {
+            Some(_) => changes.map(|(_, c)| c.sound).unwrap_or_default(),
+            None => Vec::new(),
+        };
+        run.sounds(self.game, &files, &own)
+    }
+
     /// Its program and levels, to tell what is in them; `None` where the
     /// program is a source mod's, which has numbers of its own.
     pub fn program(&self) -> Option<Program> {
@@ -477,13 +492,7 @@ fn read(
         }
         None => (None, Changes::default()),
     };
-    let sounds = sounds::read(
-        game,
-        &files,
-        [run.image.as_deref(), run.original.as_deref()],
-        run.named("audio"),
-        &changes.sound,
-    );
+    let sounds = run.sounds(game, &files, &changes.sound);
     let mut below_sounds = None;
     let below = (!below_dirs.is_empty()).then(|| {
         let files = Files(&below_dirs);
@@ -517,7 +526,7 @@ fn read(
         levels,
         new_title: None,
         contents,
-        sounds: sounds.map(|s| sounds::count(&s, below_sounds.as_ref())),
+        sounds: sounds.map(|s| sounds::list(game, &s, below_sounds.as_ref())),
         files: changes,
         texts: run.texts(),
         patches: run.count("patch"),
@@ -621,6 +630,12 @@ impl Run {
             patch,
             directives,
         }
+    }
+
+    /// The sounds and music it plays; `own`: the files of the mod with them.
+    fn sounds(&self, game: &Game, files: &Files, own: &[String]) -> Option<sounds::Found> {
+        let images = [self.image.as_deref(), self.original.as_deref()];
+        sounds::read(game, files, images, self.named("audio"), own)
     }
 
     /// The first word after the directive `name`.

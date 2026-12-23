@@ -97,6 +97,11 @@ export const commands = {
 	/** The enemies and items in the levels of the profile's game or mod. */
 	insightThings: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<Things, CommandError>(__TAURI_INVOKE("insight_things", { profileId, variant }, options)),
 	/**
+	 * Sound or piece of music `number` of the profile's game or mod as a WAV
+	 * file; the page plays it through the asset protocol.
+	 */
+	insightSound: (profileId: string, variant: string | null, kind: SoundKind, number: number, options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("insight_sound", { profileId, variant, kind, number }, options)),
+	/**
 	 * Where the mods played on `install_id` go when it is removed without
 	 * them: the removal dialog of one of several versions names it.
 	 */
@@ -1582,6 +1587,18 @@ export type Part = {
 	size: number,
 };
 
+/**  A piece of music. */
+export type Piece = {
+	/**  From 1. */
+	number: number,
+	/**  A known one's title, else the name of its file. */
+	title?: string | null,
+	/**  The levels of Keen 1-3 it plays in. */
+	levels: SongLevel[],
+	own?: boolean | null,
+	seconds: number,
+};
+
 /**  How many there are in a level when playing on easy, normal and hard. */
 export type Places = {
 	level: number,
@@ -2010,12 +2027,37 @@ export type Sheet = {
 	compared: boolean,
 };
 
+export type SongLevel = {
+	/**  80 the world map, 81 the ending, 90 the title and menus. */
+	level: number,
+	/**  What the mod's author wrote beside it: the level or the piece. */
+	note?: string | null,
+};
+
 export type SoundDevice = "pcSpeaker" | "soundBlaster";
+
+export type SoundInfo = {
+	/**  As patches count them: from 1 in Keen 1-3, else from 0. */
+	number: number,
+	/**  As the file has it, "KEENJUMPSND"; only in Keen 1-3. */
+	name?: string | null,
+	/**  As in [`Count::own`]. */
+	own?: boolean | null,
+	/**  What there is to hear of it. */
+	adlib: boolean,
+	speaker: boolean,
+};
+
+/**  What of a sound or piece of music to play. */
+export type SoundKind = "music" | "adlib" | "speaker";
 
 export type Sounds = {
 	sounds: Count,
-	/**  None at all in Keen 1-3 and Keen Dreams. */
+	/**  None at all in Keen Dreams, and in Keen 1-3 without a mod's. */
 	music: Count,
+	/**  Those there are, by number. */
+	soundList: SoundInfo[],
+	musicList: Piece[],
 };
 
 /**  Sizes in bytes. Floats, as JavaScript numbers can't hold every u64. */
