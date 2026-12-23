@@ -162,7 +162,7 @@ pub fn plan(game: &catalog::Game, layers: &Layers, own_files: bool) -> Option<ne
     )
 }
 
-/// How any one level of the Keen 4-6 game or mod in `layers` is started on
+/// How any one level of the game or mod in `layers` is started on
 /// its own; `None` where it can't be. `own_files` as for [`plan`].
 pub fn any_level(
     game: &catalog::Game,

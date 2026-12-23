@@ -107,7 +107,8 @@ It's offered when:
 3. the world map reads (a size a few bytes short is filled with 0);
 4. the pack changes some, but not all, of the reached levels;
 5. the pogo patch, where it's needed, can be applied: through a patch file
-   it goes into a `%version` section; an episode executable run directly
+   it goes into a `%version` section if the file has sections (the old
+   CK1PATCH many mods ship writes nothing after one); an episode executable run directly
    must be LZEXE-packed, as for custom patches;
 6. no patch of the mod or the mod below writes to the pogo's start value
    or changes how done levels are marked.
@@ -138,7 +139,7 @@ runs `TED5.EXE` and hangs. The run patches the game:
 
 Both come from a table per release (`galaxy::RELEASES`), found by the
 SHA-256 of the unpacked load image; through a patch file they go into its
-`%version` section.
+`%version` section, if it has sections.
 
 Offered are the levels the pack changes (from `MAPHEAD` and `GAMEMAPS`, per
 map, against the layers below), but not:
@@ -174,6 +175,24 @@ left out. Starting a level pack's new level takes this way too, so the
 composed folder is the same for both. A game alone gets a composed folder
 for such a start; the next usual one runs from its own files again, or
 rebuilds the folder.
+
+Keen 1 has it too, by a way of its own (`new_levels/vorticons.rs`): its
+releases can't start in a level, so the launch's copy gets a patch of 29
+bytes. A new game is set up as ever, but the title is skipped, and the world
+map, shown for a moment with the "Keens left" window, goes into the level.
+A level lost starts again until no Keens are left; a level done, "Quit to
+Title" and the last Keen lost lead to the high scores and then to DOS. The
+level's number and the pogo, which the dialog asks for (ticked at first) in
+place of the difficulty, are written into the program, so each choice is a
+composed folder of its own.
+
+The code goes where such a run never gets: the title's loop and the wait
+with the window open. One-button firing and QuickSave use neither
+(`beside_quicksave_and_firing`), and `DemoLoop`'s call of `WorldMap` stays,
+since QuickLoad knows it by its address. It takes v1.31, one program (through
+a launcher as well), a mod that leaves those places alone, and levels 1 to
+16: the game keeps no more as done, and a higher number would be written into
+Keen's lives.
 
 Keen Dreams has none: v1.0 ignores `/TEDLEVEL`, and 1.13 starts through a
 menu that doesn't pass arguments on.

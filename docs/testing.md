@@ -231,8 +231,8 @@ cargo test --lib insight::report::tests::installed -- --ignored --nocapture
 
 Reads every game and mod in `.local/dev-data` as the "What's inside" page does
 (`src-tauri/src/insight/report.rs`) and prints how many levels each has and how
-many can be started on their own (Keen 4-6) and are new or changed, those
-with the fewest first. None may fail, and it
+many can be started on their own (Keen 1 and 4-6) and are new or changed,
+those with the fewest first. None may fail, and it
 takes seconds. Look at those with 0 levels: as of 2026-12-21 that's Revival of
 Bliss, whose root holds only a launcher, Keen Meets the Meats and The Grand
 Intelligence Gold.
@@ -279,6 +279,7 @@ BLOOGBASE_EXPORT=keen4-1 BLOOGBASE_EXPORT_TO=../.local/tmp \
 cd src-tauri
 cargo test --lib insight::stored::tests::new_levels_of_installed_packs -- --ignored --nocapture
 cargo test --lib new_levels::release -- --ignored
+cargo test --lib new_levels::vorticons -- --ignored
 cargo test --lib new_levels::galaxy -- --ignored
 ```
 
@@ -291,11 +292,13 @@ the game shows, and which of them the world map doesn't lead to. `.local/LEVEL_P
 1-3: 44 of 73 packs, 4 with the pogo, as of 2026-12-07; Keen 4-6: 11 of 16,
 as of 2026-12-08).
 The second checks the table of Keen 1-3 releases (`new_levels/release.rs`:
-tile info, the pogo's start value, the "done" tiles), the third that of
+tile info, the pogo's start value, the "done" tiles), the third where Keen 1's level start goes
+(`new_levels/vorticons.rs`) and that it leaves QuickSave and one-button firing
+alone, the fourth that of
 Keen 4-6 (`new_levels/galaxy.rs`: the exit patch's spot, the map header
 linked in, the level names, the places that end a level like a game)
 against the executables in
-`.local/games/versions`; run them after adding a release. The third prints
+`.local/games/versions`; run them after adding a release. The fourth prints
 the entry for a release it doesn't know.
 
 ## Mod index

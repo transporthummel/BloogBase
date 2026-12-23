@@ -5,11 +5,13 @@
 //! marks done levels, and, for the pogo, the episode's start value patched.
 //! Where the pack keeps the game's world map, Keen starts by its nearest
 //! new level. Keen 4-6: one new level, picked at the start (`galaxy`).
+//! "What's inside" starts any one level, in Keen 1 too (`vorticons`).
 
 pub(crate) mod galaxy;
 pub(crate) mod map;
 mod reach;
 mod release;
+mod vorticons;
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -65,12 +67,17 @@ pub enum LevelDifficulty {
     Hard,
 }
 
-/// The Keen 4-6 level a run starts, picked by the player.
+/// The level a run starts, picked by the player.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelStart {
     pub level: u8,
-    pub difficulty: LevelDifficulty,
+    /// Keen 4-6: Normal if not given.
+    #[serde(default)]
+    pub difficulty: Option<LevelDifficulty>,
+    /// Keen 1: Keen has the pogo.
+    #[serde(default)]
+    pub pogo: bool,
 }
 
 /// How a launch plays only a level pack's new levels.
@@ -78,7 +85,7 @@ pub struct LevelStart {
 pub enum Start {
     /// Keen 1-3: the world map with the others done.
     World,
-    /// Keen 4-6: this level on its own.
+    /// This level on its own.
     Level(LevelStart),
 }
 
@@ -95,6 +102,8 @@ enum How {
     World(World),
     /// Keen 4-6: the game exits after the level `/TEDLEVEL` starts.
     Level { exit: Patch },
+    /// Keen 1-3: the game starts in the level.
+    Entry(vorticons::Entry),
 }
 
 /// What a Keen 1-3 run writes into the world map.
@@ -146,9 +155,9 @@ impl Run {
             (How::World(_), Start::World) => Some(Vec::new()),
             (How::Level { .. }, Start::Level(l)) if self.shown.levels.contains(&l.level) => {
                 let difficulty = match l.difficulty {
-                    LevelDifficulty::Easy => "easy",
-                    LevelDifficulty::Normal => "normal",
-                    LevelDifficulty::Hard => "hard",
+                    Some(LevelDifficulty::Easy) => "easy",
+                    None | Some(LevelDifficulty::Normal) => "normal",
+                    Some(LevelDifficulty::Hard) => "hard",
                 };
                 Some(vec![
                     "/TEDLEVEL".into(),
@@ -156,8 +165,21 @@ impl Run {
                     difficulty.into(),
                 ])
             }
+            // It's in the program.
+            (How::Entry(_), Start::Level(l)) if self.shown.levels.contains(&l.level) => {
+                Some(Vec::new())
+            }
             _ => None,
         }
+    }
+
+    /// The run as `start` asks: Keen 1-3 have the level written into the
+    /// program.
+    pub fn picked(mut self, start: Start) -> Run {
+        if let (How::Entry(entry), Start::Level(l)) = (&mut self.how, start) {
+            *entry = entry.picked(l.level, l.pogo);
+        }
+        self
     }
 }
 
@@ -208,17 +230,58 @@ pub fn plan(game: &Game, recipe: &Recipe, stack: &Stack) -> Option<Run> {
     })
 }
 
-/// Starts any one level of a Keen 4-6 game or mod run with `recipe` from
-/// `stack`, a level pack's new one or not: `shown.levels` are those the
-/// program can start, whether it has a map for them or not. `None` where it
-/// can't, and for the other games.
+/// The load image of the one program `recipe` runs from `files`, and its
+/// patch file; `None` where it runs several.
+fn program(game: &Game, recipe: &Recipe, files: &Files) -> Option<(Vec<u8>, Option<String>)> {
+    let [target] = &targets(game, recipe, files)[..] else {
+        return None;
+    };
+    let (exe, patch) = match target {
+        Target::Exe(exe) => (exe.clone(), None),
+        Target::Patch(path) => (
+            files.episode_exe(game)?,
+            Some(String::from_utf8_lossy(&fs::read(path).ok()?).into_owned()),
+        ),
+    };
+    Some((release::load_image(&fs::read(&exe).ok()?)?, patch))
+}
+
+/// Starts any one level of a game or mod run with `recipe` from `stack`, a
+/// level pack's new one or not: `shown.levels` are those the program can
+/// start, whether it has a map for them or not. `None` where it can't, and
+/// for the games without a way yet.
 pub fn any_level(game: &Game, recipe: &Recipe, stack: &Stack) -> Option<Run> {
+    if matches!(game.id.as_str(), "keen1" | "keen2" | "keen3") {
+        return entry_with(game, recipe, stack, &vorticons::identify);
+    }
     any_level_with(game, recipe, stack, &|game, image| {
         galaxy::identify(game, image).copied()
     })
 }
 
-/// [`any_level`], with `identify` telling the release.
+/// [`any_level`] for Keen 1-3, with `identify` telling the release.
+fn entry_with(
+    game: &Game,
+    recipe: &Recipe,
+    stack: &Stack,
+    identify: &dyn Fn(&str, &[u8]) -> Option<vorticons::Release>,
+) -> Option<Run> {
+    let entry = vorticons::Entry::new(game, recipe, stack, identify)?;
+    Some(Run {
+        shown: NewLevels {
+            levels: vorticons::Entry::levels(),
+            secret_exits: Vec::new(),
+            pogo: false,
+            start: None,
+            one_level: true,
+            names: Vec::new(),
+            hidden: Vec::new(),
+        },
+        how: How::Entry(entry),
+    })
+}
+
+/// [`any_level`] for Keen 4-6, with `identify` telling the release.
 fn any_level_with(
     game: &Game,
     recipe: &Recipe,
@@ -279,17 +342,7 @@ fn plan_with(
     let dirs = stack.dirs();
     let files = Files(&dirs);
     // One program, whose executable is a known release.
-    let [target] = &targets(game, recipe, &files)[..] else {
-        return None;
-    };
-    let (exe, patch) = match target {
-        Target::Exe(exe) => (exe.clone(), None),
-        Target::Patch(path) => (
-            files.episode_exe(game)?,
-            Some(String::from_utf8_lossy(&fs::read(path).ok()?).into_owned()),
-        ),
-    };
-    let original = release::load_image(&fs::read(&exe).ok()?)?;
+    let (original, patch) = program(game, recipe, &files)?;
     let release = identify(&game.id, &original)?;
     let mut image = original.clone();
     if let Some(text) = &patch {
@@ -503,6 +556,7 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, run: &Run) -> Result<()> 
             }
             return write_patch(game, recipe, &files, exit);
         }
+        How::Entry(entry) => return write_patch(game, recipe, &files, &entry.patch()),
     };
     let path = files
         .find(&run.map)
@@ -523,8 +577,11 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, run: &Run) -> Result<()> 
 }
 
 /// Writes `patch` into what `recipe` runs from `files`: its patch files
-/// get it in a section for its release, an episode executable run directly
-/// is written unpacked (LZEXE only).
+/// get it in a section for its release if they have sections, an episode
+/// executable run directly is written unpacked (LZEXE only). A section in a
+/// file without any would lose the patch to the old patchers many mods
+/// ship (CK1PATCH of 9608 bytes, for one), which write nothing after it;
+/// the plan knows the release from the executable anyway.
 fn write_patch(game: &Game, recipe: &Recipe, files: &Files, patch: &Patch) -> Result<()> {
     for target in targets(game, recipe, files) {
         match target {
@@ -534,7 +591,7 @@ fn write_patch(game: &Game, recipe: &Recipe, files: &Files, patch: &Patch) -> Re
                 };
                 let lines = format!("\n# {}, added by BloogBase\n{}", patch.note, patch.lines());
                 let text = fs::read(&path)?;
-                fs::write(&path, with_lines(&text, &lines, version, true))?;
+                fs::write(&path, with_lines(&text, &lines, version, false))?;
             }
             Target::Exe(path) => change_exe(&path, |image| {
                 for (offset, bytes) in &patch.writes {
@@ -706,7 +763,7 @@ mod tests {
         fn world(&self) -> &World {
             match &self.how {
                 How::World(world) => world,
-                How::Level { .. } => panic!("a Keen 4-6 run"),
+                _ => panic!("a run without a world map"),
             }
         }
     }
@@ -776,7 +833,7 @@ mod tests {
     }
 
     #[test]
-    fn a_patch_file_gets_the_pogo_in_its_own_section() {
+    fn a_patch_file_gets_the_pogo() {
         let pat = b"%ext ck1\n%patch $90 $01\n%end\n";
         let s = setup(&world(), &[("MOD.PAT", pat), ("LEVEL02.CK1", &level(&[1]))]);
         let run = s.plan(&patch("MOD.PAT")).unwrap();
@@ -785,7 +842,7 @@ mod tests {
         apply(keen1(), &patch("MOD.PAT"), &dir, &run).unwrap();
         assert_eq!(
             fs::read_to_string(dir.join("MOD.PAT")).unwrap(),
-            "%ext ck1\n%patch $90 $01\n\n%version 1.31\n\
+            "%ext ck1\n%patch $90 $01\n\n\
              # Only the new levels: Keen starts with the pogo, added by BloogBase\n\
              %patch $0084 $01\n%end\n"
         );

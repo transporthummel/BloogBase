@@ -472,7 +472,7 @@ fn composition_hash(
         ));
     }
     if let Some(run) = new_levels {
-        h.update(format!("\nonly the new levels v1\n{}", run.fingerprint()));
+        h.update(format!("\nonly the new levels v2\n{}", run.fingerprint()));
     }
     if unpacked_graphics {
         h.update(b"\ngraphics unpacked v1");

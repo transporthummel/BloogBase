@@ -23,9 +23,9 @@ import { Dialog } from "../ui/Dialog";
 import { Notice } from "../ui/Notice";
 
 /**
- * Starts one level of a Keen 4-6 game or mod on its own, once the player
- * has said how hard, as a level pack's new ones start. `dialogs` and `error`
- * go on the page.
+ * Starts one level of a Keen 1 or 4-6 game or mod on its own, once the
+ * player has said how: Keen 4-6 how hard, as a level pack's new ones start,
+ * Keen 1 with the pogo or without. `dialogs` and `error` go on the page.
  */
 export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => string) {
   const { t, i18n } = useTranslation();
@@ -34,8 +34,10 @@ export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => stri
   const runtime = useRuntimeStatus();
   const updating = useUpdatingMods().has(profile.modId ?? "");
   const [asking, setAsking] = useState<{ level: LevelInfo; more: boolean } | null>(null);
-  // Stays for the next level played.
+  // Both stay for the next level played.
   const [difficulty, setDifficulty] = useState<LevelDifficulty>("normal");
+  const [pogo, setPogo] = useState(true);
+  const asksPogo = profile.gameId === "keen1";
 
   useEffect(() => {
     const unlisten = events.playSessionEnded.listen(() =>
@@ -59,14 +61,14 @@ export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => stri
     if (picked.current) launch.mutate(picked.current);
   });
 
-  /** Asks how hard; `shown`: the difficulty the level is looked at on. */
+  /** Asks how; `shown`: the difficulty the level is looked at on. */
   async function play(level: LevelInfo, shown?: LevelDifficulty | null) {
     if (shown) setDifficulty(shown);
     setAsking({ level, more: await gate.asks(game) });
   }
   function start(level: LevelInfo) {
     setAsking(null);
-    picked.current = { level: level.number, difficulty };
+    picked.current = asksPogo ? { level: level.number, pogo } : { level: level.number, difficulty };
     void gate.play(profile, game);
   }
 
@@ -105,7 +107,19 @@ export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => stri
               }}
             >
               <p className="text-sm text-muted">{t("inside.playIntro")}</p>
-              <DifficultyChoice value={difficulty} onChange={setDifficulty} autoFocus />
+              {asksPogo ? (
+                <label className="flex items-center gap-2 justify-self-start text-sm">
+                  <input
+                    type="checkbox"
+                    checked={pogo}
+                    onChange={(e) => setPogo(e.target.checked)}
+                    data-autofocus
+                  />
+                  {t("inside.withPogo")}
+                </label>
+              ) : (
+                <DifficultyChoice value={difficulty} onChange={setDifficulty} autoFocus />
+              )}
             </div>
           </Dialog>
         )}

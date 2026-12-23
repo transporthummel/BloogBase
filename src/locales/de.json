@@ -690,6 +690,7 @@
     "openLevel": "Wähle ein Level, um es ganz zu sehen. Das kann Geheimnisse verraten.",
     "playThis": "Level spielen",
     "playLevel": "Level spielen: {{name}}",
+    "withPogo": "Mit Pogo-Stab",
     "playIntro": "Das Level startet für sich, ohne Spielstand; ist es geschafft, endet das Spiel.",
     "exportLevels": "Levelbilder exportieren…",
     "exported_one": "{{count}} Level exportiert nach:",

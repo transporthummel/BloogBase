@@ -1361,7 +1361,7 @@ export type LevelInfo = {
 	 *  gets to see. `false` where that can't be told.
 	 */
 	offMap: boolean,
-	/**  Whether it can be started on its own (Keen 4-6). */
+	/**  Whether it can be started on its own (Keen 1 and 4-6). */
 	playable: boolean,
 };
 
@@ -1375,10 +1375,13 @@ export type LevelName = {
 	name: string,
 };
 
-/**  The Keen 4-6 level a run starts, picked by the player. */
+/**  The level a run starts, picked by the player. */
 export type LevelStart = {
 	level: number,
-	difficulty: LevelDifficulty,
+	/**  Keen 4-6: Normal if not given. */
+	difficulty?: LevelDifficulty | null,
+	/**  Keen 1: Keen has the pogo. */
+	pogo?: boolean,
 };
 
 /**  A level, small. */

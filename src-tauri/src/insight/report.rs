@@ -73,7 +73,7 @@ pub struct LevelInfo {
     /// Whether no world map leads to it: a secret, or nothing the player
     /// gets to see. `false` where that can't be told.
     pub off_map: bool,
-    /// Whether it can be started on its own (Keen 4-6).
+    /// Whether it can be started on its own (Keen 1 and 4-6).
     pub playable: bool,
 }
 

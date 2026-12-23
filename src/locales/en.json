@@ -690,6 +690,7 @@
     "openLevel": "Pick a level to see its map. It may give secrets away.",
     "playThis": "Play level",
     "playLevel": "Play level: {{name}}",
+    "withPogo": "With the pogo stick",
     "playIntro": "The level starts on its own, without a save; when it's done, the game ends.",
     "exportLevels": "Export level pictures…",
     "exported_one": "Exported {{count}} level to:",

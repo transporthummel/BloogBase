@@ -283,7 +283,7 @@ pub struct LaunchSpec {
 /// Ensures all directories and config layers exist and builds the command line.
 /// `world`: what a mod with worlds runs instead of its recipe (§9.6).
 /// `new_levels`: a Keen 1-3 level pack plays only its new levels, the
-/// others done; a Keen 4-6 game or mod starts with the level picked
+/// others done; a Keen 1 or 4-6 game or mod starts with the level picked
 /// (`new_levels`).
 pub fn prepare(
     paths: &AppPaths,
@@ -350,7 +350,7 @@ pub fn prepare(
             }
             .ok_or(Error::LevelNotPlayable)?;
             let args = run.args(start).ok_or(Error::LevelNotPlayable)?;
-            (Some(run), args)
+            (Some(run.picked(start)), args)
         }
         Some(start @ new_levels::Start::World) if profile.level_pack => {
             let run = crate::insight::plan(game, &layers, own_files).ok_or(Error::NoNewLevels)?;
@@ -421,7 +421,7 @@ pub fn prepare(
         // The setup stays the recipe's: generating and playing a world
         // belong to it.
         (Some(w), _) if layers.mod_layer.is_some() => (w.command.clone(), w.args.as_slice()),
-        // The Keen 4-6 level picked follows it.
+        // The Keen 4-6 level picked follows it; Keen 1's is in the program.
         (_, Some(c)) => (c, level_args.as_slice()),
         (_, None) => (
             profiles::find_executable(game, profile.version_id.as_deref(), &lower)?,
@@ -1175,7 +1175,8 @@ mod tests {
         let (_tmp, paths, db) = setup();
         let level = new_levels::Start::Level(new_levels::LevelStart {
             level: 1,
-            difficulty: new_levels::LevelDifficulty::Normal,
+            difficulty: None,
+            pogo: false,
         });
         assert!(matches!(
             prepare(&paths, &db, "keen4-1", false, None, Some(level), "en"),

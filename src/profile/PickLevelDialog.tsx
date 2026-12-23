@@ -36,7 +36,7 @@ export function PickLevelDialog({
     last && newLevels.levels.includes(last.level) ? last.level : newLevels.levels[0],
   );
   const [difficulty, setDifficulty] = useState<LevelDifficulty>(
-    last && DIFFICULTIES.includes(last.difficulty) ? last.difficulty : "normal",
+    last?.difficulty && DIFFICULTIES.includes(last.difficulty) ? last.difficulty : "normal",
   );
   const names = newLevels.names ?? [];
   const hidden = newLevels.hidden ?? [];

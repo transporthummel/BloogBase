@@ -611,6 +611,41 @@ test("a level starts on its own, on the difficulty picked", async () => {
   await waitFor(() => started("easy"));
 });
 
+test("a Keen 1 level starts with the pogo or without", async () => {
+  vi.mocked(commands.listGames).mockResolvedValue([]);
+  vi.mocked(commands.runtimeStatus).mockResolvedValue({
+    status: "ok",
+    data: { active: { version: "0.83" } },
+  } as never);
+  vi.mocked(commands.launchProfile).mockResolvedValue({ status: "ok", data: null });
+  open({ ...empty, levels: [level(5, { playable: true })] }, false, [], {
+    gameId: "keen1",
+    modId: null,
+  });
+  const play = await screen.findByRole("button", { name: "Play level: Level 5" });
+  await waitFor(() => expect(play).toBeEnabled());
+  for (const pogo of [true, false]) {
+    await userEvent.click(play);
+    const dialog = await screen.findByRole("dialog", { name: "Level 5" });
+    expect(within(dialog).queryByRole("radio")).toBeNull();
+    const box = within(dialog).getByRole("checkbox", { name: "With the pogo stick" });
+    expect(box).toBeChecked();
+    if (!pogo) await userEvent.click(box);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
+    await waitFor(() =>
+      expect(commands.launchProfile).toHaveBeenLastCalledWith(
+        profile.id,
+        null,
+        null,
+        true,
+        { level: 5, pogo },
+        expect.anything(),
+      ),
+    );
+    await waitFor(() => expect(play).toBeEnabled());
+  }
+});
+
 test("no level starts while the game runs", async () => {
   open({ ...empty, levels: [level(1, { playable: true })] }, false, [], { running: true });
   expect(await screen.findByRole("button", { name: "Play level: Level 1" })).toBeDisabled();

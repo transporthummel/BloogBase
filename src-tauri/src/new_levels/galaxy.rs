@@ -19,7 +19,7 @@ use super::{Patch, Stack, extension};
 use crate::catalog::Game;
 use crate::custom_patches::{self, CustomStatus};
 use crate::detect::sha256_hex;
-use crate::patchfile::{Files, Target, apply_writes, targets, tokens, without_comments};
+use crate::patchfile::{Files, apply_writes, tokens, without_comments};
 use crate::recipe::Recipe;
 
 /// One release of Keen 4, 5 or 6.
@@ -466,17 +466,7 @@ impl Program {
             }
             Recipe::Program { .. } => return None,
         }
-        let [target] = &targets(game, recipe, &files)[..] else {
-            return None;
-        };
-        let (exe, patch) = match target {
-            Target::Exe(exe) => (exe.clone(), None),
-            Target::Patch(path) => (
-                files.episode_exe(game)?,
-                Some(String::from_utf8_lossy(&fs::read(path).ok()?).into_owned()),
-            ),
-        };
-        let original = super::release::load_image(&fs::read(&exe).ok()?)?;
+        let (original, patch) = super::program(game, recipe, &files)?;
         let release = identify(&game.id, &original)?;
         let mut image = original.clone();
         let directives = match &patch {
@@ -1090,7 +1080,7 @@ pub(crate) mod tests {
         let text = fs::read_to_string(dir.join("MOD.PAT")).unwrap();
         assert!(
             text.ends_with(
-                "\n%version 1.4\n\
+                "\n\
                  # Play new levels: the level ends like a game, and Quit exits to DOS, \
                  added by BloogBase\n\
                  %patch $0040 $B8 $00 $4C $CD $21\n\
@@ -1263,7 +1253,8 @@ pub(crate) mod tests {
         let start = |level| {
             Start::Level(LevelStart {
                 level,
-                difficulty: LevelDifficulty::Hard,
+                difficulty: Some(LevelDifficulty::Hard),
+                pogo: false,
             })
         };
         assert_eq!(run.args(start(2)).unwrap(), ["/TEDLEVEL", "2", "hard"]);
