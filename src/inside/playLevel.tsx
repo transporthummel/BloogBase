@@ -1,0 +1,116 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  commands,
+  events,
+  type LevelDifficulty,
+  type LevelInfo,
+  type LevelStart,
+  type Profile,
+} from "../bindings";
+import { useGames } from "../catalog";
+import { errorMessage } from "../errors";
+import { unwrap } from "../ipc";
+import { useUpdatingMods } from "../jobs/queries";
+import { useControlsGate } from "../profile/controlsGate";
+import { DifficultyChoice } from "../profile/DifficultyChoice";
+import { refreshProfileFiles } from "../profile/refresh";
+import { StartButton } from "../profile/StartButton";
+import { useRuntimeStatus } from "../runtime/queries";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
+import { Notice } from "../ui/Notice";
+
+/**
+ * Starts one level of a Keen 4-6 game or mod on its own, once the player
+ * has said how hard, as a level pack's new ones start. `dialogs` and `error`
+ * go on the page.
+ */
+export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => string) {
+  const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
+  const game = useGames().data?.find((g) => g.id === profile.gameId);
+  const runtime = useRuntimeStatus();
+  const updating = useUpdatingMods().has(profile.modId ?? "");
+  const [asking, setAsking] = useState<{ level: LevelInfo; more: boolean } | null>(null);
+  // Stays for the next level played.
+  const [difficulty, setDifficulty] = useState<LevelDifficulty>("normal");
+
+  useEffect(() => {
+    const unlisten = events.playSessionEnded.listen(() =>
+      refreshProfileFiles(queryClient, profile.id),
+    );
+    return () => {
+      unlisten.then((f) => f());
+    };
+  }, [queryClient, profile.id]);
+
+  const launch = useMutation({
+    // As the variant shown, which is the one played.
+    mutationFn: (start: LevelStart) =>
+      unwrap(commands.launchProfile(profile.id, null, null, true, start, i18n.language)),
+    onSettled: () => refreshProfileFiles(queryClient, profile.id),
+  });
+  // What to start once the controls have been shown.
+  const picked = useRef<LevelStart | null>(null);
+  // The first start of a series shows its keys first.
+  const gate = useControlsGate(() => {
+    if (picked.current) launch.mutate(picked.current);
+  });
+
+  /** Asks how hard; `shown`: the difficulty the level is looked at on. */
+  async function play(level: LevelInfo, shown?: LevelDifficulty | null) {
+    if (shown) setDifficulty(shown);
+    setAsking({ level, more: await gate.asks(game) });
+  }
+  function start(level: LevelInfo) {
+    setAsking(null);
+    picked.current = { level: level.number, difficulty };
+    void gate.play(profile, game);
+  }
+
+  return {
+    play,
+    canPlay:
+      !!runtime.data?.active &&
+      profile.missingGame === null &&
+      !profile.running &&
+      !updating &&
+      !launch.isPending,
+    error: launch.error && <Notice tone="error">{errorMessage(t, launch.error)}</Notice>,
+    dialogs: (
+      <>
+        {asking && (
+          <Dialog
+            title={title(asking.level)}
+            onClose={() => setAsking(null)}
+            footer={
+              <div className="flex justify-end gap-3">
+                <Button variant="ghost" onClick={() => setAsking(null)}>
+                  {t("common.cancel")}
+                </Button>
+                <StartButton more={asking.more} onClick={() => start(asking.level)} />
+              </div>
+            }
+          >
+            <div
+              className="grid gap-4"
+              // Enter on a choice starts, as in a form. Not the Enter still
+              // held down from opening the dialog.
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || e.repeat) return;
+                e.preventDefault();
+                start(asking.level);
+              }}
+            >
+              <p className="text-sm text-muted">{t("inside.playIntro")}</p>
+              <DifficultyChoice value={difficulty} onChange={setDifficulty} autoFocus />
+            </div>
+          </Dialog>
+        )}
+        {gate.dialog}
+      </>
+    ),
+  };
+}

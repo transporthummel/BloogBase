@@ -16,6 +16,7 @@ import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
+import { PlayButton } from "../ui/PlayButton";
 import { LevelThings } from "./Things";
 import { useThings } from "./useThings";
 
@@ -55,6 +56,8 @@ export function LevelMap({
   title,
   view,
   onView,
+  onPlay,
+  canPlay,
   onClose,
 }: {
   profile: Profile;
@@ -64,6 +67,8 @@ export function LevelMap({
   title: (level: LevelInfo) => string;
   view: LevelView;
   onView: (view: LevelView) => void;
+  onPlay: (level: LevelInfo) => void;
+  canPlay: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -134,6 +139,11 @@ export function LevelMap({
             <ChevronRight className="size-4" aria-hidden />
           </Button>
           <ViewChoice profile={profile} value={view} onChange={onView} />
+          {level.playable && (
+            <PlayButton onClick={() => onPlay(level)} disabled={!canPlay}>
+              {t("inside.playThis")}
+            </PlayButton>
+          )}
           <div role="group" aria-label={t("inside.zoom")} className="ml-auto flex flex-wrap gap-2">
             {ZOOMS.map((z) => (
               <Button

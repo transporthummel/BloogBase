@@ -33,6 +33,7 @@ const translated: ErrorKind[] = [
   "worldIncomplete",
   "notEnoughSpace",
   "noNewLevels",
+  "levelNotPlayable",
 ];
 
 export function errorMessage(t: TFunction, err: unknown): string {

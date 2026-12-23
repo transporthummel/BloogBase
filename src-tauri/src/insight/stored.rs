@@ -15,6 +15,7 @@ use crate::db::Db;
 use crate::error::{Error, Result};
 use crate::new_levels::{self, NewLevels};
 use crate::profiles::{self, Layers};
+use crate::recipe::Recipe;
 use crate::source::Source;
 
 /// Sent after mods were classified in the background; their profiles now
@@ -159,6 +160,36 @@ pub fn plan(game: &catalog::Game, layers: &Layers, own_files: bool) -> Option<ne
             own_files,
         },
     )
+}
+
+/// How any one level of the Keen 4-6 game or mod in `layers` is started on
+/// its own; `None` where it can't be. `own_files` as for [`plan`].
+pub fn any_level(
+    game: &catalog::Game,
+    layers: &Layers,
+    own_files: bool,
+) -> Option<new_levels::Run> {
+    let (recipe, stack) = match &layers.mod_layer {
+        Some(m) => (
+            &m.recipe,
+            new_levels::Stack {
+                own: &m.files,
+                base: m.base.as_deref(),
+                install: layers.lower.as_deref(),
+                own_files,
+            },
+        ),
+        None => (
+            &Recipe::Episode,
+            new_levels::Stack {
+                own: layers.lower.as_deref()?,
+                base: None,
+                install: None,
+                own_files: false,
+            },
+        ),
+    };
+    new_levels::any_level(game, recipe, &stack)
 }
 
 /// [`refresh`], and the mods played over it, whose layers below changed

@@ -160,5 +160,20 @@ on those lines, before any `-nowait`, at which the game stops looking for
 `/TEDLEVEL` (`galaxy::batch_with_args`). A menu program can't pass them on,
 so a mod started by one gets no "New levels".
 
+#### Any level, from "What's inside"
+
+"What's inside" starts the levels of every Keen 4-6 game and mod the same
+way, not only a level pack's new ones: a Play button beside each level in the
+list and below its map opens a dialog with the difficulty (Normal at first;
+from the map, the one shown). `new_levels::any_level` says which: every level
+but the high scores' that the program has a name and entry text for, whether
+changed or not. The program must pass the same checks as above (a known
+release, the exit's spot left alone, no menu program, an executable run
+directly not packed with PKLITE), and mods that generate their levels are
+left out. Starting a level pack's new level takes this way too, so the
+composed folder is the same for both. A game alone gets a composed folder
+for such a start; the next usual one runs from its own files again, or
+rebuilds the folder.
+
 Keen Dreams has none: v1.0 ignores `/TEDLEVEL`, and 1.13 starts through a
 menu that doesn't pass arguments on.

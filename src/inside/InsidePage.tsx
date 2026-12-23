@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink, Play } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -27,6 +27,7 @@ import { PageHeader } from "../ui/PageHeader";
 import { useExportLevels } from "./exportLevels";
 import { GraphicsSheets } from "./GraphicsSheets";
 import { LevelMap, type LevelView } from "./LevelMap";
+import { usePlayLevel } from "./playLevel";
 import { SoundList } from "./SoundList";
 import { ThingList } from "./Things";
 import { TileSheets } from "./TileSheets";
@@ -234,6 +235,7 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
       : l.kind === "scene"
         ? t(SCENES[l.number as keyof typeof SCENES] ?? "inside.scene")
         : t("inside.level", { number: l.number }));
+  const playing = usePlayLevel(profile, title);
   const thumbnails = useThumbnails(profile);
   const pictures = useExportLevels(profile, levels, title);
   // Where every one is the mod's own, the summary says so once.
@@ -246,16 +248,20 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
         {thumbnails && pictures.button}
       </div>
       {pictures.result}
+      {playing.error}
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-2">
         {levels.map((l, i) => {
           const kept = l.change === "same";
           return (
-            <li key={l.number} className="grid">
+            <li
+              key={l.number}
+              className="flex rounded-lg border border-border bg-surface transition hover:border-muted"
+            >
               <button
                 type="button"
                 aria-haspopup="dialog"
                 onClick={() => setOpen(i)}
-                className="flex items-start gap-3 rounded-lg border border-border bg-surface px-3 py-2 text-left transition hover:border-muted hover:bg-surface-raised"
+                className="flex min-w-0 flex-1 items-start gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-surface-raised"
               >
                 <span
                   className="w-6 shrink-0 pt-1 text-right font-pixel text-[0.6rem] text-muted"
@@ -298,6 +304,20 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
                   )}
                 </span>
               </button>
+              {l.playable && (
+                // Beside the picture: playing it gives nothing away.
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={t("inside.playLevel", { name: title(l) })}
+                  title={t("inside.playThis")}
+                  disabled={!playing.canPlay}
+                  onClick={() => playing.play(l)}
+                  className="bb-pogo flex w-11 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-surface-raised hover:text-accent disabled:pointer-events-none disabled:opacity-50"
+                >
+                  <Play className="bb-pogo-icon size-4" aria-hidden />
+                </button>
+              )}
             </li>
           );
         })}
@@ -310,9 +330,15 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
           title={title}
           view={view}
           onView={setView}
+          canPlay={playing.canPlay}
+          onPlay={(l) => {
+            setOpen(null);
+            void playing.play(l, view);
+          }}
           onClose={() => setOpen(null)}
         />
       )}
+      {playing.dialogs}
     </>
   );
 }

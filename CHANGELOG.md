@@ -15,6 +15,7 @@
 - "What's inside" names the common patches a mod makes to the game's program, with links to KeenWiki.
 - "What's inside" exports pictures of all levels in original size to a folder.
 - "What's inside" shows the levels with Keen, enemies, platforms and items, in Keen 4-6 for each difficulty, and exports pictures with them too.
+- "What's inside" starts single levels of Keen 4-6 and most of their mods on their own, on the difficulty you pick.
 - Players without a GitHub account can write an email to bloogbase@transporthummel.de, from About and with a bug report.
 - Esc or B/Circle on the controller calls off a game's start while BloogBase waits for DOSBox.
 - Moving through BloogBase with a controller plays short retro bleeps, and a jingle when a game starts; Settings > Controls sets their volume or turns them off.

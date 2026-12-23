@@ -15,7 +15,9 @@ pub mod things;
 pub use report::{Insight, insight};
 #[cfg(test)]
 pub(crate) use stored::declared_level_pack;
-pub use stored::{ContentsUpdated, plan, refresh, refresh_pending, refresh_with_dependents};
+pub use stored::{
+    ContentsUpdated, any_level, plan, refresh, refresh_pending, refresh_with_dependents,
+};
 
 /// Whether a mod's stored `contents_json` says it's a level pack; a source
 /// mod is one only when declared one.

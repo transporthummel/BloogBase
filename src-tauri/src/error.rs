@@ -79,6 +79,8 @@ pub enum Error {
     WorldIncomplete,
     #[error("this level pack's new levels can't be played on their own")]
     NoNewLevels,
+    #[error("this level can't be played on its own")]
+    LevelNotPlayable,
     #[error("not enough free space: {needed} bytes needed, {free} free")]
     NotEnoughSpace { needed: u64, free: u64 },
 }
@@ -139,6 +141,7 @@ impl Error {
             Error::OtherGame(_) => ErrorKind::OtherGame,
             Error::WorldIncomplete => ErrorKind::WorldIncomplete,
             Error::NoNewLevels => ErrorKind::NoNewLevels,
+            Error::LevelNotPlayable => ErrorKind::LevelNotPlayable,
             Error::NotEnoughSpace { .. } => ErrorKind::NotEnoughSpace,
         }
     }
@@ -181,6 +184,7 @@ pub enum ErrorKind {
     WorldIncomplete,
     NotEnoughSpace,
     NoNewLevels,
+    LevelNotPlayable,
 }
 
 /// The error shape every command returns to the frontend.

@@ -207,7 +207,8 @@ Midnight Galaxy; above it is in Vintage Beige. In English and German.
   they don't change are marked done on the world map, Keen starts by the
   nearest new one, and gets the pogo where a skipped level holds it. Keen
   4-6 level packs start one of their new levels right away, picked by name
-  with its difficulty.
+  with its difficulty. "What's inside" starts any other level of Keen 4-6
+  and most of their mods the same way.
 - Mods of a series, like Shadow Keen or The Universe is Toast, show which
   part they are and lead to the next one; the series' page lists every part
   and marks the one to go on with.

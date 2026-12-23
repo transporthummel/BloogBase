@@ -1,23 +1,11 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { LevelDifficulty, LevelStart, NewLevels } from "../bindings";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
+import { DifficultyChoice } from "./DifficultyChoice";
+import { choiceClass, DIFFICULTIES } from "./levelChoice";
 import { StartButton } from "./StartButton";
-
-const DIFFICULTIES: LevelDifficulty[] = ["easy", "normal", "hard"];
-
-/**
- * A choice in the dialog: green when picked, as the variant picker's; its
- * radio is hidden, so the choice shows the keyboard's focus.
- */
-function choiceClass(checked: boolean) {
-  return `flex cursor-pointer items-center rounded-lg border transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--bb-focus) ${
-    checked
-      ? "border-accent bg-accent/10"
-      : "border-border bg-surface-raised hover:border-accent/50"
-  }`;
-}
 
 /**
  * Which of a Keen 4-6 level pack's new levels to play, and how hard: the
@@ -52,7 +40,6 @@ export function PickLevelDialog({
   );
   const names = newLevels.names ?? [];
   const hidden = newLevels.hidden ?? [];
-  const difficultyId = useId();
   return (
     <Dialog
       title={t("newLevels.pickTitle")}
@@ -117,32 +104,7 @@ export function PickLevelDialog({
           ))}
         </div>
         {/* Its label beside it: with eight levels, it all fits an 800x600 window. */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span id={difficultyId} className="text-sm font-semibold">
-            {t("newLevels.difficulty")}
-          </span>
-          <div
-            role="radiogroup"
-            aria-labelledby={difficultyId}
-            className="grid flex-1 grid-cols-3 gap-2"
-          >
-            {DIFFICULTIES.map((d) => (
-              <label
-                key={d}
-                className={`${choiceClass(d === difficulty)} justify-center px-3 py-1.5`}
-              >
-                <input
-                  type="radio"
-                  name="difficulty"
-                  className="sr-only"
-                  checked={d === difficulty}
-                  onChange={() => setDifficulty(d)}
-                />
-                <span className="text-sm font-semibold">{t(`newLevels.difficulties.${d}`)}</span>
-              </label>
-            ))}
-          </div>
-        </div>
+        <DifficultyChoice value={difficulty} onChange={setDifficulty} />
       </div>
     </Dialog>
   );

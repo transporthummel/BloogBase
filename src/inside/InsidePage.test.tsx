@@ -52,6 +52,7 @@ const level = (number: number, more: Partial<LevelInfo> = {}): LevelInfo => ({
   height: 30,
   change: null,
   offMap: false,
+  playable: false,
   ...more,
 });
 
@@ -559,4 +560,58 @@ test("the known patches lead to KeenWiki, the others are counted", async () => {
   );
   expect(openUrl).toHaveBeenCalledWith(url);
   expect(screen.getByText(/^Plus 4 changes/)).toBeInTheDocument();
+});
+
+test("a level starts on its own, on the difficulty picked", async () => {
+  vi.mocked(commands.listGames).mockResolvedValue([]);
+  vi.mocked(commands.runtimeStatus).mockResolvedValue({
+    status: "ok",
+    data: { active: { version: "0.83" } },
+  } as never);
+  vi.mocked(commands.launchProfile).mockResolvedValue({ status: "ok", data: null });
+  vi.mocked(commands.insightMap).mockResolvedValue({ status: "ok", data: "data:x" });
+  vi.mocked(commands.insightThings).mockResolvedValue({
+    status: "ok",
+    data: { enemies: [], items: [], sprites: true },
+  });
+  const levels = [
+    level(0, { kind: "worldMap", name: "Shadowlands" }),
+    level(1, { name: "Border Village", playable: true }),
+  ];
+  open({ ...empty, levels }, false, [], { gameId: "keen4", modId: null });
+  const play = await screen.findByRole("button", { name: "Play level: Border Village" });
+  await waitFor(() => expect(play).toBeEnabled());
+  expect(screen.queryByRole("button", { name: /Play level: Shadowlands/ })).toBeNull();
+  await userEvent.click(play);
+  let dialog = await screen.findByRole("dialog", { name: "Border Village" });
+  expect(within(dialog).getByRole("radio", { name: "Normal" })).toBeChecked();
+  await userEvent.click(within(dialog).getByRole("radio", { name: "Hard" }));
+  await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
+  const started = (difficulty: string) =>
+    expect(commands.launchProfile).toHaveBeenLastCalledWith(
+      profile.id,
+      null,
+      null,
+      true,
+      { level: 1, difficulty },
+      expect.anything(),
+    );
+  await waitFor(() => started("hard"));
+
+  // From its map: as hard as it's shown there.
+  await userEvent.click(screen.getByRole("button", { name: /^1?\s*Border Village/ }));
+  dialog = await screen.findByRole("dialog", { name: "Border Village" });
+  await userEvent.selectOptions(await within(dialog).findByLabelText("View"), "easy");
+  const fromMap = within(dialog).getByRole("button", { name: "Play level" });
+  await waitFor(() => expect(fromMap).toBeEnabled());
+  await userEvent.click(fromMap);
+  dialog = await screen.findByRole("dialog", { name: "Border Village" });
+  expect(within(dialog).getByRole("radio", { name: "Easy" })).toBeChecked();
+  await userEvent.keyboard("{Enter}");
+  await waitFor(() => started("easy"));
+});
+
+test("no level starts while the game runs", async () => {
+  open({ ...empty, levels: [level(1, { playable: true })] }, false, [], { running: true });
+  expect(await screen.findByRole("button", { name: "Play level: Level 1" })).toBeDisabled();
 });

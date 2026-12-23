@@ -292,6 +292,7 @@
     "notEnoughSpace": "Dort ist nicht genug Platz frei. Wähle einen anderen Ort oder schaffe Platz.",
     "worldIncomplete": "Die Dateien dieser Welt fehlen. Beginne stattdessen eine neue Welt.",
     "noNewLevels": "BloogBase kann die neuen Levels dieses Level-Pakets nicht mehr allein starten. Spiele stattdessen alle Levels.",
+    "levelNotPlayable": "BloogBase kann dieses Level nicht mehr allein starten. Spiele das Spiel stattdessen wie gewohnt.",
     "otherGame": "Diese Sicherung gehört zu einem anderen Spiel ({{message}})."
   },
   "jobs": {
@@ -687,6 +688,9 @@
   "inside": {
     "title": "Was steckt drin?",
     "openLevel": "Wähle ein Level, um es ganz zu sehen. Das kann Geheimnisse verraten.",
+    "playThis": "Level spielen",
+    "playLevel": "Level spielen: {{name}}",
+    "playIntro": "Das Level startet für sich, ohne Spielstand; ist es geschafft, endet das Spiel.",
     "exportLevels": "Levelbilder exportieren…",
     "exported_one": "{{count}} Level exportiert nach:",
     "exported_other": "{{count}} Levels exportiert nach:",

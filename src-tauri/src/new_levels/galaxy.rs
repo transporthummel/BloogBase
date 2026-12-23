@@ -433,6 +433,122 @@ fn entrance(info: u16) -> Option<u16> {
     (0xC001..=0xC012).contains(&info).then(|| info - 0xC000)
 }
 
+/// The program that runs, ready to start one of its levels.
+pub(super) struct Program {
+    release: Release,
+    /// Its load image, as it was and as the mod patches it.
+    original: Vec<u8>,
+    image: Vec<u8>,
+    /// The mod's patch file, and its directives for the release.
+    patch: Option<String>,
+    directives: Vec<(String, String)>,
+    /// Makes the game end or exit after the level.
+    pub(super) exit: Patch,
+}
+
+impl Program {
+    /// What `recipe` runs from `stack`; `None` where it can't start a level
+    /// on its own.
+    pub(super) fn new(
+        game: &Game,
+        recipe: &Recipe,
+        stack: &Stack,
+        identify: &dyn Fn(&str, &[u8]) -> Option<Release>,
+    ) -> Option<Program> {
+        let dirs = stack.dirs();
+        let files = Files(&dirs);
+        // The arguments reach the game from the patcher or the episode itself,
+        // and through a batch file that runs one of them; not through a menu.
+        match recipe {
+            Recipe::Episode | Recipe::Patch { .. } => {}
+            Recipe::Batch { file } => {
+                batch_with_args(game, &fs::read(files.find(file)?).ok()?, &files)?;
+            }
+            Recipe::Program { .. } => return None,
+        }
+        let [target] = &targets(game, recipe, &files)[..] else {
+            return None;
+        };
+        let (exe, patch) = match target {
+            Target::Exe(exe) => (exe.clone(), None),
+            Target::Patch(path) => (
+                files.episode_exe(game)?,
+                Some(String::from_utf8_lossy(&fs::read(path).ok()?).into_owned()),
+            ),
+        };
+        let original = super::release::load_image(&fs::read(&exe).ok()?)?;
+        let release = identify(&game.id, &original)?;
+        let mut image = original.clone();
+        let directives = match &patch {
+            Some(text) => {
+                let version = release.patch_version?;
+                apply_writes(&mut image, text, &files, version);
+                directives(text, version)
+            }
+            None => Vec::new(),
+        };
+        // The patch's spot as the episode has it, the mod's patches leaving
+        // it alone.
+        let around = release.exit.checked_sub(4)?..release.exit + EXIT.len();
+        if original.get(around.clone()) != image.get(around) {
+            return None;
+        }
+        let mut writes = vec![(release.exit, EXIT.to_vec())];
+        // The level ends like a game where the places are as the release has
+        // them, the mod leaving them alone; else it exits.
+        let ending = release.ending.map(|e| e.writes()).filter(|writes| {
+            writes.iter().all(|(at, _, was)| {
+                let around = *at..at + was.len();
+                original.get(around.clone()) == image.get(around)
+                    && original[*at..]
+                        .iter()
+                        .zip(was)
+                        .all(|(b, w)| w.is_none_or(|w| *b == w))
+            })
+        });
+        let note = match ending {
+            Some(ending) => {
+                writes.extend(ending.into_iter().map(|(at, bytes, _)| (at, bytes)));
+                "Play new levels: the level ends like a game, and Quit exits to DOS"
+            }
+            None => "Play new levels: the game exits after the level",
+        };
+        let exit = Patch {
+            writes,
+            version: release.patch_version,
+            note,
+        };
+        if custom_patches::status(game, recipe, &dirs, &exit.lines()) != CustomStatus::Applied {
+            return None;
+        }
+        Some(Program {
+            release,
+            original,
+            image,
+            patch,
+            directives,
+            exit,
+        })
+    }
+
+    /// Whether the game can start level `n` of `game`: not the world map or
+    /// the high scores', nor one it has no texts for.
+    fn starts(&self, game: &Game, n: u16) -> bool {
+        (1..GAMELEVELS).contains(&n)
+            && n != high_scores(&game.id)
+            && has_texts(&self.image, self.release.names, n)
+    }
+
+    /// Every level [`Program::starts`]; whether there is a map for it isn't
+    /// asked.
+    pub(super) fn levels(&self, game: &Game) -> Vec<u8> {
+        (1..GAMELEVELS)
+            .filter(|&n| self.starts(game, n))
+            .map(|n| n as u8)
+            .collect()
+    }
+}
+
 /// What "Play new levels" offers for the mod run with `recipe` from
 /// `stack`, and the patch that makes the game exit after the level. `None`
 /// where it isn't offered.
@@ -442,76 +558,17 @@ pub(super) fn plan_with(
     stack: &Stack,
     identify: &dyn Fn(&str, &[u8]) -> Option<Release>,
 ) -> Option<Offer> {
-    let mut dirs = vec![stack.own];
-    dirs.extend(stack.base);
-    if !stack.own_files {
-        dirs.extend(stack.install);
-    }
+    let program = Program::new(game, recipe, stack, identify)?;
+    let Program {
+        release,
+        original,
+        image,
+        patch,
+        directives,
+        ..
+    } = &program;
+    let dirs = stack.dirs();
     let files = Files(&dirs);
-    // The arguments reach the game from the patcher or the episode itself,
-    // and through a batch file that runs one of them; not through a menu.
-    match recipe {
-        Recipe::Episode | Recipe::Patch { .. } => {}
-        Recipe::Batch { file } => {
-            batch_with_args(game, &fs::read(files.find(file)?).ok()?, &files)?;
-        }
-        Recipe::Program { .. } => return None,
-    }
-    let [target] = &targets(game, recipe, &files)[..] else {
-        return None;
-    };
-    let (exe, patch) = match target {
-        Target::Exe(exe) => (exe.clone(), None),
-        Target::Patch(path) => (
-            files.episode_exe(game)?,
-            Some(String::from_utf8_lossy(&fs::read(path).ok()?).into_owned()),
-        ),
-    };
-    let original = super::release::load_image(&fs::read(&exe).ok()?)?;
-    let release = identify(&game.id, &original)?;
-    let mut image = original.clone();
-    let directives = match &patch {
-        Some(text) => {
-            let version = release.patch_version?;
-            apply_writes(&mut image, text, &files, version);
-            directives(text, version)
-        }
-        None => Vec::new(),
-    };
-    // The patch's spot as the episode has it, the mod's patches leaving
-    // it alone.
-    let around = release.exit.checked_sub(4)?..release.exit + EXIT.len();
-    if original.get(around.clone()) != image.get(around) {
-        return None;
-    }
-    let mut writes = vec![(release.exit, EXIT.to_vec())];
-    // The level ends like a game where the places are as the release has
-    // them, the mod leaving them alone; else it exits.
-    let ending = release.ending.map(|e| e.writes()).filter(|writes| {
-        writes.iter().all(|(at, _, was)| {
-            let around = *at..at + was.len();
-            original.get(around.clone()) == image.get(around)
-                && original[*at..]
-                    .iter()
-                    .zip(was)
-                    .all(|(b, w)| w.is_none_or(|w| *b == w))
-        })
-    });
-    let note = match ending {
-        Some(ending) => {
-            writes.extend(ending.into_iter().map(|(at, bytes, _)| (at, bytes)));
-            "Play new levels: the level ends like a game, and Quit exits to DOS"
-        }
-        None => "Play new levels: the game exits after the level",
-    };
-    let exit = Patch {
-        writes,
-        version: release.patch_version,
-        note,
-    };
-    if custom_patches::status(game, recipe, &dirs, &exit.lines()) != CustomStatus::Applied {
-        return None;
-    }
 
     // The maps the run plays, and those below it.
     let named = |directive: &str| {
@@ -548,7 +605,7 @@ pub(super) fn plan_with(
         .filter_map(|&i| entrance(i))
         .collect();
     let levels: Vec<(u16, Level)> = (1..GAMELEVELS)
-        .filter(|&n| n != high_scores(&game.id) && has_texts(&image, release.names, n))
+        .filter(|&n| program.starts(game, n))
         .filter_map(|n| maps.level(n).map(|l| (n, l)))
         .collect();
     type Numbered = Vec<(u16, Level)>;
@@ -573,8 +630,8 @@ pub(super) fn plan_with(
     let named: Vec<(u16, String)> = new
         .into_iter()
         .map(|(n, _)| {
-            let name = level_name(&directives, n)
-                .or_else(|| program_name(&image, release.names, n))
+            let name = level_name(directives, n)
+                .or_else(|| program_name(image, release.names, n))
                 .or_else(|| maps.name(n).map(|n| one_line(&n)))
                 .unwrap_or_default();
             (n, name)
@@ -613,7 +670,7 @@ pub(super) fn plan_with(
         levels: as_u8(&new),
         names,
         hidden: as_u8(&hidden),
-        exit,
+        exit: program.exit,
     })
 }
 
@@ -957,6 +1014,24 @@ pub(crate) mod tests {
             })
         }
 
+        /// Any level started, of the mod or, without `recipe`, the game.
+        fn any_level(&self, recipe: Option<&Recipe>) -> Option<super::super::Run> {
+            let stack = Stack {
+                own: if recipe.is_some() {
+                    &self.own
+                } else {
+                    &self.install
+                },
+                base: None,
+                install: recipe.is_some().then_some(self.install.as_path()),
+                own_files: false,
+            };
+            let recipe = recipe.unwrap_or(&Recipe::Episode);
+            super::super::any_level_with(keen4(), recipe, &stack, &|_, _| {
+                Some(test_release(EXIT_AT, MAPHEAD_AT, NAMES_AT))
+            })
+        }
+
         /// The files as a launch composes them.
         fn composed(&self) -> std::path::PathBuf {
             let dir = self.tmp.path().join("composed");
@@ -1080,6 +1155,24 @@ pub(crate) mod tests {
         maps.push(level(20, 8, "Twenty"));
         let run = pack(&maps, PAT).plan(&patch()).unwrap();
         assert_eq!(run.shown.levels, [4]);
+    }
+
+    #[test]
+    fn any_level_starts_in_the_game_and_mods_that_change_them_all() {
+        // Not the high scores' 19, nor 20, which has no texts.
+        let all: Vec<u8> = (1..=24).filter(|n| ![19, 20].contains(n)).collect();
+        let every = with(&[level(1, 9, ""), level(2, 8, ""), level(3, 7, "")]);
+        let s = pack(&every, PAT);
+        assert_eq!(s.plan(&patch()), None);
+        assert_eq!(s.any_level(Some(&patch())).unwrap().shown.levels, all);
+        let run = s.any_level(None).unwrap();
+        assert_eq!(run.shown.levels, all);
+        super::super::apply(keen4(), &Recipe::Episode, &s.install, &run).unwrap();
+        let exe = fs::read(s.install.join("KEEN4E.EXE")).unwrap();
+        assert_eq!(exe[0x20 + EXIT_AT..0x20 + EXIT_AT + 5], EXIT);
+        // Where the mod patches the exit, none does.
+        let s = pack(&every, &format!("%patch $42 $90\n{PAT}"));
+        assert_eq!(s.any_level(Some(&patch())), None);
     }
 
     #[test]

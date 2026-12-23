@@ -73,6 +73,8 @@ pub struct LevelInfo {
     /// Whether no world map leads to it: a secret, or nothing the player
     /// gets to see. `false` where that can't be told.
     pub off_map: bool,
+    /// Whether it can be started on its own (Keen 4-6).
+    pub playable: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -144,6 +146,8 @@ pub(super) struct Opened {
     /// What the world played runs, for a mod that generates its levels: they
     /// are in the profile's `state/`.
     world: Option<Recipe>,
+    /// The mod generates its levels, whether a world is played or not.
+    worlds: bool,
     version_id: Option<String>,
     /// What patch files call the game copy's version.
     version: Option<&'static str>,
@@ -184,6 +188,7 @@ impl Opened {
             layers,
             own_files,
             world: crate::worlds::played(db, profile_id)?,
+            worlds: profile.worlds,
             version_id: profile.version_id,
             version,
             mod_id: profile.mod_id,
@@ -399,6 +404,15 @@ pub fn insight(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Insig
             &opened.layers,
         );
     }
+    // A mod's generator takes no level to start.
+    if !opened.worlds
+        && let Some(run) = stored::any_level(opened.game, &opened.layers, opened.own_files)
+    {
+        for level in &mut insight.levels {
+            level.playable =
+                level.kind == LevelKind::Level && run.shown.levels.contains(&level.number);
+        }
+    }
     Ok(insight)
 }
 
@@ -515,6 +529,7 @@ fn read(
             width: tiles.width,
             height: tiles.height,
             change: below.as_ref().map(|b| change(b, n, &tiles)),
+            playable: false,
         })
         .filter(|l| {
             !l.change
@@ -1127,6 +1142,7 @@ mod tests {
             layers,
             own_files: false,
             world: None,
+            worlds: false,
             version_id: None,
             version: None,
             mod_id: Some("mod".into()),
@@ -1277,7 +1293,7 @@ mod tests {
             Ok((
                 i.levels.len(),
                 format!(
-                    "{label} [{id}]: {:?} {} off the map {:?} {} levels, {} new {} changed {} same, title {:?}, \
+                    "{label} [{id}]: {:?} {} off the map {:?} {} levels, {} playable {} new {} changed {} same, title {:?}, \
                      {} texts, {} patches ({} others) {:?}, {:?}, {}, {:?}",
                     i.sounds
                         .map(|s| (s.sounds.own, s.sounds.total, s.music.own, s.music.total)),
@@ -1297,6 +1313,7 @@ mod tests {
                         .map(|l| l.number)
                         .collect::<Vec<_>>(),
                     i.levels.len(),
+                    i.levels.iter().filter(|l| l.playable).count(),
                     count(LevelChange::New),
                     count(LevelChange::Changed),
                     count(LevelChange::Same),

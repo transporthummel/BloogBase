@@ -282,9 +282,9 @@ pub struct LaunchSpec {
 
 /// Ensures all directories and config layers exist and builds the command line.
 /// `world`: what a mod with worlds runs instead of its recipe (§9.6).
-/// `new_levels`: a level pack plays only its new levels (`new_levels`).
-/// Keen 1-3 start with the levels it doesn't change done, Keen 4-6 with
-/// the level picked.
+/// `new_levels`: a Keen 1-3 level pack plays only its new levels, the
+/// others done; a Keen 4-6 game or mod starts with the level picked
+/// (`new_levels`).
 pub fn prepare(
     paths: &AppPaths,
     db: &Db,
@@ -320,10 +320,11 @@ pub fn prepare(
                 Error::MissingGame(profile.missing_game.clone().unwrap_or_default())
             })?),
         };
-    let base = match &profile.mod_id {
-        Some(m) if base.is_some() && crate::mods::own_files(db, m)? => None,
-        _ => base,
+    let own_files = match &profile.mod_id {
+        Some(m) => crate::mods::own_files(db, m)?,
+        None => false,
     };
+    let base = base.filter(|_| !own_files);
     let settings = game_settings::get(db)?;
     let firing = (firing::supports(&game.id) && firing::enabled(db)?)
         .then(|| settings.keys.fire.unwrap_or(firing::SPACE));
@@ -338,15 +339,26 @@ pub fn prepare(
         }
         _ => None,
     };
-    let (new_levels, mut level_args) = match (&profile.mod_id, new_levels) {
-        (Some(mod_id), Some(start)) if profile.level_pack => {
-            let own_files = crate::mods::own_files(db, mod_id)?;
+    let (new_levels, mut level_args) = match new_levels {
+        // Any level, of a game, a level pack or another mod.
+        Some(start @ new_levels::Start::Level(_)) => {
+            // A mod's generator takes no level to start.
+            let run = if profile.worlds {
+                None
+            } else {
+                crate::insight::any_level(game, &layers, own_files)
+            }
+            .ok_or(Error::LevelNotPlayable)?;
+            let args = run.args(start).ok_or(Error::LevelNotPlayable)?;
+            (Some(run), args)
+        }
+        Some(start @ new_levels::Start::World) if profile.level_pack => {
             let run = crate::insight::plan(game, &layers, own_files).ok_or(Error::NoNewLevels)?;
             let args = run.args(start).ok_or(Error::NoNewLevels)?;
             (Some(run), args)
         }
-        (_, Some(_)) => return Err(Error::NoNewLevels),
-        (_, None) => (None, Vec::new()),
+        Some(new_levels::Start::World) => return Err(Error::NoNewLevels),
+        None => (None, Vec::new()),
     };
     // Keen 1 starts seconds earlier with its graphics unpacked beforehand.
     let packed = match (&layers.mod_layer, base) {
@@ -358,6 +370,7 @@ pub fn prepare(
             if firing.is_none()
                 && custom.is_none()
                 && packed.is_none()
+                && new_levels.is_none()
                 && !(quicksave && quicksave_fits(base)) =>
         {
             (base.clone(), None)
@@ -408,7 +421,7 @@ pub fn prepare(
         // The setup stays the recipe's: generating and playing a world
         // belong to it.
         (Some(w), _) if layers.mod_layer.is_some() => (w.command.clone(), w.args.as_slice()),
-        // A Keen 4-6 level pack's level picked follows it.
+        // The Keen 4-6 level picked follows it.
         (_, Some(c)) => (c, level_args.as_slice()),
         (_, None) => (
             profiles::find_executable(game, profile.version_id.as_deref(), &lower)?,
@@ -1154,6 +1167,19 @@ mod tests {
                 "en"
             ),
             Err(Error::NoNewLevels)
+        ));
+    }
+
+    #[test]
+    fn a_level_on_its_own_needs_a_known_program() {
+        let (_tmp, paths, db) = setup();
+        let level = new_levels::Start::Level(new_levels::LevelStart {
+            level: 1,
+            difficulty: new_levels::LevelDifficulty::Normal,
+        });
+        assert!(matches!(
+            prepare(&paths, &db, "keen4-1", false, None, Some(level), "en"),
+            Err(Error::LevelNotPlayable)
         ));
     }
 

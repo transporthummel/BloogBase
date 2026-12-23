@@ -685,7 +685,7 @@ export type EarlierBackup = {
 export type Engine = "vorticons" | "galaxy" | "dreams";
 
 /**  Error category the frontend can branch on (e.g. to pick a translated message). */
-export type ErrorKind = "database" | "io" | "internal" | "archive" | "unsupportedSource" | "noGamesFound" | "alreadyInLibrary" | "network" | "checksumMismatch" | "unsupportedPlatform" | "runtimeMissing" | "busy" | "alreadyRunning" | "changingFiles" | "notFound" | "invalidLocation" | "invalidSetting" | "noModFound" | "incompatibleInstall" | "missingGame" | "badSignature" | "olderIndex" | "notKeenWikiLink" | "notAModPage" | "deadLink" | "tooLarge" | "webPage" | "unsupportedDownload" | "noSavesFound" | "otherGame" | "worldIncomplete" | "notEnoughSpace" | "noNewLevels";
+export type ErrorKind = "database" | "io" | "internal" | "archive" | "unsupportedSource" | "noGamesFound" | "alreadyInLibrary" | "network" | "checksumMismatch" | "unsupportedPlatform" | "runtimeMissing" | "busy" | "alreadyRunning" | "changingFiles" | "notFound" | "invalidLocation" | "invalidSetting" | "noModFound" | "incompatibleInstall" | "missingGame" | "badSignature" | "olderIndex" | "notKeenWikiLink" | "notAModPage" | "deadLink" | "tooLarge" | "webPage" | "unsupportedDownload" | "noSavesFound" | "otherGame" | "worldIncomplete" | "notEnoughSpace" | "noNewLevels" | "levelNotPlayable";
 
 /**  What is exported. */
 export type ExportKind = "game" | "mod";
@@ -1361,6 +1361,8 @@ export type LevelInfo = {
 	 *  gets to see. `false` where that can't be told.
 	 */
 	offMap: boolean,
+	/**  Whether it can be started on its own (Keen 4-6). */
+	playable: boolean,
 };
 
 export type LevelKind = "level" | "worldMap" | 

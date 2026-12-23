@@ -33,8 +33,8 @@ pub async fn launch_profile(
     profile_id: String,
     world: Option<crate::worlds::WorldStart>,
     variant: Option<String>,
-    // A level pack's new levels alone: Keen 1-3 with the levels it
-    // doesn't change done, Keen 4-6 the `level` picked.
+    // A Keen 1-3 level pack's new levels alone, the others done; with
+    // `level`, that one of a Keen 4-6 game or mod.
     only_new_levels: bool,
     level: Option<crate::new_levels::LevelStart>,
     // The app's, which names the variant in DOSBox's window.

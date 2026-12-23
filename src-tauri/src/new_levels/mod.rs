@@ -140,7 +140,7 @@ impl Run {
     }
 
     /// What follows the command to start the run as `start` asks; `None`
-    /// where the two don't fit, or the level isn't one of the pack's.
+    /// where the two don't fit, or the level isn't one of `shown`'s.
     pub fn args(&self, start: Start) -> Option<Vec<String>> {
         match (&self.how, start) {
             (How::World(_), Start::World) => Some(Vec::new()),
@@ -173,6 +173,18 @@ pub struct Stack<'a> {
     pub own_files: bool,
 }
 
+impl<'a> Stack<'a> {
+    /// Those whose files it plays with, topmost first.
+    fn dirs(&self) -> Vec<&'a Path> {
+        let mut dirs = vec![self.own];
+        dirs.extend(self.base);
+        if !self.own_files {
+            dirs.extend(self.install);
+        }
+        dirs
+    }
+}
+
 /// Levels not counted as levels: the world maps and Keen 1's level 90,
 /// the title.
 const NOT_LEVELS: [u16; 3] = [80, 81, 90];
@@ -193,6 +205,41 @@ pub fn plan(game: &Game, recipe: &Recipe, stack: &Stack) -> Option<Run> {
     }
     plan_with(game, recipe, stack, &|game, image| {
         release::identify(game, image).copied()
+    })
+}
+
+/// Starts any one level of a Keen 4-6 game or mod run with `recipe` from
+/// `stack`, a level pack's new one or not: `shown.levels` are those the
+/// program can start, whether it has a map for them or not. `None` where it
+/// can't, and for the other games.
+pub fn any_level(game: &Game, recipe: &Recipe, stack: &Stack) -> Option<Run> {
+    any_level_with(game, recipe, stack, &|game, image| {
+        galaxy::identify(game, image).copied()
+    })
+}
+
+/// [`any_level`], with `identify` telling the release.
+fn any_level_with(
+    game: &Game,
+    recipe: &Recipe,
+    stack: &Stack,
+    identify: &dyn Fn(&str, &[u8]) -> Option<galaxy::Release>,
+) -> Option<Run> {
+    if !matches!(game.id.as_str(), "keen4" | "keen5" | "keen6") {
+        return None;
+    }
+    let program = galaxy::Program::new(game, recipe, stack, identify)?;
+    Some(Run {
+        shown: NewLevels {
+            levels: program.levels(game),
+            secret_exits: Vec::new(),
+            pogo: false,
+            start: None,
+            one_level: true,
+            names: Vec::new(),
+            hidden: Vec::new(),
+        },
+        how: How::Level { exit: program.exit },
     })
 }
 
@@ -229,11 +276,7 @@ fn plan_with(
     if !matches!(game.id.as_str(), "keen1" | "keen2" | "keen3") {
         return None;
     }
-    let mut dirs = vec![stack.own];
-    dirs.extend(stack.base);
-    if !stack.own_files {
-        dirs.extend(stack.install);
-    }
+    let dirs = stack.dirs();
     let files = Files(&dirs);
     // One program, whose executable is a known release.
     let [target] = &targets(game, recipe, &files)[..] else {

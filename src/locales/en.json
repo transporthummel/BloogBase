@@ -292,6 +292,7 @@
     "notEnoughSpace": "There isn’t enough free space there. Choose another place or free up some space.",
     "worldIncomplete": "The files of this world are missing. Start a new world instead.",
     "noNewLevels": "BloogBase can't start this level pack's new levels on their own any more. Play all levels instead.",
+    "levelNotPlayable": "BloogBase can't start this level on its own any more. Play the game as usual instead.",
     "otherGame": "That backup belongs to another game ({{message}})."
   },
   "jobs": {
@@ -687,6 +688,9 @@
   "inside": {
     "title": "What's inside",
     "openLevel": "Pick a level to see its map. It may give secrets away.",
+    "playThis": "Play level",
+    "playLevel": "Play level: {{name}}",
+    "playIntro": "The level starts on its own, without a save; when it's done, the game ends.",
     "exportLevels": "Export level pictures…",
     "exported_one": "Exported {{count}} level to:",
     "exported_other": "Exported {{count}} levels to:",
