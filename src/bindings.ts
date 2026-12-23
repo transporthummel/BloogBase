@@ -1181,6 +1181,12 @@ export type Insight = {
 	texts: string[],
 	/**  How many places in the program its patch file changes. */
 	patches: number,
+	/**
+	 *  Those among them BloogBase knows, and how many it doesn't; texts are
+	 *  in neither.
+	 */
+	knownPatches: KnownPatch[],
+	otherPatches: number,
 	/**  The tool that wrote the patch file, "Abiathar 2.11.3". */
 	tool?: string | null,
 };
@@ -1305,6 +1311,14 @@ export type KeenwikiProgress = {
 };
 
 export type Kind = "screenshot" | "video";
+
+/**  A patch as the page shows it. */
+export type KnownPatch = {
+	/**  What it changes, for players. */
+	name: Names,
+	/**  Its page on KeenWiki. */
+	url: string,
+};
 
 export type LaunchPhase = "starting" | 
 /**  DOSBox's window is up. */
@@ -1499,6 +1513,11 @@ export type ModUpdate = {
 	page: WikiMod,
 	/**  What was taken over from the page because it changed there. */
 	refreshed: PageDetail[],
+};
+
+export type Names = {
+	en: string,
+	de: string,
 };
 
 /**  What such a run keeps open, as the app tells the player. */

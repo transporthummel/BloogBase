@@ -232,6 +232,16 @@ means they can't be told: source mods number them their own way, and some
 patches bring all enemies anew. The demos number their sprites otherwise and
 have no pictures.
 
+The patches of `src-tauri/catalog/known-patches.json` a mod makes are named
+after the number of places its patch file changes, with how many of those
+belong to none of them. A patch counts only where the program had the listed
+bytes before, so entries for one release don't fit another. After adding
+some, check their bytes against the releases in `.local/games/versions`:
+
+```sh
+cargo test --lib insight::patches -- --ignored
+```
+
 "NO TILES" gives the reason they can't be read: as of 2026-12-21 only for
 Foray in the Forest, a source mod with its own numbers of tiles. How Bleen Saved Kwanzaa misses 100 %, as
 only its level 2 was made.

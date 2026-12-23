@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type Count,
   commands,
   type Insight,
+  type KnownPatch,
   type LevelInfo,
   type Profile,
   type Sounds,
@@ -86,7 +88,7 @@ export function InsidePage({ profileId }: { profileId: string }) {
 
 function Contents({ profile, insight }: { profile: Profile; insight: Insight }) {
   const { t } = useTranslation();
-  const { contents, files, texts, patches, tool } = insight;
+  const { contents, files, texts, patches, knownPatches, otherPatches, tool } = insight;
   const things = useThings(profile).data;
   return (
     <div className="grid gap-8">
@@ -158,6 +160,7 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
       {(patches > 0 || files.program.length > 0) && (
         <Section title={t("inside.program")}>
           {patches > 0 && <p className="text-sm">{t("inside.patches", { count: patches })}</p>}
+          {knownPatches.length > 0 && <Patches known={knownPatches} others={otherPatches} />}
           {files.program.length > 0 && (
             <>
               <p className="text-sm">{t("inside.programFiles")}</p>
@@ -333,6 +336,33 @@ function SoundCounts({ sounds: { sounds, music } }: { sounds: Sounds }) {
       {sounds.total > 0 && <li>{line("soundCount", sounds)}</li>}
       {music.total > 0 && <li>{line("musicCount", music)}</li>}
     </ul>
+  );
+}
+
+/** What the patches BloogBase knows change, each leading to KeenWiki. */
+function Patches({ known, others }: { known: KnownPatch[]; others: number }) {
+  const { t, i18n } = useTranslation();
+  const german = i18n.language.startsWith("de");
+  return (
+    <>
+      <ul className="grid gap-1 text-sm" aria-label={t("inside.knownPatches")}>
+        {known.map(({ name, url }) => (
+          <li key={name.en}>
+            <button
+              type="button"
+              onClick={() => openUrl(url)}
+              className="inline-flex items-center gap-1.5 text-left underline-offset-2 hover:text-accent hover:underline"
+            >
+              {german ? name.de : name.en}
+              <ExternalLink className="size-3.5 shrink-0 text-muted" aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {others > 0 && (
+        <p className="text-sm text-muted">{t("inside.otherPatches", { count: others })}</p>
+      )}
+    </>
   );
 }
 

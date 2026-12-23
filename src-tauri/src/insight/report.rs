@@ -14,6 +14,7 @@ use serde::Serialize;
 use specta::Type;
 
 use super::files::{Changes, Contents};
+use super::patches::{self, KnownPatch};
 use super::sounds::{self, Sounds};
 use super::stored;
 use crate::catalog::{self, Engine, Game};
@@ -45,6 +46,10 @@ pub struct Insight {
     pub texts: Vec<String>,
     /// How many places in the program its patch file changes.
     pub patches: u32,
+    /// Those among them BloogBase knows, and how many it doesn't; texts are
+    /// in neither.
+    pub known_patches: Vec<KnownPatch>,
+    pub other_patches: u32,
     /// The tool that wrote the patch file, "Abiathar 2.11.3".
     pub tool: Option<String>,
 }
@@ -507,6 +512,7 @@ fn read(
                 .is_some_and(|c| is_leftover(game, &entrances, l.number, c))
         })
         .collect();
+    let (known_patches, other_patches) = run.known_patches(game);
     Ok(Insight {
         levels,
         new_title: None,
@@ -515,6 +521,8 @@ fn read(
         files: changes,
         texts: run.texts(),
         patches: run.count("patch"),
+        known_patches,
+        other_patches,
         tool: run.patch.as_deref().and_then(tool),
     })
 }
@@ -624,6 +632,21 @@ impl Run {
 
     fn count(&self, name: &str) -> u32 {
         self.directives.iter().filter(|(n, _)| n == name).count() as u32
+    }
+
+    fn known_patches(&self, game: &Game) -> (Vec<KnownPatch>, u32) {
+        let writes: Vec<&str> = self
+            .directives
+            .iter()
+            .filter(|(name, _)| name == "patch")
+            .map(|(_, rest)| rest.as_str())
+            .collect();
+        patches::known(
+            &game.id,
+            self.original.as_deref().unwrap_or_default(),
+            self.image.as_deref().unwrap_or_default(),
+            &writes,
+        )
     }
 
     fn maps(&self, game: &Game, recipe: &Recipe, files: &Files, dirs: &[&Path]) -> AllMaps {
@@ -1018,6 +1041,7 @@ mod tests {
         );
         assert_eq!(insight.texts, ["Press a key"]);
         assert_eq!(insight.patches, 3);
+        assert_eq!((insight.known_patches.len(), insight.other_patches), (0, 1));
         assert_eq!(insight.tool.as_deref(), Some("Abiathar 2.11.3"));
     }
 
@@ -1239,7 +1263,7 @@ mod tests {
                 i.levels.len(),
                 format!(
                     "{label} [{id}]: {:?} {} off the map {:?} {} levels, {} new {} changed {} same, title {:?}, \
-                     {} texts, {} patches, {:?}, {}, {:?}",
+                     {} texts, {} patches ({} others) {:?}, {:?}, {}, {:?}",
                     i.sounds
                         .map(|s| (s.sounds.own, s.sounds.total, s.music.own, s.music.total)),
                     {
@@ -1264,6 +1288,11 @@ mod tests {
                     i.new_title,
                     i.texts.len(),
                     i.patches,
+                    i.other_patches,
+                    i.known_patches
+                        .iter()
+                        .map(|k| k.name.en.as_str())
+                        .collect::<Vec<_>>(),
                     i.tool,
                     pictures(id),
                     at.elapsed()

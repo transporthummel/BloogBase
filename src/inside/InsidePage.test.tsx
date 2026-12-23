@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -21,6 +22,7 @@ vi.mock(
   async () => (await import("../profile/ProfileDetail.mocks")).router,
 );
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
+vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 vi.mock("../bindings", async () => {
   const { bindings } = await import("../profile/ProfileDetail.mocks");
   const mocked = bindings();
@@ -58,6 +60,8 @@ const empty: Insight = {
   files: { graphics: [], sound: [], texts: [], program: [] },
   texts: [],
   patches: 0,
+  knownPatches: [],
+  otherPatches: 0,
   tool: null,
 };
 
@@ -461,4 +465,22 @@ test("no choice where there are no known sprites", async () => {
   await openLevel({ gameId: "keen4" }, false);
   expect(screen.queryByRole("combobox")).toBeNull();
   expect(screen.getByRole("list", { name: "In this level" })).toHaveTextContent("Lick1–3");
+});
+
+test("the known patches lead to KeenWiki, the others are counted", async () => {
+  const url = "https://keenwiki.shikadi.net/wiki/Patch:Dopefish";
+  open({
+    ...empty,
+    patches: 7,
+    knownPatches: [
+      { name: { en: "The Dopefish never eats Keen", de: "Der Dopefish frisst Keen nie" }, url },
+    ],
+    otherPatches: 4,
+  });
+  const known = await screen.findByRole("list", { name: "Known changes to the program" });
+  await userEvent.click(
+    within(known).getByRole("button", { name: "The Dopefish never eats Keen" }),
+  );
+  expect(openUrl).toHaveBeenCalledWith(url);
+  expect(screen.getByText(/^Plus 4 changes/)).toBeInTheDocument();
 });

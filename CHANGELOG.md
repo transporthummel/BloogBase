@@ -11,6 +11,7 @@
 - "What's inside" lists Keen, the enemies and items with their pictures, and how many there are in each level, in Keen 4-6 on the difficulty shown. Items that give the same but look different are listed one by one.
 - "What's inside" marks a mod's levels that aren't on its world map, and leaves out those left over of the original game.
 - "What's inside" shows the levels of the current world in mods that generate them.
+- "What's inside" names the common patches a mod makes to the game's program, with links to KeenWiki.
 - "What's inside" exports pictures of all levels in original size to a folder.
 - "What's inside" shows the levels with Keen, enemies, platforms and items, in Keen 4-6 for each difficulty, and exports pictures with them too.
 - Players without a GitHub account can write an email to bloogbase@transporthummel.de, from About and with a bug report.

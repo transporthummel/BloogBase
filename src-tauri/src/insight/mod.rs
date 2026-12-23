@@ -4,6 +4,7 @@
 
 pub mod files;
 mod looks;
+mod patches;
 pub mod pictures;
 mod report;
 pub mod sounds;
