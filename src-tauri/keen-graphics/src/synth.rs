@@ -23,7 +23,8 @@ const TIMER: f64 = 1_193_181.0;
 /// Damaged music may pause for days.
 const LONGEST: usize = RATE as usize * 60 * 10;
 
-/// The last notes fade out for this long.
+/// The last notes fade out for this long. `FADE` in `src/inside/player.ts` is
+/// the same.
 const FADE: usize = RATE as usize / 4;
 
 /// Chosen by ear (owner, 2026-12-23), so sounds of both kinds and music go

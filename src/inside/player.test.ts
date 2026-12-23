@@ -3,6 +3,9 @@ import { SoundPlayer } from "./player";
 
 class FakeSource {
   buffer: unknown = null;
+  loop = false;
+  loopStart = 0;
+  loopEnd = 0;
   onended: (() => void) | null = null;
   from: number | null = null;
   stopped = false;
@@ -71,6 +74,31 @@ test("plays, pauses, goes on and jumps", async () => {
   // At its end it's ready to start over.
   sources[2].onended!();
   expect(player).toMatchObject({ current: "music 1", playing: false, time: 0 });
+});
+
+test("music goes on from its start, over its last notes", async () => {
+  const file = new Int16Array(22 + 88_200);
+  file[22] = 8192;
+  file[22 + 88_200 - 11_025] = 16384;
+  vi.mocked(fetch).mockResolvedValue({
+    ok: true,
+    arrayBuffer: () => Promise.resolve(file.buffer),
+  } as Response);
+  const player = new SoundPlayer(() => {});
+  await player.play("music 1", load, true);
+  // The last quarter of a second is what rings out.
+  expect(player.duration).toBe(1.75);
+  expect(sources[0]).toMatchObject({ loop: true, loopStart: 0.25, loopEnd: 2 });
+  const wave = copied.mock.calls[0][0] as Float32Array;
+  expect([wave[0], wave[88_200 - 11_025]]).toEqual([0.25, 0.75]);
+  now += 1.75 * 3 + 0.5;
+  expect(player).toMatchObject({ playing: true, time: 0.5 });
+  player.toggle();
+  expect(player).toMatchObject({ playing: false, time: 0.5 });
+  // A sound after it plays once.
+  await player.play("adlib 2", load);
+  expect(sources[1].loop).toBe(false);
+  expect(player.duration).toBe(2);
 });
 
 test("another sound ends the one before, also while that is loading", async () => {

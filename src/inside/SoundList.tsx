@@ -56,8 +56,12 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
   const kind = both || soundList.some((s) => s[chosen]) ? chosen : "speaker";
   const play = (kind: SoundKind, number: number) => {
     const variant = profile.activeVariant?.id ?? null;
-    void player.play(`${kind} ${number}`, async () =>
-      convertFileSrc(await unwrap(commands.insightSound(profile.id, variant, kind, number))),
+    void player.play(
+      `${kind} ${number}`,
+      async () =>
+        convertFileSrc(await unwrap(commands.insightSound(profile.id, variant, kind, number))),
+      // As in the games.
+      kind === "music",
     );
   };
   // Where all are the mod's own, the count above says so once.

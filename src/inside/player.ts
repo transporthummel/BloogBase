@@ -1,6 +1,8 @@
 /** Before the samples of the WAV files `insight_sound` writes: 16-bit mono. */
 const HEADER = 44;
 const RATE = 44_100;
+/** The last notes ring out for this long after the end (`FADE` in synth.rs). */
+const FADE = RATE / 4;
 
 /**
  * Plays one sound or piece of music at a time through Web Audio; asking for
@@ -16,6 +18,7 @@ export class SoundPlayer {
   private context: AudioContext | null = null;
   private buffer: AudioBuffer | null = null;
   private source: AudioBufferSourceNode | null = null;
+  private loops = false;
   /** The context's time at which it began, or would have. */
   private started = 0;
   private pausedAt = 0;
@@ -27,11 +30,15 @@ export class SoundPlayer {
 
   get time(): number {
     if (!this.playing || !this.context) return this.pausedAt;
-    return Math.min(this.context.currentTime - this.started, this.duration);
+    const time = this.context.currentTime - this.started;
+    return this.loops ? time % this.duration : Math.min(time, this.duration);
   }
 
-  /** Plays `name` from the start, whose file `load` has the address of. */
-  async play(name: string, load: () => Promise<string>) {
+  /**
+   * Plays `name` from the start, whose file `load` has the address of; with
+   * `loop` over and over.
+   */
+  async play(name: string, load: () => Promise<string>, loop = false) {
     this.stop();
     const request = ++this.request;
     this.current = name;
@@ -46,12 +53,17 @@ export class SoundPlayer {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const samples = new Int16Array(await response.arrayBuffer(), HEADER);
       if (request !== this.request) return;
-      this.buffer = context.createBuffer(1, Math.max(1, samples.length), RATE);
-      this.buffer.copyToChannel(
-        Float32Array.from(samples, (s) => s / 32768),
-        0,
-      );
-      this.duration = samples.length / RATE;
+      const wave = Float32Array.from(samples, (s) => s / 32768);
+      const length = wave.length - FADE;
+      this.loops = loop && length > 0;
+      if (this.loops) {
+        // It begins anew while the last notes ring out, and goes on from
+        // there after its beginning (`start`).
+        for (let i = 0; i < FADE; i++) wave[length + i] += wave[i];
+      }
+      this.buffer = context.createBuffer(1, Math.max(1, wave.length), RATE);
+      this.buffer.copyToChannel(wave, 0);
+      this.duration = (this.loops ? length : wave.length) / RATE;
       this.loading = false;
       this.start(0);
     } catch (err) {
@@ -105,6 +117,11 @@ export class SoundPlayer {
     const context = this.context!;
     const source = context.createBufferSource();
     source.buffer = this.buffer;
+    if (this.loops) {
+      source.loop = true;
+      source.loopStart = FADE / RATE;
+      source.loopEnd = this.duration + FADE / RATE;
+    }
     source.connect(context.destination);
     source.onended = () => {
       if (this.source !== source) return;
