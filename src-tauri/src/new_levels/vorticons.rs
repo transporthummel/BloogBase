@@ -22,6 +22,11 @@ use crate::recipe::Recipe;
 /// past them, into Keen's lives and ammo.
 const LEVELS: std::ops::RangeInclusive<u8> = 1..=16;
 
+/// The part of the wait written over, from [`Release::wait`] on, that a mod
+/// may have filled with NOPs so that the game doesn't wait.
+const WAIT: std::ops::Range<usize> = 9..18;
+const NOP: u8 = 0x90;
+
 /// Where one release has what the patch needs: offsets into the load
 /// image, which are also those in the code segment, and two into the data
 /// segment.
@@ -34,13 +39,15 @@ pub(super) struct Release {
     version: &'static str,
     /// `DemoLoop`: `call MenuLoop`, `call WorldMap` and the jump back.
     demo: usize,
-    /// `WorldMap` after `FadeIn`: `cmp [exitcode], 0; je +3; jmp …`, then
-    /// the wait.
+    /// `WorldMap` after `FadeIn`: `cmp [exitcode], 0` and the jump past the
+    /// wait, then the wait.
     wait: usize,
     /// Going into the level chosen, from its sound on. Not from the look at
     /// whether it's done, before that: many mods let done levels be played
     /// again.
     enter: usize,
+    /// There, after the look at whether Keen died in it.
+    judged: usize,
     /// `WorldMap`: `call CheckHighScore` and the end.
     scores: usize,
     /// `MenuLoop`: the title's loop, after a new game's start values.
@@ -55,21 +62,56 @@ pub(super) struct Release {
     empty: u16,
 }
 
-const RELEASES: &[Release] = &[Release {
-    game: "keen1",
-    image: "f2a38bf36ac19dba85fd6335b1c9fc0dea0a15647a3b0c0257f109c10df3400a",
-    version: "1.31",
-    demo: 0x7AAE,
-    wait: 0x7EA5,
-    enter: 0x7FD3,
-    scores: 0x8055,
-    title: 0x9076,
-    menu_end: 0x9280,
-    quit: 0x1261,
-    pogo: Some(0x900E),
-    level_number: 0x6EC0,
-    empty: 0x1D67,
-}];
+const RELEASES: &[Release] = &[
+    Release {
+        game: "keen1",
+        image: "f2a38bf36ac19dba85fd6335b1c9fc0dea0a15647a3b0c0257f109c10df3400a",
+        version: "1.31",
+        demo: 0x7AAE,
+        wait: 0x7EA5,
+        enter: 0x7FD3,
+        judged: 0x8000,
+        scores: 0x8055,
+        title: 0x9076,
+        menu_end: 0x9280,
+        quit: 0x1261,
+        pogo: Some(0x900E),
+        level_number: 0x6EC0,
+        empty: 0x1D67,
+    },
+    Release {
+        game: "keen2",
+        image: "fecf8b912b4e258b73eef3aa4aebfacf809d5b925a10ce388d0e7b314d9096e3",
+        version: "1.31",
+        demo: 0x7EBE,
+        wait: 0x82AD,
+        enter: 0x83D2,
+        judged: 0x83FF,
+        scores: 0x845A,
+        title: 0x8B0A,
+        menu_end: 0x8D14,
+        quit: 0x121B,
+        pogo: None,
+        level_number: 0x6E9C,
+        empty: 0x210F,
+    },
+    Release {
+        game: "keen3",
+        image: "741d0bfcd8b166f99f777abc825deb4f5ee8d6a7469f847506bedcd69c5d1ebb",
+        version: "1.31",
+        demo: 0x87C7,
+        wait: 0x8C50,
+        enter: 0x8DA3,
+        judged: 0x8DD3,
+        scores: 0x8E14,
+        title: 0x9952,
+        menu_end: 0x9B64,
+        quit: 0x11BF,
+        pogo: None,
+        level_number: 0x70EC,
+        empty: 0x2247,
+    },
+];
 
 /// The release of `game` whose load image `image` is.
 pub(super) fn identify(game: &str, image: &[u8]) -> Option<Release> {
@@ -98,6 +140,7 @@ impl Release {
         let over = near(self.wait + 7, self.scores);
         let enter = near(self.wait + 16, self.enter);
         let wait = vec![
+            0x74, 3, 0xE9, // je +3; jmp scores (Keen 1 has the two jumps)
             over[0], over[1], //
             0xC7, 0x06, number[0], number[1], level, 0, // mov [LevelNumber], level
             0xE9, enter[0], enter[1], // jmp enter
@@ -114,7 +157,7 @@ impl Release {
             0x50,     // push ax
             0xE8, quit[0], quit[1], // call Quit
         ];
-        vec![(self.wait + 7, wait), (self.title, title)]
+        vec![(self.wait + 4, wait), (self.title, title)]
     }
 
     /// The code that has to be as the release has it: what's written over,
@@ -122,14 +165,16 @@ impl Release {
     fn untouched(&self) -> [std::ops::Range<usize>; 7] {
         [
             self.demo..self.demo + 8,
-            // Not `ShowLives` before it, which many mods take out.
-            self.wait..self.wait + 18,
-            // To the switch on how the level ended.
-            self.enter..self.enter + 0x2D,
+            // Not `ShowLives` before it, which many mods take out. The wait
+            // itself they may take out too (`WAIT`).
+            self.wait..self.wait + WAIT.start,
+            // From after the sound to the switch on how the level ended.
+            self.enter + 9..self.judged,
             self.scores..self.scores + 9,
             // But for the title's `cyclespeed`, which many mods set.
             self.title..self.title + 6,
-            self.title + 12..self.title + 18,
+            // And for how long the title stays, whose number comes next.
+            self.title + 12..self.title + 16,
             self.menu_end..self.menu_end + 6,
         ]
     }
@@ -157,7 +202,9 @@ impl Entry {
                 .get(range.clone())
                 .is_some_and(|code| image.get(range) == Some(code))
         };
-        if !release.untouched().into_iter().all(same) {
+        let waits = release.wait + WAIT.start..release.wait + WAIT.end;
+        let no_wait = |at| same(at..at + 1) || image.get(at) == Some(&NOP);
+        if !release.untouched().into_iter().all(same) || !waits.into_iter().all(no_wait) {
             return None;
         }
         let entry = Entry {
@@ -210,8 +257,8 @@ mod tests {
     }
 
     /// v1.31, its load image anything.
-    fn release() -> Release {
-        RELEASES[0]
+    fn release(game: &str) -> Release {
+        *RELEASES.iter().find(|r| r.game == game).unwrap()
     }
 
     /// An unpacked executable with nothing in it but its size.
@@ -249,13 +296,17 @@ mod tests {
     }
 
     fn run(dir: &Path, recipe: &Recipe) -> Option<Run> {
+        run_of(keen1(), dir, recipe)
+    }
+
+    fn run_of(game: &Game, dir: &Path, recipe: &Recipe) -> Option<Run> {
         let stack = Stack {
             own: dir,
             base: None,
             install: None,
             own_files: false,
         };
-        entry_with(keen1(), recipe, &stack, &|_, _| Some(release()))
+        entry_with(game, recipe, &stack, &|id, _| Some(release(id)))
     }
 
     #[test]
@@ -274,10 +325,13 @@ mod tests {
         apply(keen1(), &Recipe::Episode, tmp.path(), &five).unwrap();
         let exe = fs::read(tmp.path().join("KEEN1.EXE")).unwrap();
         let at = |offset: usize, len: usize| &exe[0x20 + offset..0x20 + offset + len];
-        // jmp 8055h; mov [6EC0h], 5; jmp 7FD3h
         assert_eq!(
-            at(0x7EAC, 11),
-            [0xA7, 0x01, 0xC7, 0x06, 0xC0, 0x6E, 5, 0, 0xE9, 0x1C, 0x01]
+            at(0x7EA9, 14),
+            [
+                0x74, 0x03, 0xE9, 0xA7, 0x01, // je 7EAEh; jmp 8055h
+                0xC7, 0x06, 0xC0, 0x6E, 5, 0, // mov [6EC0h], 5
+                0xE9, 0x1C, 0x01, // jmp 7FD3h
+            ]
         );
         assert_eq!(
             at(0x9076, 18),
@@ -292,6 +346,41 @@ mod tests {
     }
 
     #[test]
+    fn keen_3_has_its_own_places_and_no_pogo() {
+        let keen3 = catalog::game("keen3").unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        write_folder(tmp.path(), &[("KEEN3.EXE", &exe())]);
+        let run = run_of(keen3, tmp.path(), &Recipe::Episode).unwrap();
+        let picked = run.clone().picked(start(16, true));
+        apply(keen3, &Recipe::Episode, tmp.path(), &picked).unwrap();
+        let exe = fs::read(tmp.path().join("KEEN3.EXE")).unwrap();
+        let at = |offset: usize, len: usize| &exe[0x20 + offset..0x20 + offset + len];
+        assert_eq!(
+            at(0x8C54, 14),
+            [
+                0x74, 0x03, 0xE9, 0xBB, 0x01, // je 8C59h; jmp 8E14h
+                0xC7, 0x06, 0xEC, 0x70, 16, 0, // mov [70ECh], 16
+                0xE9, 0x41, 0x01, // jmp 8DA3h
+            ]
+        );
+        assert_eq!(
+            at(0x9952, 18),
+            [
+                0xEB, 0x00, // jmp 9954h, then 995Dh
+                0x2E, 0xC6, 0x06, 0x53, 0x99, 0x09, // mov byte cs:[9953h], 9
+                0xE9, 0x07, 0x02, // jmp 9B64h
+                0xB8, 0x47, 0x22, 0x50, 0xE8, 0x5B, 0x78, // Quit("")
+            ]
+        );
+        let written = exe[0x20..].iter().filter(|b| **b != 0).count();
+        let ours: usize = [at(0x8C54, 14), at(0x9952, 18)]
+            .iter()
+            .map(|c| c.iter().filter(|b| **b != 0).count())
+            .sum();
+        assert_eq!(written, ours, "nothing for the pogo");
+    }
+
+    #[test]
     fn a_patch_file_gets_the_level() {
         // In a section only where the file has some: old patchers stop there.
         let tmp = folder("%ext ck1\n%patch $9100 $90\n%end\n");
@@ -300,7 +389,7 @@ mod tests {
         let text = fs::read_to_string(tmp.path().join("MOD.PAT")).unwrap();
         assert!(text.contains("\n# One level"), "{text}");
         assert!(!text.contains("%version"), "{text}");
-        assert!(text.contains("%patch $7EAC $A7 $01 $C7 $06 $C0 $6E $02 $00"));
+        assert!(text.contains("%patch $7EA9 $74 $03 $E9 $A7 $01 $C7 $06 $C0 $6E $02 $00"));
         assert!(!text.contains("$900E"));
         assert!(text.ends_with("%end\n"));
 
@@ -313,21 +402,28 @@ mod tests {
 
     #[test]
     fn not_where_a_mod_changes_the_places() {
-        for at in ["$7AB1", "$7EB0", "$7FE3", "$8055", "$9084"] {
+        for at in ["$7AB1", "$7EA9", "$7EB0 $EB", "$7FE3", "$8055", "$9084"] {
             let tmp = folder(&format!("%ext ck1\n%patch {at} $90\n"));
             assert_eq!(run(tmp.path(), &patch()), None, "{at}");
         }
-        // The "Keens left" window, playing done levels again, how the level's
-        // end is judged, a new game's start values and the title's speed are
+        // The "Keens left" window and the wait with it, playing done levels
+        // again, the sound going in, how the level's end is judged, a new
+        // game's start values, the title's speed and how long it stays are
         // the mod's business.
-        for at in ["$7E99", "$7FCA", "$8020", "$9002", "$9080"] {
+        for at in [
+            "$7E99", "$7EB2", "$7FCA", "$7FD3", "$8020", "$9002", "$9080", "$9086",
+        ] {
             let tmp = folder(&format!("%ext ck1\n%patch {at} $90\n"));
             assert!(run(tmp.path(), &patch()).is_some(), "{at}");
         }
     }
 
     /// The folder of each release in `.local/games/versions`.
-    const SHIPPED: &[(&str, &str)] = &[("keen1", "Commander Keen 1 v1.31")];
+    const SHIPPED: &[(&str, &str)] = &[
+        ("keen1", "Commander Keen 1 v1.31"),
+        ("keen2", "Commander Keen 2 v.1.31"),
+        ("keen3", "Commander Keen 3 v1.31"),
+    ];
 
     fn shipped(folder: &str) -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -356,19 +452,22 @@ mod tests {
             assert_eq!(image[r.demo + 6..r.demo + 8], [0xEB, 0xF8]);
             assert!((menu..menu + 0x100).contains(&r.title), "{folder}");
             assert!((world..world + 0x600).contains(&r.wait), "{folder}");
-            // cmp [exitcode], 0; je +3; jmp
-            let exitcode = image[r.wait + 2];
-            assert_eq!(
-                image[r.wait..r.wait + 7],
-                [0x83, 0x7E, exitcode, 0, 0x74, 3, 0xE9]
-            );
+            // cmp [exitcode], 0; je +3; jmp, or jne past more than we write
+            let exitcode = [0x83, 0x7E, image[r.wait + 2], 0];
+            assert_eq!(image[r.wait..r.wait + 4], exitcode);
+            match image[r.wait + 4] {
+                0x74 => assert_eq!(image[r.wait + 5..r.wait + 7], [3, 0xE9]),
+                op => assert!(op == 0x75 && (12..0x80).contains(&image[r.wait + 5])),
+            }
             // PlaySound(WLDENTERSND); LevelLoop(LevelNumber & 0xFF)
             let number = r.level_number.to_le_bytes();
             assert_eq!(image[r.enter..r.enter + 4], [0xB8, 3, 0, 0x50]);
-            assert_eq!(
-                image[r.enter + 9..r.enter + 12],
-                [0xA1, number[0], number[1]]
-            );
+            leads(r.enter + 4, 0xE8);
+            let argument = r.enter + if image[r.enter + 7] == 0x59 { 8 } else { 9 };
+            assert_eq!(image[argument..argument + 3], [0xA1, number[0], number[1]]);
+            // cmp [exitcode], 0; je
+            assert_eq!(image[r.judged - 6..r.judged - 2], exitcode);
+            assert_eq!(image[r.judged - 2], 0x74);
             leads(r.scores, 0xE8);
             assert_eq!(image[r.scores + 8], 0xC3, "{folder}");
             // The title loop's `cyclespeed` and `EGApage`, after the last

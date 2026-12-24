@@ -23,9 +23,10 @@ import { Dialog } from "../ui/Dialog";
 import { Notice } from "../ui/Notice";
 
 /**
- * Starts one level of a Keen 1 or 4-6 game or mod on its own, once the
- * player has said how: Keen 4-6 how hard, as a level pack's new ones start,
- * Keen 1 with the pogo or without. `dialogs` and `error` go on the page.
+ * Starts one level of a Keen 1-6 game or mod on its own, once the player
+ * has said how: Keen 4-6 how hard, as a level pack's new ones start, Keen 1
+ * with the pogo or without. Keen 2 and 3 have nothing to ask and start at
+ * once. `dialogs` and `error` go on the page.
  */
 export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => string) {
   const { t, i18n } = useTranslation();
@@ -38,6 +39,7 @@ export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => stri
   const [difficulty, setDifficulty] = useState<LevelDifficulty>("normal");
   const [pogo, setPogo] = useState(true);
   const asksPogo = profile.gameId === "keen1";
+  const asksNothing = profile.gameId === "keen2" || profile.gameId === "keen3";
 
   useEffect(() => {
     const unlisten = events.playSessionEnded.listen(() =>
@@ -63,12 +65,16 @@ export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => stri
 
   /** Asks how; `shown`: the difficulty the level is looked at on. */
   async function play(level: LevelInfo, shown?: LevelDifficulty | null) {
+    if (asksNothing) return start(level);
     if (shown) setDifficulty(shown);
     setAsking({ level, more: await gate.asks(game) });
   }
   function start(level: LevelInfo) {
     setAsking(null);
-    picked.current = asksPogo ? { level: level.number, pogo } : { level: level.number, difficulty };
+    picked.current = {
+      level: level.number,
+      ...(asksPogo ? { pogo } : asksNothing ? {} : { difficulty }),
+    };
     void gate.play(profile, game);
   }
 

@@ -180,22 +180,24 @@ composed folder is the same for both. A game alone gets a composed folder
 for such a start; the next usual one runs from its own files again, or
 rebuilds the folder.
 
-Keen 1 has it too, by a way of its own (`new_levels/vorticons.rs`): its
-releases can't start in a level, so the launch's copy gets a patch of 29
+Keen 1-3 have it too, by a way of their own (`new_levels/vorticons.rs`): their
+releases can't start in a level, so the launch's copy gets a patch of 32
 bytes. A new game is set up as ever, but the title is skipped, and the world
 map, shown for a moment with the "Keens left" window, goes into the level.
 A level lost starts again until no Keens are left; a level done, "Quit to
-Title" and the last Keen lost lead to the high scores and then to DOS. The
-level's number and the pogo, which the dialog asks for (ticked at first) in
-place of the difficulty, are written into the program, so each choice is a
-composed folder of its own.
+Title" and the last Keen lost lead to the high scores and then to DOS,
+in Keen 2 after the Earth's end where the game shows it, in Keen 3's level 16
+after the ending. The level's number is written into the program, so each
+level is a composed folder of its own. In Keen 1 so is the pogo, which the
+dialog asks for (ticked at first) in place of the difficulty; Keen 2 and 3
+have nothing to ask and start at once.
 
 The code goes where such a run never gets: the title's loop and the wait
 with the window open. One-button firing and QuickSave use neither
 (`beside_quicksave_and_firing`), and `DemoLoop`'s call of `WorldMap` stays,
 since QuickLoad knows it by its address. It takes v1.31, one program (through
-a launcher as well), a mod that leaves those places alone, and levels 1 to
-16: the game keeps no more as done, and a higher number would be written into
+a launcher as well), a mod that leaves those places alone (it may take out
+the wait or change the sound of going in), and levels 1 to 16: the game keeps no more as done, and a higher number would be written into
 Keen's lives.
 
 Keen Dreams has none: v1.0 ignores `/TEDLEVEL`, and 1.13 starts through a

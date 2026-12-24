@@ -283,7 +283,7 @@ pub struct LaunchSpec {
 /// Ensures all directories and config layers exist and builds the command line.
 /// `world`: what a mod with worlds runs instead of its recipe (§9.6).
 /// `new_levels`: a Keen 1-3 level pack plays only its new levels, the
-/// others done; a Keen 1 or 4-6 game or mod starts with the level picked
+/// others done; a Keen 1-6 game or mod starts with the level picked
 /// (`new_levels`).
 pub fn prepare(
     paths: &AppPaths,

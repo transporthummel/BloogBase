@@ -5,7 +5,7 @@
 //! marks done levels, and, for the pogo, the episode's start value patched.
 //! Where the pack keeps the game's world map, Keen starts by its nearest
 //! new level. Keen 4-6: one new level, picked at the start (`galaxy`).
-//! "What's inside" starts any one level, in Keen 1 too (`vorticons`).
+//! "What's inside" starts any one level, in Keen 1-3 too (`vorticons`).
 
 pub(crate) mod galaxy;
 pub(crate) mod map;

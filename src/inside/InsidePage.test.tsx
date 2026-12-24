@@ -759,6 +759,33 @@ test("a Keen 1 level starts with the pogo or without", async () => {
   }
 });
 
+test("a Keen 3 level starts at once", async () => {
+  vi.mocked(commands.listGames).mockResolvedValue([]);
+  vi.mocked(commands.runtimeStatus).mockResolvedValue({
+    status: "ok",
+    data: { active: { version: "0.83" } },
+  } as never);
+  vi.mocked(commands.launchProfile).mockResolvedValue({ status: "ok", data: null });
+  open({ ...empty, levels: [level(5, { playable: true })] }, false, [], {
+    gameId: "keen3",
+    modId: null,
+  });
+  const play = await screen.findByRole("button", { name: "Play level: Level 5" });
+  await waitFor(() => expect(play).toBeEnabled());
+  await userEvent.click(play);
+  await waitFor(() =>
+    expect(commands.launchProfile).toHaveBeenLastCalledWith(
+      profile.id,
+      null,
+      null,
+      true,
+      { level: 5 },
+      expect.anything(),
+    ),
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
 test("no level starts while the game runs", async () => {
   open({ ...empty, levels: [level(1, { playable: true })] }, false, [], { running: true });
   expect(await screen.findByRole("button", { name: "Play level: Level 1" })).toBeDisabled();

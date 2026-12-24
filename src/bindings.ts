@@ -1372,7 +1372,7 @@ export type LevelInfo = {
 	 *  gets to see. `false` where that can't be told.
 	 */
 	offMap: boolean,
-	/**  Whether it can be started on its own (Keen 1 and 4-6). */
+	/**  Whether it can be started on its own (Keen 1-6). */
 	playable: boolean,
 };
 
