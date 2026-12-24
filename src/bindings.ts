@@ -1380,7 +1380,7 @@ export type LevelKind = "level" | "worldMap" |
 /**  The map behind the title screen, the high scores or the ending. */
 "scene";
 
-/**  A level to export, by what the player's language calls it. */
+/**  A level to export, by its English name. */
 export type LevelName = {
 	number: number,
 	name: string,
@@ -2067,7 +2067,7 @@ export type SoundInfo = {
 /**  What of a sound or piece of music to play. */
 export type SoundKind = "music" | "adlib" | "speaker";
 
-/**  A sound or piece of music to export, by what the player's language calls it. */
+/**  A sound or piece of music to export, by its English name. */
 export type SoundName = {
 	kind: SoundKind,
 	number: number,

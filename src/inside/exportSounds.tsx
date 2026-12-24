@@ -22,22 +22,23 @@ export const soundTitle = (t: TFunction, { name, number }: SoundInfo) =>
  * each sound card it is there for, as WAV files.
  */
 export function useExportSounds(profile: Profile, { musicList, soundList }: Sounds) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const english = i18n.getFixedT("en");
   const card = (kind: "adlib" | "speaker", name: string): SoundName[] =>
     soundList
       .filter((s) => s[kind])
       .map((s) => ({
         kind,
         number: s.number,
-        name: soundTitle(t, s),
-        folder: t("inside.soundsFolder", { card: name }),
+        name: soundTitle(english, s),
+        folder: `Sounds (${name})`,
       }));
   const files: SoundName[] = [
     ...musicList.map((piece) => ({
       kind: "music" as const,
       number: piece.number,
-      name: pieceTitle(t, piece),
-      folder: t("settings.music"),
+      name: pieceTitle(english, piece),
+      folder: "Music",
     })),
     ...card("adlib", "AdLib"),
     ...card("speaker", "PC Speaker"),
@@ -47,7 +48,7 @@ export function useExportSounds(profile: Profile, { musicList, soundList }: Soun
     write: (dest, folder) => {
       const variant = profile.activeVariant?.id ?? null;
       // Not the name of the folder the level pictures go into.
-      const own = `${folder} - ${t("inside.sound")}`;
+      const own = `${folder} - Sounds and music`;
       return unwrap(commands.exportSounds(profile.id, variant, files, dest, own));
     },
     done: ({ files }) => t("inside.exportedSounds", { count: files }),

@@ -107,7 +107,7 @@ pub fn thumbnails(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Ve
     Ok(thumbnails)
 }
 
-/// A level to export, by what the player's language calls it.
+/// A level to export, by its English name.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelName {

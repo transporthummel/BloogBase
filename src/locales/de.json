@@ -762,7 +762,6 @@
     "exportSounds": "Geräusche und Musik exportieren…",
     "exportedSounds_one": "{{count}} Datei exportiert nach:",
     "exportedSounds_other": "{{count}} Dateien exportiert nach:",
-    "soundsFolder": "Geräusche ({{card}})",
     "playSound": "Abspielen: {{name}}",
     "pauseSound": "Anhalten: {{name}}",
     "silent": "Mit dieser Auswahl ist nichts zu hören.",

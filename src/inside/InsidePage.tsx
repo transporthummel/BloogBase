@@ -24,7 +24,7 @@ import { Disclosure } from "../ui/Disclosure";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
-import { useExportLevels } from "./exportLevels";
+import { levelTitle, useExportLevels } from "./exportLevels";
 import { useExportSounds } from "./exportSounds";
 import { GraphicsSheets } from "./GraphicsSheets";
 import { LevelMap, type LevelView } from "./LevelMap";
@@ -221,25 +221,15 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** The scenes of Keen 1-3, whose levels have no names of their own. */
-const SCENES = { 81: "inside.ending", 90: "inside.titleAndMenus" } as const;
-
 function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<number | null>(null);
   // Stays for the next level opened.
   const [view, setView] = useState<LevelView>("normal");
-  const title = (l: LevelInfo) =>
-    l.name ??
-    (l.kind === "worldMap"
-      ? t("inside.worldMap")
-      : // The high scores of Keen 4-6 can be played.
-        l.kind === "scene" && !l.playable
-        ? t(SCENES[l.number as keyof typeof SCENES] ?? "inside.scene")
-        : t("inside.level", { number: l.number }));
+  const title = (l: LevelInfo) => levelTitle(t, l);
   const playing = usePlayLevel(profile, title);
   const thumbnails = useThumbnails(profile);
-  const pictures = useExportLevels(profile, levels, title);
+  const pictures = useExportLevels(profile, levels);
   // Where every one is the mod's own, the summary says so once.
   const mixed = levels.some((l) => l.change === "same");
   return (

@@ -762,7 +762,6 @@
     "exportSounds": "Export sounds and music…",
     "exportedSounds_one": "Exported {{count}} file to:",
     "exportedSounds_other": "Exported {{count}} files to:",
-    "soundsFolder": "Sounds ({{card}})",
     "playSound": "Play: {{name}}",
     "pauseSound": "Pause: {{name}}",
     "silent": "Nothing to hear with this choice.",

@@ -14,7 +14,9 @@ import { Notice } from "../ui/Notice";
 
 /**
  * Exports something of a game or mod into a folder named after it in the one
- * the player picks. The button and what came of it, to be placed apart.
+ * the player picks. Files and folders have English names in every language, so
+ * exports of different players match. The button and what came of it, to be
+ * placed apart.
  */
 export function useExport<T extends { folder: string }>(
   profile: Profile,
@@ -71,7 +73,8 @@ export function useExport<T extends { folder: string }>(
  * that is known.
  */
 function useFolderName(profile: Profile): string | null {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
+  const t = i18n.getFixedT("en");
   const isMod = profile.modId !== null;
   const games = useGames();
   const mods = useMods({ enabled: isMod });
@@ -87,7 +90,7 @@ function useFolderName(profile: Profile): string | null {
   const world = worlds.data?.worlds.find((w) => w.id === worlds.data?.active);
   const details = [
     version,
-    profile.activeVariant && variantName(profile.activeVariant, i18n.language),
+    profile.activeVariant && variantName(profile.activeVariant, "en"),
     // The seed even where the player gave the world a name.
     world && worldName(t, world.seed === null ? world : { ...world, name: null }),
   ].filter(Boolean);

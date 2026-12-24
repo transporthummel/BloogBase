@@ -415,7 +415,7 @@ pub fn clear(paths: &AppPaths) -> std::io::Result<()> {
     }
 }
 
-/// A sound or piece of music to export, by what the player's language calls it.
+/// A sound or piece of music to export, by its English name.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SoundName {

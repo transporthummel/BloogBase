@@ -13,7 +13,7 @@ import {
   type Profile,
   type ProfileWorlds,
 } from "../bindings";
-import "../i18n";
+import i18n from "../i18n";
 import { profile } from "../profile/ProfileDetail.fixtures";
 import { InsidePage } from "./InsidePage";
 
@@ -194,6 +194,70 @@ test("exports the pictures of all levels into a folder named after the mod", asy
     "D:\\Pictures",
     "Random (v1.2, Easy, Seed 666)",
   );
+});
+
+test("exports have English names in the German app too", async () => {
+  await i18n.changeLanguage("de");
+  try {
+    vi.mocked(commands.listMods).mockResolvedValue({ status: "ok", data: [{ id: "m" } as Mod] });
+    vi.mocked(commands.profileWorlds).mockResolvedValue({
+      status: "ok",
+      data: { active: 2, worlds: [{ id: 2, name: null, seed: null }] } as ProfileWorlds,
+    });
+    vi.mocked(commands.exportLevelPictures).mockResolvedValue({
+      status: "ok",
+      data: { folder: "D:\\K", levels: 1, missing: 0 },
+    });
+    vi.mocked(commands.exportSounds).mockResolvedValue({
+      status: "ok",
+      data: { folder: "D:\\K", files: 2 },
+    });
+    vi.mocked(openDialog).mockResolvedValue("D:\\");
+    open(
+      {
+        ...empty,
+        levels: [level(80, { kind: "worldMap" })],
+        sounds: {
+          sounds: { total: 1, own: null },
+          music: { total: 1, own: null },
+          soundList: [{ number: 3, name: null, own: null, adlib: true, speaker: false }],
+          musicList: [{ number: 1, title: null, levels: [], own: null, seconds: 13 }],
+        },
+      },
+      false,
+      [{ number: 80, image: "data:x" }],
+      {
+        label: "Random",
+        worlds: true,
+        activeVariant: {
+          id: "easy",
+          name: "Easy",
+          translations: { de: { name: "Leicht" } },
+        } as unknown as Profile["activeVariant"],
+      },
+    );
+    const pictures = await screen.findByRole("button", { name: "Levelbilder exportieren…" });
+    await waitFor(() => expect(pictures).toBeEnabled());
+    await userEvent.click(pictures);
+    await screen.findByText(/1 Level exportiert nach/);
+    expect(vi.mocked(commands.exportLevelPictures).mock.calls[0].slice(2)).toEqual([
+      [{ number: 80, name: "World map" }],
+      "D:\\",
+      "Random (Easy, World 2)",
+    ]);
+    await userEvent.click(screen.getByRole("button", { name: "Geräusche und Musik exportieren…" }));
+    await screen.findByText(/2 Dateien exportiert nach/);
+    expect(vi.mocked(commands.exportSounds).mock.calls[0].slice(2)).toEqual([
+      [
+        { kind: "music", number: 1, name: "Piece 1", folder: "Music" },
+        { kind: "adlib", number: 3, name: "Sound 3", folder: "Sounds (AdLib)" },
+      ],
+      "D:\\",
+      "Random (Easy, World 2) - Sounds and music",
+    ]);
+  } finally {
+    await i18n.changeLanguage("en");
+  }
 });
 
 test("a game's folder has its version", async () => {

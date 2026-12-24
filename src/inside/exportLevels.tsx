@@ -1,24 +1,33 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { commands, type LevelInfo, type Profile } from "../bindings";
 import { unwrap } from "../ipc";
 import { useExport } from "./useExport";
 
+/** The scenes of Keen 1-3, whose levels have no names of their own. */
+const SCENES = { 81: "inside.ending", 90: "inside.titleAndMenus" } as const;
+
+export const levelTitle = (t: TFunction, l: LevelInfo): string =>
+  l.name ??
+  (l.kind === "worldMap"
+    ? t("inside.worldMap")
+    : // The high scores of Keen 4-6 can be played.
+      l.kind === "scene" && !l.playable
+      ? t(SCENES[l.number as keyof typeof SCENES] ?? "inside.scene")
+      : t("inside.level", { number: l.number }));
+
 /**
  * "Export level pictures…": every level in original size, empty and as it
  * starts.
  */
-export function useExportLevels(
-  profile: Profile,
-  levels: LevelInfo[],
-  title: (level: LevelInfo) => string,
-) {
-  const { t } = useTranslation();
+export function useExportLevels(profile: Profile, levels: LevelInfo[]) {
+  const { t, i18n } = useTranslation();
   return useExport(profile, {
     label: t("inside.exportLevels"),
     write: (dest, folder) => {
       const names = levels.map((l) => ({
         number: l.number,
-        name: title(l),
+        name: levelTitle(i18n.getFixedT("en"), l),
       }));
       const variant = profile.activeVariant?.id ?? null;
       return unwrap(commands.exportLevelPictures(profile.id, variant, names, dest, folder));
