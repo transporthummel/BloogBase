@@ -169,8 +169,9 @@ pub fn ensure(
         let status = quicksave::apply_profile(game, mod_layer, &tmp)?;
         tracing::info!("QuickSave for {profile_id}: {status:?}");
     }
-    if let Some(custom) = custom {
-        let status = custom_patches::apply(game, recipe, &tmp, custom)?;
+    // They're set for a game copy, so there is one.
+    if let (Some(custom), Some(base)) = (custom, base) {
+        let status = custom_patches::apply(game, recipe, &tmp, base, custom)?;
         tracing::info!("custom patches for {profile_id}: {status:?}");
     }
     if let Some(run) = new_levels {
@@ -467,7 +468,7 @@ fn composition_hash(
     }
     if let Some(custom) = custom {
         h.update(format!(
-            "\ncustom patches v1\n{}\n{}",
+            "\ncustom patches v2\n{}\n{}",
             custom.version, custom.text
         ));
     }

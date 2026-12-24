@@ -1,8 +1,8 @@
 //! Custom patches: patch file lines a player enters for a game copy, added
 //! at launch to the game and to every mod played on it, after the mod's own
-//! lines. Patch files get them in a `%version` section for the copy's
-//! version; an episode executable run directly gets their `%patch` and
-//! `%patchfile` writes.
+//! lines. Patch files get them, in a `%version` section for the copy's
+//! version where the mod runs another program than the copy's; an episode
+//! executable run directly gets their `%patch` and `%patchfile` writes.
 
 use std::fs;
 use std::path::Path;
@@ -17,7 +17,7 @@ use crate::catalog::Game;
 use crate::db::Db;
 use crate::error::Result;
 use crate::patchfile::{
-    Files, Target, apply_writes, change_exe, number, targets, tokens, value, with_lines,
+    self, Files, Target, apply_writes, change_exe, number, targets, tokens, value, with_lines,
 };
 use crate::profiles;
 use crate::recipe::Recipe;
@@ -312,22 +312,95 @@ pub fn status(game: &Game, recipe: &Recipe, dirs: &[&Path], text: &str) -> Custo
         .unwrap_or(CustomStatus::Applied)
 }
 
+/// `text` with the words and longs of its `%patch` lines as single bytes:
+/// CKPatch before 0.10 stops at `$0203W` with "Invalid numeric format", and
+/// the mod wouldn't start. Relocated ones (`RW`, `RL`) can't be written so
+/// and stay.
+fn in_bytes(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut patch = false;
+    for line in text.split_inclusive('\n') {
+        // The words before the values: `%patch` and the offset.
+        let mut skip = 0;
+        if let Some(d) = directive(line) {
+            patch = d.eq_ignore_ascii_case("%patch");
+            skip = 2;
+        }
+        let mut rest = line;
+        while let (true, Some(c)) = (patch, rest.chars().next()) {
+            let end = match c {
+                '#' => break,
+                '"' => rest[1..].find('"').map_or(rest.len(), |i| i + 2),
+                c if c.is_whitespace() => c.len_utf8(),
+                _ => rest
+                    .find(|c: char| c.is_whitespace() || c == '#')
+                    .unwrap_or(rest.len()),
+            };
+            let (word, after) = rest.split_at(end);
+            rest = after;
+            if c.is_whitespace() {
+                out.push_str(word);
+                continue;
+            }
+            let upper = word.to_ascii_uppercase();
+            let wide = c != '"'
+                && upper.ends_with(['W', 'L'])
+                && !upper.ends_with("RW")
+                && !upper.ends_with("RL");
+            match value(word).filter(|_| wide && skip == 0) {
+                Some(bytes) => {
+                    let bytes: Vec<String> = bytes.iter().map(|b| format!("${b:02X}")).collect();
+                    out.push_str(&bytes.join(" "));
+                }
+                None => out.push_str(word),
+            }
+            skip = usize::saturating_sub(skip, 1);
+        }
+        out.push_str(rest);
+    }
+    out
+}
+
+/// Whether the episode's executable in `dir` is the one of the game copy in
+/// `copy`, packed or not.
+fn same_episode(game: &Game, dir: &Path, copy: &Path) -> bool {
+    let image = |dir: &Path| {
+        let exe = Files(&[dir]).episode_exe(game)?;
+        patchfile::image(&exe)
+    };
+    image(dir).is_some_and(|i| image(copy) == Some(i))
+}
+
 /// Applies `custom` to the files in `dir`, a disposable copy, if all that
 /// the profile runs takes it: each patch file gets the lines, an episode
-/// executable run directly is rewritten unpacked with their writes.
-pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, custom: &Custom) -> Result<CustomStatus> {
+/// executable run directly is rewritten unpacked with their writes. `copy`
+/// is the folder of the game copy they're for. A mod may bring an
+/// executable of another version, which only a `%version` section keeps the
+/// lines from; else there's none, as old patchers lose what's in one
+/// ([`with_lines`]).
+pub fn apply(
+    game: &Game,
+    recipe: &Recipe,
+    dir: &Path,
+    copy: &Path,
+    custom: &Custom,
+) -> Result<CustomStatus> {
     let dirs = [dir];
     let status = status(game, recipe, &dirs, &custom.text);
     if status != CustomStatus::Applied {
         return Ok(status);
     }
     let files = Files(&dirs);
-    let lines = format!("\n# Custom patches, added by BloogBase\n{}", custom.text);
+    let lines = format!(
+        "\n# Custom patches, added by BloogBase\n{}",
+        in_bytes(&custom.text)
+    );
+    let other = !same_episode(game, dir, copy);
     for target in targets(game, recipe, &files) {
         match target {
             Target::Patch(path) => {
                 let text = fs::read(&path)?;
-                fs::write(&path, with_lines(&text, &lines, &custom.version, true))?;
+                fs::write(&path, with_lines(&text, &lines, &custom.version, other))?;
             }
             Target::Exe(path) => change_exe(&path, |image| {
                 apply_writes(image, &custom.text, &files, &custom.version);
@@ -455,7 +528,7 @@ mod tests {
     }
 
     #[test]
-    fn patch_files_get_the_lines_in_their_own_section() {
+    fn patch_files_get_the_lines() {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path();
         write_folder(
@@ -465,15 +538,59 @@ mod tests {
                 ("MOD.PAT", b"%ext ck4\n%patch $10 $01\n%end\n"),
             ],
         );
-        let status = apply(keen4(), &patch("MOD.PAT"), dir, &custom("%patch $20 $02")).unwrap();
+        let status = apply(
+            keen4(),
+            &patch("MOD.PAT"),
+            dir,
+            dir,
+            &custom("%patch $20 $02"),
+        )
+        .unwrap();
         assert_eq!(status, CustomStatus::Applied);
         assert_eq!(
             fs::read_to_string(dir.join("MOD.PAT")).unwrap(),
-            "%ext ck4\n%patch $10 $01\n\n%version 1.4\n\
+            "%ext ck4\n%patch $10 $01\n\n\
              # Custom patches, added by BloogBase\n%patch $20 $02\n%end\n"
         );
         // The executable is the patcher's to change.
         assert_eq!(fs::read(dir.join("KEEN4E.EXE")).unwrap(), exe());
+    }
+
+    #[test]
+    fn another_version_the_mod_brings_is_kept_from_them() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (dir, copy) = (tmp.path().join("dir"), tmp.path().join("copy"));
+        let mut other = exe();
+        other[0x20] = 1;
+        write_folder(&copy, &[("KEEN4E.EXE", &exe())]);
+        write_folder(
+            &dir,
+            &[
+                ("KEEN4E.EXE", &other),
+                ("MOD.PAT", b"%ext ck4\n%patch $10 $01\n%end\n"),
+            ],
+        );
+        apply(
+            keen4(),
+            &patch("MOD.PAT"),
+            &dir,
+            &copy,
+            &custom("%patch $20 $02"),
+        )
+        .unwrap();
+        let text = fs::read_to_string(dir.join("MOD.PAT")).unwrap();
+        assert!(text.contains("\n%version 1.4\n# Custom"), "{text}");
+    }
+
+    #[test]
+    fn words_and_longs_are_written_in_bytes() {
+        let text = "%patch $10W $0203W 5 \"1W #\" $01020304l # $0405W\n  $0607w$ $0607W#x\n\
+                    # $0102W\n%patch $20 $1234RW $12345678RL\n%level.hint 3 1W\n  2W\n%Patch 1 2W";
+        assert_eq!(
+            in_bytes(text),
+            "%patch $10W $03 $02 5 \"1W #\" $04 $03 $02 $01 # $0405W\n  $0607w$ $07 $06#x\n\
+             # $0102W\n%patch $20 $1234RW $12345678RL\n%level.hint 3 1W\n  2W\n%Patch 1 $02 $00"
+        );
     }
 
     #[test]
@@ -493,11 +610,11 @@ mod tests {
         let recipe = Recipe::Batch {
             file: "PLAY.BAT".into(),
         };
-        let status = apply(keen4(), &recipe, dir, &custom("%egahead EGAHEAD.CK4")).unwrap();
+        let status = apply(keen4(), &recipe, dir, dir, &custom("%egahead EGAHEAD.CK4")).unwrap();
         assert_eq!(status, CustomStatus::Applied);
         for name in ["A.PAT", "B.PAT"] {
             let text = fs::read_to_string(dir.join(name)).unwrap();
-            assert!(text.contains("%version 1.4\n"), "{name}: {text}");
+            assert!(!text.contains("%version"), "{name}: {text}");
             assert!(
                 text.ends_with("%egahead EGAHEAD.CK4\n%end\n"),
                 "{name}: {text}"
@@ -511,7 +628,7 @@ mod tests {
         let dir = tmp.path();
         write_folder(dir, &[("KEEN4E.EXE", &exe()), ("DATA.BIN", b"xy")]);
         let text = "# keys\n%patch $1 $AB\n  $CD\n%patchfile $4 DATA.BIN\n";
-        let status = apply(keen4(), &Recipe::Episode, dir, &custom(text)).unwrap();
+        let status = apply(keen4(), &Recipe::Episode, dir, dir, &custom(text)).unwrap();
         assert_eq!(status, CustomStatus::Applied);
         let patched = fs::read(dir.join("KEEN4E.EXE")).unwrap();
         assert_eq!(patched[0x20..0x26], [0, 0xAB, 0xCD, 0, b'x', b'y']);
@@ -522,6 +639,7 @@ mod tests {
         let status = apply(
             keen4(),
             &Recipe::Episode,
+            dir,
             dir,
             &custom("%patch $1 $AB\n%egahead EGAHEAD.CK4\n"),
         )
@@ -539,7 +657,7 @@ mod tests {
             program: "MYKEEN.EXE".into(),
             args: Vec::new(),
         };
-        let status = apply(keen4(), &recipe, dir, &custom("%patch $1 $AB")).unwrap();
+        let status = apply(keen4(), &recipe, dir, dir, &custom("%patch $1 $AB")).unwrap();
         assert_eq!(status, CustomStatus::OwnProgram);
         assert_eq!(fs::read(dir.join("MYKEEN.EXE")).unwrap(), exe());
         assert_eq!(fs::read(dir.join("KEEN4E.EXE")).unwrap(), exe());

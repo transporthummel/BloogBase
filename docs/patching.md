@@ -415,9 +415,12 @@ particular ones.
   section in a patch file without sections of its own applies, and a bad
   value in a `%version 1.0` section stops the patcher too.
 - **Patch files** of what the profile runs (the same targets as one-button
-  firing) get the lines before their `%end`, always in a
-  `%version <patchVersion>` section, so the patcher skips them on any other
-  executable.
+  firing) get the lines before their `%end`, added as one-button firing's
+  are. Only where the mod brings an episode executable whose load image
+  isn't the copy's do they get a `%version <patchVersion>` section in any
+  case, so the patcher skips them on another version. Words and longs
+  (`$0203W`) are written as single bytes: 9 of the 32 patchers, CKPatch
+  before 0.10, stop at them. `RW` and `RL` values stay, and stop those.
 - **The episode's executable run directly** (the game itself, or a mod
   without a patch file) is written unpacked with the lines' `%patch` and
   `%patchfile` writes. Lines with other directives can't be applied that
