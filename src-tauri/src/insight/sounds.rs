@@ -1,9 +1,9 @@
 //! The sounds and music of a game or mod, how many a mod has of its own
-//! (`.local/plans/mod-insight.md`, phase 3), and playing them.
+//! (`.local/plans/mod-insight.md`, phase 3), playing and exporting them.
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
+use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering::Relaxed};
 
 use keen_graphics::audio::{self, Audio, Sound};
 use keen_graphics::synth;
@@ -16,7 +16,7 @@ use crate::db::Db;
 use crate::detect::sha256_hex;
 use crate::error::{Error, Result};
 use crate::patchfile::{Files, tokens};
-use crate::paths::AppPaths;
+use crate::paths::{AppPaths, free_folder_name, safe_name};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -415,6 +415,101 @@ pub fn clear(paths: &AppPaths) -> std::io::Result<()> {
     }
 }
 
+/// A sound or piece of music to export, by what the player's language calls it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SoundName {
+    pub kind: SoundKind,
+    pub number: u32,
+    pub name: String,
+    /// The folder within the exported one it goes into, with others of its
+    /// kind.
+    pub folder: String,
+}
+
+/// What [`export`] wrote.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportedSounds {
+    pub folder: String,
+    pub files: u32,
+}
+
+/// Writes `names` as WAV files into a new folder `folder` in `dest`, each as
+/// "Music/01 - Name.wav". A folder of that name that is there already stays as
+/// it is; the new one gets a number.
+pub fn export(
+    db: &Db,
+    profile_id: &str,
+    variant: Option<&str>,
+    names: &[SoundName],
+    dest: &Path,
+    folder: &str,
+) -> Result<ExportedSounds> {
+    let opened = Opened::new(db, profile_id, variant)?;
+    let found = opened
+        .sounds()
+        .ok_or_else(|| Error::NotFound("sounds".into()))?;
+    let folder = safe_name(folder, profile_id);
+    write_sounds(opened.game, &found, names, dest, &folder)
+}
+
+fn write_sounds(
+    game: &Game,
+    found: &Found,
+    names: &[SoundName],
+    dest: &Path,
+    folder: &str,
+) -> Result<ExportedSounds> {
+    let sounds: Vec<(&SoundName, Playable)> = names
+        .iter()
+        .filter_map(|n| Some((n, pick(game, found, n.kind, n.number)?)))
+        .collect();
+    if sounds.is_empty() {
+        return Err(Error::NotFound("sounds to export".into()));
+    }
+    let dir = dest.join(free_folder_name(folder, |n| dest.join(n).exists()));
+    fs::create_dir(&dir)?;
+    let write = |(name, sound): &(&SoundName, Playable)| {
+        let dir = dir.join(safe_name(&name.folder, "Sounds"));
+        fs::create_dir_all(&dir)?;
+        let file = safe_name(&format!("{:02} - {}", name.number, name.name), "");
+        fs::write(dir.join(format!("{file}.wav")), wav(&sound.samples()))
+    };
+    // Computing the samples takes most of the time. Some of the processors
+    // stay free.
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get() / 2 + 1);
+    let next = AtomicUsize::new(0);
+    let written: std::io::Result<()> = std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..threads)
+            .map(|_| {
+                scope.spawn(|| {
+                    while let Some(sound) = sounds.get(next.fetch_add(1, Relaxed)) {
+                        // The others needn't go on after a failure.
+                        write(sound).inspect_err(|_| next.store(sounds.len(), Relaxed))?;
+                    }
+                    Ok(())
+                })
+            })
+            .collect();
+        // All are waited for, so none writes while the folder is removed.
+        let results: Vec<_> = threads.into_iter().map(|t| t.join()).collect();
+        results
+            .into_iter()
+            .try_for_each(|r| r.unwrap_or_else(|e| std::panic::resume_unwind(e)))
+    });
+    if let Err(e) = written {
+        // Half an export is of no use, e.g. on a full disk.
+        let _ = fs::remove_dir_all(&dir);
+        return Err(e.into());
+    }
+    tracing::info!("exported {} sounds to {}", sounds.len(), dir.display());
+    Ok(ExportedSounds {
+        folder: dir.display().to_string(),
+        files: sounds.len() as u32,
+    })
+}
+
 /// Something to play.
 #[derive(Debug, PartialEq)]
 enum Playable<'a> {
@@ -639,6 +734,43 @@ mod tests {
         // Keen 1's sounds are quicker, so the same tones are another file.
         let speaker = |game| pick(game, &found, SoundKind::Speaker, 1).unwrap().key();
         assert_ne!(speaker(keen1), speaker(keen4));
+    }
+
+    #[test]
+    fn exports_into_a_folder_for_each_kind() {
+        let tmp = tempfile::tempdir().unwrap();
+        let keen4 = game("keen4").unwrap();
+        let found = found(&[sound(1), sound(2)], &[&[0, 0, 1, 0]]);
+        let name = |kind, number, name: &str, folder: &str| SoundName {
+            kind,
+            number,
+            name: name.into(),
+            folder: folder.into(),
+        };
+        let names = [
+            name(SoundKind::Music, 1, "What?", "Music"),
+            name(SoundKind::Speaker, 0, "Sound 0", "Sounds (PC Speaker)"),
+            name(SoundKind::Speaker, 1, "Sound 1", "Sounds (PC Speaker)"),
+            // Not there.
+            name(SoundKind::Adlib, 0, "Sound 0", "Sounds (AdLib)"),
+        ];
+        let export = |names| write_sounds(keen4, &found, names, tmp.path(), "Keen 4");
+        let done = export(&names).unwrap();
+        let dir = tmp.path().join("Keen 4");
+        assert_eq!(done.folder, dir.display().to_string());
+        assert_eq!(done.files, 3);
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 2);
+        let music = fs::read(dir.join("Music/01 - What_.wav")).unwrap();
+        assert_eq!(music, wav(&synth::music(&[0, 0, 1, 0])));
+        for file in ["00 - Sound 0.wav", "01 - Sound 1.wav"] {
+            assert!(dir.join("Sounds (PC Speaker)").join(file).is_file());
+        }
+
+        // The next goes beside it, and nothing to hear leaves no folder.
+        let again = export(&names[..1]).unwrap();
+        assert!(again.folder.ends_with("Keen 4 (2)"));
+        assert!(matches!(export(&names[3..]), Err(Error::NotFound(_))));
+        assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 2);
     }
 
     /// Plays every sound and piece of music of the games and mods installed

@@ -19,6 +19,7 @@ import { formatDuration } from "../profile/captures";
 import { Badge } from "../ui/Badge";
 import { Disclosure } from "../ui/Disclosure";
 import { Notice } from "../ui/Notice";
+import { pieceTitle, soundTitle } from "./exportSounds";
 import { SoundPlayer } from "./player";
 
 /** A player that ends with the page, and when a game starts. */
@@ -143,7 +144,7 @@ function MusicRow({
   onPlay: () => void;
 }) {
   const { t } = useTranslation();
-  const title = piece.title ?? t("inside.piece", { number: piece.number });
+  const title = pieceTitle(t, piece);
   const current = player.current === `music ${piece.number}`;
   const playing = current && player.playing;
   const Icon = current && player.loading ? LoaderCircle : playing ? Pause : Play;
@@ -203,7 +204,7 @@ function SoundButton({
   onPlay: () => void;
 }) {
   const { t } = useTranslation();
-  const name = sound.name ?? t("inside.soundNumber", { number: sound.number });
+  const name = soundTitle(t, sound);
   return (
     <button
       type="button"

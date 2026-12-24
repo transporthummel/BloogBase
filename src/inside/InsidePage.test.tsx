@@ -39,6 +39,7 @@ vi.mock("../bindings", async () => {
       insightGraphics: vi.fn(),
       insightThings: vi.fn(),
       insightSound: vi.fn(),
+      exportSounds: vi.fn(),
     },
   };
 });
@@ -375,6 +376,50 @@ const heard = {
     { number: 2, title: null, levels: [], own: true, seconds: 125 },
   ],
 };
+
+test("exports music, and sounds as from each card that has them", async () => {
+  vi.mocked(commands.listMods).mockResolvedValue({
+    status: "ok",
+    data: [{ id: "m", version: "1.2" } as Mod],
+  });
+  vi.mocked(commands.exportSounds).mockResolvedValue({
+    status: "ok",
+    data: { folder: "D:\\Sounds\\Random", files: 3 },
+  });
+  open(
+    {
+      ...empty,
+      sounds: {
+        sounds: { total: 2, own: null },
+        music: { total: 1, own: null },
+        soundList: [
+          { number: 0, name: null, own: null, adlib: true, speaker: true },
+          { number: 7, name: "JUMP", own: null, adlib: false, speaker: false },
+        ],
+        musicList: [{ number: 1, title: "Ancients", levels: [], own: null, seconds: 13 }],
+      },
+    },
+    false,
+    [],
+    { label: "Random" },
+  );
+  const button = await screen.findByRole("button", { name: "Export sounds and music…" });
+  await waitFor(() => expect(button).toBeEnabled());
+  vi.mocked(openDialog).mockResolvedValueOnce("D:\\Sounds");
+  await userEvent.click(button);
+  expect(await screen.findByText(/Exported 3 files to/)).toBeVisible();
+  expect(commands.exportSounds).toHaveBeenCalledWith(
+    profile.id,
+    null,
+    [
+      { kind: "music", number: 1, name: "Ancients", folder: "Music" },
+      { kind: "adlib", number: 0, name: "Sound 0", folder: "Sounds (AdLib)" },
+      { kind: "speaker", number: 0, name: "Sound 0", folder: "Sounds (PC Speaker)" },
+    ],
+    "D:\\Sounds",
+    "Random (v1.2) - Sounds and music",
+  );
+});
 
 test("music and sounds to listen to, the mod's own first", async () => {
   vi.mocked(commands.insightSound).mockResolvedValue({ status: "ok", data: "x.wav" });

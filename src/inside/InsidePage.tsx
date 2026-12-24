@@ -25,6 +25,7 @@ import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
 import { useExportLevels } from "./exportLevels";
+import { useExportSounds } from "./exportSounds";
 import { GraphicsSheets } from "./GraphicsSheets";
 import { LevelMap, type LevelView } from "./LevelMap";
 import { usePlayLevel } from "./playLevel";
@@ -135,7 +136,7 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
       {(!!contents?.sound || insight.sounds) && (
         <Section title={t("inside.sound")}>
           {insight.sounds ? (
-            <SoundCounts sounds={insight.sounds} />
+            <SoundSummary profile={profile} sounds={insight.sounds} />
           ) : (
             <p className="text-sm">{t("inside.soundText")}</p>
           )}
@@ -340,6 +341,20 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
         />
       )}
       {playing.dialogs}
+    </>
+  );
+}
+
+/** The counts, beside them the button that exports what they count. */
+function SoundSummary({ profile, sounds }: { profile: Profile; sounds: Sounds }) {
+  const files = useExportSounds(profile, sounds);
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SoundCounts sounds={sounds} />
+        {files.button}
+      </div>
+      {files.result}
     </>
   );
 }

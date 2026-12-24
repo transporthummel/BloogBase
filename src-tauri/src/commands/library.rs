@@ -210,6 +210,30 @@ pub async fn insight_sound(
     .await
 }
 
+/// Writes `sounds` of the profile's game or mod as WAV files into a new
+/// folder `folder` in `dest`.
+#[tauri::command]
+pub async fn export_sounds(
+    app: AppHandle,
+    profile_id: String,
+    variant: Option<String>,
+    sounds: Vec<sounds::SoundName>,
+    dest: String,
+    folder: String,
+) -> CommandResult<sounds::ExportedSounds> {
+    blocking(move || {
+        sounds::export(
+            &app.state::<Db>(),
+            &profile_id,
+            variant.as_deref(),
+            &sounds,
+            std::path::Path::new(&dest),
+            &folder,
+        )
+    })
+    .await
+}
+
 /// The enemies and items in the levels of the profile's game or mod.
 #[tauri::command]
 pub async fn insight_things(

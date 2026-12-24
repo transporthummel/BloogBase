@@ -102,6 +102,11 @@ export const commands = {
 	 */
 	insightSound: (profileId: string, variant: string | null, kind: SoundKind, number: number, options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("insight_sound", { profileId, variant, kind, number }, options)),
 	/**
+	 * Writes `sounds` of the profile's game or mod as WAV files into a new
+	 * folder `folder` in `dest`.
+	 */
+	exportSounds: (profileId: string, variant: string | null, sounds: SoundName[], dest: string, folder: string, options?: InvokeOptions) => typedError<ExportedSounds, CommandError>(__TAURI_INVOKE("export_sounds", { profileId, variant, sounds, dest, folder }, options)),
+	/**
 	 * Where the mods played on `install_id` go when it is removed without
 	 * them: the removal dialog of one of several versions names it.
 	 */
@@ -821,6 +826,12 @@ export type ExportedLevels = {
 	levels: number,
 	/**  Levels that can't be drawn. */
 	missing: number,
+};
+
+/**  What [`export`] wrote. */
+export type ExportedSounds = {
+	folder: string,
+	files: number,
 };
 
 /**
@@ -2055,6 +2066,18 @@ export type SoundInfo = {
 
 /**  What of a sound or piece of music to play. */
 export type SoundKind = "music" | "adlib" | "speaker";
+
+/**  A sound or piece of music to export, by what the player's language calls it. */
+export type SoundName = {
+	kind: SoundKind,
+	number: number,
+	name: string,
+	/**
+	 *  The folder within the exported one it goes into, with others of its
+	 *  kind.
+	 */
+	folder: string,
+};
 
 export type Sounds = {
 	sounds: Count,
