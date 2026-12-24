@@ -183,8 +183,11 @@ With several targets, one that doesn't fit stops the patch for all.
 ### Applying it
 
 - **Patch files** get the patch's `%patch` lines added before their `%end`,
-  in a `%version 1.31` section if the file has version sections. The
-  patcher then writes them with the mod's own changes.
+  in a `%version 1.31` section if they would come after one for a single
+  version. The patcher then writes them with the mod's own changes.
+  Five of the 32 different patchers installed mods ship (CK1PATCH of 9608
+  bytes, CK2PATCH and CK3PATCH of 9021, KDRPATCH of 9657 and 17648) write
+  nothing after a `%version` line but `%version all`, as of 2026-12-24.
 - **An executable run directly** is written unpacked with the places
   patched.
 

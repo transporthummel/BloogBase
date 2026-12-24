@@ -27,6 +27,7 @@
 
 - While a game starts, the notice window over it no longer takes the keyboard from BloogBase's window.
 - "New levels" gives Keen the pogo in Keen 1 level packs with an old patcher too.
+- Quicksaves and one-button firing work in The Last Moon.
 
 ### Misc
 

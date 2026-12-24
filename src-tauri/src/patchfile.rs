@@ -236,26 +236,32 @@ pub fn patch_exe(exe: &[u8], writes: &[(usize, &[u8])], segments: &[usize]) -> O
 
 /// `text` with `lines` added before its `%end`, in a `%version` section
 /// for `version`, the version they're for: always with `own_section`, else
-/// only in a patch file with `%version` sections.
+/// only where a section for one version would hold them otherwise. The
+/// oldest CKPatches (CK1PATCH of 9608 bytes, for one) and MultiMania's
+/// KDrPatch 0.9.0 write nothing after a `%version` line, but for
+/// `%version all`.
 pub fn with_lines(text: &[u8], lines: &str, version: &str, own_section: bool) -> Vec<u8> {
     let mut at = text.len();
-    let mut versions = false;
+    let mut one_version = false;
     let mut start = 0;
     for line in text.split_inclusive(|&b| b == b'\n') {
-        let first = String::from_utf8_lossy(line);
-        let first = first.split_whitespace().next().unwrap_or("");
+        let line_text = String::from_utf8_lossy(line);
+        let mut words = line_text.split_whitespace();
+        let first = words.next().unwrap_or("");
         if first.eq_ignore_ascii_case("%end") {
             at = start;
             break;
         }
-        versions |= first.eq_ignore_ascii_case("%version");
+        if first.eq_ignore_ascii_case("%version") {
+            one_version = !words.next().is_some_and(|v| v.eq_ignore_ascii_case("all"));
+        }
         start += line.len();
     }
     let mut block = String::new();
     if at > 0 && text[at - 1] != b'\n' {
         block.push('\n');
     }
-    if versions || own_section {
+    if one_version || own_section {
         block.push_str("\n%version ");
         block.push_str(version);
     }
@@ -447,6 +453,12 @@ pub mod tests {
         assert_eq!(
             with_lines(sections, "\n%patch $20 $02", "1.4", false),
             b"%ext ck4\n%version 1.0\n%patch $10 $01\n\n%version 1.4\n%patch $20 $02\n%end\n"
+        );
+        // As The Last Moon, whose old patcher knows no other section.
+        let all = b"%ext ck1\n%version 1.0\n%version All\n%patch $10 $01\n%end\n";
+        assert_eq!(
+            with_lines(all, "\n%patch $20 $02", "1.31", false),
+            b"%ext ck1\n%version 1.0\n%version All\n%patch $10 $01\n\n%patch $20 $02\n%end\n"
         );
     }
 

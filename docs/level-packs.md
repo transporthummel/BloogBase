@@ -107,8 +107,8 @@ It's offered when:
 3. the world map reads (a size a few bytes short is filled with 0);
 4. the pack changes some, but not all, of the reached levels;
 5. the pogo patch, where it's needed, can be applied: through a patch file
-   it goes into a `%version` section if the file has sections (the old
-   CK1PATCH many mods ship writes nothing after one); an episode executable run directly
+   it goes in as one-button firing does ([patching.md](patching.md), "Applying
+   it"); an episode executable run directly
    must be LZEXE-packed, as for custom patches;
 6. no patch of the mod or the mod below writes to the pogo's start value
    or changes how done levels are marked.
@@ -138,8 +138,8 @@ runs `TED5.EXE` and hangs. The run patches the game:
   `ShutdownId()` (`mov ax,4C00h; int 21h`).
 
 Both come from a table per release (`galaxy::RELEASES`), found by the
-SHA-256 of the unpacked load image; through a patch file they go into its
-`%version` section, if it has sections.
+SHA-256 of the unpacked load image; through a patch file they go in
+as one-button firing does.
 
 Offered are the levels the pack changes (from `MAPHEAD` and `GAMEMAPS`, per
 map, against the layers below), but not:
