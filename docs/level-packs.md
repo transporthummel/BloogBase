@@ -208,7 +208,7 @@ QuickSave alone (`beside_quicksave`). The text screen no longer waits for a
 key, as in Keen 4-6. KDREAMS.EXE runs itself, not START.EXE, whose check in
 `main` is patched out. A level done leads to the high scores and then to DOS;
 so does "Exit to Tuberia" after a lost one, by way of "Game Over". v1.13 ends
-with LOADSCN.EXE's farewell; for mods that bring all their files but not that
-one, such a run ends without it, not with the game's error message. A mod may
+with LOADSCN.EXE's farewell, where it's there
+([patching.md](patching.md#keen-dreams-without-loadscnexe)). A mod may
 change the title and a new game's start values, but not those ends: The Grand
 Intelligence Gold, which has no world map, and Keen Meets the Meats do.

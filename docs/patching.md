@@ -5,7 +5,7 @@ below the profile's saves: the game, the mod below if any, and the mod's
 files on top, plus whatever the start needs. The original files are never
 changed; everything here happens in a disposable copy. The code is in
 `src-tauri/src/compose.rs`, `ckpatch.rs`, `firing.rs`, `quicksave.rs`,
-`custom_patches.rs`, `patchfile.rs` and the `lzexe` module of `keen-graphics`.
+`custom_patches.rs`, `farewell.rs`, `patchfile.rs` and the `lzexe` module of `keen-graphics`.
 
 ## The composed folder
 
@@ -130,6 +130,16 @@ a DPMI host, which DOSBox doesn't have; Simulator Keen's level generator
 stops with "no DPMI - Get csdpmi*b.zip" without one. If such a program is
 in the root and no `CWSDPMI.EXE` is there, CWSDPMI r7 is added, unmodified
 (`src-tauri/assets/cwsdpmi/`).
+
+## Keen Dreams without LOADSCN.EXE
+
+Keen Dreams v1.13 quits by running LOADSCN.EXE, which shows a farewell screen
+from LAST.SHL. Mods that bring all their files but not that one (Commander
+Keen Xmas 2010, Keen Dreams Plus, Keen Dreams Modette) would end with
+"Couldn't find executable LOADSCN.EXE". Where it's missing, `farewell.rs`
+turns the two jumps in `Quit` that lead there (`$39C3`, `$39C8`) to the
+`exit(1)` before it, for every start of the profile. Not in other releases,
+nor where a mod changes the place itself.
 
 ## One-button firing
 

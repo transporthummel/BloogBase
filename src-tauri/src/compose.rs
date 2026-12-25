@@ -2,8 +2,8 @@
 //! on top (PLAN.md §4.2), the episode unpacked for patchers that need it, a
 //! DPMI host for DJGPP programs, CKPatch for mods without one, and
 //! one-button firing patched in where it's on, the player's custom
-//! patches, and Keen 1's graphics unpacked. Disposable; rebuilt whenever the
-//! inputs change.
+//! patches, Keen 1's graphics unpacked, and Keen Dreams quitting without a
+//! LOADSCN.EXE that's missing. Disposable; rebuilt whenever the inputs change.
 
 use std::collections::BTreeMap;
 use std::fs::{self, File};
@@ -23,6 +23,7 @@ use crate::custom_patches::{self, Custom};
 use crate::db::Db;
 use crate::detect::hex;
 use crate::error::Result;
+use crate::farewell;
 use crate::firing;
 use crate::new_levels;
 use crate::paths::AppPaths;
@@ -107,6 +108,7 @@ pub fn ensure(
         }
     }
 
+    let no_farewell = farewell::supports(&game.id) && !inputs.contains_key(farewell::PROGRAM);
     let hash = composition_hash(
         &inputs,
         recipe,
@@ -115,6 +117,7 @@ pub fn ensure(
         custom,
         new_levels,
         graphics.is_some(),
+        no_farewell,
     );
     let dir = paths.composed(profile_id);
     let stored: Option<String> = db.conn().query_row(
@@ -173,6 +176,9 @@ pub fn ensure(
     if let (Some(custom), Some(base)) = (custom, base) {
         let status = custom_patches::apply(game, recipe, &tmp, base, custom)?;
         tracing::info!("custom patches for {profile_id}: {status:?}");
+    }
+    if no_farewell && farewell::apply(game, recipe, &tmp)? {
+        tracing::info!("{profile_id} quits without {}", farewell::PROGRAM);
     }
     if let Some(run) = new_levels {
         new_levels::apply(game, recipe, &tmp, run)?;
@@ -439,6 +445,7 @@ fn scan(root: &Path) -> Result<Vec<Input>> {
 
 /// Base and mod files are never modified in place, so names, sizes and
 /// modification times identify them well enough without reading them.
+#[allow(clippy::too_many_arguments)]
 fn composition_hash(
     inputs: &BTreeMap<String, Input>,
     recipe: &Recipe,
@@ -447,6 +454,7 @@ fn composition_hash(
     custom: Option<&Custom>,
     new_levels: Option<&new_levels::Run>,
     unpacked_graphics: bool,
+    no_farewell: bool,
 ) -> String {
     let mut h = Sha256::new();
     // v2: the episode unpacked for old patchers; v3: CWSDPMI; v4: CKPatch;
@@ -477,6 +485,9 @@ fn composition_hash(
     }
     if unpacked_graphics {
         h.update(b"\ngraphics unpacked v1");
+    }
+    if no_farewell {
+        h.update(b"\nno farewell v1");
     }
     for input in inputs.values() {
         h.update(format!(
@@ -984,6 +995,7 @@ mod tests {
                 false,
                 None,
                 None,
+                false,
                 false
             ),
             hex(&before.finalize())
@@ -993,8 +1005,18 @@ mod tests {
     #[test]
     fn other_key_changes_the_hash() {
         let inputs = BTreeMap::new();
-        let hash =
-            |firing| composition_hash(&inputs, &Recipe::Episode, firing, false, None, None, false);
+        let hash = |firing| {
+            composition_hash(
+                &inputs,
+                &Recipe::Episode,
+                firing,
+                false,
+                None,
+                None,
+                false,
+                false,
+            )
+        };
         assert_ne!(hash(Some(0x1E)), hash(Some(firing::SPACE)));
         assert_ne!(hash(Some(0x1E)), hash(Some(0x1F)));
         assert_ne!(hash(None), hash(Some(firing::SPACE)));

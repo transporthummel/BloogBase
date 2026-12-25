@@ -16,6 +16,7 @@ mod downloads;
 mod error;
 mod exit_screen;
 mod export;
+mod farewell;
 mod firing;
 mod free_games;
 mod fs_retry;

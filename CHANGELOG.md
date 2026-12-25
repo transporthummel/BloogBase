@@ -29,6 +29,7 @@
 - "New levels" gives Keen the pogo in Keen 1 level packs with an old patcher too.
 - Custom patches work in mods with an old patcher too.
 - Quicksaves and one-button firing work in The Last Moon.
+- Commander Keen Xmas 2010, Keen Dreams Plus and Keen Dreams Modette quit without an error message about LOADSCN.EXE.
 
 ### Misc
 

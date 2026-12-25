@@ -35,9 +35,6 @@ pub(super) struct Release {
     title: usize,
     /// `main`: the jump past "You must type START", without `detour`.
     detour: Option<usize>,
-    /// `Quit`: the check for an error message, where the program goes on to
-    /// LOADSCN.EXE without one.
-    farewell: Option<usize>,
     /// `US_FinishTextScreen` (`ID_US.C`): the jump past "Press a Key", for a
     /// level started from the editor.
     ready: usize,
@@ -53,7 +50,6 @@ const RELEASES: &[Release] = &[
         segment: 0x3C00,
         title: 0x4377,
         detour: Some(0x3BD1),
-        farewell: Some(0x39C0),
         ready: 0x13865,
         restart: 0x4716,
         gamestate: 0x70EE,
@@ -64,7 +60,6 @@ const RELEASES: &[Release] = &[
         segment: 0x3110,
         title: 0x388D,
         detour: None,
-        farewell: None,
         ready: 0x12971,
         restart: 0x492A,
         gamestate: 0x703E,
@@ -83,10 +78,6 @@ pub(super) struct Entry {
     release: Release,
     level: u8,
     difficulty: LevelDifficulty,
-    /// The files lack LOADSCN.EXE, which shows the farewell of v1.13, and
-    /// the mod still calls it (Commander Keen Xmas 2010): the game would end
-    /// with an error message.
-    no_farewell: Option<usize>,
 }
 
 impl Release {
@@ -237,12 +228,8 @@ impl Entry {
         if !release.untouched().into_iter().all(same) {
             return None;
         }
-        let no_farewell = release
-            .farewell
-            .filter(|&at| files.find("LOADSCN.EXE").is_none() && same(at..at + 9));
         let entry = Entry {
             release,
-            no_farewell,
             level: *LEVELS.start(),
             difficulty: LevelDifficulty::Normal,
         };
@@ -264,13 +251,8 @@ impl Entry {
     }
 
     pub(super) fn patch(&self) -> Patch {
-        let mut writes = self.release.writes(self.level, self.difficulty);
-        if let Some(at) = self.no_farewell {
-            // Both jumps to LOADSCN.EXE's start, to `exit(1)` before it
-            writes.extend([(at + 3, vec![0x33]), (at + 8, vec![0x2E])]);
-        }
         Patch {
-            writes,
+            writes: self.release.writes(self.level, self.difficulty),
             version: Some(self.release.version),
             note: "One level on its own, then the high scores and back to DOS",
         }
@@ -377,24 +359,6 @@ mod tests {
         assert_eq!(at(0x5CC3, 4), [0x26, 0x71, 0xFF, 0xFF]);
         assert_eq!(at(0x3BD1, 1), [0xEB]);
         assert_eq!(at(0x13865, 1), [0xEB]);
-    }
-
-    #[test]
-    fn without_loadscn_the_game_ends_without_an_error() {
-        const EXIT: &str = "%patch $39C3 $33\n%patch $39C8 $2E";
-        let composed = |tmp: &tempfile::TempDir| {
-            let run = run(tmp.path(), &patch()).unwrap();
-            apply(dreams(), &patch(), tmp.path(), &run).unwrap();
-            fs::read_to_string(tmp.path().join("MOD.PAT")).unwrap()
-        };
-        let tmp = folder("%ext kdr\n%end\n");
-        assert!(composed(&tmp).contains(EXIT));
-        let tmp = folder("%ext kdr\n%end\n");
-        write_folder(tmp.path(), &[("LOADSCN.EXE", b"MZ")]);
-        assert!(!composed(&tmp).contains("$39C3"));
-        // The mod sees to it itself.
-        let tmp = folder("%ext kdr\n%patch $39C0 $B8 $01 $00\n%end\n");
-        assert!(!composed(&tmp).contains("$39C3"));
     }
 
     #[test]
@@ -510,14 +474,6 @@ mod tests {
             code(r.ready - 1, &[0, 0x75, 10, 0x9A]);
             far(r.ready + 2);
             far(r.ready + 7);
-            // or si, si; je; cmp byte [si], 0; je, both to `_argc = 2`, and
-            // exit(1) before that
-            if let Some(at) = r.farewell {
-                code(at, &[0x0B, 0xF6, 0x74, 0x3E, 0x80, 0x3C, 0, 0x74, 0x39]);
-                code(at + 4 + 0x33, &[0xB8, 1, 0, 0x50]);
-                assert_eq!(at + 4 + 0x33, at + 9 + 0x2E);
-                far(at + 4 + 0x33 + 4);
-            }
             if let Some(at) = r.detour {
                 code(at, &[0x75, 0x1A]);
             }
