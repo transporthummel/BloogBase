@@ -5,8 +5,10 @@
 //! marks done levels, and, for the pogo, the episode's start value patched.
 //! Where the pack keeps the game's world map, Keen starts by its nearest
 //! new level. Keen 4-6: one new level, picked at the start (`galaxy`).
-//! "What's inside" starts any one level, in Keen 1-3 too (`vorticons`).
+//! "What's inside" starts any one level, in Keen 1-3 (`vorticons`) and Keen
+//! Dreams (`dreams`) too.
 
+mod dreams;
 pub(crate) mod galaxy;
 pub(crate) mod map;
 mod reach;
@@ -58,7 +60,8 @@ pub struct NewLevels {
     pub hidden: Vec<u8>,
 }
 
-/// How hard a Keen 4-6 level is played, as `/TEDLEVEL` takes it.
+/// How hard a level of Keen 4-6 (as `/TEDLEVEL` takes it) or Keen Dreams is
+/// played.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum LevelDifficulty {
@@ -72,7 +75,7 @@ pub enum LevelDifficulty {
 #[serde(rename_all = "camelCase")]
 pub struct LevelStart {
     pub level: u8,
-    /// Keen 4-6: Normal if not given.
+    /// Keen 4-6 and Keen Dreams: Normal if not given.
     #[serde(default)]
     pub difficulty: Option<LevelDifficulty>,
     /// Keen 1: Keen has the pogo.
@@ -108,6 +111,8 @@ enum How {
     },
     /// Keen 1-3: the game starts in the level.
     Entry(vorticons::Entry),
+    /// Keen Dreams: likewise.
+    Dreams(dreams::Entry),
 }
 
 /// What a Keen 1-3 run writes into the world map.
@@ -170,18 +175,29 @@ impl Run {
                 ])
             }
             // It's in the program.
-            (How::Entry(_), Start::Level(l)) if self.shown.levels.contains(&l.level) => {
+            (How::Entry(_) | How::Dreams(_), Start::Level(l))
+                if self.shown.levels.contains(&l.level) =>
+            {
                 Some(Vec::new())
             }
             _ => None,
         }
     }
 
-    /// The run as `start` asks: Keen 1-3 have the level written into the
+    /// Whether the episode runs itself, not the program its release starts
+    /// with: Keen Dreams' START.EXE shows menus first.
+    pub fn runs_episode(&self) -> bool {
+        matches!(self.how, How::Dreams(_))
+    }
+
+    /// The run as `start` asks: Keen 1-3 and Keen Dreams have the level written into the
     /// program, Keen 4 the high score level's texts.
     pub fn picked(mut self, start: Start) -> Run {
         match (&mut self.how, start) {
             (How::Entry(entry), Start::Level(l)) => *entry = entry.picked(l.level, l.pogo),
+            (How::Dreams(entry), Start::Level(l)) => {
+                *entry = entry.picked(l.level, l.difficulty);
+            }
             (How::Level { exit, scores }, Start::Level(l)) => {
                 if let Some((n, texts)) = scores.take()
                     && n == l.level
@@ -266,6 +282,9 @@ pub fn any_level(game: &Game, recipe: &Recipe, stack: &Stack) -> Option<Run> {
     if matches!(game.id.as_str(), "keen1" | "keen2" | "keen3") {
         return entry_with(game, recipe, stack, &vorticons::identify);
     }
+    if game.id == "kdreams" {
+        return dreams_with(game, recipe, stack, &dreams::identify);
+    }
     any_level_with(game, recipe, stack, &|game, image| {
         galaxy::identify(game, image).copied()
     })
@@ -280,17 +299,36 @@ fn entry_with(
 ) -> Option<Run> {
     let entry = vorticons::Entry::new(game, recipe, stack, identify)?;
     Some(Run {
-        shown: NewLevels {
-            levels: vorticons::Entry::levels(),
-            secret_exits: Vec::new(),
-            pogo: false,
-            start: None,
-            one_level: true,
-            names: Vec::new(),
-            hidden: Vec::new(),
-        },
+        shown: one_of(vorticons::Entry::levels()),
         how: How::Entry(entry),
     })
+}
+
+/// [`any_level`] for Keen Dreams, with `identify` telling the release.
+fn dreams_with(
+    game: &Game,
+    recipe: &Recipe,
+    stack: &Stack,
+    identify: &dyn Fn(&[u8]) -> Option<dreams::Release>,
+) -> Option<Run> {
+    let entry = dreams::Entry::new(game, recipe, stack, identify)?;
+    Some(Run {
+        shown: one_of(dreams::Entry::levels()),
+        how: How::Dreams(entry),
+    })
+}
+
+/// One of `levels`, picked at the start.
+fn one_of(levels: Vec<u8>) -> NewLevels {
+    NewLevels {
+        levels,
+        secret_exits: Vec::new(),
+        pogo: false,
+        start: None,
+        one_level: true,
+        names: Vec::new(),
+        hidden: Vec::new(),
+    }
 }
 
 /// [`any_level`] for Keen 4-6, with `identify` telling the release.
@@ -305,15 +343,7 @@ fn any_level_with(
     }
     let program = galaxy::Program::new(game, recipe, stack, identify)?;
     Some(Run {
-        shown: NewLevels {
-            levels: program.levels(game),
-            secret_exits: Vec::new(),
-            pogo: false,
-            start: None,
-            one_level: true,
-            names: Vec::new(),
-            hidden: Vec::new(),
-        },
+        shown: one_of(program.levels(game)),
         how: How::Level {
             exit: program.exit,
             scores: program
@@ -577,6 +607,7 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, run: &Run) -> Result<()> 
             return write_patch(game, recipe, &files, exit);
         }
         How::Entry(entry) => return write_patch(game, recipe, &files, &entry.patch()),
+        How::Dreams(entry) => return write_patch(game, recipe, &files, &entry.patch()),
     };
     let path = files
         .find(&run.map)

@@ -200,5 +200,13 @@ a launcher as well), a mod that leaves those places alone (it may take out
 the wait or change the sound of going in), and levels 1 to 16: the game keeps no more as done, and a higher number would be written into
 Keen's lives.
 
-Keen Dreams has none: v1.0 ignores `/TEDLEVEL`, and 1.13 starts through a
-menu that doesn't pass arguments on.
+Keen Dreams v1.13 and v1.93 have it like Keen 1-3 (`new_levels/dreams.rs`),
+as v1.0 ignores `/TEDLEVEL` and 1.13 starts through a menu that doesn't pass
+arguments on. The dialog asks for the difficulty. The code goes into the
+title's loop, around the segment words DOS relocates there, and leaves
+QuickSave alone (`beside_quicksave`). The text screen no longer waits for a
+key, as in Keen 4-6. KDREAMS.EXE runs itself, not START.EXE, whose check in
+`main` is patched out. A level done leads to the high scores and then to DOS;
+so does "Exit to Tuberia" after a lost one, by way of "Game Over". A mod may
+change the title and a new game's start values, but not those ends: The Grand
+Intelligence Gold, which has no world map, and Keen Meets the Meats do.

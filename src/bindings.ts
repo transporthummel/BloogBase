@@ -1346,7 +1346,10 @@ export type LevelChange =
 /**  The game has no level of this number. */
 "new" | "changed" | "same";
 
-/**  How hard a Keen 4-6 level is played, as `/TEDLEVEL` takes it. */
+/**
+ *  How hard a level of Keen 4-6 (as `/TEDLEVEL` takes it) or Keen Dreams is
+ *  played.
+ */
 export type LevelDifficulty = "easy" | "normal" | "hard";
 
 export type LevelInfo = {
@@ -1389,7 +1392,7 @@ export type LevelName = {
 /**  The level a run starts, picked by the player. */
 export type LevelStart = {
 	level: number,
-	/**  Keen 4-6: Normal if not given. */
+	/**  Keen 4-6 and Keen Dreams: Normal if not given. */
 	difficulty?: LevelDifficulty | null,
 	/**  Keen 1: Keen has the pogo. */
 	pogo?: boolean,

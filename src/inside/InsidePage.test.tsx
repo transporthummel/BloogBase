@@ -759,6 +759,36 @@ test("a Keen 1 level starts with the pogo or without", async () => {
   }
 });
 
+test("a Keen Dreams level starts on the difficulty picked", async () => {
+  vi.mocked(commands.listGames).mockResolvedValue([]);
+  vi.mocked(commands.runtimeStatus).mockResolvedValue({
+    status: "ok",
+    data: { active: { version: "0.83" } },
+  } as never);
+  vi.mocked(commands.launchProfile).mockResolvedValue({ status: "ok", data: null });
+  open({ ...empty, levels: [level(5, { playable: true })] }, false, [], {
+    gameId: "kdreams",
+    modId: null,
+  });
+  const play = await screen.findByRole("button", { name: "Play level: Level 5" });
+  await waitFor(() => expect(play).toBeEnabled());
+  await userEvent.click(play);
+  const dialog = await screen.findByRole("dialog", { name: "Level 5" });
+  expect(within(dialog).queryByRole("checkbox")).toBeNull();
+  await userEvent.click(within(dialog).getByRole("radio", { name: "Hard" }));
+  await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
+  await waitFor(() =>
+    expect(commands.launchProfile).toHaveBeenLastCalledWith(
+      profile.id,
+      null,
+      null,
+      true,
+      { level: 5, difficulty: "hard" },
+      expect.anything(),
+    ),
+  );
+});
+
 test("a Keen 3 level starts at once", async () => {
   vi.mocked(commands.listGames).mockResolvedValue([]);
   vi.mocked(commands.runtimeStatus).mockResolvedValue({

@@ -283,7 +283,7 @@ pub struct LaunchSpec {
 /// Ensures all directories and config layers exist and builds the command line.
 /// `world`: what a mod with worlds runs instead of its recipe (§9.6).
 /// `new_levels`: a Keen 1-3 level pack plays only its new levels, the
-/// others done; a Keen 1-6 game or mod starts with the level picked
+/// others done; a game or mod starts with the level picked
 /// (`new_levels`).
 pub fn prepare(
     paths: &AppPaths,
@@ -421,12 +421,17 @@ pub fn prepare(
         // The setup stays the recipe's: generating and playing a world
         // belong to it.
         (Some(w), _) if layers.mod_layer.is_some() => (w.command.clone(), w.args.as_slice()),
-        // The Keen 4-6 level picked follows it; Keen 1's is in the program.
+        // The Keen 4-6 level picked follows it; the others' is in the program.
         (_, Some(c)) => (c, level_args.as_slice()),
-        (_, None) => (
-            profiles::find_executable(game, profile.version_id.as_deref(), &lower)?,
-            level_args.as_slice(),
-        ),
+        (_, None) => {
+            let version = profile.version_id.as_deref();
+            let version =
+                version.filter(|_| !new_levels.as_ref().is_some_and(|r| r.runs_episode()));
+            (
+                profiles::find_executable(game, version, &lower)?,
+                level_args.as_slice(),
+            )
+        }
     };
     let command = runnable(command, args, &lower, &dirs.exit_screen)?;
     let one_button = one_button_key(game, &layers, base.is_some(), firing);
@@ -1168,6 +1173,29 @@ mod tests {
             ),
             Err(Error::NoNewLevels)
         ));
+    }
+
+    /// Keen Dreams' START.EXE would show its menus first, and the usual start
+    /// keeps them.
+    #[test]
+    #[ignore = "needs .local/games/versions"]
+    fn a_keen_dreams_level_starts_without_its_menus() {
+        let tmp = tempfile::tempdir().unwrap();
+        let paths = AppPaths::new(tmp.path().join("data dir"));
+        paths.ensure().unwrap();
+        let db = Db::open_in_memory().unwrap();
+        let game = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../.local/games/versions/Keen Dreams v1.13 Shareware");
+        library::import(&paths, &db, &game).unwrap();
+        let level = new_levels::Start::Level(new_levels::LevelStart {
+            level: 3,
+            difficulty: None,
+            pogo: false,
+        });
+        for (start, command) in [(None, "@START.EXE"), (Some(level), "@KDREAMS.EXE")] {
+            let spec = prepare(&paths, &db, "kdreams-1", false, None, start, "en").unwrap();
+            assert!(spec.args.iter().any(|a| a == command), "{:?}", spec.args);
+        }
     }
 
     #[test]

@@ -280,6 +280,8 @@ cd src-tauri
 cargo test --lib insight::stored::tests::new_levels_of_installed_packs -- --ignored --nocapture
 cargo test --lib new_levels::release -- --ignored
 cargo test --lib new_levels::vorticons -- --ignored
+cargo test --lib new_levels::dreams -- --ignored
+cargo test --lib keen_dreams_level -- --ignored
 cargo test --lib new_levels::galaxy -- --ignored
 ```
 
@@ -294,11 +296,13 @@ as of 2026-12-08).
 The second checks the table of Keen 1-3 releases (`new_levels/release.rs`:
 tile info, the pogo's start value, the "done" tiles), the third where Keen 1's level start goes
 (`new_levels/vorticons.rs`) and that it leaves QuickSave and one-button firing
-alone, the fourth that of
+alone, the fourth the same for Keen Dreams
+(`new_levels/dreams.rs`), the fifth that a level of v1.13 starts without
+START.EXE's menus, the sixth where the level start of
 Keen 4-6 (`new_levels/galaxy.rs`: the exit patch's spot, the map header
 linked in, the level names, the places that end a level like a game)
 against the executables in
-`.local/games/versions`; run them after adding a release. The fourth prints
+`.local/games/versions`; run them after adding a release. The sixth prints
 the entry for a release it doesn't know.
 
 ## Mod index

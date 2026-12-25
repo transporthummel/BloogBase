@@ -23,9 +23,9 @@ import { Dialog } from "../ui/Dialog";
 import { Notice } from "../ui/Notice";
 
 /**
- * Starts one level of a Keen 1-6 game or mod on its own, once the player
- * has said how: Keen 4-6 how hard, as a level pack's new ones start, Keen 1
- * with the pogo or without. Keen 2 and 3 have nothing to ask and start at
+ * Starts one level of a game or mod on its own, once the player has said
+ * how: Keen 4-6 and Keen Dreams how hard, as a level pack's new ones start,
+ * Keen 1 with the pogo or without. Keen 2 and 3 have nothing to ask and start at
  * once. `dialogs` and `error` go on the page.
  */
 export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => string) {
