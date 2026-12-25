@@ -1,6 +1,7 @@
 //! One-button firing for Keen 1-3: Space shoots instead of Ctrl and Alt
 //! together, and Enter opens the status window instead of Space. The patch
-//! is KeenWiki's "One button firing in Vorticons" for version 1.31.
+//! is KeenWiki's "One button firing in Vorticons" for version 1.31, and the
+//! same at the addresses of v1.32 and v1.34, whose code doesn't differ there.
 //!
 //! Many mods already patch the controls this way, so the patch is applied
 //! only where the code still is as the episode shipped it. The executable is
@@ -9,8 +10,6 @@
 
 use std::fs;
 use std::path::Path;
-#[cfg(test)]
-use std::path::PathBuf;
 
 use serde::Serialize;
 use specta::Type;
@@ -27,7 +26,8 @@ pub(crate) const SETTING_KEY: &str = "games.one_button_firing";
 /// The scancode of the key that fires unless another one is chosen.
 pub const SPACE: u8 = 0x39;
 
-/// The version the patch is for, as patch files call it.
+/// The version KeenWiki's patch is for, as patch files call it. CKPatch
+/// doesn't know the later ones, so mods with a patch file need this one.
 const VERSION: &str = "1.31";
 
 pub fn enabled(db: &Db) -> Result<bool> {
@@ -49,14 +49,16 @@ pub enum Firing {
     /// The code isn't as the patch expects: another version, or a mod that
     /// changed it differently.
     Unavailable,
-    /// The game's own executable is another version than 1.31, the one the
-    /// patch is for.
+    /// The game's own executable is a version the patch doesn't fit, unlike
+    /// 1.31.
     OtherVersion,
 }
 
-/// The patch's addresses in one episode, as offsets into the load image.
+/// The patch's addresses in one release, as offsets into the load image.
 struct Episode {
     game: &'static str,
+    /// As patch files call it.
+    version: &'static str,
     /// Where the status window's key is checked.
     status: [u32; 2],
     /// Key state addresses.
@@ -70,9 +72,10 @@ struct Episode {
     skip: u32,
 }
 
-const EPISODES: [Episode; 3] = [
+const EPISODES: [Episode; 7] = [
     Episode {
         game: "keen1",
+        version: VERSION,
         status: [0x1251, 0x7FA3],
         space: 0x5065,
         enter: 0x5048,
@@ -82,6 +85,7 @@ const EPISODES: [Episode; 3] = [
     },
     Episode {
         game: "keen2",
+        version: VERSION,
         status: [0x120B, 0x83A2],
         space: 0x5041,
         enter: 0x5024,
@@ -91,6 +95,7 @@ const EPISODES: [Episode; 3] = [
     },
     Episode {
         game: "keen3",
+        version: VERSION,
         status: [0x11AF, 0x8D6E],
         space: 0x5291,
         enter: 0x5274,
@@ -98,10 +103,51 @@ const EPISODES: [Episode; 3] = [
         shots: [0x71C9, 0x72FA, 0x7461, 0x7515, 0x76A1, 0x7750],
         skip: 0x7474,
     },
+    // The releases QuickSave fits too (`quicksave/patches.rs`).
+    Episode {
+        game: "keen1",
+        version: "1.32",
+        status: [0x1271, 0x8084],
+        space: 0x507F,
+        enter: 0x5062,
+        fire: [0x7FFC, 0x7FFE],
+        shots: [0x3BE0, 0x3D10, 0x3E7D, 0x3F33, 0x40C4, 0x4174],
+        skip: 0x3E90,
+    },
+    Episode {
+        game: "keen1",
+        version: "1.34",
+        status: [0x1271, 0x8055],
+        space: 0x4DD9,
+        enter: 0x4DBC,
+        fire: [0x7D58, 0x7D5A],
+        shots: [0x3BA1, 0x3CD1, 0x3E3E, 0x3EF4, 0x4085, 0x4135],
+        skip: 0x3E51,
+    },
+    Episode {
+        game: "keen2",
+        version: "1.32",
+        status: [0x1259, 0x842C],
+        space: 0x4E0F,
+        enter: 0x4DF2,
+        fire: [0x9256, 0x9258],
+        shots: [0x6A19, 0x6B4A, 0x6CB1, 0x6D65, 0x6EF1, 0x6FA0],
+        skip: 0x6CC4,
+    },
+    Episode {
+        game: "keen3",
+        version: "1.32",
+        status: [0x11A7, 0x8DD6],
+        space: 0x506F,
+        enter: 0x5052,
+        fire: [0x94B6, 0x94B8],
+        shots: [0x724A, 0x737B, 0x74E2, 0x7596, 0x7722, 0x77D1],
+        skip: 0x74F5,
+    },
 ];
 
 /// The jump after the first button check at each of the `shots`; the same
-/// in all three episodes.
+/// in every release.
 const SHOT_JUMPS: [[u8; 2]; 6] = [
     [0x74, 0x41],
     [0x74, 0x33],
@@ -178,13 +224,14 @@ impl Episode {
     }
 }
 
-fn episode(game_id: &str) -> Option<&'static Episode> {
-    EPISODES.iter().find(|e| e.game == game_id)
+/// The releases of a game the patch is for, v1.31 first.
+fn episodes(game_id: &str) -> impl Iterator<Item = &'static Episode> + '_ {
+    EPISODES.iter().filter(move |e| e.game == game_id)
 }
 
 /// Whether the patch exists for the game at all.
 pub fn supports(game_id: &str) -> bool {
-    episode(game_id).is_some()
+    episodes(game_id).next().is_some()
 }
 
 fn classify(episode: &Episode, image: &[u8]) -> Firing {
@@ -204,10 +251,14 @@ fn classify(episode: &Episode, image: &[u8]) -> Firing {
     }
 }
 
-/// How `target` leaves the episode's code.
-fn judge(episode: &Episode, game: &Game, target: &Target, files: &Files) -> Firing {
-    target_image(game, target, files, VERSION)
-        .map_or(Firing::Unavailable, |i| classify(episode, &i))
+/// How `target` leaves the episode's code, and the release it is. A patch
+/// file only runs on v1.31: the patchers don't know the later ones.
+fn judge(game: &Game, target: &Target, files: &Files) -> Option<(&'static Episode, Firing)> {
+    let image = target_image(game, target, files, VERSION)?;
+    episodes(&game.id)
+        .filter(|e| e.version == VERSION || matches!(target, Target::Exe(_)))
+        .map(|e| (e, classify(e, &image)))
+        .find(|(_, firing)| *firing != Firing::Unavailable)
 }
 
 /// The executable a profile runs as DOS loads it, with the writes of its
@@ -221,12 +272,14 @@ pub fn image_as_dos_runs(game: &Game, recipe: &Recipe, dirs: &[&Path]) -> Option
 /// Where a profile stands with the patch; `None` for games without it.
 /// `dirs` are its files, topmost first, e.g. the mod's over the install's.
 pub fn status(game: &Game, recipe: &Recipe, dirs: &[&Path]) -> Option<Firing> {
-    let episode = episode(&game.id)?;
+    if !supports(&game.id) {
+        return None;
+    }
     let files = Files(dirs);
     let targets = targets(game, recipe, &files);
     let judged: Vec<Firing> = targets
         .iter()
-        .map(|t| judge(episode, game, t, &files))
+        .map(|t| judge(game, t, &files).map_or(Firing::Unavailable, |(_, f)| f))
         .collect();
     Some(
         if judged.is_empty() || judged.contains(&Firing::Unavailable) {
@@ -241,7 +294,8 @@ pub fn status(game: &Game, recipe: &Recipe, dirs: &[&Path]) -> Option<Firing> {
 
 /// Like `status` for a profile on an install of `version_id`, the last of
 /// `dirs`: where the episode's executable is the install's own and not
-/// version 1.31, that's why the patch doesn't fit.
+/// version 1.31, that's why the patch doesn't fit, or a mod's patch file
+/// can't run.
 pub fn profile_status(
     game: &Game,
     recipe: &Recipe,
@@ -278,10 +332,12 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, fire: u8) -> Result<Firin
     if !wanted(status) {
         return Ok(status);
     }
-    let episode = episode(&game.id).expect("status said it exists");
     let files = Files(&dirs);
     for target in targets(game, recipe, &files) {
-        if !wanted(judge(episode, game, &target, &files)) {
+        let Some((episode, firing)) = judge(game, &target, &files) else {
+            continue;
+        };
+        if !wanted(firing) {
             continue;
         }
         match target {
@@ -289,7 +345,7 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, fire: u8) -> Result<Firin
                 let text = fs::read(&path)?;
                 fs::write(
                     &path,
-                    with_lines(&text, &episode.patch_lines(fire), VERSION, false),
+                    with_lines(&text, &episode.patch_lines(fire), episode.version, false),
                 )?;
             }
             Target::Exe(path) => change_exe(&path, |image| {
@@ -306,6 +362,7 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, fire: u8) -> Result<Firin
 pub mod tests {
     use super::*;
     use crate::catalog;
+    use crate::patchfile::image;
     use crate::source::testutil::write_folder;
 
     fn keen1() -> &'static Game {
@@ -314,8 +371,12 @@ pub mod tests {
 
     /// An unpacked KEEN1.EXE whose code is as shipped at the patch's sites.
     pub fn exe() -> Vec<u8> {
-        let mut image = vec![0u8; 0x8000];
-        for site in EPISODES[0].sites() {
+        exe_of(&EPISODES[0])
+    }
+
+    fn exe_of(episode: &Episode) -> Vec<u8> {
+        let mut image = vec![0u8; 0x9000];
+        for site in episode.sites() {
             image[site.offset..site.offset + site.original.len()].copy_from_slice(&site.original);
         }
         let mut exe = vec![0u8; 0x20];
@@ -537,27 +598,75 @@ pub mod tests {
         assert_eq!(status(Some("keen1-beta-dec")), Some(Firing::Patchable));
     }
 
-    /// The real episodes in `$KEEN_GAMES/test/keen1` ... `keen3` take the patch.
+    /// Every release as shipped takes the patch, packed or not, and none of
+    /// its writes touches anything else.
     ///
-    /// `KEEN_GAMES=<absolute path> cargo test firing::tests::real -- --ignored`
+    /// `cargo test --lib firing -- --ignored`
     #[test]
-    #[ignore]
-    fn real_episodes() {
-        let root = PathBuf::from(std::env::var("KEEN_GAMES").expect("KEEN_GAMES"));
-        for episode in &EPISODES {
+    #[ignore = "needs .local/games/versions"]
+    fn releases_as_shipped() {
+        let folders = [
+            "Commander Keen 1 v1.31",
+            "Commander Keen 2 v.1.31",
+            "Commander Keen 3 v1.31",
+            "Commander Keen 1 v1.32",
+            "Commander Keen 1 v1.34",
+            "Commander Keen 2 v1.32",
+            "Commander Keen 3 v1.32",
+        ];
+        for (episode, folder) in EPISODES.iter().zip(folders) {
+            assert!(folder.ends_with(episode.version), "{folder}");
             let tmp = tempfile::tempdir().unwrap();
             let game = catalog::game(episode.game).unwrap();
             let exe = &game.executables[0];
-            let game_dir = root.join("test").join(episode.game);
-            fs::copy(game_dir.join(exe), tmp.path().join(exe)).unwrap();
+            let shipped = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../.local/games/versions")
+                .join(folder)
+                .join(exe);
+            fs::copy(&shipped, tmp.path().join(exe)).unwrap();
             let dirs = [tmp.path()];
-            assert_eq!(
-                status(game, &Recipe::Episode, &dirs),
-                Some(Firing::Patchable)
-            );
+            let status = || status(game, &Recipe::Episode, &dirs);
+            assert_eq!(status(), Some(Firing::Patchable), "{folder}");
+            apply(game, &Recipe::Episode, tmp.path(), 0x1E).unwrap();
+            let mut want = image(&shipped).unwrap();
+            for site in episode.sites_for(0x1E) {
+                want[site.offset..][..site.patched.len()].copy_from_slice(&site.patched);
+            }
+            assert_eq!(image(&tmp.path().join(exe)), Some(want), "{folder}");
+            fs::copy(&shipped, tmp.path().join(exe)).unwrap();
             apply(game, &Recipe::Episode, tmp.path(), SPACE).unwrap();
-            assert_eq!(status(game, &Recipe::Episode, &dirs), Some(Firing::BuiltIn));
+            assert_eq!(status(), Some(Firing::BuiltIn), "{folder}");
         }
+    }
+
+    #[test]
+    fn later_releases_only_without_a_patch_file() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let later = episodes("keen1").find(|e| e.version == "1.34").unwrap();
+        write_folder(
+            dir,
+            &[
+                ("KEEN1.EXE", &exe_of(later)),
+                ("mod.pat", b"%ext ck1\n%end\n"),
+            ],
+        );
+        let version = Some("keen1-1.34");
+        assert_eq!(
+            profile_status(keen1(), &patch("mod.pat"), &[dir], version),
+            Some(Firing::OtherVersion)
+        );
+        assert_eq!(
+            profile_status(keen1(), &Recipe::Episode, &[dir], version),
+            Some(Firing::Patchable)
+        );
+        apply(keen1(), &Recipe::Episode, dir, SPACE).unwrap();
+        let patched = fs::read(dir.join("KEEN1.EXE")).unwrap();
+        assert_eq!(patched[0x20 + 0x1271..][..2], [0xBC, 0x4D]);
+        assert_eq!(
+            patched[0x20 + 0x3BA1 + 7..][..5],
+            [0x80, 0x3E, 0xD9, 0x4D, 0]
+        );
     }
 
     #[test]

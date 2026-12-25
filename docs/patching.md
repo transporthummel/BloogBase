@@ -146,7 +146,8 @@ nor where a mod changes the place itself.
 Keen 1–3 shoot with Ctrl and Alt pressed together, which many keyboards
 and players find awkward. With one-button firing on (settings page), Space
 shoots and Enter opens the status window instead. The patch is KeenWiki's
-"One button firing in Vorticons" for version 1.31.
+"One button firing in Vorticons" for version 1.31. Keen 1 v1.32 and v1.34 and
+Keen 2 and 3 v1.32 have the same code at other addresses, and the same patch.
 
 ### The patch
 
@@ -158,8 +159,8 @@ Per episode it changes three kinds of places in the load image:
   Space key's state (and no-ops),
 - one jump past such a check, which becomes no-ops.
 
-Each place is stored as the bytes 1.31 ships and the bytes the patch writes
-(`firing.rs`, `EPISODES`).
+Each place is stored as the bytes the release ships and the bytes the patch
+writes (`firing.rs`, `EPISODES`).
 
 ### Only where it fits
 
@@ -199,11 +200,11 @@ With several targets, one that doesn't fit stops the patch for all.
   bytes, CK2PATCH and CK3PATCH of 9021, KDRPATCH of 9657 and 17648) write
   nothing after a `%version` line but `%version all`, as of 2026-12-24.
 - **An executable run directly** is written unpacked with the places
-  patched.
+  patched. Only so for the later releases: CKPatch doesn't know them, so mods
+  with a patch file need version 1.31.
 
 With the setting on, the profile page says when the patch doesn't fit: a
-mod that changes the controls differently, or a copy that isn't version
-1.31. A game or mod that fires with Space already says so either way. The setting applies from the next start,
+mod that changes the controls differently, or a copy of another version. A game or mod that fires with Space already says so either way. The setting applies from the next start,
 as it's part of the composed folder's hash.
 
 ## QuickSave and QuickLoad

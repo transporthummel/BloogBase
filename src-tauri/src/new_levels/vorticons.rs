@@ -659,8 +659,7 @@ mod tests {
                 assert_eq!(all[i], *written.first().unwrap_or(was), "{folder}: {i:04X}");
             }
             let r = identify(id, &original).unwrap();
-            // Firing is for v1.31 only.
-            for one in &alone[usize::from(r.version != "1.31")..] {
+            for one in &alone {
                 assert!(*one != original, "{folder}: a patch didn't fit");
             }
             assert_eq!(all[r.demo..r.demo + 8], original[r.demo..r.demo + 8]);

@@ -23,6 +23,8 @@
 
 ### Improvements
 
+- One-button firing works in Keen 1 v1.32 and v1.34 and in Keen 2 and 3 v1.32 too.
+
 ### Bug Fixes
 
 - While a game starts, the notice window over it no longer takes the keyboard from BloogBase's window.

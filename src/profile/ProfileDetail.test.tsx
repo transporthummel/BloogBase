@@ -748,7 +748,7 @@ test("says how Keen 1-3 shoot where the setting or the mod changes it", async ()
   renderDetail();
   const version = await screen.findByText("version 1.31");
   expect(version.parentElement).toHaveTextContent(
-    "One-button firing is only available for version 1.31 of the game, and this is another version.",
+    "One-button firing isn’t available for this version of the game, but it is for version 1.31.",
   );
   // Without that version in the library, the text alone.
   expect(version.tagName).toBe("SPAN");

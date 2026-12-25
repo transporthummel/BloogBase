@@ -867,8 +867,8 @@
       "builtIn": "Diese Mod schießt schon mit der Leertaste.",
       "unavailableMod": "Diese Mod ändert die Steuerung selbst, darum bleibt Schießen mit einer Taste hier aus.",
       "unavailableGame": "Schießen mit einer Taste funktioniert mit dieser Spielversion nicht, darum bleibt es hier aus.",
-      "otherVersionGame": "Schießen mit einer Taste gibt es nur für <v>Version 1.31</v> des Spiels, und dies ist eine andere.",
-      "otherVersionMod": "Schießen mit einer Taste gibt es nur für <v>Version 1.31</v> des Spiels, und diese Mod läuft mit einer anderen."
+      "otherVersionGame": "Schießen mit einer Taste gibt es für diese Spielversion nicht, aber für <v>Version 1.31</v>.",
+      "otherVersionMod": "Mit der Spielversion, mit der diese Mod läuft, gibt es Schießen mit einer Taste nicht, mit <v>Version 1.31</v> schon."
     },
     "quicksave": {
       "works": "F6 speichert sofort, F9 lädt diesen Stand wieder.",

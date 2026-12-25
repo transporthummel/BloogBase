@@ -867,8 +867,8 @@
       "builtIn": "This mod already shoots with Space.",
       "unavailableMod": "This mod changes the controls itself, so one-button firing stays off here.",
       "unavailableGame": "One-button firing doesn’t work with this version of the game, so it stays off here.",
-      "otherVersionGame": "One-button firing is only available for <v>version 1.31</v> of the game, and this is another version.",
-      "otherVersionMod": "One-button firing is only available for <v>version 1.31</v> of the game, and this mod runs on another version."
+      "otherVersionGame": "One-button firing isn’t available for this version of the game, but it is for <v>version 1.31</v>.",
+      "otherVersionMod": "One-button firing isn’t available with the version of the game this mod runs on, but it is with <v>version 1.31</v>."
     },
     "quicksave": {
       "works": "F6 saves at once, F9 loads that save.",

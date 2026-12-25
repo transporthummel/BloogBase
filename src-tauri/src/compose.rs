@@ -461,11 +461,12 @@ fn composition_hash(
     // v5: patch files adapted to it; v6: unchanged, but rebuilt once so
     // `launcher_copies` clears what older profiles hold; v7: levels of 64 KB
     // and more cut to their data; v8: KDRPATCH 0.11.3; v9: no section after
-    // `%version all`. Firing v2: patch files launchers run.
+    // `%version all`. Firing v2: patch files launchers run; v3: later
+    // releases.
     h.update(b"composed v9\n");
     h.update(serde_json::to_string(recipe).expect("recipes serialize"));
     if let Some(key) = firing {
-        h.update(b"\none-button firing v2");
+        h.update(b"\none-button firing v3");
         // Space adds nothing, so copies made before the key could be chosen stay.
         if key != firing::SPACE {
             h.update(format!("\nfire key {key:02X}"));
@@ -986,7 +987,7 @@ mod tests {
         let mut before = Sha256::new();
         before.update(b"composed v9\n");
         before.update(serde_json::to_string(&recipe).unwrap());
-        before.update(b"\none-button firing v2");
+        before.update(b"\none-button firing v3");
         assert_eq!(
             composition_hash(
                 &inputs,

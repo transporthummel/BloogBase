@@ -138,8 +138,8 @@ export function ProfileActions({
   const choices = usePlayChoices(profile, onPlay, {
     versions: versions && { ...versions, profiles: others },
   });
-  // One-button firing is for version 1.31 only (`firing.rs`): the copy of
-  // it, for a game, or whether a mod can go on one.
+  // One-button firing works in version 1.31, in games and mods (`firing.rs`):
+  // the copy of it, for a game, or whether a mod can go on one.
   const firingId = `${profile.gameId}-1.31`;
   const firingVersion =
     profile.modId === null ? versions?.profiles.find((p) => p.versionId === firingId) : undefined;
@@ -547,7 +547,7 @@ function FiringNote({
 }: {
   profileId: string;
   mod: boolean;
-  /** For another version than 1.31: the way to that one, if there is one, as "version 1.31". */
+  /** For a version without it: the way to version 1.31, if there is one, as its name in the note. */
   versionLink?: ReactElement;
 }) {
   const { t } = useTranslation();

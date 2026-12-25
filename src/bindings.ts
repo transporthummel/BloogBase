@@ -856,8 +856,8 @@ export type Firing =
  */
 "unavailable" | 
 /**
- *  The game's own executable is another version than 1.31, the one the
- *  patch is for.
+ *  The game's own executable is a version the patch doesn't fit, unlike
+ *  1.31.
  */
 "otherVersion";
 
