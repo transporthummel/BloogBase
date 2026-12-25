@@ -629,7 +629,7 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, run: &Run) -> Result<()> 
 
 /// Writes `patch` into what `recipe` runs from `files`: its patch files
 /// get it in a section for its release if they have sections, an episode
-/// executable run directly is written unpacked (LZEXE only). A section in a
+/// executable run directly is written unpacked. A section in a
 /// file without any would lose the patch to the old patchers many mods
 /// ship (CK1PATCH of 9608 bytes, for one), which write nothing after it;
 /// the plan knows the release from the executable anyway.

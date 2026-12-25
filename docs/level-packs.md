@@ -195,7 +195,10 @@ have nothing to ask and start at once.
 The code goes where such a run never gets: the title's loop and the wait
 with the window open. One-button firing and QuickSave use neither
 (`beside_quicksave_and_firing`), and `DemoLoop`'s call of `WorldMap` stays,
-since QuickLoad knows it by its address. It takes v1.31, one program (through
+since QuickLoad knows it by its address. It takes the releases QuickSave
+does, v1.31, v1.32 and Keen 1 v1.34, which have the same code at other
+addresses (Keen 1 v1.32's text at the start, which waits for a key, is
+skipped; those packed with PKLITE are written unpacked), one program (through
 a launcher as well), a mod that leaves those places alone (it may take out
 the wait or change the sound of going in), and levels 1 to 16: the game keeps no more as done, and a higher number would be written into
 Keen's lives.

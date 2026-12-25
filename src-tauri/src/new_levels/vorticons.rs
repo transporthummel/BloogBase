@@ -9,7 +9,10 @@
 //! The code goes where such a run never gets: the title's loop and the
 //! wait. QuickSave and one-button firing use neither, and `DemoLoop`'s call
 //! of `WorldMap`, which QuickLoad knows by its address, stays
-//! (`tests::beside_quicksave_and_firing`).
+//! (`tests::beside_quicksave_and_firing`). v1.32 and v1.34 have the same
+//! code at other addresses.
+
+use std::fs;
 
 use super::{Files, Patch, Stack};
 use crate::catalog::Game;
@@ -55,6 +58,9 @@ pub(super) struct Release {
     /// `MenuLoop`: the end.
     menu_end: usize,
     quit: usize,
+    /// Keen 1 v1.32, `main`: the text shown first, which waits for a key, and
+    /// what comes after it.
+    greeting: Option<(usize, usize)>,
     /// Keen 1: as [`super::release::Release::pogo`].
     pogo: Option<usize>,
     /// Data: `LevelNumber`, and an empty string for `Quit`.
@@ -75,6 +81,7 @@ const RELEASES: &[Release] = &[
         title: 0x9076,
         menu_end: 0x9280,
         quit: 0x1261,
+        greeting: None,
         pogo: Some(0x900E),
         level_number: 0x6EC0,
         empty: 0x1D67,
@@ -91,6 +98,7 @@ const RELEASES: &[Release] = &[
         title: 0x8B0A,
         menu_end: 0x8D14,
         quit: 0x121B,
+        greeting: None,
         pogo: None,
         level_number: 0x6E9C,
         empty: 0x210F,
@@ -107,9 +115,80 @@ const RELEASES: &[Release] = &[
         title: 0x9952,
         menu_end: 0x9B64,
         quit: 0x11BF,
+        greeting: None,
         pogo: None,
         level_number: 0x70EC,
         empty: 0x2247,
+    },
+    // From the maps of our rebuilds and the same code; Borland C++ 2.0's
+    // differs in registers only. All but Keen 1 v1.32 come packed with PKLITE.
+    Release {
+        game: "keen1",
+        image: "9cff4774a41327ccfcd32d182be2a732ee2ae6b47c19d937a0445fd87137445c",
+        version: "1.32",
+        demo: 0x7BA1,
+        wait: 0x7F86,
+        enter: 0x80B4,
+        judged: 0x80E1,
+        scores: 0x8136,
+        title: 0x913D,
+        menu_end: 0x9349,
+        quit: 0x1281,
+        greeting: Some((0x12FA, 0x1358)),
+        pogo: Some(0x90D5),
+        level_number: 0x7FDC,
+        empty: 0x1D69,
+    },
+    Release {
+        game: "keen1",
+        image: "2726a2f7e36aff575c5d3966d1cfe2ddc74e2b56f5575f77b830e485626e5e6f",
+        version: "1.34",
+        demo: 0x7B72,
+        wait: 0x7F57,
+        enter: 0x8085,
+        judged: 0x80B2,
+        scores: 0x8107,
+        title: 0x910E,
+        menu_end: 0x92BE,
+        quit: 0x1281,
+        greeting: None,
+        pogo: Some(0x90A6),
+        level_number: 0x7D38,
+        empty: 0x1D69,
+    },
+    Release {
+        game: "keen2",
+        image: "3ae0507b608bd307ac42d0cebd82f178d83f90d525d8d4f21d050630c24b7334",
+        version: "1.32",
+        demo: 0x7F5F,
+        wait: 0x833C,
+        enter: 0x8464,
+        judged: 0x8494,
+        scores: 0x84FA,
+        title: 0x8B83,
+        menu_end: 0x8D40,
+        quit: 0x1269,
+        greeting: None,
+        pogo: None,
+        level_number: 0x7D6E,
+        empty: 0x2111,
+    },
+    Release {
+        game: "keen3",
+        image: "403b0aa62b4a953f38d842372fc13307b9ddffc308b4d233c58a89d98c83eb31",
+        version: "1.32",
+        demo: 0x8841,
+        wait: 0x8CB8,
+        enter: 0x8E0B,
+        judged: 0x8E3B,
+        scores: 0x8E7C,
+        title: 0x99AD,
+        menu_end: 0x9B6A,
+        quit: 0x11B7,
+        greeting: None,
+        pogo: None,
+        level_number: 0x7FCE,
+        empty: 0x2249,
     },
 ];
 
@@ -157,13 +236,20 @@ impl Release {
             0x50,     // push ax
             0xE8, quit[0], quit[1], // call Quit
         ];
-        vec![(self.wait + 4, wait), (self.title, title)]
+        let mut writes = vec![(self.wait + 4, wait), (self.title, title)];
+        writes.extend(
+            self.greeting
+                .map(|(at, after)| (at, vec![0xEB, (after - at - 2) as u8])),
+        );
+        writes
     }
 
     /// The code that has to be as the release has it: what's written over,
     /// and what such a run goes through around it.
-    fn untouched(&self) -> [std::ops::Range<usize>; 7] {
+    fn untouched(&self) -> [std::ops::Range<usize>; 8] {
+        let greeting = self.greeting.map_or(0..0, |(at, _)| at..at + 2);
         [
+            greeting,
             self.demo..self.demo + 8,
             // Not `ShowLives` before it, which many mods take out. The wait
             // itself they may take out too (`WAIT`).
@@ -213,7 +299,16 @@ impl Entry {
             pogo: false,
         };
         let status = custom_patches::status(game, recipe, &dirs, &entry.patch().lines());
-        (status == CustomStatus::Applied).then_some(entry)
+        // Custom patches leave PKLITE's alone; `write_patch` unpacks them.
+        let fits = match status {
+            CustomStatus::Applied => true,
+            CustomStatus::Packed => files
+                .episode_exe(game)
+                .and_then(|p| fs::read(p).ok())
+                .is_some_and(|exe| keen_graphics::unpack_exe(&exe).is_ok()),
+            _ => false,
+        };
+        fits.then_some(entry)
     }
 
     pub(super) fn levels() -> Vec<u8> {
@@ -244,7 +339,6 @@ impl Entry {
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
     use std::path::{Path, PathBuf};
 
     use super::super::{LevelStart, Run, Start, apply, entry_with};
@@ -423,6 +517,10 @@ mod tests {
         ("keen1", "Commander Keen 1 v1.31"),
         ("keen2", "Commander Keen 2 v.1.31"),
         ("keen3", "Commander Keen 3 v1.31"),
+        ("keen1", "Commander Keen 1 v1.32"),
+        ("keen1", "Commander Keen 1 v1.34"),
+        ("keen2", "Commander Keen 2 v1.32"),
+        ("keen3", "Commander Keen 3 v1.32"),
     ];
 
     fn shipped(folder: &str) -> PathBuf {
@@ -442,6 +540,30 @@ mod tests {
             let exe = shipped(folder).join(format!("KEEN{}.EXE", &game[4..]));
             let image = patchfile::image(&exe).unwrap();
             let r = identify(game, &image).unwrap_or_else(|| panic!("{folder} unknown"));
+            assert!(folder.ends_with(r.version), "{folder}");
+            // No write touches a word DOS relocates.
+            let whole = keen_graphics::unpack_exe(&fs::read(&exe).unwrap()).unwrap();
+            let word = |at: usize| usize::from(u16::from_le_bytes([whole[at], whole[at + 1]]));
+            for i in 0..word(6) {
+                let entry = word(0x18) + i * 4;
+                let at = word(entry + 2) * 16 + word(entry);
+                let hit = |(to, bytes): &(usize, Vec<u8>)| at + 1 >= *to && at < to + bytes.len();
+                assert!(!r.writes(16).iter().any(hit), "{folder}: {at:04X}");
+            }
+            // movedata(introscn + 7, .., 4000) to gotoxy(1, 21), then the
+            // extension
+            if let Some((at, after)) = r.greeting {
+                assert_eq!(image[at..at + 4], [0xB8, 0xA0, 0x0F, 0x50]);
+                assert_eq!(image[after - 3..after], [0x83, 0xC4, 4]);
+                assert_eq!(image[after], 0xB8);
+                assert_eq!(image[after + 4..after + 6], [0xFF, 0x36]);
+                assert!(after - at - 2 < 0x80);
+            }
+            // Keen 1's pogo: mov [gamestate.gotPogo], 0
+            if let Some(at) = r.pogo {
+                assert_eq!(image[at - 4..at - 2], [0xC7, 0x06], "{folder}");
+                assert_eq!(image[at..at + 2], [0, 0], "{folder}");
+            }
             // Where the jump or call at `at` leads.
             let leads = |at: usize, op: u8| {
                 assert_eq!(image[at], op, "{folder}: {at:04X}");
@@ -536,10 +658,11 @@ mod tests {
                 assert!(written.len() < 2, "{folder}: {i:04X} written twice");
                 assert_eq!(all[i], *written.first().unwrap_or(was), "{folder}: {i:04X}");
             }
-            for one in &alone {
+            let r = identify(id, &original).unwrap();
+            // Firing is for v1.31 only.
+            for one in &alone[usize::from(r.version != "1.31")..] {
                 assert!(*one != original, "{folder}: a patch didn't fit");
             }
-            let r = identify(id, &original).unwrap();
             assert_eq!(all[r.demo..r.demo + 8], original[r.demo..r.demo + 8]);
         }
     }

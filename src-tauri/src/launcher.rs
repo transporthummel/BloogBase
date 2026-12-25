@@ -1198,6 +1198,46 @@ mod tests {
         }
     }
 
+    /// Packed with LZEXE or PKLITE, the copy a level starts from has it.
+    #[test]
+    #[ignore = "needs .local/games/versions"]
+    fn every_vorticons_release_starts_in_a_level() {
+        for (folder, exe) in [
+            ("Commander Keen 1 v1.31", "KEEN1.EXE"),
+            ("Commander Keen 1 v1.32", "KEEN1.EXE"),
+            ("Commander Keen 1 v1.34", "KEEN1.EXE"),
+            ("Commander Keen 2 v.1.31", "KEEN2.EXE"),
+            ("Commander Keen 2 v1.32", "KEEN2.EXE"),
+            ("Commander Keen 3 v1.31", "KEEN3.EXE"),
+            ("Commander Keen 3 v1.32", "KEEN3.EXE"),
+        ] {
+            let tmp = tempfile::tempdir().unwrap();
+            let paths = AppPaths::new(tmp.path().join("data dir"));
+            paths.ensure().unwrap();
+            let db = Db::open_in_memory().unwrap();
+            let game = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../.local/games/versions")
+                .join(folder);
+            library::import(&paths, &db, &game).unwrap();
+            let id = format!("{}-1", exe[..5].to_lowercase());
+            let program = |start| {
+                let spec = prepare(&paths, &db, &id, false, None, start, "en")
+                    .unwrap_or_else(|e| panic!("{folder}: {e}"));
+                let run = format!("@{exe}");
+                assert!(spec.args.contains(&run), "{folder}: {:?}", spec.args);
+                fs::read(paths.composed(&id).join(exe)).unwrap()
+            };
+            let level = new_levels::Start::Level(new_levels::LevelStart {
+                level: 5,
+                difficulty: None,
+                pogo: false,
+            });
+            let usual = program(None);
+            assert_ne!(program(Some(level)), usual, "{folder}");
+            assert_eq!(program(None), usual, "{folder}");
+        }
+    }
+
     #[test]
     fn a_level_on_its_own_needs_a_known_program() {
         let (_tmp, paths, db) = setup();
