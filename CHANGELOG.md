@@ -24,6 +24,7 @@
 ### Improvements
 
 - One-button firing works in Keen 1 v1.32 and v1.34 and in Keen 2 and 3 v1.32 too.
+- The notes that one-button firing or quicksaves don't work in a version are shorter, worded alike and lead to a version where they do.
 
 ### Bug Fixes
 

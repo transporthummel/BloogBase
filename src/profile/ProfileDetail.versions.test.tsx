@@ -302,7 +302,7 @@ test("a version without QuickSave leads to one that has it, never to a demo", as
   renderDetail();
   const link = await screen.findByText("v1.0 EGA", { selector: "p a" });
   expect(link.closest("p")).toHaveTextContent(
-    "don’t work in this version. Save through the game’s menu. They work in v1.0 EGA.",
+    "Quicksave (F6/F9) doesn’t work in this version. It works in v1.0 EGA.",
   );
   expect(commands.profileQuicksave).not.toHaveBeenCalledWith(demo.id);
 });
@@ -312,6 +312,22 @@ test("without another version that has QuickSave, the note leads nowhere", async
   vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("otherVersion"));
   renderDetail();
   await vi.waitFor(() => expect(commands.profileQuicksave).toHaveBeenCalledWith(v10.id));
-  expect(await screen.findByText(/don’t work in this version/)).toBeInTheDocument();
-  expect(screen.queryByText(/They work in/)).toBeNull();
+  expect(
+    await screen.findByText("Quicksave (F6/F9) doesn’t work in this version."),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/It works in/)).toBeNull();
+});
+
+test("one-button firing leads to a version that has it in the same words", async () => {
+  withVersions();
+  vi.mocked(commands.oneButtonFiring).mockResolvedValue(ok(true));
+  vi.mocked(commands.profileFiring).mockImplementation((id) =>
+    Promise.resolve(ok(id === v14.id ? "otherVersion" : "patchable")),
+  );
+  renderDetail();
+  const link = await screen.findByText("v1.0 EGA", { selector: "p a" });
+  expect(link.closest("p")).toHaveTextContent(
+    "One-button firing doesn’t work in this version. It works in v1.0 EGA.",
+  );
+  expect(commands.profileFiring).not.toHaveBeenCalledWith(demo.id);
 });

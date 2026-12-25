@@ -21,6 +21,7 @@ import { type ReactElement, type ReactNode, useId, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import {
   commands,
+  type Firing,
   type Game,
   type Install,
   type Mod,
@@ -138,13 +139,11 @@ export function ProfileActions({
   const choices = usePlayChoices(profile, onPlay, {
     versions: versions && { ...versions, profiles: others },
   });
-  // One-button firing works in version 1.31, in games and mods (`firing.rs`):
-  // the copy of it, for a game, or whether a mod can go on one.
-  const firingId = `${profile.gameId}-1.31`;
-  const firingVersion =
-    profile.modId === null ? versions?.profiles.find((p) => p.versionId === firingId) : undefined;
+  // One-button firing works in version 1.31 for every mod (`firing.rs`):
+  // whether this one can go on a copy of it.
   const firingInstall =
-    profile.modId !== null && !!installs.data?.some((i) => i.versionId === firingId);
+    profile.modId !== null &&
+    !!installs.data?.some((i) => i.versionId === `${profile.gameId}-1.31`);
   // A KeenWiki mod's page may have a newer version; the index's shows by itself.
   const checkable = checksKeenwiki(mod);
 
@@ -330,23 +329,9 @@ export function ProfileActions({
       <FiringNote
         profileId={profile.id}
         mod={profile.modId !== null}
-        versionLink={
-          // Where the library has version 1.31, its name in the note leads to it.
-          firingVersion ? (
-            <Link
-              to="/profiles/$profileId"
-              params={{ profileId: firingVersion.id }}
-              className="underline underline-offset-2 hover:text-ink"
-            />
-          ) : firingInstall && !profile.running ? (
-            <button
-              type="button"
-              title={t("profile.playOn")}
-              className="cursor-pointer underline underline-offset-2 hover:text-ink"
-              onClick={() => setOpen("picking")}
-            />
-          ) : undefined
-        }
+        game={game}
+        versions={versions}
+        onPickVersion={firingInstall && !profile.running ? () => setOpen("picking") : undefined}
       />
       {/* Nothing to press yet while the game is missing. */}
       {profile.missingGame === null && (
@@ -539,27 +524,102 @@ function GamePicker({
   );
 }
 
+/**
+ * For a version of a game without something: the version in the library that
+ * has it, the recommended one first, never a demo or beta. `statusQuery` asks
+ * for a version's status, `works` judges it; asked only while `enabled`.
+ */
+function useWorkingVersion<S>({
+  profileId,
+  game,
+  versions,
+  enabled,
+  statusQuery,
+  works,
+}: {
+  profileId: string;
+  game?: Game;
+  versions?: PageVersions;
+  enabled: boolean;
+  statusQuery: (profileId: string) => { queryKey: readonly string[]; queryFn: () => Promise<S> };
+  works: (status: S | undefined) => boolean;
+}) {
+  const best = versions && recommendedVersion(versions.profiles, game);
+  const others = (versions?.profiles ?? [])
+    .filter((p) => p.id !== profileId && !isPrerelease(game, p))
+    .sort((a, b) => Number(b === best) - Number(a === best));
+  const statuses = useQueries({
+    queries: others.map((p) => ({ ...statusQuery(p.id), enabled })),
+  });
+  if (!enabled) return undefined;
+  // Waits for those before it, so the link doesn't change under the player.
+  const at = statuses.findIndex((q) => q.isPending || works(q.data));
+  if (at < 0 || !works(statuses[at].data)) return undefined;
+  const label = versions?.labels.get(others[at].id);
+  return label ? { id: others[at].id, label } : undefined;
+}
+
+const noteLink = "cursor-pointer text-ink underline underline-offset-2";
+
+/** "It works in v1.31.", after a note that something doesn't work here; `link` goes there. */
+function WorksIn({ version, link }: { version: string; link: ReactElement }) {
+  return (
+    <>
+      {" "}
+      <Trans i18nKey="profile.worksIn" values={{ version }} components={{ v: link }} />
+    </>
+  );
+}
+
+function VersionLink({ profileId, children }: { profileId: string; children?: ReactNode }) {
+  return (
+    <Link to="/profiles/$profileId" params={{ profileId }} className={noteLink}>
+      {children}
+    </Link>
+  );
+}
+
+const quickSaveQuery = (profileId: string) => ({
+  queryKey: profileQuickSaveKey(profileId),
+  queryFn: () => unwrap(commands.profileQuicksave(profileId)),
+});
+
+const firingQuery = (profileId: string) => ({
+  queryKey: profileFiringKey(profileId),
+  queryFn: () => unwrap(commands.profileFiring(profileId)),
+});
+
+const firingAvailable = (s: Firing | null | undefined) => s === "patchable" || s === "builtIn";
+
 /** How Keen 1-3 shoot here, where it isn't the usual Ctrl and Alt or can't be changed. */
 function FiringNote({
   profileId,
   mod,
-  versionLink,
+  game,
+  versions,
+  onPickVersion,
 }: {
   profileId: string;
   mod: boolean;
-  /** For a version without it: the way to version 1.31, if there is one, as its name in the note. */
-  versionLink?: ReactElement;
+  game?: Game;
+  versions?: PageVersions;
+  /** For a mod that can go on version 1.31: picks the copy it's played on. */
+  onPickVersion?: () => void;
 }) {
   const { t } = useTranslation();
   const enabled = useQuery({
     queryKey: oneButtonFiringKey,
     queryFn: () => unwrap(commands.oneButtonFiring()),
   });
-  const status = useQuery({
-    queryKey: profileFiringKey(profileId),
-    queryFn: () => unwrap(commands.profileFiring(profileId)),
+  const s = useQuery(firingQuery(profileId)).data;
+  const working = useWorkingVersion({
+    profileId,
+    game,
+    versions,
+    enabled: s === "otherVersion" && !mod && !!enabled.data,
+    statusQuery: firingQuery,
+    works: firingAvailable,
   });
-  const s = status.data;
   // A mod's own one-button firing is worth knowing even with the setting off.
   if (!s || (s !== "builtIn" && !enabled.data)) return null;
   return (
@@ -569,10 +629,29 @@ function FiringNote({
         {s === "unavailable" ? (
           t(mod ? "profile.firing.unavailableMod" : "profile.firing.unavailableGame")
         ) : s === "otherVersion" ? (
-          <Trans
-            i18nKey={mod ? "profile.firing.otherVersionMod" : "profile.firing.otherVersionGame"}
-            components={{ v: versionLink ?? <span /> }}
-          />
+          <>
+            {t(mod ? "profile.firing.otherVersionMod" : "profile.firing.otherVersionGame")}
+            {working && (
+              <WorksIn version={working.label} link={<VersionLink profileId={working.id} />} />
+            )}
+            {mod && (
+              <WorksIn
+                version="v1.31"
+                link={
+                  onPickVersion ? (
+                    <button
+                      type="button"
+                      title={t("profile.playOn")}
+                      className={noteLink}
+                      onClick={onPickVersion}
+                    />
+                  ) : (
+                    <span />
+                  )
+                }
+              />
+            )}
+          </>
         ) : (
           t(`profile.firing.${s === "patchable" ? "on" : s}`, { context: keysContext() })
         )}
@@ -599,22 +678,14 @@ function QuickSaveNote({
   const { t } = useTranslation();
   const [why, setWhy] = useState(false);
   const reasonId = useId();
-  const status = useQuery({
-    queryKey: profileQuickSaveKey(profileId),
-    queryFn: () => unwrap(commands.profileQuicksave(profileId)),
-  });
-  const s = status.data;
-  // Releases in the order they're recommended in; asked only where it helps.
-  const best = versions && recommendedVersion(versions.profiles, game);
-  const others = (versions?.profiles ?? [])
-    .filter((p) => p.id !== profileId && !isPrerelease(game, p))
-    .sort((a, b) => Number(b === best) - Number(a === best));
-  const statuses = useQueries({
-    queries: others.map((p) => ({
-      queryKey: profileQuickSaveKey(p.id),
-      queryFn: () => unwrap(commands.profileQuicksave(p.id)),
-      enabled: s === "otherVersion" && !mod,
-    })),
+  const s = useQuery(quickSaveQuery(profileId)).data;
+  const working = useWorkingVersion({
+    profileId,
+    game,
+    versions,
+    enabled: s === "otherVersion" && !mod,
+    statusQuery: quickSaveQuery,
+    works: quickSaveAvailable,
   });
   if (!s) return null;
   if (quickSaveAvailable(s)) {
@@ -627,10 +698,6 @@ function QuickSaveNote({
       </p>
     );
   }
-  // Waits for those before it, so the link doesn't change under the player.
-  const at = statuses.findIndex((q) => q.isPending || quickSaveAvailable(q.data));
-  const working = quickSaveAvailable(statuses[at]?.data) ? others[at] : undefined;
-  const label = working && versions?.labels.get(working.id);
   const { note, reason } = quickSaveNote(s, mod);
   return (
     <div className="flex items-start gap-1.5 text-sm text-muted">
@@ -638,23 +705,8 @@ function QuickSaveNote({
       <div>
         <p>
           {t(note)}
-          {working && label && (
-            <>
-              {" "}
-              <Trans
-                i18nKey="profile.quicksave.worksIn"
-                values={{ version: label }}
-                components={{
-                  v: (
-                    <Link
-                      to="/profiles/$profileId"
-                      params={{ profileId: working.id }}
-                      className="text-ink underline underline-offset-2"
-                    />
-                  ),
-                }}
-              />
-            </>
+          {working && (
+            <WorksIn version={working.label} link={<VersionLink profileId={working.id} />} />
           )}
           {reason && (
             <>
@@ -663,7 +715,7 @@ function QuickSaveNote({
                 type="button"
                 aria-expanded={why}
                 aria-controls={reasonId}
-                className="cursor-pointer text-ink underline underline-offset-2"
+                className={noteLink}
                 onClick={() => setWhy(!why)}
               >
                 {t("profile.quicksave.why")}

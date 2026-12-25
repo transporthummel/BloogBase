@@ -699,9 +699,7 @@ test("says that F6 and F9 save and load, or why they don't", async () => {
   vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("otherVersion"));
   renderDetail();
   expect(
-    await screen.findByText(
-      "F6 and F9 (quicksave and quickload) don’t work in this version. Save through the game’s menu.",
-    ),
+    await screen.findByText("Quicksave (F6/F9) doesn’t work in this version."),
   ).toBeInTheDocument();
   cleanup();
 
@@ -712,7 +710,7 @@ test("says that F6 and F9 save and load, or why they don't", async () => {
   vi.mocked(commands.profileQuicksave).mockResolvedValue(ok("modPatches"));
   renderDetail();
   expect(
-    await screen.findByText(/F6 and F9 \(quicksave and quickload\) don’t work in this mod\./),
+    await screen.findByText(/Quicksave \(F6\/F9\) doesn’t work in this mod\./),
   ).toBeInTheDocument();
   const reason = screen.getByText(/The mod’s own changes need the very place/);
   expect(reason).not.toBeVisible();
@@ -742,37 +740,26 @@ test("says how Keen 1-3 shoot where the setting or the mod changes it", async ()
   expect(await screen.findByText("This mod already shoots with Space.")).toBeInTheDocument();
   cleanup();
 
-  // On another version of the game, it says which one the patch is for.
+  // Without a version in the library that has it, the text alone.
   vi.mocked(commands.oneButtonFiring).mockResolvedValue(ok(true));
   vi.mocked(commands.profileFiring).mockResolvedValue(ok("otherVersion"));
   renderDetail();
-  const version = await screen.findByText("version 1.31");
-  expect(version.parentElement).toHaveTextContent(
-    "One-button firing isn’t available for this version of the game, but it is for version 1.31.",
-  );
-  // Without that version in the library, the text alone.
-  expect(version.tagName).toBe("SPAN");
+  expect(
+    await screen.findByText("One-button firing doesn’t work in this version."),
+  ).toBeInTheDocument();
   cleanup();
 
-  // With that version in the library, the way to it.
-  vi.mocked(commands.listGames).mockResolvedValue([
-    {
-      ...keen4,
-      versions: [
-        { id: "keen4-v14e", label: "v1.4 EGA", files: {}, shareware: false },
-        { id: "keen4-1.31", label: "v1.31", files: {}, shareware: false },
-      ],
-    },
-  ]);
+  // A mod's note names version 1.31, which every mod can fire in.
   vi.mocked(commands.listProfiles).mockResolvedValue(
-    ok([
-      { ...profile, versionId: "keen4-v14e" },
-      { ...profile, id: "keen4-2", installId: "keen4-2", versionId: "keen4-1.31" },
-    ]),
+    ok([{ ...profile, modId: "aurora-bliss", label: "Aurora Bliss" }]),
   );
+  vi.mocked(commands.listMods).mockResolvedValue(ok([aurora]));
   renderDetail();
-  // Its name in the note leads to it.
-  await vi.waitFor(() => expect(screen.getByText("version 1.31").tagName).toBe("A"));
+  const version = await screen.findByText("v1.31");
+  expect(version.closest("p")).toHaveTextContent(
+    "One-button firing doesn’t work in this mod’s version of the game. It works in v1.31.",
+  );
+  expect(version.tagName).toBe("SPAN");
 });
 
 test("says which machine DOSBox runs as for a mod that needs another", async () => {
