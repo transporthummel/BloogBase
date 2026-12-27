@@ -21,9 +21,11 @@ use crate::detect::sha256_hex;
 use crate::patchfile::apply_writes;
 use crate::recipe::Recipe;
 
-/// The levels whose "done" the game keeps; a higher number would write
-/// past them, into Keen's lives and ammo.
-const LEVELS: std::ops::RangeInclusive<u8> = 1..=16;
+/// The last level whose "done" the game keeps, in a word each; a higher
+/// number would write past them, into Keen's lives and ammo.
+const LAST: u8 = 16;
+/// The same where a mod keeps it in a byte each, in the same space.
+const LAST_IN_BYTES: u8 = 32;
 
 /// The part of the wait written over, from [`Release::wait`] on, that a mod
 /// may have filled with NOPs so that the game doesn't wait.
@@ -51,6 +53,9 @@ pub(super) struct Release {
     enter: usize,
     /// There, after the look at whether Keen died in it.
     judged: usize,
+    /// There, writing down that it's done: `shl bx, 1` and
+    /// `mov word [bx + table], 1`, with `LevelNumber` in `bx`.
+    done: usize,
     /// `WorldMap`: `call CheckHighScore` and the end.
     scores: usize,
     /// `MenuLoop`: the title's loop, after a new game's start values.
@@ -77,6 +82,7 @@ const RELEASES: &[Release] = &[
         wait: 0x7EA5,
         enter: 0x7FD3,
         judged: 0x8000,
+        done: 0x8013,
         scores: 0x8055,
         title: 0x9076,
         menu_end: 0x9280,
@@ -94,6 +100,7 @@ const RELEASES: &[Release] = &[
         wait: 0x82AD,
         enter: 0x83D2,
         judged: 0x83FF,
+        done: 0x8412,
         scores: 0x845A,
         title: 0x8B0A,
         menu_end: 0x8D14,
@@ -111,6 +118,7 @@ const RELEASES: &[Release] = &[
         wait: 0x8C50,
         enter: 0x8DA3,
         judged: 0x8DD3,
+        done: 0x8DE1,
         scores: 0x8E14,
         title: 0x9952,
         menu_end: 0x9B64,
@@ -130,6 +138,7 @@ const RELEASES: &[Release] = &[
         wait: 0x7F86,
         enter: 0x80B4,
         judged: 0x80E1,
+        done: 0x80F4,
         scores: 0x8136,
         title: 0x913D,
         menu_end: 0x9349,
@@ -147,6 +156,7 @@ const RELEASES: &[Release] = &[
         wait: 0x7F57,
         enter: 0x8085,
         judged: 0x80B2,
+        done: 0x80C5,
         scores: 0x8107,
         title: 0x910E,
         menu_end: 0x92BE,
@@ -164,6 +174,7 @@ const RELEASES: &[Release] = &[
         wait: 0x833C,
         enter: 0x8464,
         judged: 0x8494,
+        done: 0x84A7,
         scores: 0x84FA,
         title: 0x8B83,
         menu_end: 0x8D40,
@@ -181,6 +192,7 @@ const RELEASES: &[Release] = &[
         wait: 0x8CB8,
         enter: 0x8E0B,
         judged: 0x8E3B,
+        done: 0x8E49,
         scores: 0x8E7C,
         title: 0x99AD,
         menu_end: 0x9B6A,
@@ -205,6 +217,8 @@ pub(super) fn identify(game: &str, image: &[u8]) -> Option<Release> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Entry {
     release: Release,
+    /// The last level that can be started.
+    last: u8,
     level: u8,
     pogo: bool,
 }
@@ -264,6 +278,29 @@ impl Release {
             self.menu_end..self.menu_end + 6,
         ]
     }
+
+    /// The last level `image` has room for as done: more than in the
+    /// `original` where a mod has the common patch for 32 levels, `nop; nop`
+    /// (or `mov bh, 0`) and `mov byte [bx + table + 1], 1; nop`.
+    fn last_level(&self, original: &[u8], image: &[u8]) -> u8 {
+        let code = self.done..self.done + 8;
+        let (Some(was), Some(is)) = (original.get(code.clone()), image.get(code)) else {
+            return LAST;
+        };
+        let [0xD1, 0xE3, 0xC7, 0x87, low, high, 1, 0] = *was else {
+            return LAST;
+        };
+        let [low, high] = (u16::from_le_bytes([low, high]).wrapping_add(1)).to_le_bytes();
+        let bytes =
+            matches!(is[..2], [NOP, NOP] | [0xB7, 0]) && is[2..] == [0xC6, 0x87, low, high, 1, NOP];
+        // And the way there is the game's.
+        let way = self.judged..self.done;
+        if bytes && original.get(way.clone()) == image.get(way) {
+            LAST_IN_BYTES
+        } else {
+            LAST
+        }
+    }
 }
 
 impl Entry {
@@ -295,7 +332,8 @@ impl Entry {
         }
         let entry = Entry {
             release,
-            level: *LEVELS.start(),
+            last: release.last_level(&original, &image),
+            level: 1,
             pogo: false,
         };
         let status = custom_patches::status(game, recipe, &dirs, &entry.patch().lines());
@@ -311,8 +349,8 @@ impl Entry {
         fits.then_some(entry)
     }
 
-    pub(super) fn levels() -> Vec<u8> {
-        LEVELS.collect()
+    pub(super) fn levels(&self) -> Vec<u8> {
+        (1..=self.last).collect()
     }
 
     /// The same for the level picked.
@@ -512,6 +550,65 @@ mod tests {
         }
     }
 
+    /// A mod that keeps "done" in a byte per level has room for 32.
+    #[test]
+    fn up_to_level_32_where_a_mod_keeps_done_in_bytes() {
+        let count = |game: &str, pat: &str| {
+            let r = release(game);
+            let table = 0xAAA4u16.to_le_bytes();
+            let mut exe = exe();
+            exe[0x20 + r.done..][..8]
+                .copy_from_slice(&[0xD1, 0xE3, 0xC7, 0x87, table[0], table[1], 1, 0]);
+            let tmp = tempfile::tempdir().unwrap();
+            let name = format!("KEEN{}.EXE", &game[4..]);
+            write_folder(
+                tmp.path(),
+                &[(name.as_str(), &exe), ("MOD.PAT", pat.as_bytes())],
+            );
+            let game = catalog::game(game).unwrap();
+            let run = run_of(game, tmp.path(), &patch()).unwrap();
+            let levels = run.shown.levels.clone();
+            let last = *levels.last().unwrap();
+            assert_eq!(levels, (1..=last).collect::<Vec<u8>>());
+            assert_eq!(run.args(start(last, false)), Some(vec![]));
+            assert_eq!(run.args(start(last + 1, false)), None);
+            last
+        };
+        assert_eq!(count("keen1", "%ext ck1\n"), 16);
+        // Art Pass Competition and others, and Keen Is At It Again!
+        let nops = "$90 $90 $C6 $87 $A5 $AA $01 $90";
+        let bh = "$B7 $00 $C6 $87 $AAA5W $01 $90";
+        assert_eq!(
+            count("keen1", &format!("%ext ck1\n%patch $8013 {nops}\n")),
+            32
+        );
+        assert_eq!(
+            count("keen1", &format!("%ext ck1\n%patch $8013 {bh}\n")),
+            32
+        );
+        assert_eq!(
+            count("keen2", &format!("%ext ck2\n%patch $8412 {nops}\n")),
+            32
+        );
+        assert_eq!(
+            count("keen3", &format!("%ext ck3\n%patch $8DE1 {nops}\n")),
+            32
+        );
+        for other in [
+            // Elsewhere, still doubled, words, or another way to get there.
+            "%patch $8013 $90 $90 $C6 $87 $A6 $AA $01 $90",
+            "%patch $8013 $D1 $E3 $C6 $87 $A5 $AA $01 $90",
+            "%patch $8013 $90 $90",
+            "%patch $8013 $90 $90 $C6 $87 $A5 $AA $01 $90\n%patch $8003 $90",
+        ] {
+            assert_eq!(
+                count("keen1", &format!("%ext ck1\n{other}\n")),
+                16,
+                "{other}"
+            );
+        }
+    }
+
     /// The folder of each release in `.local/games/versions`.
     const SHIPPED: &[(&str, &str)] = &[
         ("keen1", "Commander Keen 1 v1.31"),
@@ -590,6 +687,21 @@ mod tests {
             // cmp [exitcode], 0; je
             assert_eq!(image[r.judged - 6..r.judged - 2], exitcode);
             assert_eq!(image[r.judged - 2], 0x74);
+            // mov bx, [LevelNumber]; shl bx, 1; mov word [bx + table], 1.
+            // The lives come after the table's 17 words (from level 0 on).
+            let done = &image[r.done - 4..r.done + 8];
+            assert_eq!(
+                done[..8],
+                [0x8B, 0x1E, number[0], number[1], 0xD1, 0xE3, 0xC7, 0x87]
+            );
+            assert_eq!(done[10..], [1, 0], "{folder}");
+            let table = u16::from_le_bytes([done[8], done[9]]);
+            let lives = (table + 34).to_le_bytes();
+            let dec = [0xFF, 0x0E, lives[0], lives[1]];
+            assert!(
+                image[r.done..r.scores].windows(4).any(|w| w == dec),
+                "{folder}"
+            );
             leads(r.scores, 0xE8);
             assert_eq!(image[r.scores + 8], 0xC3, "{folder}");
             // The title loop's `cyclespeed` and `EGApage`, after the last

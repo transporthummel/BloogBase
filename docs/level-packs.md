@@ -200,8 +200,10 @@ does, v1.31, v1.32 and Keen 1 v1.34, which have the same code at other
 addresses (Keen 1 v1.32's text at the start, which waits for a key, is
 skipped; those packed with PKLITE are written unpacked), one program (through
 a launcher as well), a mod that leaves those places alone (it may take out
-the wait or change the sound of going in), and levels 1 to 16: the game keeps no more as done, and a higher number would be written into
-Keen's lives.
+the wait or change the sound of going in), and levels 1 to 16: the game keeps
+no more as done, and a higher number would be written into Keen's lives. Mods
+with the common patch for 32 levels, which keeps "done" in a byte per level
+instead of two, start levels 1 to 32 (`Release::last_level`).
 
 Keen Dreams v1.13 and v1.93 have it like Keen 1-3 (`new_levels/dreams.rs`),
 as v1.0 ignores `/TEDLEVEL` and 1.13 starts through a menu that doesn't pass

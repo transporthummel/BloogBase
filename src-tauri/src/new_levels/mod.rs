@@ -299,7 +299,7 @@ fn entry_with(
 ) -> Option<Run> {
     let entry = vorticons::Entry::new(game, recipe, stack, identify)?;
     Some(Run {
-        shown: one_of(vorticons::Entry::levels()),
+        shown: one_of(entry.levels()),
         how: How::Entry(entry),
     })
 }
