@@ -1983,7 +1983,10 @@ export type SaveLevelName = {
 	 */
 	dir?: string | null,
 	number: number,
-	name: string,
+	/**  `None` only for a level 0 that is no world map and has no name. */
+	name?: string | null,
+	/**  Whether it is the world map. */
+	worldMap: boolean,
 };
 
 /**  An earlier version of a save, kept in a backup. */

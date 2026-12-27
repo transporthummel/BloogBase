@@ -127,7 +127,7 @@ export function stubDetail() {
     ok([save("SAVEGAM0.CK4", 1, "pabba"), save("SAVEGAM5.CK4", 6, null)]),
   );
   vi.mocked(commands.levelNames).mockResolvedValue(
-    ok([{ dir: null, number: 3, name: "The Perilous Pit" }]),
+    ok([{ dir: null, number: 3, name: "The Perilous Pit", worldMap: false }]),
   );
   vi.mocked(commands.listBackups).mockResolvedValue(ok([backup]));
   vi.mocked(commands.listMods).mockResolvedValue(ok([]));

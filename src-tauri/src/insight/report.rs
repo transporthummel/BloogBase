@@ -418,7 +418,8 @@ pub fn insight(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Insig
         for level in &mut insight.levels {
             level.playable = run.shown.levels.contains(&level.number)
                 && match level.kind {
-                    LevelKind::Level => true,
+                    // Starting level 0 of a mod without a world map is untried.
+                    LevelKind::Level => level.number != 0,
                     LevelKind::Scene => scores_playable,
                     LevelKind::WorldMap => false,
                 };
@@ -435,7 +436,10 @@ pub struct SaveLevelName {
     /// `None` for the drive root.
     pub dir: Option<String>,
     pub number: u8,
-    pub name: String,
+    /// `None` only for a level 0 that is no world map and has no name.
+    pub name: Option<String>,
+    /// Whether it is the world map.
+    pub world_map: bool,
 }
 
 /// The names of the levels the profile's saves can be in, as it is played
@@ -475,7 +479,8 @@ pub fn level_names(db: &Db, profile_id: &str) -> Result<Vec<SaveLevelName>> {
 
 /// The names of the levels `recipe` plays from `dirs`. A launcher may name
 /// several patch files with levels of their own, and a save doesn't tell
-/// which it was made with: only names they agree on count.
+/// which it was made with: only names they agree on count, and level 0 is a
+/// level only if it is in all of them.
 fn names_in(
     game: &Game,
     recipe: &Recipe,
@@ -494,23 +499,38 @@ fn names_in(
     if runs.is_empty() {
         runs.push(Run::of(game, others.into_iter().next(), &files, version));
     }
-    let mut names = runs.iter().map(|run| {
-        run.maps(game, recipe, &files, dirs)
-            .into_iter()
-            .filter_map(|(n, (name, _))| Some((n, run.level_name(n).or(name)?)))
-            .filter(|(_, name)| !name.trim().is_empty())
-            .collect::<BTreeMap<u8, String>>()
-    });
+    let mut world_map = false;
+    let mut names = Vec::new();
+    for run in &runs {
+        let maps = run.maps(game, recipe, &files, dirs);
+        let own = run.has_world_map(game, &maps);
+        world_map |= own;
+        names.push(
+            maps.into_iter()
+                .filter_map(|(n, (name, _))| Some((n, run.name_of(n, name, own)?)))
+                .filter(|(_, name)| !name.trim().is_empty())
+                .collect::<BTreeMap<u8, String>>(),
+        );
+    }
+    let mut names = names.into_iter();
     let mut agreed = names.next().unwrap_or_default();
     for other in names {
         agreed.retain(|n, name| other.get(n) == Some(name));
+    }
+    let mut agreed: BTreeMap<u8, Option<String>> = agreed
+        .into_iter()
+        .map(|(n, name)| (n, Some(name.trim().to_string())))
+        .collect();
+    if !world_map {
+        agreed.entry(0).or_default();
     }
     agreed
         .into_iter()
         .map(|(number, name)| SaveLevelName {
             dir: part.map(str::to_string),
             number,
-            name: name.trim().to_string(),
+            name,
+            world_map: world_map && kind_of(game, number) == LevelKind::WorldMap,
         })
         .collect()
 }
@@ -616,14 +636,18 @@ fn read(
     let below = below.filter(|b| !b.is_empty());
 
     let entrances = entrances(game, &maps);
+    let world_map = run.has_world_map(game, &maps);
     let levels = maps
         .into_iter()
         .filter(|(_, (name, tiles))| !is_blank(game, name.as_deref(), tiles))
         .map(|(n, (name, tiles))| LevelInfo {
             off_map: is_off_map(game, &entrances, n),
             number: n,
-            kind: kind_of(game, n),
-            name: run.level_name(n).or(name),
+            kind: match kind_of(game, n) {
+                LevelKind::WorldMap if !world_map => LevelKind::Level,
+                kind => kind,
+            },
+            name: run.name_of(n, name, world_map),
             entry: run.entry(n),
             width: tiles.width,
             height: tiles.height,
@@ -896,6 +920,29 @@ impl Run {
             .or_else(|| galaxy::program_name(self.image.as_deref()?, self.release?.names, n.into()))
     }
 
+    /// [`Self::level_name`], else what the level editor has, `edited`. Where
+    /// level 0 is no world map, that goes before the name of the game's own
+    /// world map, which the program may still have.
+    fn name_of(&self, n: u8, edited: Option<String>, world_map: bool) -> Option<String> {
+        let name = self.level_name(n);
+        let edited = edited.filter(|e| !e.trim().is_empty());
+        let left_over = || {
+            let old =
+                galaxy::program_name(self.original.as_deref()?, self.release?.names, n.into());
+            Some(old == name)
+        };
+        if n == 0 && !world_map && edited.is_some() && left_over() == Some(true) {
+            return edited;
+        }
+        name.or(edited)
+    }
+
+    /// [`has_world_map`]; a source mod's program may mark entrances in a way
+    /// of its own (Keen Dreams Gold Edition).
+    fn has_world_map(&self, game: &Game, maps: &AllMaps) -> bool {
+        (self.own_program && self.release.is_none()) || has_world_map(game, maps)
+    }
+
     /// What `%level.entry` has the game say on entering level `n`.
     fn entry(&self, n: u8) -> Option<String> {
         self.directives
@@ -996,6 +1043,7 @@ fn vorticons(game: &Game, recipe: &Recipe, dirs: &[&Path]) -> AllMaps {
         .collect()
 }
 
+/// What level `n` is in the game itself; in a mod, see [`has_world_map`] too.
 pub fn kind_of(game: &Game, n: u8) -> LevelKind {
     match (game.engine, n) {
         (Engine::Vorticons, 80) | (Engine::Galaxy | Engine::Dreams, 0) => LevelKind::WorldMap,
@@ -1003,6 +1051,17 @@ pub fn kind_of(game: &Game, n: u8) -> LevelKind {
         (Engine::Galaxy, n) if u16::from(n) == galaxy::high_scores(&game.id) => LevelKind::Scene,
         _ => LevelKind::Level,
     }
+}
+
+/// Whether level 0 of Keen 4-6 is a world map. Some mods have none, and
+/// their levels follow each other (Skater Squirrel) or lead nowhere: then no
+/// level has an entrance to another. Taken to be one where that can't be
+/// told.
+fn has_world_map(game: &Game, maps: &AllMaps) -> bool {
+    let info = |(_, tiles): &(Option<String>, Tiles)| tiles.planes.get(2).map(Vec::len);
+    game.engine != Engine::Galaxy
+        || maps.get(&0).and_then(info).is_none_or(|len| len == 0)
+        || !entrances(game, maps).is_empty()
 }
 
 /// The levels the world map leads to; none for Keen Dreams, which isn't
@@ -1138,9 +1197,13 @@ mod tests {
     #[test]
     fn galaxy_levels_by_name_and_what_changed() {
         let tmp = tempfile::tempdir().unwrap();
-        let (old_head, old) = map_files(&[map(0, 1, "ShadowLands"), map(1, 1, "Border Village")]);
+        let world = || TestMap {
+            planes: [vec![1, 2], vec![0, 0], vec![0xC001, 0xC002]],
+            ..map(0, 1, "ShadowLands")
+        };
+        let (old_head, old) = map_files(&[world(), map(1, 1, "Border Village")]);
         let (head, new) = map_files(&[
-            map(0, 1, "ShadowLands"),
+            world(),
             map(1, 9, "Border Village"),
             map(2, 1, "Slug Village"),
             map(19, 1, "HighScores"),
@@ -1180,6 +1243,101 @@ mod tests {
         assert_eq!(insight.tool.as_deref(), Some("Abiathar 2.11.3"));
     }
 
+    /// As Skater Squirrel, whose levels follow each other.
+    #[test]
+    fn level_0_without_a_world_map_is_a_level() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (head, maps) = map_files(&[map(0, 1, "Meadow"), map(1, 1, "Garden")]);
+        let layers = layers(
+            tmp.path(),
+            &[("MAPHEAD.CK4", &head), ("GAMEMAPS.CK4", &maps)],
+            &[],
+            "MISSING.PAT",
+        );
+        let game = catalog::game("keen4").unwrap();
+        let insight = read(game, &layers, false, None, None).unwrap();
+        let kinds: Vec<_> = insight.levels.iter().map(|l| (l.number, l.kind)).collect();
+        assert_eq!(kinds, [(0, LevelKind::Level), (1, LevelKind::Level)]);
+
+        let own = tmp.path().join("own");
+        let names = |id: &str| {
+            let game = catalog::game(id).unwrap();
+            names_in(game, &Recipe::Episode, &[&own], None, None)
+                .into_iter()
+                .map(|l| (l.number, l.name, l.world_map))
+                .collect::<Vec<_>>()
+        };
+        let row = |n, name: &str| (n, Some(name.to_string()), false);
+        assert_eq!(names("keen4"), [row(0, "Meadow"), row(1, "Garden")]);
+        // Nothing to read: a world map, as in the game.
+        assert_eq!(names("keen5"), []);
+    }
+
+    #[test]
+    fn level_0_is_the_world_map_unless_the_maps_show_otherwise() {
+        let of = |id: &str, planes: Vec<Vec<u16>>| {
+            let tiles = Tiles {
+                width: 2,
+                height: 1,
+                planes,
+            };
+            has_world_map(
+                catalog::game(id).unwrap(),
+                &AllMaps::from([(0, (None, tiles))]),
+            )
+        };
+        let info = |info: Vec<u16>| vec![vec![0, 0], vec![0, 0], info];
+        assert!(of("keen4", info(vec![3, 0xC001])));
+        assert!(!of("keen4", info(vec![1, 0])));
+        assert!(of("keen4", vec![vec![0, 0], vec![0, 0]]));
+        assert!(of("kdreams", info(vec![1, 0])));
+        assert!(has_world_map(
+            catalog::game("keen4").unwrap(),
+            &AllMaps::new()
+        ));
+    }
+
+    /// The mods of the development build whose level 0 is no world map.
+    ///
+    /// `cargo test --lib insight::report::tests::installed_without -- --ignored --nocapture`
+    #[test]
+    #[ignore = "needs installed mods"]
+    fn installed_without_a_world_map() {
+        let (_tmp, db) = stored::tests::dev_data();
+        let ids: Vec<String> = db
+            .conn()
+            .prepare("SELECT id FROM profiles ORDER BY id")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        for id in &ids {
+            let opened = Opened::new(&db, id, None).unwrap();
+            if opened.game.engine != Engine::Galaxy {
+                continue;
+            }
+            let maps = opened.maps();
+            let Some((_, zero)) = maps.get(&0) else {
+                eprintln!("{id}: no level 0 among {} levels", maps.len());
+                continue;
+            };
+            let info = zero.planes.get(2).map(Vec::as_slice).unwrap_or_default();
+            let keen: Vec<_> = (1..=3).filter(|v| info.contains(v)).collect();
+            let names: Vec<_> = level_names(&db, id)
+                .unwrap()
+                .into_iter()
+                .filter(|l| l.number == 0 && !l.world_map)
+                .map(|l| (l.dir, l.name))
+                .collect();
+            let world_map = has_world_map(opened.game, &maps);
+            if !world_map || !names.is_empty() {
+                eprintln!("{id}: entrances {world_map}, Keen {keen:?}, level 0 in saves {names:?}");
+            }
+        }
+        eprintln!("{} profiles", ids.len());
+    }
+
     #[test]
     fn save_levels_have_the_names_all_patch_files_agree_on() {
         let tmp = tempfile::tempdir().unwrap();
@@ -1204,7 +1362,7 @@ mod tests {
             let game = catalog::game("keen4").unwrap();
             names_in(game, &recipe, &[tmp.path()], None, Some("KEEN"))
                 .into_iter()
-                .map(|l| (l.dir.unwrap(), l.number, l.name))
+                .map(|l| (l.dir.unwrap(), l.number, l.name.unwrap()))
                 .collect::<Vec<_>>()
         };
         let row = |n, name: &str| ("KEEN".to_string(), n, name.to_string());
@@ -1244,7 +1402,11 @@ mod tests {
                 let name = names
                     .iter()
                     .find(|l| Some(u16::from(l.number)) == level && l.dir.as_deref() == dir);
-                eprintln!("  {} {level:?} {:?}", s.file, name.map(|l| &l.name));
+                eprintln!(
+                    "  {} {level:?} {:?}",
+                    s.file,
+                    name.map(|l| (&l.name, l.world_map))
+                );
             }
         }
     }

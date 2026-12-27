@@ -53,10 +53,11 @@ function saveLevel(
 ): string | null {
   const { level, onWorldMap } = save.details ?? {};
   if (level == null) return null;
-  if (onWorldMap) return t("inside.worldMap");
   if (!names) return null;
   const dir = saveFolder(save.file)?.toUpperCase();
   const found = names.find((n) => n.number === level && n.dir?.toUpperCase() === dir);
+  // Some mods have no world map, and play a level as number 0.
+  if (onWorldMap && (!found || found.worldMap)) return t("inside.worldMap");
   return found?.name ?? t("inside.level", { number: level });
 }
 

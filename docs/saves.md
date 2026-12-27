@@ -157,6 +157,14 @@ map they were made on (`SaveInfo::level`). It's left out where it can't be
 right: from map 100 on, or with an unknown difficulty after it. The app
 shows "World map", the level's name, or "Level 3" where there's no name.
 
+Map 0 is the world map, except in mods for Keen 4-6 that have none: their
+levels follow each other (Skater Squirrel), or there is only one. Level 0
+counts as a level if the mod's maps hold it and none has an entrance to a
+level. A source mod's own program may mark entrances otherwise, so there it
+stays the world map (`has_world_map` in `insight/report.rs`, which "What's inside?" uses
+too). `cargo test --lib insight::report::tests::installed_without --
+--ignored --nocapture` lists those in the development data.
+
 The names are read apart from the saves (`insight::level_names`), so the
 list doesn't wait for them: as "What's inside?" does, from the patch file,
 the program or the maps, for the mod as it is played now. An older backup

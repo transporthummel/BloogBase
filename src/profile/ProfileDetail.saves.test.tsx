@@ -44,9 +44,9 @@ test("says which level a save is in", async () => {
   );
   vi.mocked(commands.levelNames).mockResolvedValue(
     ok([
-      { dir: null, number: 0, name: "Shadowlands" },
-      { dir: null, number: 3, name: "The Perilous Pit" },
-      { dir: "Keen", number: 3, name: "Ruria Peak" },
+      { dir: null, number: 0, name: "Shadowlands", worldMap: true },
+      { dir: null, number: 3, name: "The Perilous Pit", worldMap: false },
+      { dir: "Keen", number: 3, name: "Ruria Peak", worldMap: false },
     ]),
   );
   renderDetail();
@@ -54,6 +54,27 @@ test("says which level a save is in", async () => {
   expect(screen.getByText(/^Level 7 · Score/)).toBeInTheDocument();
   expect(screen.getByText(/^Score/)).toBeInTheDocument();
   expect(screen.getByText(/^Ruria Peak · Score/)).toBeInTheDocument();
+});
+
+test("level 0 of a mod without a world map is a level", async () => {
+  // As Skater Squirrel, whose levels follow each other.
+  const at = (file: string) => {
+    const s = save(file, 1, "x");
+    return { ...s, details: { ...s.details!, level: 0, onWorldMap: true } };
+  };
+  vi.mocked(commands.listSaves).mockResolvedValue(
+    ok([at("SAVEGAM0.CK4"), at("KEEN/SAVEGAM0.CK4")]),
+  );
+  vi.mocked(commands.levelNames).mockResolvedValue(
+    ok([
+      { dir: null, number: 0, name: "Skater's First Foray", worldMap: false },
+      { dir: "KEEN", number: 0, name: null, worldMap: false },
+    ]),
+  );
+  renderDetail();
+  expect(await screen.findByText(/^Skater's First Foray · Score/)).toBeInTheDocument();
+  expect(screen.getByText(/^Level 0 · Score/)).toBeInTheDocument();
+  expect(screen.queryByText(/World map/)).not.toBeInTheDocument();
 });
 
 test("a save says its level's number where the names can't be read", async () => {
