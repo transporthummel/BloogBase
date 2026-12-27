@@ -229,7 +229,7 @@ cd src-tauri
 cargo test --lib insight::report::tests::installed -- --ignored --nocapture
 ```
 
-Reads every game and mod in `.local/dev-data` as the "What's inside" page does
+Reads every game and mod in `.local/dev-data` as the "What's inside?" page does
 (`src-tauri/src/insight/report.rs`) and prints how many levels each has and how
 many can be started on their own (Keen 1-6) and are new or changed,
 those with the fewest first. None may fail, and it

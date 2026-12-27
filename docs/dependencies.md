@@ -43,7 +43,7 @@ games) and `keen-graphics` (title screens for the covers). The main crates:
 - `scraper` (KeenWiki pages), `memchr` (searching programs for file names),
   `png`, `base64` (pictures handed to the page), `walkdir`, `serde`, `thiserror`, `tracing`.
 - `oplon` (in `keen-graphics`): the AdLib card's OPL2 chip, for the music and
-  sounds under "What's inside". Pinned: 1.0.0 strikes a note anew whenever its
+  sounds under "What's inside?". Pinned: 1.0.0 strikes a note anew whenever its
   pitch is written, which the chip doesn't, and `synth.rs` works around that
   ([reported](https://codeberg.org/sbechet/oplon/issues/1)).
   Before raising it, run the `synth` tests and listen to a few pieces, and

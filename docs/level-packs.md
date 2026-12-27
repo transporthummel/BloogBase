@@ -161,9 +161,9 @@ on those lines, before any `-nowait`, at which the game stops looking for
 `/TEDLEVEL` (`galaxy::batch_with_args`). A menu program can't pass them on,
 so a mod started by one gets no "New levels".
 
-#### Any level, from "What's inside"
+#### Any level, from "What's inside?"
 
-"What's inside" starts the levels of every Keen 4-6 game and mod the same
+"What's inside?" starts the levels of every Keen 4-6 game and mod the same
 way, not only a level pack's new ones: a Play button beside each level in the
 list and below its map opens a dialog with the difficulty (Normal at first;
 from the map, the one shown). `new_levels::any_level` says which: every level
