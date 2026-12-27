@@ -12,7 +12,7 @@ mod sprites;
 mod stored;
 pub mod things;
 
-pub use report::{Insight, insight};
+pub use report::{Insight, SaveLevelName, insight, level_names};
 #[cfg(test)]
 pub(crate) use stored::declared_level_pack;
 pub use stored::{

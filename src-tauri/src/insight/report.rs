@@ -427,6 +427,94 @@ pub fn insight(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Insig
     Ok(insight)
 }
 
+/// What the game calls a level of a profile's saves.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveLevelName {
+    /// The folder of the mod's part it belongs to, one of its save folders;
+    /// `None` for the drive root.
+    pub dir: Option<String>,
+    pub number: u8,
+    pub name: String,
+}
+
+/// The names of the levels the profile's saves can be in, as it is played
+/// now.
+pub fn level_names(db: &Db, profile_id: &str) -> Result<Vec<SaveLevelName>> {
+    let opened = Opened::new(db, profile_id, None)?;
+    let (game, version) = (opened.game, opened.version);
+    if game.engine == Engine::Vorticons {
+        return Ok(Vec::new());
+    }
+    let dirs = opened.dirs();
+    let mut out = names_in(game, opened.recipe(), &dirs, version, None);
+    let parts = opened.layers.mod_layer.iter().flat_map(|m| &m.save_dirs);
+    for part in parts {
+        // Each part is a whole game in its folder, with a patch file of its own.
+        let inside: Vec<PathBuf> = dirs.iter().map(|d| d.join(&part.dir)).collect();
+        let inside: Vec<&Path> = inside.iter().map(PathBuf::as_path).collect();
+        let patches: BTreeSet<String> = Files(&inside)
+            .names()
+            .into_iter()
+            .filter(|n| recipe::has_ext(n, "PAT"))
+            .map(|n| n.to_ascii_uppercase())
+            .collect();
+        let recipe = match patches.first() {
+            Some(patch) if patches.len() == 1 => Recipe::Patch {
+                patcher: String::new(),
+                patch: patch.clone(),
+                args: Vec::new(),
+            },
+            Some(_) => continue,
+            None => Recipe::Episode,
+        };
+        out.extend(names_in(game, &recipe, &inside, version, Some(&part.dir)));
+    }
+    Ok(out)
+}
+
+/// The names of the levels `recipe` plays from `dirs`. A launcher may name
+/// several patch files with levels of their own, and a save doesn't tell
+/// which it was made with: only names they agree on count.
+fn names_in(
+    game: &Game,
+    recipe: &Recipe,
+    dirs: &[&Path],
+    version: Option<&str>,
+    part: Option<&str>,
+) -> Vec<SaveLevelName> {
+    let files = Files(dirs);
+    let (patches, others): (Vec<Target>, Vec<Target>) = targets(game, recipe, &files)
+        .into_iter()
+        .partition(|t| matches!(t, Target::Patch(_)));
+    let mut runs: Vec<Run> = patches
+        .into_iter()
+        .map(|t| Run::of(game, Some(t), &files, version))
+        .collect();
+    if runs.is_empty() {
+        runs.push(Run::of(game, others.into_iter().next(), &files, version));
+    }
+    let mut names = runs.iter().map(|run| {
+        run.maps(game, recipe, &files, dirs)
+            .into_iter()
+            .filter_map(|(n, (name, _))| Some((n, run.level_name(n).or(name)?)))
+            .filter(|(_, name)| !name.trim().is_empty())
+            .collect::<BTreeMap<u8, String>>()
+    });
+    let mut agreed = names.next().unwrap_or_default();
+    for other in names {
+        agreed.retain(|n, name| other.get(n) == Some(name));
+    }
+    agreed
+        .into_iter()
+        .map(|(number, name)| SaveLevelName {
+            dir: part.map(str::to_string),
+            number,
+            name: name.trim().to_string(),
+        })
+        .collect()
+}
+
 /// The folders whose files the game or mod in `layers` plays with, without
 /// the copy's if it brings its `own_files`; with a `world`, what its
 /// generator wrote on top.
@@ -618,7 +706,13 @@ struct Run {
 impl Run {
     fn new(game: &Game, recipe: &Recipe, files: &Files, version: Option<&str>) -> Run {
         // Of several, as a launcher names them, the first.
-        let (exe, patch) = match targets(game, recipe, files).into_iter().next() {
+        let target = targets(game, recipe, files).into_iter().next();
+        Run::of(game, target, files, version)
+    }
+
+    /// What running `target` runs, the episode without one.
+    fn of(game: &Game, target: Option<Target>, files: &Files, version: Option<&str>) -> Run {
+        let (exe, patch) = match target {
             Some(Target::Exe(exe)) => (Some(exe), None),
             Some(Target::Patch(path)) => (
                 files.episode_exe(game),
@@ -1084,6 +1178,75 @@ mod tests {
         assert_eq!(insight.patches, 3);
         assert_eq!((insight.known_patches.len(), insight.other_patches), (0, 1));
         assert_eq!(insight.tool.as_deref(), Some("Abiathar 2.11.3"));
+    }
+
+    #[test]
+    fn save_levels_have_the_names_all_patch_files_agree_on() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (head, maps) = map_files(&[map(1, 1, "Border Village"), map(2, 1, "Slug Village")]);
+        let pat = |name: &str| {
+            format!("%ext ck4\n%version 1.4\n%maphead MAPHEAD.CK4\n%level.name 1\n{name}\n\n%end\n")
+        };
+        write_folder(
+            tmp.path(),
+            &[
+                ("MAPHEAD.CK4", &head),
+                ("GAMEMAPS.CK4", &maps),
+                ("A.PAT", pat("The Attic").as_bytes()),
+                ("B.PAT", pat("The Cellar").as_bytes()),
+                ("ONE.BAT", b"ck4patch a.pat\r\n"),
+                ("TWO.BAT", b"ck4patch a.pat\r\nck4patch b.pat\r\n"),
+                ("CK4PATCH.EXE", b"MZ"),
+            ],
+        );
+        let names = |file: &str| {
+            let recipe = Recipe::Batch { file: file.into() };
+            let game = catalog::game("keen4").unwrap();
+            names_in(game, &recipe, &[tmp.path()], None, Some("KEEN"))
+                .into_iter()
+                .map(|l| (l.dir.unwrap(), l.number, l.name))
+                .collect::<Vec<_>>()
+        };
+        let row = |n, name: &str| ("KEEN".to_string(), n, name.to_string());
+        assert_eq!(
+            names("ONE.BAT"),
+            [row(1, "The Attic"), row(2, "Slug Village")]
+        );
+        assert_eq!(names("TWO.BAT"), [row(2, "Slug Village")]);
+    }
+
+    /// The level each save of the development build's profiles is in.
+    ///
+    /// `cargo test --lib insight::report::tests::installed_saves -- --ignored --nocapture`
+    #[test]
+    #[ignore = "needs installed mods"]
+    fn installed_saves() {
+        let (_tmp, db) = stored::tests::dev_data();
+        let ids: Vec<String> = db
+            .conn()
+            .prepare("SELECT id FROM profiles ORDER BY id")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        for id in ids {
+            let saves = crate::saves::list(&db, &id).unwrap();
+            if saves.is_empty() {
+                continue;
+            }
+            let at = std::time::Instant::now();
+            let names = level_names(&db, &id).unwrap();
+            eprintln!("{id}: {} names in {:?}", names.len(), at.elapsed());
+            for s in saves {
+                let level = s.details.and_then(|d| d.level);
+                let dir = s.file.rsplit_once('/').map(|(d, _)| d);
+                let name = names
+                    .iter()
+                    .find(|l| Some(u16::from(l.number)) == level && l.dir.as_deref() == dir);
+                eprintln!("  {} {level:?} {:?}", s.file, name.map(|l| &l.name));
+            }
+        }
     }
 
     #[test]

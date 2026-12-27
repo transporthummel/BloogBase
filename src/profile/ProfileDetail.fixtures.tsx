@@ -77,6 +77,7 @@ export const save = (file: string, slot: number, name: string | null): SaveFile 
         levelsDone: 2,
         difficulty: "hard",
         onWorldMap: false,
+        level: 3,
         shipParts: null,
       }
     : null,
@@ -124,6 +125,9 @@ export function stubDetail() {
   vi.mocked(commands.runtimeStatus).mockResolvedValue(ok(ready));
   vi.mocked(commands.listSaves).mockResolvedValue(
     ok([save("SAVEGAM0.CK4", 1, "pabba"), save("SAVEGAM5.CK4", 6, null)]),
+  );
+  vi.mocked(commands.levelNames).mockResolvedValue(
+    ok([{ dir: null, number: 3, name: "The Perilous Pit" }]),
   );
   vi.mocked(commands.listBackups).mockResolvedValue(ok([backup]));
   vi.mocked(commands.listMods).mockResolvedValue(ok([]));

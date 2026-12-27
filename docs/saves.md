@@ -150,6 +150,27 @@ The offsets were checked against real saves of Keen 4 v1.4, Keen 5, Keen 6
 v1.0 and Keen Dreams 1.13. Names are shown as ASCII,
 other bytes as replacement characters.
 
+### The level
+
+Saves of Keen 4-6, Keen Dreams and the source mods hold the number of the
+map they were made on (`SaveInfo::level`). It's left out where it can't be
+right: from map 100 on, or with an unknown difficulty after it. The app
+shows "World map", the level's name, or "Level 3" where there's no name.
+
+The names are read apart from the saves (`insight::level_names`), so the
+list doesn't wait for them: as "What's inside?" does, from the patch file,
+the program or the maps, for the mod as it is played now. An older backup
+may have been made when a level had another name. Two cases differ from
+"What's inside?":
+
+- Where a launcher names several patch files (The Prisoner's Dilemma), only
+  names they all agree on count; the other levels show their number.
+- In a mod with `saveDirs`, each folder has names of its own, from its one
+  `.PAT` file.
+
+`cargo test --lib insight::report::tests::installed_saves -- --ignored
+--nocapture` prints the level of every save in the development data.
+
 ## Global settings
 
 The settings page can set sound, music, the sound device, the score box and

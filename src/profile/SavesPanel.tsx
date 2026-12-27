@@ -34,6 +34,7 @@ import {
   placedSaveTitle,
   saveSummary,
   saveTitle,
+  useLevelNames,
   useSaves,
 } from "./saves";
 
@@ -66,6 +67,7 @@ export function SavesPanel({
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const saves = useSaves(profile.id);
+  const levelNames = useLevelNames(profile);
   const worlds = useWorlds(profile);
   const worldOf = (id: number) => worlds.data?.worlds.find((w) => w.id === id);
   const played = profile.activeWorld != null ? worldOf(profile.activeWorld) : undefined;
@@ -190,7 +192,7 @@ export function SavesPanel({
           <Card className="flex flex-wrap items-center gap-3 p-3">
             <div className="grid min-w-0 flex-1 gap-0.5">
               <Title className="text-sm font-semibold">{saveTitle(t, s, saves.data)}</Title>
-              <p className="text-xs text-muted">{saveSummary(t, i18n.language, s)}</p>
+              <p className="text-xs text-muted">{saveSummary(t, i18n.language, s, levelNames)}</p>
               {s.modifiedAt != null && (
                 <p className="text-xs text-muted">
                   <RelativeTime at={s.modifiedAt}>
@@ -505,6 +507,7 @@ export function SavesPanel({
           profileId={profile.id}
           saveDirs={profile.saveDirs}
           save={versionsOf}
+          levelNames={levelNames}
           others={saves.data ?? []}
           onClose={() => setVersionsOf(null)}
           onRestored={(backedUp) => {
@@ -546,6 +549,7 @@ export function SavesPanel({
           profileId={profile.id}
           path={fromFolder.path}
           found={fromFolder.found}
+          levelNames={levelNames}
           into={
             profile.activeVariant
               ? t("saves.importIntoVariant", {
@@ -569,6 +573,7 @@ export function SavesPanel({
       {restoring && game && (
         <RestoreDialog
           backup={restoring}
+          levelNames={levelNames}
           game={game}
           saveDirs={profile.saveDirs}
           current={saves.data ?? []}

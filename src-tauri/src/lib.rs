@@ -106,6 +106,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::list_screenshots,
             commands::profile_cover,
             commands::profile_insight,
+            commands::level_names,
             commands::insight_map,
             commands::insight_thumbnails,
             commands::export_level_pictures,

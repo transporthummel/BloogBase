@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { commands, type SaveDir, type SaveFile } from "../bindings";
+import { commands, type SaveLevelName, type SaveDir, type SaveFile } from "../bindings";
 import { errorMessage } from "../errors";
 import { formatDateTime } from "../format";
 import { unwrap } from "../ipc";
@@ -18,6 +18,7 @@ export function VersionsDialog({
   saveDirs,
   save,
   others,
+  levelNames,
   onClose,
   onRestored,
 }: {
@@ -27,6 +28,8 @@ export function VersionsDialog({
   save: SaveFile;
   /** The profile's saves, which may share its slot. */
   others: SaveFile[];
+  /** What the game calls its levels, once read. */
+  levelNames: SaveLevelName[] | undefined;
   onClose: () => void;
   onRestored: (backedUp: boolean) => void;
 }) {
@@ -58,7 +61,9 @@ export function VersionsDialog({
             >
               <div className="grid min-w-0 flex-1 gap-0.5">
                 <h3 className="text-sm font-semibold">{named(v.save)}</h3>
-                <p className="text-xs text-muted">{saveSummary(t, i18n.language, v.save)}</p>
+                <p className="text-xs text-muted">
+                  {saveSummary(t, i18n.language, v.save, levelNames)}
+                </p>
                 <p className="text-xs text-muted">{t("saves.versionFrom", { date })}</p>
               </div>
               <Button

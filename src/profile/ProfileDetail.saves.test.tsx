@@ -19,12 +19,47 @@ test("lists saves with their details and backups", async () => {
   renderDetail();
   expect(await screen.findByText("Slot 1 · pabba")).toBeInTheDocument();
   expect(
-    screen.getByText("Score 48,100 · 13 lives · 45 shots · 2 levels done · Hard"),
+    await screen.findByText(
+      "The Perilous Pit · Score 48,100 · 13 lives · 45 shots · 2 levels done · Hard",
+    ),
   ).toBeInTheDocument();
   expect(screen.getByText("Slot 6")).toBeInTheDocument();
   expect(screen.getByText("Couldn’t read the details of this save.")).toBeInTheDocument();
   expect(await screen.findByText("Before playing")).toBeInTheDocument();
   expect(screen.getByText(/1 save \+ settings and high scores/)).toBeInTheDocument();
+});
+
+test("says which level a save is in", async () => {
+  const at = (file: string, slot: number, level: number | null) => {
+    const s = save(file, slot, "x");
+    return { ...s, details: { ...s.details!, level, onWorldMap: level === 0 } };
+  };
+  vi.mocked(commands.listSaves).mockResolvedValue(
+    ok([
+      at("SAVEGAM0.CK4", 1, 0),
+      at("SAVEGAM1.CK4", 2, 7),
+      at("SAVEGAM2.CK4", 3, null),
+      at("KEEN/SAVEGAM0.CK4", 1, 3),
+    ]),
+  );
+  vi.mocked(commands.levelNames).mockResolvedValue(
+    ok([
+      { dir: null, number: 0, name: "Shadowlands" },
+      { dir: null, number: 3, name: "The Perilous Pit" },
+      { dir: "Keen", number: 3, name: "Ruria Peak" },
+    ]),
+  );
+  renderDetail();
+  expect(await screen.findByText(/^World map · Score/)).toBeInTheDocument();
+  expect(screen.getByText(/^Level 7 · Score/)).toBeInTheDocument();
+  expect(screen.getByText(/^Score/)).toBeInTheDocument();
+  expect(screen.getByText(/^Ruria Peak · Score/)).toBeInTheDocument();
+});
+
+test("a save says its level's number where the names can't be read", async () => {
+  vi.mocked(commands.levelNames).mockRejectedValue(new Error("no files"));
+  renderDetail();
+  expect(await screen.findByText(/^Level 3 · Score/)).toBeInTheDocument();
 });
 
 test("saves sharing a slot show their file names", async () => {

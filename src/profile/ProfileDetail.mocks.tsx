@@ -63,6 +63,7 @@ export const bindings = () => {
     "launchProfile",
     "runtimeStatus",
     "listSaves",
+    "levelNames",
     "saveVersions",
     "deleteSave",
     "listBackups",

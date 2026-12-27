@@ -7,6 +7,7 @@ import {
   type Backup,
   type FolderSaves,
   type Game,
+  type SaveLevelName,
   type SaveDir,
   type SaveFile,
 } from "../bindings";
@@ -22,6 +23,8 @@ type Shared = {
   /** The folders the mod keeps saves in besides the root. */
   saveDirs: SaveDir[];
   current: SaveFile[];
+  /** What the game calls its levels, once read. */
+  levelNames: SaveLevelName[] | undefined;
   onClose: () => void;
   /** Whether what was there was backed up first. */
   onRestored: (backedUp: boolean) => void;
@@ -130,6 +133,7 @@ function RestoreFrom({
   game,
   saveDirs,
   current,
+  levelNames,
   onClose,
   onRestored,
 }: Shared & {
@@ -182,7 +186,7 @@ function RestoreFrom({
             <li key={s.file} className="grid gap-2 rounded-lg border border-border p-3">
               <div className="grid gap-0.5">
                 <h3 className="text-sm font-semibold">{named(s, inBackup.data ?? [])}</h3>
-                <p className="text-xs text-muted">{saveSummary(t, i18n.language, s)}</p>
+                <p className="text-xs text-muted">{saveSummary(t, i18n.language, s, levelNames)}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <label className="flex items-center gap-2 text-sm">

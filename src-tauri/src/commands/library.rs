@@ -14,7 +14,7 @@ use crate::free_games::{self, FreeGame};
 use crate::insight::pictures::{self, GraphicsSheets, TileSheets};
 use crate::insight::sounds::{self, SoundKind};
 use crate::insight::things::{self, Things};
-use crate::insight::{self, Insight};
+use crate::insight::{self, Insight, SaveLevelName};
 use crate::jobs::{self, Job, JobKind};
 use crate::launcher::Running;
 use crate::library::{self, Install};
@@ -98,6 +98,12 @@ pub async fn profile_cover(
         )
     })
     .await
+}
+
+/// What the game calls the levels the profile's saves can be in.
+#[tauri::command]
+pub async fn level_names(app: AppHandle, profile_id: String) -> CommandResult<Vec<SaveLevelName>> {
+    blocking(move || insight::level_names(&app.state::<Db>(), &profile_id)).await
 }
 
 /// What the profile's game or mod holds and changes, read from its files.

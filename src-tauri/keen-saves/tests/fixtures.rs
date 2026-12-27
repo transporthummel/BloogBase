@@ -55,6 +55,7 @@ fn keen4() {
             levels_done: Some(2),
             difficulty: Some(Difficulty::Hard),
             on_world_map: Some(false),
+            level: Some(3),
             ship_parts: None,
         }
     );
@@ -84,6 +85,7 @@ fn keen5() {
             levels_done: Some(0),
             difficulty: Some(Difficulty::Hard),
             on_world_map: Some(false),
+            level: Some(1),
             ship_parts: None,
         }
     );
@@ -102,6 +104,7 @@ fn dreams() {
             levels_done: Some(10),
             difficulty: Some(Difficulty::Hard),
             on_world_map: Some(false),
+            level: Some(16),
             ship_parts: None,
         }
     );
@@ -113,6 +116,19 @@ fn dreams_saves_normal_as_zero() {
     data[0x62] = 0;
     let info = parse(Episode::Dreams, &data).unwrap();
     assert_eq!(info.difficulty, Some(Difficulty::Normal));
+}
+
+#[test]
+fn a_level_that_cant_be_right_is_left_out() {
+    let mut data = fixture("SAVEGAM0.CK4");
+    let level = |data: &[u8]| parse(Episode::Keen4, data).unwrap().level;
+    // The map, lives and difficulty are the last words of the game state.
+    data[120..122].copy_from_slice(&500u16.to_le_bytes());
+    assert_eq!(level(&data), None);
+    data[120..122].copy_from_slice(&5u16.to_le_bytes());
+    assert_eq!(level(&data), Some(5));
+    data[124..126].copy_from_slice(&9u16.to_le_bytes());
+    assert_eq!(level(&data), None);
 }
 
 #[test]
@@ -177,6 +193,7 @@ fn foray_in_the_forest() {
             levels_done: Some(0),
             difficulty: Some(Difficulty::Expert),
             on_world_map: Some(true),
+            level: Some(0),
             ship_parts: None,
         }
     );
@@ -224,6 +241,7 @@ fn atroxian_realm() {
             levels_done: Some(0),
             difficulty: Some(Difficulty::Normal),
             on_world_map: Some(true),
+            level: Some(0),
             ship_parts: None,
         }
     );
@@ -237,6 +255,7 @@ fn atroxian_realm() {
             levels_done: Some(0),
             difficulty: Some(Difficulty::Hard),
             on_world_map: Some(false),
+            level: Some(25),
             ship_parts: None,
         }
     );
@@ -285,6 +304,7 @@ fn return_to_the_shadowlands() {
             levels_done: Some(1),
             difficulty: Some(Difficulty::Normal),
             on_world_map: Some(true),
+            level: Some(0),
             ship_parts: None,
         }
     );
@@ -298,6 +318,7 @@ fn return_to_the_shadowlands() {
             levels_done: Some(0),
             difficulty: Some(Difficulty::Normal),
             on_world_map: Some(false),
+            level: Some(1),
             ship_parts: None,
         }
     );
@@ -326,6 +347,7 @@ fn keen_dreams_gold_edition() {
             levels_done: Some(0),
             difficulty: Some(Difficulty::Easy),
             on_world_map: None,
+            level: Some(22),
             ship_parts: None,
         }
     );
@@ -340,6 +362,7 @@ fn keen_dreams_gold_edition() {
             levels_done: Some(0),
             difficulty: Some(Difficulty::Easy),
             on_world_map: None,
+            level: Some(1),
             ship_parts: None,
         }
     );

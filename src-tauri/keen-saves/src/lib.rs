@@ -78,6 +78,9 @@ pub struct SaveInfo {
     pub difficulty: Option<Difficulty>,
     /// Saved on the world map rather than inside a level.
     pub on_world_map: Option<bool>,
+    /// The number of the level it was saved in, 0 being the world map in
+    /// most games; `None` for Keen 1-3 and where it can't be right.
+    pub level: Option<u16>,
     /// Keen 1 only: how many of the four ship parts were found.
     pub ship_parts: Option<u8>,
 }
@@ -281,6 +284,8 @@ fn vorticons(episode: Episode, data: &[u8]) -> Result<SaveInfo, ParseError> {
 const NAME_LEN: usize = 33;
 const GALAXY_LEVELS: usize = 25;
 const DREAMS_LEVELS: usize = 17;
+/// How many maps the games' map header has room for.
+const MAPS: u16 = 100;
 
 fn difficulty(word: u16) -> Option<Difficulty> {
     match word {
@@ -289,6 +294,13 @@ fn difficulty(word: u16) -> Option<Difficulty> {
         3 => Some(Difficulty::Hard),
         _ => None,
     }
+}
+
+/// The level a game's own save was made in, unless `map` or the difficulty
+/// after it can't be right: a mod's program may lay its game state out in
+/// another way.
+fn level(map: u16, difficulty: Option<Difficulty>) -> Option<u16> {
+    (map < MAPS && difficulty.is_some()).then_some(map)
 }
 
 /// Keen 4-6 store each level as 0 or 1. A game state packed without the
@@ -315,14 +327,17 @@ fn galaxy(signature: &[u8; 4], extra_words: usize, data: &[u8]) -> Result<SaveIn
     let ammo = score + 8; // after score, nextextra
     let keys = ammo + 4 + 2 * extra_words; // after ammo, drops, extras
     let mapon = keys + 8;
+    let map = r.u16(mapon)?;
+    let difficulty = difficulty(r.u16(mapon + 4)?);
     Ok(SaveInfo {
         name,
         score: Some(r.i32(score)?),
         ammo: Some(r.i16(ammo)?),
         levels_done: Some(r.count_words(levels, GALAXY_LEVELS)?),
-        on_world_map: Some(r.u16(mapon)? == 0),
+        on_world_map: Some(map == 0),
+        level: level(map, difficulty),
         lives: Some(r.i16(mapon + 2)?),
-        difficulty: difficulty(r.u16(mapon + 4)?),
+        difficulty,
         ship_parts: None,
     })
 }
@@ -340,19 +355,22 @@ fn dreams(data: &[u8]) -> Result<SaveInfo, ParseError> {
     let flower_power = score + 8;
     // flowerpowers, boobusbombs, bombsthislevel, keys
     let mapon = flower_power + 8;
+    let map = r.u16(mapon)?;
+    let difficulty = match r.u16(mapon + 4)? {
+        // Keen Dreams saves Normal as 0.
+        0 => Some(Difficulty::Normal),
+        word => difficulty(word),
+    };
     Ok(SaveInfo {
         name,
         score: Some(r.i32(score)?),
         ammo: Some(r.i16(flower_power)?),
         // Slot 0 is the world map, which the game marks done on entering a level.
         levels_done: Some(r.count_words(levels + 2, DREAMS_LEVELS - 1)?),
-        on_world_map: Some(r.u16(mapon)? == 0),
+        on_world_map: Some(map == 0),
+        level: level(map, difficulty),
         lives: Some(r.i16(mapon + 2)?),
-        // Keen Dreams saves Normal as 0.
-        difficulty: match r.u16(mapon + 4)? {
-            0 => Some(Difficulty::Normal),
-            word => difficulty(word),
-        },
+        difficulty,
         ship_parts: None,
     })
 }
@@ -583,6 +601,7 @@ impl Layout {
             levels_done: Some(levels_done),
             difficulty: Some(difficulty),
             on_world_map: self.world_map.then_some(map == 0),
+            level: Some(map),
             lives: Some(lives),
             ship_parts: None,
         })

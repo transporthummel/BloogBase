@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { profilesKey } from "../library/queries";
-import { backupsKey, savesKey } from "./saves";
+import { backupsKey, levelNamesKey, savesKey } from "./saves";
 import { variantsKey } from "./variants";
 import { worldsKey } from "./worlds";
 
@@ -14,6 +14,7 @@ export function refreshProfileFiles(queryClient: QueryClient, profileId: string)
   for (const queryKey of [
     profilesKey,
     savesKey(profileId),
+    levelNamesKey(profileId),
     backupsKey(profileId),
     worldsKey(profileId),
     variantsKey(profileId),

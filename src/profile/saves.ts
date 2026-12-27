@@ -1,6 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
-import { commands, type Backup, type Engine, type SaveDir, type SaveFile } from "../bindings";
+import {
+  commands,
+  type Backup,
+  type Engine,
+  type SaveLevelName,
+  type Profile,
+  type SaveDir,
+  type SaveFile,
+} from "../bindings";
 import { formatNumber } from "../format";
 import { unwrap } from "../ipc";
 
@@ -14,11 +22,56 @@ export function useSaves(profileId: string) {
   });
 }
 
-/** "Score 48,100 · 13 lives · 45 shots · Hard". */
-export function saveSummary(t: TFunction, language: string, save: SaveFile): string {
+export const levelNamesKey = (profileId: string) => ["levelNames", profileId] as const;
+
+/**
+ * What the game calls its levels, for [`saveSummary`]; `undefined` until
+ * they're read, and none where they can't be.
+ */
+export function useLevelNames(profile: Profile): SaveLevelName[] | undefined {
+  const names = useQuery({
+    queryKey: [
+      ...levelNamesKey(profile.id),
+      profile.installId,
+      profile.activeVariant?.id,
+      profile.activeWorld,
+    ],
+    queryFn: () => unwrap(commands.levelNames(profile.id)),
+    retry: false,
+  });
+  return names.data ?? (names.isError ? [] : undefined);
+}
+
+/**
+ * The level a save was made in: "World map", its name or "Level 3". Null
+ * where the save doesn't tell, and while the names aren't there yet.
+ */
+function saveLevel(
+  t: TFunction,
+  save: SaveFile,
+  names: SaveLevelName[] | undefined,
+): string | null {
+  const { level, onWorldMap } = save.details ?? {};
+  if (level == null) return null;
+  if (onWorldMap) return t("inside.worldMap");
+  if (!names) return null;
+  const dir = saveFolder(save.file)?.toUpperCase();
+  const found = names.find((n) => n.number === level && n.dir?.toUpperCase() === dir);
+  return found?.name ?? t("inside.level", { number: level });
+}
+
+/** "Slug Village · Score 48,100 · 13 lives · 45 shots · Hard". */
+export function saveSummary(
+  t: TFunction,
+  language: string,
+  save: SaveFile,
+  names: SaveLevelName[] | undefined,
+): string {
   const d = save.details;
   if (!d) return t("saves.unreadable");
   const parts: string[] = [];
+  const level = saveLevel(t, save, names);
+  if (level) parts.push(level);
   if (d.score != null) parts.push(t("saves.score", { score: formatNumber(language, d.score) }));
   if (d.lives !== null) parts.push(t("saves.lives", { count: d.lives }));
   if (d.ammo !== null) parts.push(t("saves.ammo", { count: d.ammo }));

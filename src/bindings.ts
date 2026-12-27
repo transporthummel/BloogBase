@@ -70,6 +70,8 @@ export const commands = {
 	profileCover: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<ProfileCover | null, CommandError>(__TAURI_INVOKE("profile_cover", { profileId, variant }, options)),
 	/** What the profile's game or mod holds and changes, read from its files. */
 	profileInsight: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<Insight, CommandError>(__TAURI_INVOKE("profile_insight", { profileId, variant }, options)),
+	/** What the game calls the levels the profile's saves can be in. */
+	levelNames: (profileId: string, options?: InvokeOptions) => typedError<SaveLevelName[], CommandError>(__TAURI_INVOKE("level_names", { profileId }, options)),
 	/**
 	 * A picture of level `level` of the profile's game or mod, as a `data:`
 	 * URL, with its items, and with Keen, enemies and platforms as on a
@@ -1964,8 +1966,24 @@ export type SaveInfo = {
 	difficulty?: Difficulty | null,
 	/**  Saved on the world map rather than inside a level. */
 	onWorldMap?: boolean | null,
+	/**
+	 *  The number of the level it was saved in, 0 being the world map in
+	 *  most games; `None` for Keen 1-3 and where it can't be right.
+	 */
+	level?: number | null,
 	/**  Keen 1 only: how many of the four ship parts were found. */
 	shipParts?: number | null,
+};
+
+/**  What the game calls a level of a profile's saves. */
+export type SaveLevelName = {
+	/**
+	 *  The folder of the mod's part it belongs to, one of its save folders;
+	 *  `None` for the drive root.
+	 */
+	dir?: string | null,
+	number: number,
+	name: string,
 };
 
 /**  An earlier version of a save, kept in a backup. */
