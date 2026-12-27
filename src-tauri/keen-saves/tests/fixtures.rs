@@ -1,7 +1,9 @@
 //! Real saves made by playing. The Keen 4-6 and Keen Dreams fixtures are cut
 //! after the game state: the rest of those files is level data.
 
-use keen_saves::{Difficulty, Episode, ParseError, SaveInfo, SaveLayout, is_complete, parse};
+use keen_saves::{
+    Difficulty, Episode, ParseError, SaveInfo, SaveLayout, is_complete, mended_shadowlands, parse,
+};
 
 fn fixture(name: &str) -> Vec<u8> {
     std::fs::read(format!(
@@ -487,4 +489,42 @@ fn odd_lengths_dont_panic() {
         assert!(!is_complete(layout, data));
         assert!(!is_complete(SaveLayout::Vorticons, data));
     }
+}
+
+/// A QuickSave by BloogBase 1.7.0, cut after the game state like the others.
+#[test]
+fn a_shadowlands_quicksave_with_a_wrong_header() {
+    let broken = fixture("rtts/QUICK170.CK4");
+    let info = parse(Episode::Keen4, &broken).unwrap();
+    assert_eq!(
+        info,
+        SaveInfo {
+            name: Some("QUICK".into()),
+            score: Some(600),
+            lives: Some(3),
+            ammo: Some(5),
+            levels_done: Some(0),
+            difficulty: Some(Difficulty::Normal),
+            on_world_map: Some(false),
+            level: Some(1),
+            ship_parts: None,
+        }
+    );
+    let mended = mended_shadowlands(&broken).unwrap();
+    // The mod's own header has 41 bytes, and the same up to the name.
+    let own = fixture("rtts/SAVEGAM0.CK4");
+    assert_eq!(mended[..6], own[..6]);
+    assert_eq!(mended[41..], broken[42..]);
+    assert_eq!(parse(Episode::Keen4, &mended), Ok(info));
+
+    // After another save in the slot, its header shows through instead.
+    let mut later = broken.clone();
+    later[..4].copy_from_slice(&[0xE3, 1, 0, b'b']);
+    later[6..8].copy_from_slice(&[1, 0]);
+    assert_eq!(mended_shadowlands(&later), Some(mended.clone()));
+
+    for whole in [&mended, &own, &fixture("SAVEGAM0.CK4")] {
+        assert_eq!(mended_shadowlands(whole), None);
+    }
+    assert_eq!(mended_shadowlands(&broken[..60]), None);
 }

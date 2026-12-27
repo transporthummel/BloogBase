@@ -120,7 +120,10 @@ impl std::error::Error for ParseError {}
 pub fn parse(episode: Episode, data: &[u8]) -> Result<SaveInfo, ParseError> {
     match episode {
         Episode::Keen1 | Episode::Keen2 | Episode::Keen3 => vorticons(episode, data),
-        Episode::Keen4 => galaxy_or_source_mod(episode, b"CK4\0", 2, data),
+        Episode::Keen4 => match mended_shadowlands(data) {
+            Some(mended) => galaxy_or_source_mod(episode, b"CK4\0", 2, &mended),
+            None => galaxy_or_source_mod(episode, b"CK4\0", 2, data),
+        },
         Episode::Keen5 => galaxy_or_source_mod(episode, b"CK5\0", 3, data),
         Episode::Keen6 => galaxy_or_source_mod(episode, b"CK6\0", 4, data),
         Episode::Dreams => dreams(data),
@@ -146,6 +149,37 @@ fn galaxy_or_source_mod(
         }
     }
     galaxy(signature, extra_words, data)
+}
+
+/// A QuickSave of Return to the Shadowlands 1.8 made with BloogBase 1.7.0,
+/// as it should be; `None` for any other file.
+///
+/// The mod's save header has 41 bytes, but QuickSave took it for 42, as in
+/// Keen 4, and so for the sixth slot to start five bytes later. What it
+/// wrote is the end of that slot's real header with `oldtest`, `present` and
+/// the name put over it in the wrong places, a byte too long. The game state
+/// after it is whole.
+pub fn mended_shadowlands(data: &[u8]) -> Option<Vec<u8>> {
+    /// `oldtest`, the address of the game's `PrintX`.
+    const PRINT_X: [u8; 2] = [0x66, 0xE3];
+    const NAME: &[u8; 6] = b"QUICK\0";
+    const WRITTEN: usize = 42;
+    let header = data.get(..WRITTEN)?;
+    // The end of the real `oldtest`, unset or set, and the real `present`.
+    let shifted = matches!(header[0], 0 | 0xE3) && header[1] <= 1 && header[2] == 0;
+    if !shifted || header[4..6] != PRINT_X || header[8..14] != *NAME {
+        return None;
+    }
+    let mut mended = Vec::with_capacity(data.len() - 1);
+    mended.extend_from_slice(b"CK4\0");
+    mended.extend_from_slice(&PRINT_X);
+    mended.extend_from_slice(&[1, 0]);
+    mended.extend_from_slice(NAME);
+    mended.resize(8 + NAME_LEN, 0);
+    mended.extend_from_slice(&data[WRITTEN..]);
+    // The rest has to read as the mod's own.
+    source_mod(Episode::Keen4, &mended)?.ok()?;
+    Some(mended)
 }
 
 /// How the saves of one executable are laid out. Their signature doesn't

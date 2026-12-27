@@ -293,6 +293,18 @@ last one, named QUICK. A session that overwrites a QUICK save from before
 keeps it in that backup; QuickSaves within one session keep no
 intermediate ones.
 
+### Quicksaves with a wrong header
+
+BloogBase 1.7.0 wrote the QuickSaves of Return to the Shadowlands with a
+header a byte too long, taken from five bytes behind slot 6's. Only its own
+F9 could load them: the game's menu showed the slot as empty, and F9 would
+have read a save made in the menu shifted by a byte. The game state after
+the header is whole, so `keen_saves::mended_shadowlands` can tell such a file
+and put it right. The save list reads it that way at once, and
+`session::mend_saves` rewrites it before the next start, after a backup
+("before overwriting"). One restored from an old backup is put right the
+same way.
+
 ### Incomplete saves
 
 When writing fails, as on a full disk, Keen 1-3 and QuickSave leave the part

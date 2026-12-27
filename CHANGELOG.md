@@ -33,6 +33,7 @@
 - "New levels" gives Keen the pogo in Keen 1 level packs with an old patcher too.
 - Custom patches work in mods with an old patcher too.
 - Quicksaves and one-button firing work in The Last Moon.
+- Quicksaves of Return to the Shadowlands load from the game's menu too, and F9 loads a save made there in slot 6. Older quicksaves are repaired at the next start.
 - Commander Keen Xmas 2010, Keen Dreams Plus and Keen Dreams Modette quit without an error message about LOADSCN.EXE.
 
 ### Misc

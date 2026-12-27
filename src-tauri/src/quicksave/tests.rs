@@ -956,6 +956,9 @@ fn source_mods() {
             }
             let image = keen_graphics::load_image(shipped).unwrap();
             let sites = patch_for(game, &image).sites;
+            if after == QuickSave::BuiltIn {
+                assert!(saves_as_the_game(&image, sites), "{exe}");
+            }
             let mut expected = image.clone();
             // A packed executable's header doesn't list its relocations.
             let unpacked = keen_graphics::unpack_exe(shipped).unwrap();
@@ -978,6 +981,31 @@ fn source_mods() {
             assert_eq!(got, relocs, "{exe}");
         }
     }
+}
+
+/// Whether QuickSave writes the header of the slot the game's own menu would:
+/// `&Games[5]`, as long as a slot is. The game works out `&Games[n]` as
+/// `n * size + Games`.
+fn saves_as_the_game(image: &[u8], sites: &[Site]) -> bool {
+    let word = |b: &[u8]| u16::from_le_bytes([b[0], b[1]]);
+    let mut headers = sites
+        .iter()
+        .flat_map(|s| s.patched.windows(8))
+        // mov ax, size; push ax; mov ax, header; push ax
+        .filter(|w| w[0] == 0xB8 && w[3] == 0x50 && w[4] == 0xB8 && w[7] == 0x50)
+        .map(|w| (word(&w[1..]), word(&w[5..])));
+    let known = |(size, header): (u16, u16)| {
+        let games = header.wrapping_sub(5 * size).to_le_bytes();
+        let size = size.to_le_bytes();
+        // mov dx, size; imul dx; add ax, Games
+        let long = [0xBA, size[0], size[1], 0xF7, 0xEA, 0x05, games[0], games[1]];
+        // imul ax, ax, size; add ax, Games
+        let short = [0x6B, 0xC0, size[0], 0x05, games[0], games[1]];
+        image.windows(long.len()).any(|w| w == long)
+            || image.windows(short.len()).any(|w| w == short)
+    };
+    let first = headers.next();
+    first.is_some_and(known) && headers.all(known)
 }
 
 /// The patch for the version whose load image is `shipped`.

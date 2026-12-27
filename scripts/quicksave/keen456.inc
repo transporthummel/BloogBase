@@ -20,7 +20,11 @@ endm
 ; Skater Squirrel's Cherry Cake Caper (/dEP=4 /dSKATER=1) is Keen 4 v1.4 EGA
 ; with a patch file that leaves only Esc in CheckKeys' test, moves the panel
 ; call and runs a routine of its own after every load.
+IFDEF RTTS
+GAMESIZE    equ 41          ; its build doesn't align the structs' words
+ELSE
 GAMESIZE    equ 42
+ENDIF
 IFDEF KDGOLD
 ESCONLY     equ 1           ; QCond goes in place of the Esc compare
 ENDIF
@@ -281,7 +285,7 @@ O_WRITE     equ 3C89h
 O_READ      equ 376Dh
 O_CLOSE     equ 2D17h
 LASTSCAN    equ 0C082h
-GAME5       equ 0E322h      ; Games (E250h) + 5 * 42
+GAME5       equ 0E31Dh      ; Games (E250h) + 5 * 41
 PRINTX      equ 0E366h
 SAVEHOOK    equ 0E34Eh
 LOADHOOK    equ 0E34Ah

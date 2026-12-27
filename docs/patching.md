@@ -286,7 +286,11 @@ DOSBox Staging has no save states, so this is the way there.
   code sits in `VW_DrawSprite`, as neither has `IN_LatchButtons`. The saves
   are written by the mods' own routines, Atroxian Realm's checkpoints
   included. Every version of a source mod needs its own addresses, so their
-  other versions count as `ownExe`.
+  other versions count as `ownExe`. Return to the Shadowlands doesn't align
+  its structs, so its save header has 41 bytes instead of 42 and slot 6
+  starts five bytes earlier; the test `source_mods` compares both with what
+  the executables of source mods work out themselves. BloogBase 1.7.0 took
+  it for 42 ([saves.md](saves.md#quicksaves-with-a-wrong-header)).
 - **Keen Dreams Gold Edition of 2026-05-31**, a source mod too: the same
   code at its own addresses, its source rebuilt with Borland C++ 3.0. F6
   writes slot 6, `KDGOLD5.SAV`. Only Esc opens its control panel, so the

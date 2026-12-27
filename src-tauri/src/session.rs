@@ -65,6 +65,8 @@ pub fn start(
     }
     // First, so the backup sees the saves of the world played.
     let run = worlds::prepare(paths, db, profile_id, world)?;
+    // Before the guard, which takes the saves there are as known.
+    mend_saves(paths, db, profile_id);
     // Before the backup, which would keep an incomplete save else.
     let guard = check_saves(paths, db, profile_id);
     let backup = backups::before_launch(paths, db, profile_id);
@@ -99,6 +101,48 @@ pub fn start(
         quicksave: spec.quicksave,
         guard,
     })
+}
+
+/// Puts right the QuickSaves of Return to the Shadowlands that BloogBase
+/// 1.7.0 wrote with a wrong header (`keen_saves::mended_shadowlands`): the
+/// game would load them shifted by a byte. What was there goes into a backup
+/// first; without one the save stays as it is. Problems are logged and keep
+/// no one from playing.
+fn mend_saves(paths: &AppPaths, db: &Db, profile_id: &str) {
+    let mend = || -> Result<()> {
+        let (profile, layers) = profiles::get(db, profile_id)?;
+        if profile.game_id != "keen4" {
+            return Ok(());
+        }
+        let game = saves::profile_game(&profile.game_id, &layers)?;
+        for (file, modified) in saves::written_in(game, &layers.upper) {
+            let path = layers.upper.join(&file);
+            let Some(mended) = keen_saves::mended_shadowlands(&std::fs::read(&path)?) else {
+                continue;
+            };
+            backups::create(
+                paths,
+                db,
+                profile_id,
+                backups::Contents::Files(std::slice::from_ref(&file)),
+                backups::Reason::BeforeOverwrite,
+            )?;
+            // Written next to `state/` first, so a full disk leaves the old one.
+            let new = layers.upper.with_extension("mended");
+            std::fs::write(&new, mended)?;
+            // The list goes on showing when it was saved.
+            std::fs::File::options()
+                .write(true)
+                .open(&new)?
+                .set_modified(modified)?;
+            std::fs::rename(&new, &path)?;
+            tracing::info!("put the header of {file} of {profile_id} right");
+        }
+        Ok(())
+    };
+    if let Err(e) = mend() {
+        tracing::warn!("could not put the saves of {profile_id} right: {e}");
+    }
 }
 
 /// How long an incomplete save has to stay as it is before the start: a game
@@ -371,6 +415,38 @@ mod tests {
             slot: Some(slot),
             outcome,
         }
+    }
+
+    #[test]
+    fn a_quicksave_with_a_wrong_header_is_put_right_after_a_backup() {
+        let (_tmp, paths, db) = setup();
+        let state = known_exe(&paths);
+        let file = state.join(SLOT);
+        let broken = include_bytes!("../keen-saves/tests/fixtures/rtts/QUICK170.CK4");
+        std::fs::write(&file, broken).unwrap();
+        let at = std::time::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+        let open = std::fs::File::options().write(true).open(&file).unwrap();
+        open.set_modified(at).unwrap();
+        drop(open);
+
+        mend_saves(&paths, &db, "keen4-1");
+        let mended = std::fs::read(&file).unwrap();
+        assert_eq!(
+            Some(&mended),
+            keen_saves::mended_shadowlands(broken).as_ref()
+        );
+        assert_eq!(std::fs::metadata(&file).unwrap().modified().unwrap(), at);
+        let kept = backups::list(&db, "keen4-1").unwrap();
+        assert_eq!(kept.len(), 1);
+        // The next start has nothing to do.
+        mend_saves(&paths, &db, "keen4-1");
+        assert_eq!(std::fs::read(&file).unwrap(), mended);
+        assert_eq!(backups::list(&db, "keen4-1").unwrap().len(), 1);
+        // The backup holds what was there; restored, it's put right again.
+        backups::restore(&paths, &db, kept[0].id, Some(SLOT), None, false).unwrap();
+        assert_eq!(std::fs::read(&file).unwrap(), broken);
+        mend_saves(&paths, &db, "keen4-1");
+        assert_eq!(std::fs::read(&file).unwrap(), mended);
     }
 
     #[test]
