@@ -6,8 +6,9 @@
 //! Where the pack keeps the game's world map, Keen starts by its nearest
 //! new level. Keen 4-6: one new level, picked at the start (`galaxy`).
 //! "What's inside" starts any one level, in Keen 1-3 (`vorticons`) and Keen
-//! Dreams (`dreams`) too.
+//! Dreams (`dreams`) too, and in Atroxian Realm (`atroxian`).
 
+mod atroxian;
 mod dreams;
 pub(crate) mod galaxy;
 pub(crate) mod map;
@@ -123,6 +124,8 @@ enum How {
     Entry(vorticons::Entry),
     /// Keen Dreams: likewise.
     Dreams(dreams::Entry),
+    /// Atroxian Realm: `/TEDLEVEL`, and the difficulty in the program.
+    Atroxian(atroxian::Entry),
 }
 
 /// What a Keen 1-3 run writes into the world map.
@@ -184,6 +187,9 @@ impl Run {
                     difficulty.into(),
                 ])
             }
+            (How::Atroxian(_), Start::Level(l)) if self.shown.levels.contains(&l.level) => {
+                Some(vec!["/TEDLEVEL".into(), l.level.to_string()])
+            }
             // It's in the program.
             (How::Entry(_) | How::Dreams(_), Start::Level(l))
                 if self.shown.levels.contains(&l.level) =>
@@ -200,14 +206,17 @@ impl Run {
         matches!(self.how, How::Dreams(_))
     }
 
-    /// The run as `start` asks: Keen 1-3 and Keen Dreams have the level written into the
-    /// program, Keen 4-6 where it doesn't read the argument, Keen 4 the high
-    /// score level's texts.
+    /// The run as `start` asks: Keen 1-3 and Keen Dreams have the level written
+    /// into the program, Keen 4-6 where it doesn't read the argument, Keen 4
+    /// the high score level's texts, Atroxian Realm the difficulty.
     pub fn picked(mut self, start: Start) -> Run {
         match (&mut self.how, start) {
             (How::Entry(entry), Start::Level(l)) => *entry = entry.picked(l.level, l.pogo),
             (How::Dreams(entry), Start::Level(l)) => {
                 *entry = entry.picked(l.level, l.difficulty);
+            }
+            (How::Atroxian(entry), Start::Level(l)) => {
+                *entry = atroxian::Entry::picked(l.difficulty);
             }
             (
                 How::Level {
@@ -347,6 +356,11 @@ pub fn any_level(game: &Game, recipe: &Recipe, stack: &Stack) -> Option<Run> {
     if game.id == "kdreams" {
         return dreams_with(game, recipe, stack, &dreams::identify);
     }
+    if game.id == "keen4"
+        && let Some(run) = atroxian_with(game, recipe, stack, &atroxian::identify)
+    {
+        return Some(run);
+    }
     any_level_with(game, recipe, stack, &|game, image| {
         galaxy::identify(game, image).copied()
     })
@@ -378,6 +392,21 @@ fn dreams_with(
     Some(Run {
         shown: one_of(dreams::Entry::levels()),
         how: How::Dreams(entry),
+        part: None,
+    })
+}
+
+/// [`any_level`] for Atroxian Realm, with `identify` telling its version.
+fn atroxian_with(
+    game: &Game,
+    recipe: &Recipe,
+    stack: &Stack,
+    identify: &dyn Fn(&[u8]) -> bool,
+) -> Option<Run> {
+    let entry = atroxian::Entry::new(game, recipe, stack, identify)?;
+    Some(Run {
+        shown: one_of(atroxian::Entry::levels()),
+        how: How::Atroxian(entry),
         part: None,
     })
 }
@@ -681,6 +710,7 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, run: &Run) -> Result<()> 
         }
         How::Entry(entry) => return write_patch(game, recipe, &files, &entry.patch()),
         How::Dreams(entry) => return write_patch(game, recipe, &files, &entry.patch()),
+        How::Atroxian(entry) => return write_patch(game, recipe, &files, &entry.patch()),
     };
     let path = files
         .find(&run.map)

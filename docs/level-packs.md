@@ -212,6 +212,15 @@ no more as done, and a higher number would be written into Keen's lives. Mods
 with the common patch for 32 levels, which keeps "done" in a byte per level
 instead of two, start levels 1 to 32 (`Release::last_level`).
 
+Atroxian Realm v1.4 is a program of its own that still takes `/TEDLEVEL n`,
+but goes on to the world map after the level (`new_levels/atroxian.rs`). In
+the launch's copy its game loop leads to the high scores and back to DOS
+instead, after a level done, "Exit to Krisle" and "Game Over!". Level 15
+ends with Atroxus' talk and doesn't go on to level 17. It reads no
+difficulty from the command, so that is written into the program. Levels 1
+to 25 start; the maps after them are leftovers. Its older versions have
+other addresses and start none.
+
 Keen Dreams v1.13 and v1.93 have it like Keen 1-3 (`new_levels/dreams.rs`),
 as v1.0 ignores `/TEDLEVEL` and 1.13 starts through a menu that doesn't pass
 arguments on. The dialog asks for the difficulty. The code goes into the
