@@ -272,9 +272,9 @@ pub fn plan(game: &Game, recipe: &Recipe, stack: &Stack) -> Option<Run> {
     })
 }
 
-/// Programs mods bring that are a release but for a few texts, by the SHA-256
-/// of their load image, and that of the release: the code and the places of
-/// everything are the same.
+/// Programs mods bring that are a release but for a few texts or the tables of
+/// what is where in the data files, by the SHA-256 of their load image, and
+/// that of the release: the code and the places of everything are the same.
 const REWORDED: &[(&str, &str)] = &[
     // Birdman: three texts of Keen 4 v1.4, and a line end after it all
     (
@@ -285,6 +285,16 @@ const REWORDED: &[(&str, &str)] = &[
     (
         "f9cd634f0af45b350aeaa658e4b1c00e4abdb4a564912e1d8bb59069d76e9abb",
         "f2a38bf36ac19dba85fd6335b1c9fc0dea0a15647a3b0c0257f109c10df3400a",
+    ),
+    // Zero X: where Keen 4 v1.4 finds its sounds, graphics and maps
+    (
+        "d3c29710d31fbd6a50d61c06e01cbbf4081aa0a978824946cc2cc64886957942",
+        "7b07ca9bc0784ef094fc4f1295613a9734ff0fe8480a66613079bb3bbf98929a",
+    ),
+    // Mink's Puzzle Pack: likewise, Keen 5 v1.4
+    (
+        "4ba78b72a48f038698d62e4cae6482c2b07c6bb24acde491e58153befe0a5cf8",
+        "3ba9564ef9827ec2e1b8e022b7f5b643fe5fd53e6c27faf16854576c41f13253",
     ),
 ];
 

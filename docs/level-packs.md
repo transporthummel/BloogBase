@@ -144,7 +144,8 @@ program too, where the title loop looks for it
 
 The exits come from a table per release (`galaxy::RELEASES`), found by the
 SHA-256 of the unpacked load image (`REWORDED` lists programs that differ
-from a release only in texts); through a patch file they go in
+from a release only in texts or in the tables of what is where in the data
+files); through a patch file they go in
 as one-button firing does.
 
 Offered are the levels the pack changes (from `MAPHEAD` and `GAMEMAPS`, per
