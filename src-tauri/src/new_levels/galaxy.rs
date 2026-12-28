@@ -226,11 +226,12 @@ const RELEASES: &[Release] = &[
         0x2E024,
         ending(0x4EE6, 0x4FF7, 0x3B5F, 0x7F7A, 0x7F0E),
     ),
-    // Commander Keen 4 v1.4 FormGen Corporation EGA
+    // Commander Keen 4 v1.4 FormGen Corporation EGA. CKPatch refuses it as
+    // sold, packed, but takes it unpacked for v1.4: so three mods bring it.
     release(
         "keen4",
         "aaa4e776428af989dedcb7cefd771fec97896bcd4ff5e3636c13188eac5b6615",
-        None,
+        Some("1.4"),
         0x3B00,
         0x24830,
         0x30764,
@@ -1443,7 +1444,7 @@ pub(crate) mod tests {
         (
             "keen4",
             "Commander Keen 4 v1.4 FormGen Corporation EGA",
-            None,
+            Some("1.4"),
         ),
         (
             "keen4",
