@@ -218,9 +218,9 @@ Plays every sound and piece of music in `.local/dev-data` once, without
 sending it to the speakers, and lists those that are silent or run into the
 limit of 10 minutes; many of them in one mod mean its files are read wrongly.
 All of them take over a minute, so name a few profiles while working on it.
-As of 2026-12-23 it can't read Keen Dreams Gold Edition, Operation Station
-Infiltration and Revival of Bliss, and single silent pieces are left in Kube,
-Space Evaders, The Kreeg Crisis and Atroxian Realm.
+As of 2026-12-28 it can't read Keen Dreams Gold Edition and Operation Station
+Infiltration, and single silent pieces are left in Kube, Space Evaders, The
+Kreeg Crisis and Atroxian Realm.
 
 ### What's inside the installed games and mods
 
@@ -233,16 +233,17 @@ Reads every game and mod in `.local/dev-data` as the "What's inside?" page does
 (`src-tauri/src/insight/report.rs`) and prints how many levels each has and how
 many can be started on their own (Keen 1-6) and are new or changed,
 those with the fewest first. None may fail, and it
-takes seconds. Look at those with 0 levels: as of 2026-12-28 that's only
-Revival of Bliss, whose root holds only a launcher.
+takes seconds. Look at those with 0 levels: as of 2026-12-28 there are none.
+Of Revival of Bliss, whose menu starts whole games in folders, it reads only
+the first (Keen's).
 
 It also draws the first levels and says how many percent of the background
 and foreground tiles the levels use don't exist. More than a few mean the
 tiles are read from the wrong place (`tile_layouts` in `covers.rs`), and the
 maps come out scrambled; look at one in the app. The first numbers of a line
 are the sounds and pieces of music, how many are the mod's own and how many
-there are; `None` where they can't be read: as of 2026-12-21 Revival of Bliss,
-Operation Station Infiltration and Keen Dreams Gold Edition. Then come the
+there are; `None` where they can't be read: as of 2026-12-28 Operation Station
+Infiltration and Keen Dreams Gold Edition. Then come the
 enemies and items there are, and how many of them have no picture. None at all
 means they can't be told: source mods number them their own way, and some
 patches bring all enemies anew. The demos number their sprites otherwise and

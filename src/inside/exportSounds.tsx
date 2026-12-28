@@ -9,6 +9,7 @@ import {
   type Sounds,
 } from "../bindings";
 import { unwrap } from "../ipc";
+import { useShown } from "./part";
 import { useExport } from "./useExport";
 
 export const pieceTitle = (t: TFunction, { title, number }: Piece) =>
@@ -23,6 +24,7 @@ export const soundTitle = (t: TFunction, { name, number }: SoundInfo) =>
  */
 export function useExportSounds(profile: Profile, { musicList, soundList }: Sounds) {
   const { t, i18n } = useTranslation();
+  const variant = useShown(profile);
   const english = i18n.getFixedT("en");
   const card = (kind: "adlib" | "speaker", name: string): SoundName[] =>
     soundList
@@ -46,7 +48,6 @@ export function useExportSounds(profile: Profile, { musicList, soundList }: Soun
   const { button, result } = useExport(profile, {
     label: t("inside.exportSounds"),
     write: (dest, folder) => {
-      const variant = profile.activeVariant?.id ?? null;
       // Not the name of the folder the level pictures go into.
       const own = `${folder} - Sounds and music`;
       return unwrap(commands.exportSounds(profile.id, variant, files, dest, own));

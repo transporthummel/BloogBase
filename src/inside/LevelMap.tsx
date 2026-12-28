@@ -17,6 +17,7 @@ import { Dialog } from "../ui/Dialog";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
 import { PlayButton } from "../ui/PlayButton";
+import { useShown } from "./part";
 import { LevelThings } from "./Things";
 import { useThings } from "./useThings";
 
@@ -26,8 +27,7 @@ type Zoom = (typeof ZOOMS)[number];
 /** The difficulty to show a level on; `null` for one with nothing but items. */
 export type LevelView = LevelDifficulty | null;
 
-const mapOf = (profile: Profile, level: number, view: LevelView) => {
-  const variant = profile.activeVariant?.id ?? null;
+const mapOf = (profile: Profile, variant: string | null, level: number, view: LevelView) => {
   return queryOptions({
     queryKey: [
       "insightMap",
@@ -75,8 +75,9 @@ export function LevelMap({
   const [zoom, setZoom] = useState<Zoom>("fit");
   const [index, setIndex] = useState(initial);
   const level = levels[index];
+  const variant = useShown(profile);
   const map = useQuery({
-    ...mapOf(profile, level.number, view),
+    ...mapOf(profile, variant, level.number, view),
     // The last level stays, dimmed, until the next is drawn.
     placeholderData: keepPreviousData,
   });
@@ -87,9 +88,9 @@ export function LevelMap({
   useEffect(() => {
     if (!settled) return;
     for (const near of [levels[index + 1], levels[index - 1]]) {
-      if (near) void client.prefetchQuery(mapOf(profile, near.number, view));
+      if (near) void client.prefetchQuery(mapOf(profile, variant, near.number, view));
     }
-  }, [client, profile, levels, index, view, settled]);
+  }, [client, profile, variant, levels, index, view, settled]);
   const name = title(level);
   return (
     <div className="select-text">

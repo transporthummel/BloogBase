@@ -686,6 +686,7 @@
     "running": "Wiederherstellen geht, sobald {{name}} nicht mehr läuft oder eingerichtet wird."
   },
   "inside": {
+    "parts": "Teile",
     "title": "Was steckt drin?",
     "openLevel": "Wähle ein Level, um es ganz zu sehen. Das kann Geheimnisse verraten.",
     "playThis": "Level spielen",

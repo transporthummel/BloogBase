@@ -20,6 +20,7 @@ import { Badge } from "../ui/Badge";
 import { Disclosure } from "../ui/Disclosure";
 import { Notice } from "../ui/Notice";
 import { pieceTitle, soundTitle } from "./exportSounds";
+import { useShown } from "./part";
 import { SoundPlayer } from "./player";
 
 /** A player that ends with the page, and when a game starts. */
@@ -51,12 +52,12 @@ const ownFirst = <T extends { own?: boolean | null }>(list: T[]) => [
 export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sounds }) {
   const { t } = useTranslation();
   const player = usePlayer();
+  const variant = useShown(profile);
   const { musicList, soundList } = sounds;
   const both = soundList.some((s) => s.adlib) && soundList.some((s) => s.speaker);
   const [chosen, setChosen] = useState<"adlib" | "speaker">("adlib");
   const kind = both || soundList.some((s) => s[chosen]) ? chosen : "speaker";
   const play = (kind: SoundKind, number: number) => {
-    const variant = profile.activeVariant?.id ?? null;
     void player.play(
       `${kind} ${number}`,
       async () =>

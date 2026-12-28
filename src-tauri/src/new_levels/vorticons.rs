@@ -411,6 +411,7 @@ mod tests {
             level,
             difficulty: None,
             pogo,
+            part: None,
         })
     }
 

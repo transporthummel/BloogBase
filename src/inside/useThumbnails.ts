@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { commands, type Profile } from "../bindings";
 import { unwrap } from "../ipc";
+import { useShown } from "./part";
 
 const NONE_YET: ReadonlyMap<number, string> = new Map();
 
@@ -9,7 +10,7 @@ const NONE_YET: ReadonlyMap<number, string> = new Map();
  * where none can be.
  */
 export function useThumbnails(profile: Profile): ReadonlyMap<number, string> | null {
-  const variant = profile.activeVariant?.id ?? null;
+  const variant = useShown(profile);
   const { data, isError } = useQuery({
     queryKey: ["insightThumbnails", profile.id, profile.installId, variant, profile.activeWorld],
     queryFn: async () => {

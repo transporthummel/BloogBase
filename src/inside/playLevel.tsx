@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commands,
@@ -21,6 +21,7 @@ import { useRuntimeStatus } from "../runtime/queries";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Notice } from "../ui/Notice";
+import { PartShown } from "./part";
 
 /**
  * Starts one level of a game or mod on its own, once the player has said
@@ -30,6 +31,7 @@ import { Notice } from "../ui/Notice";
  */
 export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => string) {
   const { t, i18n } = useTranslation();
+  const part = useContext(PartShown);
   const queryClient = useQueryClient();
   const game = useGames().data?.find((g) => g.id === profile.gameId);
   const runtime = useRuntimeStatus();
@@ -73,6 +75,7 @@ export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => stri
     setAsking(null);
     picked.current = {
       level: level.number,
+      part,
       ...(asksPogo ? { pogo } : asksNothing ? {} : { difficulty }),
     };
     void gate.play(profile, game);

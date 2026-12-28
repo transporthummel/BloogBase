@@ -341,20 +341,21 @@ pub fn prepare(
     };
     let (new_levels, mut level_args) = match new_levels {
         // Any level, of a game, a level pack or another mod.
-        Some(start @ new_levels::Start::Level(_)) => {
+        Some(new_levels::Start::Level(level)) => {
             // A mod's generator takes no level to start.
-            let run = if profile.worlds {
-                None
-            } else {
-                crate::insight::any_level(game, &layers, own_files)
+            let run = match &level.part {
+                _ if profile.worlds => None,
+                Some(part) => crate::insight::any_level_in(game, &layers, part),
+                None => crate::insight::any_level(game, &layers, own_files),
             }
             .ok_or(Error::LevelNotPlayable)?;
-            let args = run.args(start).ok_or(Error::LevelNotPlayable)?;
+            let start = new_levels::Start::Level(level);
+            let args = run.args(start.clone()).ok_or(Error::LevelNotPlayable)?;
             (Some(run.picked(start)), args)
         }
         Some(start @ new_levels::Start::World) if profile.level_pack => {
             let run = crate::insight::plan(game, &layers, own_files).ok_or(Error::NoNewLevels)?;
-            let args = run.args(start).ok_or(Error::NoNewLevels)?;
+            let args = run.args(start.clone()).ok_or(Error::NoNewLevels)?;
             (Some(run), args)
         }
         Some(new_levels::Start::World) => return Err(Error::NoNewLevels),
@@ -402,7 +403,8 @@ pub fn prepare(
             // The level picked goes before a patch recipe's own arguments:
             // the game stops looking for `/TEDLEVEL` at `-nowait`
             // (`US_TextScreen`).
-            let recipe = match m.as_ref().map(|m| &m.recipe) {
+            let part = new_levels.as_ref().and_then(|r| r.part.as_ref());
+            let recipe = match part.map(|(_, r)| r).or(m.as_ref().map(|m| &m.recipe)) {
                 Some(Recipe::Patch {
                     patcher,
                     patch,
@@ -433,7 +435,10 @@ pub fn prepare(
             )
         }
     };
-    let command = runnable(command, args, &lower, &dirs.exit_screen)?;
+    let command = match new_levels.as_ref().and_then(|r| r.part.as_ref()) {
+        Some((part, _)) => runnable_in(part, command, args, &dirs.exit_screen)?,
+        None => runnable(command, args, &lower, &dirs.exit_screen)?,
+    };
     let one_button = one_button_key(game, &layers, base.is_some(), firing);
     let quicksave = quicksave::profile_status(game, layers.mod_layer.as_ref(), &[&lower]);
 
@@ -571,7 +576,19 @@ fn runnable(command: String, args: &[String], lower: &Path, exit_screen: &Path) 
     }
 }
 
-/// The batch file [`runnable`] writes.
+/// `command` as DOSBox can run it from `-c` in the folder `part` of the C:
+/// drive: from a batch file, as [`runnable`]'s.
+fn runnable_in(part: &str, command: String, args: &[String], exit_screen: &Path) -> Result<String> {
+    let command = std::iter::once(command)
+        .chain(args.iter().cloned())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let batch = format!("@cd \\{part}\r\n{}\r\n", run_line(&command));
+    dosconf::write_if_changed(&exit_screen.join(START), batch)?;
+    Ok(format!("{}:\\{START}", exit_screen::DRIVE))
+}
+
+/// The batch file [`runnable`] and [`runnable_in`] write.
 const START: &str = "START.BAT";
 
 pub(crate) fn is_batch(file: &str) -> bool {
@@ -897,6 +914,21 @@ mod tests {
     }
 
     #[test]
+    fn a_level_of_a_part_runs_in_its_folder() {
+        let tmp = tempfile::tempdir().unwrap();
+        let x = tmp.path();
+        let args = ["/TEDLEVEL".to_string(), "3".to_string()];
+        assert_eq!(
+            runnable_in("CRAIG", "CKPATCH.EXE A.PAT".into(), &args, x).unwrap(),
+            r"X:\START.BAT"
+        );
+        assert_eq!(
+            fs::read_to_string(x.join(START)).unwrap(),
+            "@cd \\CRAIG\r\n@CKPATCH.EXE A.PAT /TEDLEVEL 3\r\n"
+        );
+    }
+
+    #[test]
     fn batch_files_with_spaces_run_from_a_copy() {
         let tmp = tempfile::tempdir().unwrap();
         let (c, x) = (tmp.path().join("c"), tmp.path().join("x"));
@@ -1191,6 +1223,7 @@ mod tests {
             level: 3,
             difficulty: None,
             pogo: false,
+            part: None,
         });
         for (start, command) in [(None, "@START.EXE"), (Some(level), "@KDREAMS.EXE")] {
             let spec = prepare(&paths, &db, "kdreams-1", false, None, start, "en").unwrap();
@@ -1231,6 +1264,7 @@ mod tests {
                 level: 5,
                 difficulty: None,
                 pogo: false,
+                part: None,
             });
             let usual = program(None);
             assert_ne!(program(Some(level)), usual, "{folder}");
@@ -1245,6 +1279,7 @@ mod tests {
             level: 1,
             difficulty: None,
             pogo: false,
+            part: None,
         });
         assert!(matches!(
             prepare(&paths, &db, "keen4-1", false, None, Some(level), "en"),

@@ -686,6 +686,7 @@
     "running": "Restoring works once {{name}} is no longer running or being set up."
   },
   "inside": {
+    "parts": "Parts",
     "title": "What's inside?",
     "openLevel": "Pick a level to see its map. It may give secrets away.",
     "playThis": "Play level",

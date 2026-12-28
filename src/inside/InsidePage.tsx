@@ -17,6 +17,7 @@ import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
 import { useProfiles } from "../library/queries";
 import { scroller } from "../library/scroll";
+import { folderName } from "../profile/saves";
 import { variantName } from "../profile/variants";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
@@ -24,10 +25,12 @@ import { Disclosure } from "../ui/Disclosure";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
+import { Tabs } from "../ui/Tabs";
 import { levelTitle, useExportLevels } from "./exportLevels";
 import { useExportSounds } from "./exportSounds";
 import { GraphicsSheets } from "./GraphicsSheets";
 import { LevelMap, type LevelView } from "./LevelMap";
+import { PartShown } from "./part";
 import { usePlayLevel } from "./playLevel";
 import { SoundList } from "./SoundList";
 import { ThingList } from "./Things";
@@ -46,13 +49,20 @@ export function InsidePage({ profileId }: { profileId: string }) {
   const profiles = useProfiles();
   const profile = profiles.data?.find((p) => p.id === profileId);
   const variant = profile?.activeVariant ?? null;
-  const insight = useQuery({
+  // Of a mod whose own menu starts whole games, the folder of the one picked.
+  const [picked, setPicked] = useState<string | null>(null);
+  const read = (shown: string | null) => ({
     // Read anew on every visit: it's quick, and the files may have changed.
-    queryKey: ["insight", profileId, profile?.installId, variant?.id, profile?.activeWorld],
-    queryFn: () => unwrap(commands.profileInsight(profileId, variant?.id ?? null)),
+    queryKey: ["insight", profileId, profile?.installId, shown, profile?.activeWorld],
+    queryFn: () => unwrap(commands.profileInsight(profileId, shown)),
     enabled: !!profile,
     retry: false,
   });
+  // Without a part named, the first one's.
+  const first = useQuery(read(variant?.id ?? null));
+  const insight = useQuery(read(variant?.id ?? picked));
+  const parts = first.data?.parts ?? [];
+  const part = picked ?? parts[0] ?? null;
 
   // The page shares its scrolling area with the one it was opened from.
   useLayoutEffect(() => {
@@ -63,6 +73,15 @@ export function InsidePage({ profileId }: { profileId: string }) {
   if (profiles.data && !profile && !profiles.isFetching)
     return <Notice tone="error">{t("profile.notFound")}</Notice>;
   if (!profile) return <Loading />;
+  const contents = insight.isError ? (
+    <Notice tone="error">{errorMessage(t, insight.error)}</Notice>
+  ) : insight.data ? (
+    <PartShown value={part}>
+      <Contents key={part} profile={profile} insight={insight.data} />
+    </PartShown>
+  ) : (
+    <Loading />
+  );
   return (
     <>
       <Link
@@ -78,12 +97,20 @@ export function InsidePage({ profileId }: { profileId: string }) {
           variant ? `${profile.label} (${variantName(variant, i18n.language)})` : profile.label
         }
       />
-      {insight.isError ? (
-        <Notice tone="error">{errorMessage(t, insight.error)}</Notice>
-      ) : insight.data ? (
-        <Contents profile={profile} insight={insight.data} />
+      {part && parts.length > 1 ? (
+        <Tabs
+          tabs={parts.map((id) => ({
+            id,
+            label: folderName(profile.saveDirs, id, i18n.language),
+          }))}
+          selected={part}
+          onSelect={setPicked}
+          label={t("inside.parts")}
+        >
+          {contents}
+        </Tabs>
       ) : (
-        <Loading />
+        contents
       )}
     </>
   );

@@ -1370,6 +1370,7 @@ pub(crate) mod tests {
                 level: n,
                 difficulty: None,
                 pogo: false,
+                part: None,
             });
             match run.clone().picked(start).how {
                 super::super::How::Level { exit, .. } => exit.writes,
@@ -1470,6 +1471,7 @@ pub(crate) mod tests {
                 level,
                 difficulty: Some(LevelDifficulty::Hard),
                 pogo: false,
+                part: None,
             })
         };
         assert_eq!(run.args(start(2)).unwrap(), ["/TEDLEVEL", "2", "hard"]);
@@ -1501,6 +1503,7 @@ pub(crate) mod tests {
                 level: 2,
                 difficulty: None,
                 pogo: false,
+                part: None,
             });
             let run = s.plan(&patch())?.picked(start);
             let dir = s.composed();
@@ -1880,6 +1883,7 @@ pub(crate) mod tests {
                 level: number,
                 difficulty: None,
                 pogo: false,
+                part: None,
             }));
             let alone = [
                 with(&|dir| {

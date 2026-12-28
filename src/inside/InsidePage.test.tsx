@@ -67,6 +67,7 @@ const empty: Insight = {
   knownPatches: [],
   otherPatches: 0,
   tool: null,
+  parts: [],
 };
 
 function open(
@@ -125,6 +126,23 @@ test("levels that are all the mod's own aren't marked one by one", async () => {
   expect(await screen.findByText("2 levels, all its own")).toBeVisible();
   expect(screen.queryByText("changed")).toBeNull();
   expect(screen.queryByText("new")).toBeNull();
+});
+
+test("whole games in folders are picked in tabs", async () => {
+  const dir = (id: string, name: string) => ({ dir: id, name, oldRoot: false, translations: {} });
+  open({ ...empty, levels: [level(1, { name: "Keen's" })], parts: ["KEEN", "CRAIG"] }, false, [], {
+    saveDirs: [dir("KEEN", "Keen"), dir("CRAIG", "Craig")],
+  });
+  expect(await screen.findByRole("tab", { name: "Keen", selected: true })).toBeVisible();
+  expect(screen.getByText("Keen's")).toBeVisible();
+  vi.mocked(commands.profileInsight).mockResolvedValue({
+    status: "ok",
+    data: { ...empty, levels: [level(1, { name: "Craig's" })], parts: ["KEEN", "CRAIG"] },
+  });
+  await userEvent.click(screen.getByRole("tab", { name: "Craig" }));
+  expect(await screen.findByText("Craig's")).toBeVisible();
+  expect(commands.profileInsight).toHaveBeenLastCalledWith(profile.id, "CRAIG");
+  await waitFor(() => expect(commands.insightThings).toHaveBeenLastCalledWith(profile.id, "CRAIG"));
 });
 
 test("texts stay folded away until asked for", async () => {
@@ -706,7 +724,7 @@ test("a level starts on its own, on the difficulty picked", async () => {
       null,
       null,
       true,
-      { level: 1, difficulty },
+      { level: 1, part: null, difficulty },
       expect.anything(),
     );
   await waitFor(() => started("hard"));
@@ -751,7 +769,7 @@ test("a Keen 1 level starts with the pogo or without", async () => {
         null,
         null,
         true,
-        { level: 5, pogo },
+        { level: 5, part: null, pogo },
         expect.anything(),
       ),
     );
@@ -783,7 +801,7 @@ test("a Keen Dreams level starts on the difficulty picked", async () => {
       null,
       null,
       true,
-      { level: 5, difficulty: "hard" },
+      { level: 5, part: null, difficulty: "hard" },
       expect.anything(),
     ),
   );
@@ -809,7 +827,7 @@ test("a Keen 3 level starts at once", async () => {
       null,
       null,
       true,
-      { level: 5 },
+      { level: 5, part: null },
       expect.anything(),
     ),
   );

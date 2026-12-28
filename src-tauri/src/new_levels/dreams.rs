@@ -286,6 +286,7 @@ mod tests {
             level,
             difficulty,
             pogo: false,
+            part: None,
         })
     }
 

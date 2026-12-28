@@ -21,7 +21,7 @@ use crate::catalog::{self, Engine, Game};
 use crate::covers;
 use crate::db::Db;
 use crate::error::{Error, Result};
-use crate::new_levels::galaxy;
+use crate::new_levels::{self, galaxy};
 use crate::patchfile::{Files, Target, apply_writes, number, targets, tokens};
 use crate::profiles::{self, Layers};
 use crate::recipe::{self, Recipe};
@@ -52,6 +52,10 @@ pub struct Insight {
     pub other_patches: u32,
     /// The tool that wrote the patch file, "Abiathar 2.11.3".
     pub tool: Option<String>,
+    /// The folders of the whole games a mod's own menu starts, those that are
+    /// there: this is the first one's, or the one asked for as a variant.
+    /// Empty for all other mods.
+    pub parts: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
@@ -154,11 +158,45 @@ pub(super) struct Opened {
     mod_id: Option<String>,
     /// The program whose graphics are the mod's, where it runs a menu.
     cover_program: Option<String>,
+    /// As [`Insight::parts`].
+    parts: Vec<String>,
+    /// How a level of it starts on its own.
+    start: Option<new_levels::Run>,
 }
 
 impl Opened {
-    /// As `variant` of it, or the one played.
+    /// As `variant` of it, or the one played. Of a mod whose menu starts whole
+    /// games in folders of their own, the one in the folder `variant`, or the
+    /// first: such mods have no variants.
     pub fn new(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Opened> {
+        let mut opened = Opened::whole(db, profile_id, None)?;
+        let mut parts = parts(opened.game, &opened.layers, &opened.dirs());
+        if parts.is_empty() {
+            return match variant {
+                Some(_) => Opened::whole(db, profile_id, variant),
+                None => Ok(opened),
+            };
+        }
+        opened.parts = parts.iter().map(|(dir, _)| dir.clone()).collect();
+        let at = match variant {
+            Some(v) => opened
+                .parts
+                .iter()
+                .position(|dir| dir == v)
+                .ok_or_else(|| Error::NotFound(format!("part {v}")))?,
+            None => 0,
+        };
+        opened.start = any_level_in(opened.game, &opened.layers, &opened.parts[at]);
+        let below = opened.layers.lower.take();
+        opened.layers = Layers {
+            lower: below,
+            ..parts.swap_remove(at).1
+        };
+        Ok(opened)
+    }
+
+    /// As [`Opened::new`], but such a mod is its root, which holds the menu.
+    fn whole(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Opened> {
         let (profile, mut layers) = match variant {
             Some(v) => profiles::get_as_variant(db, profile_id, v)?,
             None => profiles::get(db, profile_id)?,
@@ -193,6 +231,8 @@ impl Opened {
             version,
             mod_id: profile.mod_id,
             cover_program,
+            parts: Vec::new(),
+            start: None,
         })
     }
 
@@ -395,7 +435,7 @@ pub fn insight(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Insig
     )?;
     if let Some(id) = &opened.mod_id
         // A launcher's root holds no title screen of its own.
-        && crate::mods::cover_from(db, id)?.is_none()
+        && (!opened.parts.is_empty() || crate::mods::cover_from(db, id)?.is_none())
     {
         insight.new_title = covers::title_changed(
             opened.game,
@@ -404,10 +444,14 @@ pub fn insight(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Insig
             &opened.layers,
         );
     }
-    // A mod's generator takes no level to start.
-    if !opened.worlds
-        && let Some(run) = stored::any_level(opened.game, &opened.layers, opened.own_files)
-    {
+    insight.parts = opened.parts.clone();
+    let run = match opened.parts.is_empty() {
+        // A mod's generator takes no level to start.
+        true if opened.worlds => None,
+        true => stored::any_level(opened.game, &opened.layers, opened.own_files),
+        false => opened.start.clone(),
+    };
+    if let Some(run) = run {
         // Some mods' high scores have no Keen, whom the game can't do without.
         let scores_playable = opened.game.engine == Engine::Galaxy
             && opened
@@ -445,7 +489,7 @@ pub struct SaveLevelName {
 /// The names of the levels the profile's saves can be in, as it is played
 /// now.
 pub fn level_names(db: &Db, profile_id: &str) -> Result<Vec<SaveLevelName>> {
-    let opened = Opened::new(db, profile_id, None)?;
+    let opened = Opened::whole(db, profile_id, None)?;
     let (game, version) = (opened.game, opened.version);
     if game.engine == Engine::Vorticons {
         return Ok(Vec::new());
@@ -454,27 +498,99 @@ pub fn level_names(db: &Db, profile_id: &str) -> Result<Vec<SaveLevelName>> {
     let mut out = names_in(game, opened.recipe(), &dirs, version, None);
     let parts = opened.layers.mod_layer.iter().flat_map(|m| &m.save_dirs);
     for part in parts {
-        // Each part is a whole game in its folder, with a patch file of its own.
         let inside: Vec<PathBuf> = dirs.iter().map(|d| d.join(&part.dir)).collect();
         let inside: Vec<&Path> = inside.iter().map(PathBuf::as_path).collect();
-        let patches: BTreeSet<String> = Files(&inside)
-            .names()
-            .into_iter()
-            .filter(|n| recipe::has_ext(n, "PAT"))
-            .map(|n| n.to_ascii_uppercase())
-            .collect();
-        let recipe = match patches.first() {
-            Some(patch) if patches.len() == 1 => Recipe::Patch {
-                patcher: String::new(),
-                patch: patch.clone(),
-                args: Vec::new(),
-            },
-            Some(_) => continue,
-            None => Recipe::Episode,
-        };
-        out.extend(names_in(game, &recipe, &inside, version, Some(&part.dir)));
+        if let Some(recipe) = part_recipe(game, &Files(&inside)) {
+            out.extend(names_in(game, &recipe, &inside, version, Some(&part.dir)));
+        }
     }
     Ok(out)
+}
+
+/// How a level of the mod's part in the folder `part` starts on its own, past
+/// the mod's menu. `None` where its files are in the profile's `state/`, over
+/// those a launch can change.
+pub fn any_level_in(game: &Game, layers: &Layers, part: &str) -> Option<new_levels::Run> {
+    let dirs = own_dirs(layers, true, false);
+    let (dir, inside) = parts(game, layers, &dirs)
+        .into_iter()
+        .find(|(dir, _)| dir == part)?;
+    let m = inside.mod_layer.as_ref()?;
+    let written = [inside.upper.as_path()];
+    let written = Files(&written);
+    let changed = match &m.recipe {
+        Recipe::Patch { patch, .. } => written.find(patch).is_some(),
+        _ => written.episode_exe(game).is_some(),
+    };
+    if changed || m.files == inside.upper {
+        return None;
+    }
+    let recipe = m.recipe.clone();
+    let mut run = stored::any_level(game, &inside, true)?;
+    run.part = Some((dir, recipe));
+    Some(run)
+}
+
+/// What the whole game in `files`, the folder of a mod's part, runs with: the
+/// one patch file there, if there is any; `None` for several.
+fn part_recipe(game: &Game, files: &Files) -> Option<Recipe> {
+    let names = files.names();
+    let patches: BTreeSet<String> = names
+        .iter()
+        .filter(|n| recipe::has_ext(n, "PAT"))
+        .map(|n| n.to_ascii_uppercase())
+        .collect();
+    let patcher = names
+        .into_iter()
+        .find(|n| recipe::patcher_game(n) == Some(game.id.as_str()));
+    match patches.first() {
+        Some(patch) if patches.len() == 1 => Some(Recipe::Patch {
+            patcher: patcher.unwrap_or_default(),
+            patch: patch.clone(),
+            args: Vec::new(),
+        }),
+        Some(_) => None,
+        None => Some(Recipe::Episode),
+    }
+}
+
+/// The parts of a mod whose own menu starts whole games in folders of their
+/// own, the index entry's `saveDirs`, each by its folder and as a mod by
+/// itself. Empty for a mod whose recipe tells what it runs from `dirs`, its
+/// files. A part without a program is left out: Revival of Bliss's epilogue
+/// is only written by its menu, into the profile's `state/`, once the
+/// password is entered.
+fn parts(game: &Game, layers: &Layers, dirs: &[&Path]) -> Vec<(String, Layers)> {
+    let Some(m) = &layers.mod_layer else {
+        return Vec::new();
+    };
+    if m.save_dirs.is_empty() || !targets(game, &m.recipe, &Files(dirs)).is_empty() {
+        return Vec::new();
+    }
+    let part = |dir: &str| {
+        let upper = layers.upper.join(dir);
+        [m.files.join(dir), upper.clone()]
+            .into_iter()
+            .find_map(|files| {
+                let own = [files.as_path()];
+                let own = Files(&own);
+                own.episode_exe(game)?;
+                Some(Layers {
+                    lower: None,
+                    upper: upper.clone(),
+                    mod_layer: Some(profiles::ModLayer {
+                        recipe: part_recipe(game, &own)?,
+                        files,
+                        base: None,
+                        save_dirs: Vec::new(),
+                    }),
+                })
+            })
+    };
+    m.save_dirs
+        .iter()
+        .filter_map(|d| Some((d.dir.clone(), part(&d.dir)?)))
+        .collect()
 }
 
 /// The names of the levels `recipe` plays from `dirs`. A launcher may name
@@ -671,6 +787,7 @@ fn read(
         known_patches,
         other_patches,
         tool: run.patch.as_deref().and_then(tool),
+        parts: Vec::new(),
     })
 }
 
@@ -1157,6 +1274,65 @@ mod tests {
     use crate::profiles::ModLayer;
     use crate::source::testutil::write_folder;
 
+    /// As Revival of Bliss: a menu in the root starts whole games in folders,
+    /// one of which it only writes into `state/` once it's unlocked.
+    #[test]
+    fn whole_games_in_folders_are_parts() {
+        let tmp = tempfile::tempdir().unwrap();
+        let own: [(&str, &[u8]); 6] = [
+            ("PLAY.BAT", b"MKLAUNCH.EXE"),
+            ("MKLAUNCH.EXE", b"MZ"),
+            ("KEEN/KEEN4E.EXE", b"MZ"),
+            ("KEEN/CK4PATCH.EXE", b"MZ"),
+            ("KEEN/A.PAT", b"%ext ck4"),
+            ("CRAIG/KEEN4E.EXE", b"MZ"),
+        ];
+        let mut layers = layers(tmp.path(), &own, &[], "");
+        layers.lower = None;
+        layers.upper = tmp.path().join("state");
+        let m = layers.mod_layer.as_mut().unwrap();
+        m.recipe = Recipe::Batch {
+            file: "PLAY.BAT".into(),
+        };
+        m.save_dirs = ["KEEN", "CRAIG", "FUTURE"]
+            .map(|dir| crate::mod_index::SaveDir {
+                dir: dir.into(),
+                name: dir.into(),
+                old_root: false,
+                translations: BTreeMap::new(),
+            })
+            .into();
+        let game = catalog::game("keen4").unwrap();
+        let root = tmp.path().join("own");
+        let found = |layers: &Layers| -> Vec<(String, PathBuf, Recipe)> {
+            parts(game, layers, &[&root])
+                .into_iter()
+                .map(|(dir, l)| (dir, l.mod_layer.unwrap()))
+                .map(|(dir, m)| (dir, m.files, m.recipe))
+                .collect()
+        };
+        let patched = Recipe::Patch {
+            patcher: "CK4PATCH.EXE".into(),
+            patch: "A.PAT".into(),
+            args: Vec::new(),
+        };
+        let mut expected = vec![
+            ("KEEN".to_string(), root.join("KEEN"), patched),
+            ("CRAIG".to_string(), root.join("CRAIG"), Recipe::Episode),
+        ];
+        assert_eq!(found(&layers), expected);
+        let epilogue = layers.upper.join("FUTURE");
+        write_folder(&epilogue, &[("KEEN4E.EXE", b"MZ")]);
+        expected.push(("FUTURE".into(), epilogue, Recipe::Episode));
+        assert_eq!(found(&layers), expected);
+        // Its files are the player's, over those a start could change.
+        assert!(any_level_in(game, &layers, "FUTURE").is_none());
+        // A mod that says what it runs has none.
+        layers.mod_layer.as_mut().unwrap().recipe = Recipe::Episode;
+        write_folder(&root, &[("KEEN4E.EXE", b"MZ")]);
+        assert_eq!(found(&layers), []);
+    }
+
     /// As Keen Meets the Meats: the patcher loads the map header table and
     /// the tile properties from files, over those of the game.
     #[test]
@@ -1549,6 +1725,8 @@ mod tests {
             version: None,
             mod_id: Some("mod".into()),
             cover_program: None,
+            parts: Vec::new(),
+            start: None,
         };
         assert_eq!(opened.level_numbers(), listed);
         let counted: Vec<u8> = opened.program().unwrap().levels.into_keys().collect();

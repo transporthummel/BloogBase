@@ -1207,6 +1207,12 @@ export type Insight = {
 	otherPatches: number,
 	/**  The tool that wrote the patch file, "Abiathar 2.11.3". */
 	tool?: string | null,
+	/**
+	 *  The folders of the whole games a mod's own menu starts, those that are
+	 *  there: this is the first one's, or the one asked for as a variant.
+	 *  Empty for all other mods.
+	 */
+	parts: string[],
 };
 
 export type Install = {
@@ -1398,6 +1404,11 @@ export type LevelStart = {
 	difficulty?: LevelDifficulty | null,
 	/**  Keen 1: Keen has the pogo. */
 	pogo?: boolean,
+	/**
+	 *  The folder of the whole game it is in, where a mod's own menu starts
+	 *  several.
+	 */
+	part?: string | null,
 };
 
 /**  A level, small. */

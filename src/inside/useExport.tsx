@@ -1,16 +1,18 @@
 import { useMutation } from "@tanstack/react-query";
 import { open } from "@tauri-apps/plugin-dialog";
 import { FolderOutput } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import type { Profile } from "../bindings";
 import { useGames } from "../catalog";
 import { errorMessage } from "../errors";
 import { useMods } from "../library/queries";
+import { folderName } from "../profile/saves";
 import { variantName } from "../profile/variants";
 import { useWorlds, worldName } from "../profile/worlds";
 import { Button } from "../ui/Button";
 import { Notice } from "../ui/Notice";
+import { PartShown } from "./part";
 
 /**
  * Exports something of a game or mod into a folder named after it in the one
@@ -75,6 +77,7 @@ export function useExport<T extends { folder: string }>(
 function useFolderName(profile: Profile): string | null {
   const { i18n } = useTranslation();
   const t = i18n.getFixedT("en");
+  const part = useContext(PartShown);
   const isMod = profile.modId !== null;
   const games = useGames();
   const mods = useMods({ enabled: isMod });
@@ -91,6 +94,7 @@ function useFolderName(profile: Profile): string | null {
   const details = [
     version,
     profile.activeVariant && variantName(profile.activeVariant, "en"),
+    part && folderName(profile.saveDirs, part, "en"),
     // The seed even where the player gave the world a name.
     world && worldName(t, world.seed === null ? world : { ...world, name: null }),
   ].filter(Boolean);

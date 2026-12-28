@@ -71,7 +71,7 @@ pub enum LevelDifficulty {
 }
 
 /// The level a run starts, picked by the player.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelStart {
     pub level: u8,
@@ -81,10 +81,14 @@ pub struct LevelStart {
     /// Keen 1: Keen has the pogo.
     #[serde(default)]
     pub pogo: bool,
+    /// The folder of the whole game it is in, where a mod's own menu starts
+    /// several.
+    #[serde(default)]
+    pub part: Option<String>,
 }
 
 /// How a launch plays only a level pack's new levels.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Start {
     /// Keen 1-3: the world map with the others done.
     World,
@@ -97,6 +101,9 @@ pub enum Start {
 pub struct Run {
     pub shown: NewLevels,
     how: How,
+    /// The folder of the mod it plays in, and what runs there; `None` for the
+    /// drive root and the mod's recipe.
+    pub part: Option<(String, Recipe)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -350,6 +357,7 @@ fn entry_with(
     Some(Run {
         shown: one_of(entry.levels()),
         how: How::Entry(entry),
+        part: None,
     })
 }
 
@@ -364,6 +372,7 @@ fn dreams_with(
     Some(Run {
         shown: one_of(dreams::Entry::levels()),
         how: How::Dreams(entry),
+        part: None,
     })
 }
 
@@ -400,6 +409,7 @@ fn any_level_with(
                 .scores
                 .map(|p| (galaxy::high_scores(&game.id) as u8, p)),
         },
+        part: None,
     })
 }
 
@@ -426,6 +436,7 @@ fn galaxy_plan(
             number: offer.number,
             scores: None,
         },
+        part: None,
     })
 }
 
@@ -583,6 +594,7 @@ fn plan_with(
             pogo,
             start: start.map(|(spot, _)| spot),
         }),
+        part: None,
     })
 }
 
@@ -641,6 +653,10 @@ fn pogo_patch(
 
 /// Writes `run` into `dir`, the launch's disposable copy of the files.
 pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, run: &Run) -> Result<()> {
+    let (recipe, dir) = match &run.part {
+        Some((part, recipe)) => (recipe, &*dir.join(part)),
+        None => (recipe, dir),
+    };
     let dirs = [dir];
     let files = Files(&dirs);
     let run = match &run.how {
