@@ -766,6 +766,9 @@ impl Run {
             .as_deref()
             .map(|text| galaxy::directives(text, version))
             .unwrap_or_default();
+        if let (Engine::Dreams, Some(image)) = (game.engine, &mut image) {
+            write_dreams_tables(image, &directives, files);
+        }
         Run {
             own_program: patch.is_none() && !episode,
             image,
@@ -784,9 +787,7 @@ impl Run {
 
     /// The first word after the directive `name`.
     fn named(&self, name: &str) -> Option<String> {
-        let (_, rest) = self.directives.iter().find(|(n, _)| n == name)?;
-        let word = tokens(rest).into_iter().next()?;
-        Some(word.trim_matches('"').to_string())
+        named_in(&self.directives, name)
     }
 
     fn count(&self, name: &str) -> u32 {
@@ -985,6 +986,36 @@ fn all_maps(maps: &Maps) -> AllMaps {
         .collect()
 }
 
+/// The first word after the directive `name`.
+fn named_in(directives: &[(String, String)], name: &str) -> Option<String> {
+    let (_, rest) = directives.iter().find(|(n, _)| n == name)?;
+    let word = tokens(rest).into_iter().next()?;
+    Some(word.trim_matches('"').to_string())
+}
+
+/// Writes the files `%maphead` and `%tileinfo` name into Keen Dreams' load
+/// image, where the patcher does: the map header table over the game's own,
+/// the tile properties after it.
+fn write_dreams_tables(image: &mut [u8], directives: &[(String, String)], files: &Files) {
+    let read = |name| fs::read(files.find(&named_in(directives, name)?)?).ok();
+    let tables = [
+        (0, read("maphead")),
+        (titlemap::MAP_HEAD_LEN, read("tileinfo")),
+    ];
+    if tables.iter().all(|(_, table)| table.is_none()) {
+        return;
+    }
+    let Some(head) = dreams_data(files).and_then(|maps| titlemap::head_at(image, &maps)) else {
+        return;
+    };
+    for (after, table) in tables {
+        let Some(table) = table else { continue };
+        if let Some(to) = image.get_mut(head + after..head + after + table.len()) {
+            to.copy_from_slice(&table);
+        }
+    }
+}
+
 fn dreams_data(files: &Files) -> Option<Vec<u8>> {
     ["KDREAMS.MAP", "GAMEMAPS.KDR"]
         .iter()
@@ -1125,6 +1156,41 @@ mod tests {
     use crate::new_levels::map::tests::map_file;
     use crate::profiles::ModLayer;
     use crate::source::testutil::write_folder;
+
+    /// As Keen Meets the Meats: the patcher loads the map header table and
+    /// the tile properties from files, over those of the game.
+    #[test]
+    fn tables_a_keen_dreams_patch_loads() {
+        let tmp = tempfile::tempdir().unwrap();
+        // The game's table has a map at 8, the mod's at 20.
+        let head = |at: i32| {
+            let mut head = vec![0u8; titlemap::MAP_HEAD_LEN];
+            head[..2].copy_from_slice(&[0xCD, 0xAB]);
+            head[2..6].copy_from_slice(&at.to_le_bytes());
+            head
+        };
+        write_folder(
+            tmp.path(),
+            &[
+                ("KDREAMS.MAP", &[0; 64]),
+                ("MAPHEAD.KDR", &head(20)),
+                ("NEW.TLI", &[7; 10]),
+            ],
+        );
+        let dirs = [tmp.path()];
+        let files = Files(&dirs);
+        let game = [vec![0x55; 16], head(8), vec![1; 20]].concat();
+        let patched = |patch: &str| {
+            let mut image = game.clone();
+            write_dreams_tables(&mut image, &galaxy::directives(patch, "1.13"), &files);
+            image
+        };
+        assert_eq!(
+            patched("%ext kdr\n%version 1.13\n%maphead MAPHEAD.KDR\n%tileinfo NEW.TLI # own\n"),
+            [vec![0x55; 16], head(20), vec![7; 10], vec![1; 10]].concat()
+        );
+        assert_eq!(patched("%ext kdr\n%maphead GONE.KDR\n"), game);
+    }
 
     #[test]
     fn levels_the_world_map_leads_to() {

@@ -391,7 +391,8 @@ fn title_plane(fill: u16, tile: u16) -> Vec<u8> {
         vec![0xABCD, 32 * 19 - 3 * 32 - 7, fill],
     ]
     .concat();
-    let mut rlew = (words.len() as u16 * 2 + 2).to_le_bytes().to_vec();
+    // The size it expands to comes first.
+    let mut rlew = (32u16 * 19 * 2).to_le_bytes().to_vec();
     rlew.extend(words.iter().flat_map(|w| w.to_le_bytes()));
     let mut plane = (rlew.len() as u16).to_le_bytes().to_vec();
     plane.extend(byte_code(&rlew));
@@ -462,6 +463,32 @@ fn title_map_draws_ega_tiles_with_their_masks() {
     let image = draw(&blue, &[mask, vec![0; 128]].concat());
     let at = |x: usize, y: usize| image.pixels[y * 320 + x];
     assert_eq!((at(8, 4), at(8, 11), at(8, 12), at(7, 12)), (1, 1, 0, 1));
+}
+
+/// Mods that patch the Huffman step out of Keen Dreams store the maps
+/// without it; the dictionary is still in the executable.
+#[test]
+fn maps_stored_without_huffman_codes() {
+    let (_, coded, exe) = title_map_game(&[0; 128], &[0; 160]);
+    let expected = keen_graphics::titlemap::maps(&exe, &coded).unwrap();
+    assert_eq!(expected.len(), 1);
+    // The code turns the bits of each byte around: do that again to the
+    // planes, after their sizes, and to the header.
+    let mut plain = coded.clone();
+    let size = |at: usize| usize::from(u16::from_le_bytes([coded[at], coded[at + 1]]));
+    let second = 8 + 2 + size(8);
+    let header = second + 2 + size(second);
+    for part in [10..second, second + 2..header, header..coded.len()] {
+        plain[part.clone()].copy_from_slice(&byte_code(&coded[part]));
+    }
+    assert_ne!(plain, coded);
+    assert_eq!(
+        keen_graphics::titlemap::maps(&exe, &plain).unwrap(),
+        expected
+    );
+    // Not one whose plane is of another size than the map.
+    plain[header + 18] = 31;
+    assert!(keen_graphics::titlemap::maps(&exe, &plain).is_err());
 }
 
 #[test]

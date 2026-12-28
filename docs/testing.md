@@ -233,9 +233,8 @@ Reads every game and mod in `.local/dev-data` as the "What's inside?" page does
 (`src-tauri/src/insight/report.rs`) and prints how many levels each has and how
 many can be started on their own (Keen 1-6) and are new or changed,
 those with the fewest first. None may fail, and it
-takes seconds. Look at those with 0 levels: as of 2026-12-21 that's Revival of
-Bliss, whose root holds only a launcher, Keen Meets the Meats and The Grand
-Intelligence Gold.
+takes seconds. Look at those with 0 levels: as of 2026-12-28 that's only
+Revival of Bliss, whose root holds only a launcher.
 
 It also draws the first levels and says how many percent of the background
 and foreground tiles the levels use don't exist. More than a few mean the

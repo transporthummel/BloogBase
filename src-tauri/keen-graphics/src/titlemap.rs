@@ -110,15 +110,25 @@ fn foreground(graph: &EgaGraph, tile: u16, cga: bool) -> Result<(Vec<u8>, Vec<u8
     Ok((mask, tile_pixels(over, cga)?))
 }
 
+/// How the maps may be stored: plain, as mods do that patch the Huffman step
+/// out of the game and leave its dictionary there, else by a dictionary in
+/// `image`. Plain comes first, as only plain maps pass for it.
+fn codings(image: &[u8]) -> impl Iterator<Item = Option<Dictionary>> {
+    std::iter::once(None).chain(
+        (0..image.len())
+            .filter_map(|at| Dictionary::parse(&image[at..]).ok())
+            .map(Some),
+    )
+}
+
 /// The title map of `maps`, read with the header table and dictionary in
 /// `image`. Neither has a mark, so the proof is a map that decodes.
 fn find_map(image: &[u8], maps: &[u8]) -> Result<Map, Error> {
     let header = heads(image, maps)
         .find_map(|head| map_header(head, maps, TITLE_MAP))
         .ok_or(Error::Format("MAPHEAD not found in the executable"))?;
-    (0..image.len())
-        .filter_map(|at| Dictionary::parse(&image[at..]).ok())
-        .find_map(|dict| read_map(header, maps, &dict))
+    codings(image)
+        .find_map(|dict| read_map(header, maps, dict.as_ref()))
         .ok_or(Error::Format("MAPDICT not found in the executable"))
 }
 
@@ -128,12 +138,16 @@ pub fn maps(image: &[u8], maps: &[u8]) -> Result<Vec<(usize, Map)>, Error> {
     let (head, first) = heads(image, maps)
         .find_map(|head| Some((head, (0..100).find_map(|n| map_header(head, maps, n))?)))
         .ok_or(Error::Format("MAPHEAD not found in the executable"))?;
-    let dict = (0..image.len())
-        .filter_map(|at| Dictionary::parse(&image[at..]).ok())
-        .find(|dict| read_map(first, maps, dict).is_some())
+    let dict = codings(image)
+        .find(|dict| read_map(first, maps, dict.as_ref()).is_some())
         .ok_or(Error::Format("MAPDICT not found in the executable"))?;
     Ok((0..100)
-        .filter_map(|n| Some((n, read_map(map_header(head, maps, n)?, maps, &dict)?)))
+        .filter_map(|n| {
+            Some((
+                n,
+                read_map(map_header(head, maps, n)?, maps, dict.as_ref())?,
+            ))
+        })
         .collect())
 }
 
@@ -171,8 +185,12 @@ fn map_header<'a>(head: &[u8], maps: &'a [u8], n: usize) -> Option<&'a [u8]> {
     (start > 0).then(|| maps.get(start..))?
 }
 
-fn read_map(header: &[u8], maps: &[u8], dict: &Dictionary) -> Option<Map> {
-    let header = dict.decode(header, MAP_HEADER_LEN).ok()?;
+/// The map whose header starts `header`, stored plain without a `dict`.
+fn read_map(header: &[u8], maps: &[u8], dict: Option<&Dictionary>) -> Option<Map> {
+    let header = match dict {
+        Some(dict) => dict.decode(header, MAP_HEADER_LEN).ok()?,
+        None => header.get(..MAP_HEADER_LEN)?.to_vec(),
+    };
     let word = |at: usize| usize::from(u16::from_le_bytes([header[at], header[at + 1]]));
     let long = |at: usize| u32::from_le_bytes(header[at..at + 4].try_into().expect("4 bytes"));
     let (width, height) = (word(18), word(20));
@@ -183,9 +201,15 @@ fn read_map(header: &[u8], maps: &[u8], dict: &Dictionary) -> Option<Map> {
         let start = long(i * 4) as usize;
         let data = maps.get(start..start.checked_add(word(12 + i * 2))?)?;
         let (size, data) = data.split_first_chunk::<2>()?;
-        let expanded = dict
-            .decode(data, usize::from(u16::from_le_bytes(*size)))
-            .ok()?;
+        let size = usize::from(u16::from_le_bytes(*size));
+        let Some(dict) = dict else {
+            // Its size, and that of the plane it expands to, have to be right.
+            let (expanded, runs) = data.split_first_chunk::<2>()?;
+            let fits = data.len() == size
+                && usize::from(u16::from_le_bytes(*expanded)) == width * height * 2;
+            return fits.then(|| rlew_expand(runs, width * height))?;
+        };
+        let expanded = dict.decode(data, size).ok()?;
         rlew_expand(expanded.get(2..)?, width * height)
     };
     let name = header[22..].split(|&b| b == 0).next().unwrap_or_default();
