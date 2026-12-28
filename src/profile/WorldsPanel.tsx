@@ -17,7 +17,8 @@ import { Notice } from "../ui/Notice";
 import { RelativeTime } from "../ui/RelativeTime";
 import { usePlayChoices } from "./playChoices";
 import { refreshProfileFiles } from "./refresh";
-import { optionsSummary, useWorlds, worldName, worldsKey } from "./worlds";
+import { WorldDetails } from "./WorldDetails";
+import { useWorlds, worldName, worldsKey } from "./worlds";
 
 /**
  * The worlds a mod that generates its levels has kept (§9.6): favourites
@@ -109,9 +110,6 @@ export function WorldsPanel({
       <ul className="grid gap-2 @6xl:grid-cols-2">
         {data?.worlds.map((w) => {
           const name = worldName(t, w);
-          const options = optionsSummary(data.definition, w, i18n.language);
-          // Named after its seed, the name says it already.
-          const seed = w.name !== null ? w.seed : null;
           return (
             <li key={w.id}>
               <Card className="flex flex-wrap items-center gap-3 p-3">
@@ -145,17 +143,7 @@ export function WorldsPanel({
                     )}
                     {w.active && <Badge>{t("worlds.playing")}</Badge>}
                   </h2>
-                  {(seed !== null || options.length > 0) && (
-                    <p className="text-xs text-muted">
-                      {seed !== null && (
-                        <>
-                          {t("worlds.seed")}: <span className="select-text">{seed}</span>
-                        </>
-                      )}
-                      {seed !== null && options.length > 0 && " · "}
-                      {options.join(" · ")}
-                    </p>
-                  )}
+                  <WorldDetails definition={data.definition} world={w} />
                   <p className="text-xs text-muted">
                     {t("worlds.firstStart", { date: formatDate(i18n.language, w.createdAt) })}
                     {" · "}

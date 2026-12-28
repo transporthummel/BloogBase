@@ -82,7 +82,7 @@ function open(
   });
   vi.mocked(commands.profileInsight).mockResolvedValue({ status: "ok", data: insight });
   vi.mocked(commands.insightThumbnails).mockResolvedValue({ status: "ok", data: thumbnails });
-  render(
+  return render(
     <QueryClientProvider client={new QueryClient()}>
       <InsidePage profileId={profile.id} />
     </QueryClientProvider>,
@@ -163,6 +163,34 @@ test("levels show a small picture once it's drawn", async () => {
   expect(screen.getByRole("button", { name: /Level 1/ }).querySelector("img")).toBeNull();
 });
 
+test("the current world is in the heading, with what it was made with", async () => {
+  const world = { id: 6, name: "Mine", seed: 666, options: { startammo: 15 } };
+  const worlds = (more: object) =>
+    vi.mocked(commands.profileWorlds).mockResolvedValue({
+      status: "ok",
+      data: {
+        definition: { options: [{ id: "startammo", type: "number", label: { en: "Ammo" } }] },
+        active: 6,
+        worlds: [
+          { id: 5, name: "Other", seed: 5, options: {} },
+          { ...world, ...more },
+        ],
+      } as unknown as ProfileWorlds,
+    });
+  const heading = () => screen.findByRole("heading", { level: 1 });
+  const shown = { ...empty, levels: [level(1)] };
+  worlds({});
+  const { unmount } = open(shown, false, [], { label: "Random", worlds: true });
+  await waitFor(async () => expect(await heading()).toHaveTextContent("Random (Mine)"));
+  expect((await screen.findByText("666")).closest("p")).toHaveTextContent("Seed: 666 · Ammo: 15");
+  unmount();
+  // Named after its seed, the heading says it already.
+  worlds({ name: null });
+  open(shown, false, [], { label: "Random", worlds: true });
+  await waitFor(async () => expect(await heading()).toHaveTextContent("Random (Seed 666)"));
+  expect(await screen.findByText("Ammo: 15")).toBeVisible();
+});
+
 test("exports the pictures of all levels into a folder named after the mod", async () => {
   vi.mocked(commands.listMods).mockResolvedValue({
     status: "ok",
@@ -170,7 +198,11 @@ test("exports the pictures of all levels into a folder named after the mod", asy
   });
   vi.mocked(commands.profileWorlds).mockResolvedValue({
     status: "ok",
-    data: { active: 6, worlds: [{ id: 6, name: "Mine", seed: 666 }] } as ProfileWorlds,
+    data: {
+      definition: {},
+      active: 6,
+      worlds: [{ id: 6, name: "Mine", seed: 666, options: {} }],
+    } as unknown as ProfileWorlds,
   });
   vi.mocked(commands.exportLevelPictures).mockResolvedValue({
     status: "ok",
@@ -190,7 +222,7 @@ test("exports the pictures of all levels into a folder named after the mod", asy
   });
   const button = await screen.findByRole("button", { name: "Export level pictures…" });
   await waitFor(() => expect(button).toBeEnabled());
-  expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Random (Easy)");
+  expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Random (Easy, Mine)");
   // Calling the folder dialog off exports nothing.
   vi.mocked(openDialog).mockResolvedValueOnce(null);
   await userEvent.click(button);
@@ -220,7 +252,11 @@ test("exports have English names in the German app too", async () => {
     vi.mocked(commands.listMods).mockResolvedValue({ status: "ok", data: [{ id: "m" } as Mod] });
     vi.mocked(commands.profileWorlds).mockResolvedValue({
       status: "ok",
-      data: { active: 2, worlds: [{ id: 2, name: null, seed: null }] } as ProfileWorlds,
+      data: {
+        definition: {},
+        active: 2,
+        worlds: [{ id: 2, name: null, seed: null, options: {} }],
+      } as unknown as ProfileWorlds,
     });
     vi.mocked(commands.exportLevelPictures).mockResolvedValue({
       status: "ok",

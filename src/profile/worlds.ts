@@ -14,6 +14,12 @@ export function useWorlds(profile: Pick<Profile, "id" | "worlds">) {
   });
 }
 
+/** The current world of a mod that generates its levels. */
+export function useActiveWorld(profile: Pick<Profile, "id" | "worlds">): World | undefined {
+  const { data } = useWorlds(profile);
+  return data?.worlds.find((w) => w.id === data.active);
+}
+
 /** The player's name for a world, else its seed, else its number. */
 export function worldName(t: TFunction, world: Pick<World, "id" | "name" | "seed">): string {
   if (world.name) return world.name;

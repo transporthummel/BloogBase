@@ -19,6 +19,8 @@ import { useProfiles } from "../library/queries";
 import { scroller } from "../library/scroll";
 import { folderName } from "../profile/saves";
 import { variantName } from "../profile/variants";
+import { WorldDetails } from "../profile/WorldDetails";
+import { useActiveWorld, useWorlds, worldName } from "../profile/worlds";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
 import { Disclosure } from "../ui/Disclosure";
@@ -92,11 +94,7 @@ export function InsidePage({ profileId }: { profileId: string }) {
         <ArrowLeft className="size-4" aria-hidden />
         {t("common.back")}
       </Link>
-      <PageHeader
-        title={
-          variant ? `${profile.label} (${variantName(variant, i18n.language)})` : profile.label
-        }
-      />
+      <Header profile={profile} />
       {part && parts.length > 1 ? (
         <Tabs
           tabs={parts.map((id) => ({
@@ -113,6 +111,22 @@ export function InsidePage({ profileId }: { profileId: string }) {
         contents
       )}
     </>
+  );
+}
+
+/** The name, with the variant and the current world in brackets. */
+function Header({ profile }: { profile: Profile }) {
+  const { t, i18n } = useTranslation();
+  const variant = profile.activeVariant;
+  const world = useActiveWorld(profile);
+  const details = [
+    variant && variantName(variant, i18n.language),
+    world && worldName(t, world),
+  ].filter(Boolean);
+  return (
+    <PageHeader
+      title={details.length > 0 ? `${profile.label} (${details.join(", ")})` : profile.label}
+    />
   );
 }
 
@@ -208,6 +222,8 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
 /** What matters most, at a glance. */
 function Summary({ profile, insight }: { profile: Profile; insight: Insight }) {
   const { t } = useTranslation();
+  const definition = useWorlds(profile).data?.definition;
+  const world = useActiveWorld(profile);
   const levels = insight.levels.filter((l) => l.kind === "level");
   const own = levels.filter((l) => l.change === "new" || l.change === "changed").length;
   const compared = levels.some((l) => l.change !== null);
@@ -235,6 +251,11 @@ function Summary({ profile, insight }: { profile: Profile; insight: Insight }) {
           <li key={fact}>{fact}</li>
         ))}
       </ul>
+      {definition && world && (
+        <div className="w-full">
+          <WorldDetails definition={definition} world={world} />
+        </div>
+      )}
     </Card>
   );
 }

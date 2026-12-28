@@ -9,7 +9,7 @@ import { errorMessage } from "../errors";
 import { useMods } from "../library/queries";
 import { folderName } from "../profile/saves";
 import { variantName } from "../profile/variants";
-import { useWorlds, worldName } from "../profile/worlds";
+import { useActiveWorld, useWorlds, worldName } from "../profile/worlds";
 import { Button } from "../ui/Button";
 import { Notice } from "../ui/Notice";
 import { PartShown } from "./part";
@@ -82,6 +82,7 @@ function useFolderName(profile: Profile): string | null {
   const games = useGames();
   const mods = useMods({ enabled: isMod });
   const worlds = useWorlds(profile);
+  const world = useActiveWorld(profile);
   if ((isMod ? mods : games).isPending || (profile.worlds && worlds.isPending)) return null;
 
   const mod = mods.data?.find((m) => m.id === profile.modId);
@@ -90,7 +91,6 @@ function useFolderName(profile: Profile): string | null {
     ? mod?.version && (/^\d/.test(mod.version) ? `v${mod.version}` : mod.version)
     : (game?.versions.find((v) => v.id === profile.versionId)?.label ??
       t("library.unknownVersion"));
-  const world = worlds.data?.worlds.find((w) => w.id === worlds.data?.active);
   const details = [
     version,
     profile.activeVariant && variantName(profile.activeVariant, "en"),
