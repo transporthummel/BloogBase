@@ -134,8 +134,9 @@ impl<'a> EgaGraph<'a> {
             Some(dict) => self
                 .stored_chunk(n)
                 .is_ok_and(|raw| raw.len() == len || ends_there(dict, raw, len)),
-            // There may be chunks between the two that no slot names.
-            None => end > start && (end - start) % len == 0,
+            // There may be chunks between the two that no slot names. Foray
+            // in the Forest keeps the byte the packer adds.
+            None => end > start && (end - start) % len <= 1,
         })
     }
 

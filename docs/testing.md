@@ -258,9 +258,9 @@ some, check their bytes against the releases in `.local/games/versions`:
 cargo test --lib insight::patches -- --ignored
 ```
 
-"NO TILES" gives the reason they can't be read: as of 2026-12-21 only for
-Foray in the Forest, a source mod with its own numbers of tiles. How Bleen Saved Kwanzaa misses 100 %, as
-only its level 2 was made.
+"NO TILES" gives the reason they can't be read: as of 2026-12-28 there are
+none. A source mod may have its own numbers of tiles, as Foray in the Forest
+does. How Bleen Saved Kwanzaa misses 100 %, as only its level 2 was made.
 
 To look at the levels as "Export level pictures…" writes them, empty and with
 sprites, name profile ids and a folder. Keen and enemies must stand on the

@@ -884,7 +884,9 @@ fn tile_layouts(game: &Game) -> &'static [Layout] {
         "keen4" => {
             &const {
                 [
-                    // Source mods: Keen Dreams Gold Edition, Atroxian Realm.
+                    // Source mods: Foray in the Forest, Keen Dreams Gold
+                    // Edition, Atroxian Realm.
+                    layout(&[], 3168, 3780),
                     layout(&[], 1440, 1206),
                     layout(&[], 1386, 3214),
                     // 1.0 and 1.1, later ones, the special demo.

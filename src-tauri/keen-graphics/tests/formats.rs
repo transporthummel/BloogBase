@@ -813,3 +813,38 @@ fn tiles_follow_the_sprites_or_stay_where_the_release_has_them() {
         assert!(Tiles::from_graph(&graph, &other).is_err());
     }
 }
+
+/// As in Foray in the Forest: not packed, but each chunk with the byte the
+/// packer adds.
+#[test]
+fn unpacked_tiles_may_keep_the_packers_byte() {
+    let sized = |data: &[u8]| [&(data.len() as u32).to_le_bytes()[..], data, &[0]].concat();
+    let chunks = [
+        sized(&[1, 0, 1, 0]),
+        sized(&[1, 0, 1, 0]),
+        sized(&[0; 18]),
+        sized(&[1; 4]),
+        sized(&[2; 5]),
+        sized(&[3; 5]),
+        vec![0; 7],
+        vec![0; 9],
+        vec![0xFF; 129],
+        vec![0; 129],
+        [vec![0; 32], vec![0xFF; 129]].concat(),
+        Vec::new(),
+    ];
+    let (mut graph, mut head) = (Vec::new(), Vec::new());
+    for chunk in chunks {
+        head.extend(&(graph.len() as u32).to_le_bytes()[..3]);
+        graph.extend(chunk);
+    }
+    let graph = EgaGraph::from_files(&graph, &head, 3, None, &[]).unwrap();
+    let layout = |background, foreground| Layout {
+        starts: &[],
+        background,
+        foreground,
+    };
+    let tiles = Tiles::from_graph(&graph, &[layout(1, 2), layout(2, 1)]).unwrap();
+    assert_eq!(tiles.background, [Some([15; 256]), Some([0; 256])]);
+    assert_eq!(tiles.foreground, [Some([15; 256])]);
+}
