@@ -19,7 +19,6 @@ use keen_graphics::maps::{Level, Maps};
 use super::{Patch, Stack, extension};
 use crate::catalog::Game;
 use crate::custom_patches::{self, CustomStatus};
-use crate::detect::sha256_hex;
 use crate::patchfile::{Files, apply_writes, tokens, without_comments};
 use crate::recipe::Recipe;
 
@@ -399,9 +398,15 @@ const RELEASES: &[Release] = &[
     ),
 ];
 
+/// Whether the table has a release with this hash.
+#[cfg(test)]
+pub(super) fn knows(image: &str) -> bool {
+    RELEASES.iter().any(|r| r.image == image)
+}
+
 /// The release of `game` whose load image `image` is.
 pub fn identify(game: &str, image: &[u8]) -> Option<&'static Release> {
-    let hash = sha256_hex(image);
+    let hash = super::image_hash(image);
     RELEASES.iter().find(|r| r.game == game && r.image == hash)
 }
 
@@ -1655,7 +1660,7 @@ pub(crate) mod tests {
                 let hex = |at: Option<usize>| at.map_or("?".into(), |a| format!("{a:#X}"));
                 missing.push(format!(
                     "    // {folder}\n    release(\"{game}\", \"{}\", {version:?}, {}, {}, {}),",
-                    sha256_hex(&image),
+                    crate::detect::sha256_hex(&image),
                     hex(<[usize; 1]>::try_from(exit).ok().map(|[e]| e)),
                     hex(find_maphead(&image, &gamemaps)),
                     hex(find_names(&image, first)),

@@ -27,7 +27,7 @@ use self::reach::Walk;
 use self::release::{DoneCode, Release};
 use crate::catalog::Game;
 use crate::custom_patches::{self, CustomStatus};
-use crate::detect;
+use crate::detect::{self, sha256_hex};
 use crate::error::Result;
 use crate::patchfile::{Files, Target, apply_writes, change_exe, targets, tokens, with_lines};
 use crate::recipe::Recipe;
@@ -256,6 +256,31 @@ pub fn plan(game: &Game, recipe: &Recipe, stack: &Stack) -> Option<Run> {
     plan_with(game, recipe, stack, &|game, image| {
         release::identify(game, image).copied()
     })
+}
+
+/// Programs mods bring that are a release but for a few texts, by the SHA-256
+/// of their load image, and that of the release: the code and the places of
+/// everything are the same.
+const REWORDED: &[(&str, &str)] = &[
+    // Birdman: three texts of Keen 4 v1.4, and a line end after it all
+    (
+        "90c66ee5fab2df27a539c3b104f41b688a4edabde338ddf1d20045d3da766198",
+        "7b07ca9bc0784ef094fc4f1295613a9734ff0fe8480a66613079bb3bbf98929a",
+    ),
+    // The Search for the Sentinel: "TO BE CONTINUED...." of Keen 1 v1.31
+    (
+        "f9cd634f0af45b350aeaa658e4b1c00e4abdb4a564912e1d8bb59069d76e9abb",
+        "f2a38bf36ac19dba85fd6335b1c9fc0dea0a15647a3b0c0257f109c10df3400a",
+    ),
+];
+
+/// The SHA-256 of the load image `image` as the tables of releases have it.
+fn image_hash(image: &[u8]) -> String {
+    let hash = sha256_hex(image);
+    REWORDED
+        .iter()
+        .find(|(own, _)| *own == hash)
+        .map_or(hash, |(_, release)| (*release).to_string())
 }
 
 /// The load image of the one program `recipe` runs from `files`, and its
@@ -694,6 +719,19 @@ mod tests {
 
     fn keen1() -> &'static Game {
         catalog::game("keen1").unwrap()
+    }
+
+    /// By their images' hashes: each stands for a release that is known.
+    #[test]
+    fn reworded_programs_are_of_known_releases() {
+        for (own, release) in REWORDED {
+            assert_ne!(own, release);
+            assert!(
+                galaxy::knows(release) || vorticons::knows(release),
+                "{release}"
+            );
+        }
+        assert_eq!(image_hash(b"other"), sha256_hex(b"other"));
     }
 
     /// An unpacked Keen 1 executable: the code marking done levels, a new

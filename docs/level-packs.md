@@ -138,7 +138,8 @@ runs `TED5.EXE` and hangs. The run patches the game:
   `ShutdownId()` (`mov ax,4C00h; int 21h`).
 
 Both come from a table per release (`galaxy::RELEASES`), found by the
-SHA-256 of the unpacked load image; through a patch file they go in
+SHA-256 of the unpacked load image (`REWORDED` lists programs that differ
+from a release only in texts); through a patch file they go in
 as one-button firing does.
 
 Offered are the levels the pack changes (from `MAPHEAD` and `GAMEMAPS`, per

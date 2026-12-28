@@ -17,7 +17,6 @@ use std::fs;
 use super::{Files, Patch, Stack};
 use crate::catalog::Game;
 use crate::custom_patches::{self, CustomStatus};
-use crate::detect::sha256_hex;
 use crate::patchfile::apply_writes;
 use crate::recipe::Recipe;
 
@@ -204,9 +203,15 @@ const RELEASES: &[Release] = &[
     },
 ];
 
+/// Whether the table has a release with this hash.
+#[cfg(test)]
+pub(super) fn knows(image: &str) -> bool {
+    RELEASES.iter().any(|r| r.image == image)
+}
+
 /// The release of `game` whose load image `image` is.
 pub(super) fn identify(game: &str, image: &[u8]) -> Option<Release> {
-    let hash = sha256_hex(image);
+    let hash = super::image_hash(image);
     RELEASES
         .iter()
         .find(|r| r.game == game && r.image == hash)
