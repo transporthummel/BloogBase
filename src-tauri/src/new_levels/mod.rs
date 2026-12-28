@@ -314,6 +314,12 @@ fn image_hash(image: &[u8]) -> String {
         .map_or(hash, |(_, release)| (*release).to_string())
 }
 
+/// Whether `image`, a load image, is a release of Keen 1-3, whatever its file
+/// is called: some mods ship the game under a name of their own.
+pub fn is_vorticons_release(game: &Game, image: &[u8]) -> bool {
+    vorticons::identify(&game.id, image).is_some()
+}
+
 /// The load image of the one program `recipe` runs from `files`, and its
 /// patch file; `None` where it runs several.
 fn program(game: &Game, recipe: &Recipe, files: &Files) -> Option<(Vec<u8>, Option<String>)> {

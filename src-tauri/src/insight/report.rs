@@ -870,6 +870,11 @@ impl Run {
         let release = original
             .as_deref()
             .and_then(|i| galaxy::identify(&game.id, i));
+        // Oddpie's `Clones.EXE` is `KEEN1.EXE` to the byte.
+        let renamed = !episode
+            && original
+                .as_deref()
+                .is_some_and(|i| new_levels::is_vorticons_release(game, i));
         // Patch files are made for these where the program doesn't tell.
         let version = release
             .and_then(|r| r.patch_version)
@@ -887,7 +892,7 @@ impl Run {
             write_dreams_tables(image, &directives, files);
         }
         Run {
-            own_program: patch.is_none() && !episode,
+            own_program: patch.is_none() && !episode && !renamed,
             image,
             original,
             release,

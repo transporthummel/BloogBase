@@ -16,8 +16,7 @@ use std::fs;
 
 use super::{Files, Patch, Stack};
 use crate::catalog::Game;
-use crate::custom_patches::{self, CustomStatus};
-use crate::patchfile::apply_writes;
+use crate::patchfile::{Target, apply_writes, targets};
 use crate::recipe::Recipe;
 
 /// The last level whose "done" the game keeps, in a word each; a higher
@@ -341,15 +340,13 @@ impl Entry {
             level: 1,
             pogo: false,
         };
-        let status = custom_patches::status(game, recipe, &dirs, &entry.patch().lines());
-        // Custom patches leave PKLITE's alone; `write_patch` unpacks them.
-        let fits = match status {
-            CustomStatus::Applied => true,
-            CustomStatus::Packed => files
-                .episode_exe(game)
-                .and_then(|p| fs::read(p).ok())
+        // `write_patch` writes into the program unpacked. What it is called
+        // doesn't matter: Oddpie's `Clones.EXE` is `KEEN1.EXE`.
+        let fits = match &targets(game, recipe, &files)[..] {
+            [Target::Exe(exe)] => fs::read(exe)
+                .ok()
                 .is_some_and(|exe| keen_graphics::unpack_exe(&exe).is_ok()),
-            _ => false,
+            _ => true,
         };
         fits.then_some(entry)
     }
@@ -481,6 +478,22 @@ mod tests {
             ]
         );
         assert_eq!(at(0x900E, 1), [1]);
+    }
+
+    /// As Oddpie and Justice and Freedom ship the game.
+    #[test]
+    fn the_game_under_another_name() {
+        let tmp = tempfile::tempdir().unwrap();
+        write_folder(tmp.path(), &[("KEEN1.EXE", &exe()), ("Clones.EXE", &exe())]);
+        let recipe = Recipe::Program {
+            program: "Clones.EXE".into(),
+            args: Vec::new(),
+        };
+        let five = run(tmp.path(), &recipe).unwrap().picked(start(5, false));
+        apply(keen1(), &recipe, tmp.path(), &five).unwrap();
+        let read = |name: &str| fs::read(tmp.path().join(name)).unwrap();
+        assert_eq!(read("Clones.EXE")[0x20 + 0x7EA9 + 9], 5);
+        assert_eq!(read("KEEN1.EXE"), exe());
     }
 
     #[test]
