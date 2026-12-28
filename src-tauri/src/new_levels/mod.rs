@@ -104,9 +104,12 @@ enum How {
     /// Keen 1-3: the world map written, the pogo given.
     World(World),
     /// Keen 4-6: the game exits after the level `/TEDLEVEL` starts.
-    /// `scores`: what the high score level, of this number, needs besides.
+    /// `number`: where the level has to be written, as the program doesn't
+    /// read that. `scores`: what the high score level, of this number, needs
+    /// besides.
     Level {
         exit: Patch,
+        number: Option<usize>,
         scores: Option<(u8, Patch)>,
     },
     /// Keen 1-3: the game starts in the level.
@@ -191,14 +194,25 @@ impl Run {
     }
 
     /// The run as `start` asks: Keen 1-3 and Keen Dreams have the level written into the
-    /// program, Keen 4 the high score level's texts.
+    /// program, Keen 4-6 where it doesn't read the argument, Keen 4 the high
+    /// score level's texts.
     pub fn picked(mut self, start: Start) -> Run {
         match (&mut self.how, start) {
             (How::Entry(entry), Start::Level(l)) => *entry = entry.picked(l.level, l.pogo),
             (How::Dreams(entry), Start::Level(l)) => {
                 *entry = entry.picked(l.level, l.difficulty);
             }
-            (How::Level { exit, scores }, Start::Level(l)) => {
+            (
+                How::Level {
+                    exit,
+                    number,
+                    scores,
+                },
+                Start::Level(l),
+            ) => {
+                if let Some(at) = number.take() {
+                    exit.writes.push(galaxy::level_number(at, l.level));
+                }
                 if let Some((n, texts)) = scores.take()
                     && n == l.level
                 {
@@ -371,6 +385,7 @@ fn any_level_with(
         shown: one_of(program.levels(game)),
         how: How::Level {
             exit: program.exit,
+            number: program.number,
             scores: program
                 .scores
                 .map(|p| (galaxy::high_scores(&game.id) as u8, p)),
@@ -398,6 +413,7 @@ fn galaxy_plan(
         },
         how: How::Level {
             exit: offer.exit,
+            number: offer.number,
             scores: None,
         },
     })

@@ -423,6 +423,8 @@ pub(super) struct Offer {
     /// Those without an entrance on the world map.
     pub(super) hidden: Vec<u8>,
     pub(super) exit: Patch,
+    /// As [`Program::number`].
+    pub(super) number: Option<usize>,
 }
 
 /// The level whose map is the high score screen's: no new level of a
@@ -441,6 +443,50 @@ fn entrance(info: u16) -> Option<u16> {
     (0xC001..=0xC012).contains(&info).then(|| info - 0xC000)
 }
 
+/// Whether the mod takes out `InitGame`'s call of `US_TextScreen`, to start
+/// without the text screen: that also reads `/TEDLEVEL`. The call comes after
+/// the loop over the arguments for `JERK`; releases without one aren't told.
+fn skips_text_screen(release: &Release, original: &[u8], image: &[u8]) -> bool {
+    // inc si; cmp si, [_argc]; jl; call far
+    let call = original[..release.exit.min(original.len())]
+        .windows(12)
+        .position(|c| c[..3] == [0x46, 0x3B, 0x36] && c[5] == 0x7C && c[7] == 0x9A)
+        .map(|at| at + 7..at + 12);
+    call.is_some_and(|call| original.get(call.clone()) != image.get(call))
+}
+
+/// Makes `DemoLoop` start a level whatever the arguments said: the write that
+/// has it take one for asked, and where it loads the number, for
+/// [`level_number`]. `None` where the mod changes these places.
+fn without_argument(
+    release: &Release,
+    original: &[u8],
+    image: &[u8],
+) -> Option<((usize, Vec<u8>), usize)> {
+    let ending = release.ending?;
+    let [t0, t1] = ending.tedlevel.to_le_bytes();
+    let from = ending.demo_loop.checked_sub(0x80)?;
+    let code = original.get(from..ending.demo_loop)?;
+    // cmp [tedlevel], 0; je
+    let asked = code
+        .windows(7)
+        .position(|c| c[..6] == [0x83, 0x3E, t0, t1, 0, 0x74])?;
+    // mov ax, [tedlevelnum]; mov [gamestate.mapon], ax
+    let number = code[asked..]
+        .windows(4)
+        .position(|c| c[0] == 0xA1 && c[3] == 0xA3)?;
+    let (asked, number) = (from + asked, from + asked + number);
+    let same = |range: std::ops::Range<usize>| original.get(range.clone()) == image.get(range);
+    // mov byte [tedlevel], 1; nop; nop
+    let write = vec![0xC6, 0x06, t0, t1, 1, 0x90, 0x90];
+    (same(asked..asked + 7) && same(number..number + 6)).then_some(((asked, write), number))
+}
+
+/// `mov ax, level` in place of loading the number, at `at`.
+pub(super) fn level_number(at: usize, level: u8) -> (usize, Vec<u8>) {
+    (at, vec![0xB8, level, 0])
+}
+
 /// The program that runs, ready to start one of its levels.
 pub(super) struct Program {
     release: Release,
@@ -452,6 +498,9 @@ pub(super) struct Program {
     directives: Vec<(String, String)>,
     /// Makes the game end or exit after the level.
     pub(super) exit: Patch,
+    /// Where the level's number has to go, as the mod's program doesn't read
+    /// `/TEDLEVEL` ([`level_number`]).
+    pub(super) number: Option<usize>,
     /// What the high score level needs besides, where the program has no
     /// texts for it (Keen 4).
     pub(super) scores: Option<Patch>,
@@ -585,6 +634,13 @@ impl Program {
             }
             None => "Play new levels: the game exits after the level",
         };
+        let number = if skips_text_screen(&release, &original, &image) {
+            let (asked, number) = without_argument(&release, &original, &image)?;
+            writes.push(asked);
+            Some(number)
+        } else {
+            None
+        };
         let exit = Patch {
             writes,
             version: release.patch_version,
@@ -607,6 +663,7 @@ impl Program {
             patch,
             directives,
             exit,
+            number,
             scores,
         })
     }
@@ -751,6 +808,7 @@ pub(super) fn plan_with(
         names,
         hidden: as_u8(&hidden),
         exit: program.exit,
+        number: program.number,
     })
 }
 
@@ -1302,6 +1360,7 @@ pub(crate) mod tests {
                     version: None,
                     note: "",
                 },
+                number: None,
                 scores: Some((19, texts.clone())),
             },
             ..pack(&with(&[level(4, 9, "")]), PAT).plan(&patch()).unwrap()
@@ -1416,6 +1475,48 @@ pub(crate) mod tests {
         assert_eq!(run.args(start(2)).unwrap(), ["/TEDLEVEL", "2", "hard"]);
         assert_eq!(run.args(start(1)), None);
         assert_eq!(run.args(Start::World), None);
+    }
+
+    /// As Kube or Zoltan's Revenge: the mod takes out the text screen, and
+    /// with it the look at `/TEDLEVEL`.
+    #[test]
+    fn a_level_starts_without_the_text_screen() {
+        use super::super::{LevelStart, Start, apply};
+        let (head, _) = map_files(&game_maps());
+        let mut exe = exe(&head);
+        let mut put = |at: usize, code: &[u8]| {
+            exe[0x20 + at..0x20 + at + code.len()].copy_from_slice(code);
+        };
+        // InitGame's loop and call; DemoLoop's look at tedlevel, tedlevelnum.
+        let call = [0x9A, 0x9A, 0x07, 0x31, 0x19];
+        put(0x14, &[0x46, 0x3B, 0x36, 0x3C, 0x74, 0x7C, 0xD7]);
+        put(0x1B, &call);
+        put(0x68, &[0x83, 0x3E, 0xDC, 0x7A, 0, 0x74, 0x54]);
+        put(0x70, &[0xA1, 0xDA, 0x7A, 0xA3, 0x68, 0x7A]);
+        let started = |patch_lines: &str| {
+            let pat = PAT.replace("%end", &format!("{patch_lines}\n%end"));
+            let s = pack(&with(&[level(2, 9, "")]), &pat);
+            fs::write(s.install.join("KEEN4E.EXE"), &exe).unwrap();
+            let start = Start::Level(LevelStart {
+                level: 2,
+                difficulty: None,
+                pogo: false,
+            });
+            let run = s.plan(&patch())?.picked(start);
+            let dir = s.composed();
+            apply(keen4(), &patch(), &dir, &run).unwrap();
+            Some(fs::read_to_string(dir.join("MOD.PAT")).unwrap())
+        };
+        let forced = "%patch $0068 $C6 $06 $DC $7A $01 $90 $90";
+        let number = "%patch $0070 $B8 $02 $00";
+        let nops = "%patch $1B $90 $90 $90 $90 $90";
+        let text = started(nops).unwrap();
+        assert!(text.contains(forced) && text.contains(number), "{text}");
+        // The argument does where the game reads it.
+        let text = started("").unwrap();
+        assert!(!text.contains(forced) && !text.contains(number), "{text}");
+        // Not where the mod has other code in the place.
+        assert_eq!(started(&format!("{nops}\n%patch $70 $90")), None);
     }
 
     #[test]
@@ -1679,6 +1780,13 @@ pub(crate) mod tests {
                     ))
                 ));
             }
+            // Where a level goes that no argument asks for.
+            assert_eq!(
+                without_argument(release, &image, &image).is_some(),
+                release.ending.is_some(),
+                "{folder}: tedlevel"
+            );
+            assert!(!skips_text_screen(release, &image, &image), "{folder}");
             known.insert(release.image);
             assert_eq!(exit, [release.exit], "{folder}: exit");
             assert_eq!(release.patch_version, version, "{folder}: version");

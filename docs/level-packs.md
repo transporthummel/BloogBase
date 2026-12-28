@@ -137,7 +137,12 @@ runs `TED5.EXE` and hangs. The run patches the game:
 - else, and on Quit from the menu, the game exits to DOS right after
   `ShutdownId()` (`mov ax,4C00h; int 21h`).
 
-Both come from a table per release (`galaxy::RELEASES`), found by the
+Some mods take out the call that shows the text screen at the start, which is
+also what reads `/TEDLEVEL`. For those the level's number is written into the
+program too, where the title loop looks for it
+(`galaxy::without_argument`).
+
+The exits come from a table per release (`galaxy::RELEASES`), found by the
 SHA-256 of the unpacked load image (`REWORDED` lists programs that differ
 from a release only in texts); through a patch file they go in
 as one-button firing does.
