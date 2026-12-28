@@ -403,8 +403,9 @@ pub fn prepare(
             // The level picked goes before a patch recipe's own arguments:
             // the game stops looking for `/TEDLEVEL` at `-nowait`
             // (`US_TextScreen`).
-            let part = new_levels.as_ref().and_then(|r| r.part.as_ref());
-            let recipe = match part.map(|(_, r)| r).or(m.as_ref().map(|m| &m.recipe)) {
+            let recipe = m.as_ref().map(|m| &m.recipe);
+            let own = recipe.and_then(|r| new_levels.as_ref()?.recipe(r));
+            let recipe = match own.as_ref().or(recipe) {
                 Some(Recipe::Patch {
                     patcher,
                     patch,

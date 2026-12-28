@@ -233,6 +233,18 @@ their older ones start no levels:
   which the settings keep; such a run leaves it alone. Levels 1 to 46, from
   23 on those of the night mode; its difficulties "Keen" and "Grand" aren't
   offered.
+- **Foray in the Forest v2.0 and v2.0a** has `/TEDLEVEL` only in its
+  developers' builds. The launch goes past its menu to the program last picked
+  there (`LAUNCHER.CFG` in `state/`), Xky's Keen without a choice, with
+  `NOWAIT`, which skips the waits for a key. Level and difficulty are written
+  into its title loop. A level done, "Exit to World Map" and "Game Over!" lead
+  to the high scores and then to DOS, without the offer to continue. The
+  Temple of Doom and the Pink Cave's secret don't go on to the next level; the
+  Magic Forest does go on to the Pink Cave, its second half. Levels 1 to 26,
+  21 being the high scores. Its maps from 33 on are the same levels for Easy
+  and Hard: the game takes them by itself, so they have no start of their own.
+  "Expert" isn't offered. The very first start of the mod shows its news page
+  before the level.
 
 Keen Dreams v1.13 and v1.93 have it like Keen 1-3 (`new_levels/dreams.rs`),
 as v1.0 ignores `/TEDLEVEL` and 1.13 starts through a menu that doesn't pass

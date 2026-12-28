@@ -189,7 +189,7 @@ pub fn any_level(
             },
         ),
     };
-    new_levels::any_level(game, recipe, &stack)
+    Some(new_levels::any_level(game, recipe, &stack)?.with_state(&layers.upper))
 }
 
 /// [`refresh`], and the mods played over it, whose layers below changed

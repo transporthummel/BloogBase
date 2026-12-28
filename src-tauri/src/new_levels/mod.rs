@@ -199,6 +199,25 @@ impl Run {
         matches!(self.how, How::Dreams(_))
     }
 
+    /// The run with what the player last picked in the mod's own menu, which
+    /// keeps that in `state`.
+    pub fn with_state(mut self, state: &Path) -> Run {
+        if let How::SourceMod(entry) = self.how {
+            self.how = How::SourceMod(entry.with_state(state));
+        }
+        self
+    }
+
+    /// What runs instead of the mod's `recipe`, if anything does: in the
+    /// folder of its part, or past its menu.
+    pub fn recipe(&self, recipe: &Recipe) -> Option<Recipe> {
+        match (&self.part, &self.how) {
+            (Some((_, recipe)), _) => Some(recipe.clone()),
+            (None, How::SourceMod(entry)) => entry.recipe(recipe),
+            _ => None,
+        }
+    }
+
     /// The run as `start` asks: Keen 1-3 and Keen Dreams have the level written
     /// into the program, Keen 4-6 where it doesn't read the argument, Keen 4
     /// the high score level's texts, source mods what they don't read.
@@ -330,10 +349,10 @@ pub fn is_vorticons_release(game: &Game, image: &[u8]) -> bool {
     vorticons::identify(&game.id, image).is_some()
 }
 
-/// The maps that are no levels but a title or the like in the source mod whose
-/// load image `image` is; `None` where they are those of its game.
-pub fn own_scenes(image: &[u8]) -> Option<&'static [u8]> {
-    source_mods::own_scenes(image)
+/// The maps that are no levels but a title or the like in the source mod
+/// `recipe` runs from `files`; `None` where they are those of its game.
+pub fn own_scenes(game: &Game, recipe: &Recipe, files: &Files) -> Option<&'static [u8]> {
+    source_mods::own_scenes(game, recipe, files)
 }
 
 /// The load image of the one program `recipe` runs from `files`, and its
@@ -717,7 +736,11 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, run: &Run) -> Result<()> 
         }
         How::Entry(entry) => return write_patch(game, recipe, &files, &entry.patch()),
         How::Dreams(entry) => return write_patch(game, recipe, &files, &entry.patch()),
-        How::SourceMod(entry) => return write_patch(game, recipe, &files, &entry.patch()),
+        How::SourceMod(entry) => {
+            let past_menu = entry.recipe(recipe);
+            let recipe = past_menu.as_ref().unwrap_or(recipe);
+            return write_patch(game, recipe, &files, &entry.patch());
+        }
     };
     let path = files
         .find(&run.map)

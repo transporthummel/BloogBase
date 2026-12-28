@@ -453,18 +453,20 @@ pub fn insight(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Insig
     };
     if let Some(run) = run {
         // Some mods' high scores have no Keen, whom the game can't do without.
-        let scores_playable = opened.game.engine == Engine::Galaxy
-            && opened
-                .maps()
-                .get(&(galaxy::high_scores(&opened.game.id) as u8))
-                .and_then(|(_, map)| map.planes.get(2))
-                .is_some_and(|info| info.iter().any(|v| matches!(v, 1 | 2)));
+        let has_keen = |n: u8| {
+            opened.game.engine == Engine::Galaxy
+                && opened
+                    .maps()
+                    .get(&n)
+                    .and_then(|(_, map)| map.planes.get(2))
+                    .is_some_and(|info| info.iter().any(|v| matches!(v, 1 | 2)))
+        };
         for level in &mut insight.levels {
             level.playable = run.shown.levels.contains(&level.number)
                 && match level.kind {
                     // Starting level 0 of a mod without a world map is untried.
                     LevelKind::Level => level.number != 0,
-                    LevelKind::Scene => scores_playable,
+                    LevelKind::Scene => has_keen(level.number),
                     LevelKind::WorldMap => false,
                 };
         }
@@ -753,7 +755,10 @@ fn read(
 
     let entrances = entrances(game, &maps);
     let world_map = run.has_world_map(game, &maps);
-    let own_scenes = run.own_scenes();
+    let own_scenes = match run.own_program {
+        true => new_levels::own_scenes(game, recipe, &files),
+        false => None,
+    };
     let levels = maps
         .into_iter()
         .filter(|(_, (name, tiles))| !is_blank(game, name.as_deref(), tiles))
@@ -1069,12 +1074,6 @@ impl Run {
     /// of its own (Keen Dreams Gold Edition).
     fn has_world_map(&self, game: &Game, maps: &AllMaps) -> bool {
         (self.own_program && self.release.is_none()) || has_world_map(game, maps)
-    }
-
-    /// [`new_levels::own_scenes`]
-    fn own_scenes(&self) -> Option<&'static [u8]> {
-        let image = self.original.as_deref().filter(|_| self.own_program)?;
-        new_levels::own_scenes(image)
     }
 
     /// What `%level.entry` has the game say on entering level `n`.

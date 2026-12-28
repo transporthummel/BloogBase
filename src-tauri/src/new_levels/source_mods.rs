@@ -1,19 +1,22 @@
 //! Any one level of a source mod with a program of its own, started on its
 //! own. The launch's disposable copy gets a few writes so that the level
 //! starts and leads to the high scores and back to DOS (in Return to the
-//! Shadowlands, to the title) instead of the world map.
+//! Shadowlands, to the title) instead of the world map. Foray in the Forest's
+//! menu is passed by.
 //!
 //! The addresses come from the mods' published sources, which rebuild byte
 //! for byte; every version needs its own. No word DOS relocates is touched,
 //! nor what QuickSave writes (`tests::as_shipped`).
 
-use std::fmt;
+use std::path::Path;
+use std::{fmt, fs};
 
 use super::galaxy::{self, EXIT};
 use super::{Files, LevelDifficulty, LevelStart, Patch, Stack};
 use crate::catalog::Game;
 use crate::detect::sha256_hex;
-use crate::recipe::Recipe;
+use crate::patchfile;
+use crate::recipe::{self, Recipe};
 
 /// Offsets into the load image, and their bytes.
 type Writes = Vec<(usize, Vec<u8>)>;
@@ -21,8 +24,11 @@ type Writes = Vec<(usize, Vec<u8>)>;
 /// One version of a source mod.
 pub(super) struct SourceMod {
     name: &'static str,
-    /// The SHA-256 of its load image, unpacked.
-    image: &'static str,
+    /// The SHA-256 of the load images it is, unpacked: builds with the code
+    /// at the same addresses.
+    images: &'static [&'static str],
+    /// The mod starts with a menu of its own, which starts one of several.
+    menu: Option<Menu>,
     /// The levels it can play, the world map aside.
     levels: std::ops::RangeInclusive<u8>,
     /// Its maps that are no levels, where they aren't those of its game.
@@ -32,9 +38,17 @@ pub(super) struct SourceMod {
     writes: fn(level: u8, difficulty: LevelDifficulty) -> Writes,
 }
 
+/// A menu that keeps the player's last choice, a word, in a file in `state/`.
+#[derive(Debug)]
+struct Menu {
+    file: &'static str,
+    /// What it starts for which choice, the usual one first.
+    programs: &'static [(u8, &'static str)],
+}
+
 impl PartialEq for SourceMod {
     fn eq(&self, other: &Self) -> bool {
-        self.image == other.image
+        self.name == other.name
     }
 }
 
@@ -55,13 +69,16 @@ enum Command {
     LevelAndDifficulty,
     /// `/TEDLEVEL n`.
     Level,
+    /// `NOWAIT`, which skips the waits for a key.
+    NoWait,
     Nothing,
 }
 
-const MODS: [SourceMod; 3] = [
+const MODS: [SourceMod; 4] = [
     SourceMod {
         name: "Atroxian Realm v1.4",
-        image: "b35ada7a7086d7a47a979cb27c0a2ade551e3b8f49faf2a2a1edc939c651ffb6",
+        images: &["b35ada7a7086d7a47a979cb27c0a2ade551e3b8f49faf2a2a1edc939c651ffb6"],
+        menu: None,
         // Those it has names for; the maps after them are leftovers.
         levels: 1..=25,
         scenes: None,
@@ -70,7 +87,8 @@ const MODS: [SourceMod; 3] = [
     },
     SourceMod {
         name: "Return to the Shadowlands v1.8",
-        image: "918470ce666658a179ae4454bec71e3c89b5d809d705d7cba98e255be06fd37e",
+        images: &["918470ce666658a179ae4454bec71e3c89b5d809d705d7cba98e255be06fd37e"],
+        menu: None,
         // It has no texts for later ones.
         levels: 1..=20,
         scenes: None,
@@ -79,13 +97,35 @@ const MODS: [SourceMod; 3] = [
     },
     SourceMod {
         name: "Keen Dreams Gold Edition of 2026-05-31",
-        image: "22ecc99e09dc5d77f2f5b89a34037b1e99ab5d69310388fa54f4ae69f822242a",
+        images: &["22ecc99e09dc5d77f2f5b89a34037b1e99ab5d69310388fa54f4ae69f822242a"],
+        menu: None,
         // 23 on are those of the night mode, 47 the title.
         levels: 1..=46,
         // 19, Keen 4's high scores, is Castle Tuberia.
         scenes: Some(&[47]),
         command: Command::Nothing,
         writes: dreams_gold,
+    },
+    SourceMod {
+        name: "Foray in the Forest v2.0 and v2.0a",
+        images: &[
+            // v2.0a, with Xky's Keen and the classic one, then v2.0
+            "1588e1c51ea4bcafb4559ce03f4426ca016b10b6062bd1495dfa0dd64e3f22d8",
+            "0068c3a408842e811343d3cffe81730bb4a5beed872b81e21c2b533a6069f380",
+            "b944f8849c67e7328695c0e5bb6ab38e0a089f4c4ed74a8fd014feee2a0b34aa",
+            "ddb0343562516b9fac2379a98732410c1b563940b130c78743a8b64cf7942bf6",
+        ],
+        menu: Some(Menu {
+            file: "LAUNCHER.CFG",
+            programs: &[(3, "FITF-X.EXE"), (2, "FITF-C.EXE")],
+        }),
+        // Those from 30 and 60 on are Easy's and Hard's of the same levels,
+        // which the game takes by itself.
+        levels: 1..=26,
+        // 19, Keen 4's high scores, is the Slugidarium.
+        scenes: Some(&[21]),
+        command: Command::NoWait,
+        writes: foray,
     },
 ];
 
@@ -176,6 +216,48 @@ fn dreams_gold(level: u8, difficulty: LevelDifficulty) -> Writes {
     ]
 }
 
+/// Foray in the Forest has `/TEDLEVEL` only in its developers' builds. As
+/// there, `DemoLoop` (`CK_MAIN.C`) begins with the level now, then come the
+/// high scores and `Quit(NULL)`. `GameLoop` (`CK_GAME.C`) returns, by way of a
+/// new high score, where the world map would be next, and after "Game Over!"
+/// in place of the offer to continue there. Two levels lead on to another
+/// one: the Temple of Doom, and the Pink Cave by its secret; these end too.
+/// The Magic Forest still goes on to the Pink Cave, its second half.
+fn foray(level: u8, difficulty: LevelDifficulty) -> Writes {
+    const MAIN: usize = 0x15AA0;
+    const GAME: usize = 0xEEA0;
+    /// `loadLevel`, which loads `gamestate.mapon`.
+    const LOAD_LEVEL: usize = 0x14A3;
+    /// `if (!gamestate.cheated) CheckHighScore(...)`, and the return.
+    const HIGH_SCORES: usize = 0x1839;
+    /// After `GameOver()`: `if (CK_ContinueMenu())`.
+    const CONTINUE: usize = 0x1754;
+    const NEXT: usize = CONTINUE + 3;
+
+    let mut start = vec![0xC7, 0x06, 0x36, 0x75, 0x20, 0x4E]; // [nextextra], 20000
+    start.extend([0xC6, 0x06, 0x48, 0x75, level]); // [mapon]
+    start.extend([0xC6, 0x06, 0xFA, 0x4B, value(difficulty)]); // [restartgame]
+    start.extend(jump(0x376 + start.len(), 0x3D8)); // GameLoop();
+    // push 0; push cs; call Quit
+    let quit = vec![0x6A, 0, 0x0E, 0xE8, 0x1B, 0xFD];
+    let mut next = jump(CONTINUE, HIGH_SCORES);
+    // cmp [mapon], 0; je to the jump before it
+    next.extend([0x83, 0x3E, 0x48, 0x75, 0, 0x74, 0xF6]);
+    next.extend(jump(NEXT + 7, LOAD_LEVEL));
+    vec![
+        (MAIN + 0x376, start),
+        // After ShowHighScores
+        (MAIN + 0x3E2, jump(0x3E2, 0x3E7)),
+        (MAIN + 0x3E7, quit),
+        // The secret's mapon = 23, the temple's mapon = 24
+        (GAME + 0x15AB, vec![0]),
+        (GAME + 0x15ED, vec![0]),
+        // With Keens left
+        (GAME + 0x174D, jump(0x174D, NEXT)),
+        (GAME + CONTINUE, next),
+    ]
+}
+
 /// As the games number them.
 fn value(difficulty: LevelDifficulty) -> u8 {
     match difficulty {
@@ -194,18 +276,53 @@ fn jump(at: usize, to: usize) -> Vec<u8> {
 /// The mod whose load image `image` is.
 pub(super) fn identify(image: &[u8]) -> Option<&'static SourceMod> {
     let hash = sha256_hex(image);
-    MODS.iter().find(|m| m.image == hash)
+    MODS.iter().find(|m| m.images.contains(&&*hash))
+}
+
+type Identify<'a> = &'a dyn Fn(&[u8]) -> Option<&'static SourceMod>;
+
+/// The mod `recipe` runs from `files`, and which of its programs its menu can
+/// start, the usual one first; none where the recipe runs it itself.
+fn find(
+    game: &Game,
+    recipe: &Recipe,
+    files: &Files,
+    identify: Identify,
+) -> Option<(&'static SourceMod, Vec<&'static str>)> {
+    let Recipe::Program { program, .. } = recipe else {
+        return None;
+    };
+    let (image, _) = super::program(game, recipe, files)?;
+    if let Some(program) = identify(&image) {
+        return Some((program, Vec::new()));
+    }
+    let menu = fs::read(files.find(program)?).ok()?;
+    MODS.iter().find_map(|m| {
+        let programs = m.menu.as_ref()?.programs.iter().map(|(_, name)| *name);
+        let programs: Vec<_> = programs
+            .filter(|name| recipe::names_file(&menu, name))
+            .filter(|name| {
+                files
+                    .find(name)
+                    .and_then(|path| patchfile::image(&path))
+                    .is_some_and(|image| identify(&image) == Some(m))
+            })
+            .collect();
+        (!programs.is_empty()).then_some((m, programs))
+    })
 }
 
 /// [`super::own_scenes`]
-pub(super) fn own_scenes(image: &[u8]) -> Option<&'static [u8]> {
-    identify(image)?.scenes
+pub(super) fn own_scenes(game: &Game, recipe: &Recipe, files: &Files) -> Option<&'static [u8]> {
+    find(game, recipe, files, &identify)?.0.scenes
 }
 
 /// A level started this way.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Entry {
     program: &'static SourceMod,
+    /// What the mod's menu can start, the one to run first.
+    programs: Vec<&'static str>,
     level: u8,
     difficulty: LevelDifficulty,
 }
@@ -217,16 +334,12 @@ impl Entry {
         game: &Game,
         recipe: &Recipe,
         stack: &Stack,
-        identify: &dyn Fn(&[u8]) -> Option<&'static SourceMod>,
+        identify: Identify,
     ) -> Option<Entry> {
-        if !matches!(recipe, Recipe::Program { .. }) {
-            return None;
-        }
-        let dirs = stack.dirs();
-        let (image, _) = super::program(game, recipe, &Files(&dirs))?;
-        let program = identify(&image)?;
+        let (program, programs) = find(game, recipe, &Files(&stack.dirs()), identify)?;
         Some(Entry {
             program,
+            programs,
             level: *program.levels.start(),
             difficulty: LevelDifficulty::Normal,
         })
@@ -245,14 +358,41 @@ impl Entry {
         }
     }
 
+    /// The same with the program last picked in the mod's menu, which keeps
+    /// that in `state`.
+    pub(super) fn with_state(mut self, state: &Path) -> Entry {
+        if let Some(menu) = &self.program.menu
+            && let Some(path) = Files(&[state]).find(menu.file)
+            && let Ok(choice) = fs::read(path)
+            && let Some((_, name)) = menu.programs.iter().find(|(n, _)| choice == [*n, 0])
+        {
+            // To the front, if it's there.
+            self.programs.sort_by_key(|p| p != name);
+        }
+        self
+    }
+
+    /// What runs instead of `recipe`: past the mod's menu, the program it
+    /// would start, which it gives its own arguments.
+    pub(super) fn recipe(&self, recipe: &Recipe) -> Option<Recipe> {
+        match (self.programs.first(), recipe) {
+            (Some(program), Recipe::Program { args, .. }) => Some(Recipe::Program {
+                program: (*program).into(),
+                args: args.clone(),
+            }),
+            _ => None,
+        }
+    }
+
     /// What follows the command.
     pub(super) fn args(&self) -> Vec<String> {
         let mut args = super::ted_level(self.level, self.difficulty);
-        args.truncate(match self.program.command {
-            Command::LevelAndDifficulty => 3,
-            Command::Level => 2,
-            Command::Nothing => 0,
-        });
+        match self.program.command {
+            Command::LevelAndDifficulty => {}
+            Command::Level => args.truncate(2),
+            Command::NoWait => args = vec!["NOWAIT".into()],
+            Command::Nothing => args.clear(),
+        }
         args
     }
 
@@ -267,14 +407,12 @@ impl Entry {
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
     use std::io::Read;
-    use std::path::Path;
 
     use super::super::{Run, Start, any_level, apply, source_mod_with};
     use super::*;
     use crate::source::testutil::write_folder;
-    use crate::{catalog, patchfile, quicksave};
+    use crate::{catalog, quicksave};
 
     fn keen4() -> &'static Game {
         catalog::game("keen4").unwrap()
@@ -339,6 +477,7 @@ mod tests {
             ("Atroxian", 25, &["/TEDLEVEL", "3"][..]),
             ("Return", 20, &["/TEDLEVEL", "3", "hard"]),
             ("Keen Dreams", 46, &[]),
+            ("Foray", 26, &["NOWAIT"]),
         ] {
             let run = run(tmp.path(), &recipe("mod.exe"), Some(known(name))).unwrap();
             assert_eq!(run.shown.levels, (1..=last).collect::<Vec<u8>>());
@@ -413,6 +552,73 @@ mod tests {
         }
     }
 
+    #[test]
+    fn foray_starts_past_its_menu() {
+        // The menu, and two programs with their names in them.
+        let exe = |text: &[u8]| {
+            let mut exe = vec![0u8; 0x20 + 0x1E000];
+            exe[..2].copy_from_slice(b"MZ");
+            exe[8] = 2;
+            exe[0x20..][..text.len()].copy_from_slice(text);
+            exe
+        };
+        let tmp = tempfile::tempdir().unwrap();
+        write_folder(
+            tmp.path(),
+            &[
+                ("FITF.EXE", &exe(b"FITF-X.EXE\0FITF-C.EXE\0")),
+                ("FITF-X.EXE", &exe(b"Xky")),
+                ("FITF-C.EXE", &exe(b"Classic")),
+            ],
+        );
+        let recipe = Recipe::Program {
+            program: "FITF.EXE".into(),
+            args: vec!["adlib".into()],
+        };
+        let foray = known("Foray");
+        let identify = |image: &[u8]| {
+            (image.starts_with(b"Xky") || image.starts_with(b"Classic")).then_some(foray)
+        };
+        let run = source_mod_with(keen4(), &recipe, &stack(tmp.path()), &identify).unwrap();
+
+        // As last picked in the menu; Xky's Keen before that.
+        let state = tempfile::tempdir().unwrap();
+        for (choice, program, other) in [
+            (None, "FITF-X.EXE", "FITF-C.EXE"),
+            (Some(2), "FITF-C.EXE", "FITF-X.EXE"),
+            (Some(3), "FITF-X.EXE", "FITF-C.EXE"),
+            (Some(0), "FITF-X.EXE", "FITF-C.EXE"),
+        ] {
+            if let Some(n) = choice {
+                write_folder(state.path(), &[("LAUNCHER.CFG", &[n, 0])]);
+            }
+            let run = run.clone().with_state(state.path());
+            let run = run.picked(start(5, Some(LevelDifficulty::Hard)));
+            let runs = run.recipe(&recipe).unwrap();
+            assert_eq!(runs.command().unwrap(), format!("{program} adlib"));
+
+            let dir = tempfile::tempdir().unwrap();
+            for name in ["FITF.EXE", "FITF-X.EXE", "FITF-C.EXE"] {
+                fs::copy(tmp.path().join(name), dir.path().join(name)).unwrap();
+            }
+            apply(keen4(), &recipe, dir.path(), &run).unwrap();
+            let written = fs::read(dir.path().join(program)).unwrap();
+            assert_eq!(
+                written[0x20 + 0x15E16..][..19],
+                [
+                    0xC7, 0x06, 0x36, 0x75, 0x20, 0x4E, // mov [nextextra], 20000
+                    0xC6, 0x06, 0x48, 0x75, 5, // mov [mapon], 5
+                    0xC6, 0x06, 0xFA, 0x4B, 3, // mov [restartgame], 3
+                    0xE9, 0x4F, 0x00, // jmp 3D8h
+                ]
+            );
+            for name in ["FITF.EXE", other] {
+                let same = |dir: &Path| fs::read(dir.join(name)).unwrap();
+                assert!(same(dir.path()) == same(tmp.path()), "{name}");
+            }
+        }
+    }
+
     /// Of each mod: the archive, the program, and code around the places
     /// written, as it is before.
     type Shipped = (
@@ -421,7 +627,32 @@ mod tests {
         &'static str,
         &'static [(usize, &'static [u8])],
     );
-    const SHIPPED: [Shipped; 3] = [
+    /// Foray in the Forest, in all its builds.
+    const FORAY: &[(usize, &[u8])] = &[
+        // DemoLoop: push si; xor si, si; mov [playstate], 0
+        (0x15E16, &[0x56, 0x33, 0xF6, 0xC7, 6, 0x8C, 0x75, 0, 0]),
+        // call GameLoop; call ShowHighScores; call CheckLastScan
+        (0x15E78, &[0x9A, 0x77, 0x14, 0xEA, 0x0E, 0x9A, 0xE1, 0x1B]),
+        (0x15E82, &[0x9A, 0x29, 0]),
+        // cmp [playstate], ex_resetgame; je
+        (0x15E87, &[0x83, 0x3E, 0x8C, 0x75, 4, 0x74]),
+        // Quit: push bp; mov bp, sp
+        (0x15BA8, &[0x55, 0x8B, 0xEC]),
+        // mov [mapon], 23 and 24
+        (0x10447, &[0xC7, 6, 0x48, 0x75, 0x17, 0]),
+        (0x10489, &[0xC7, 6, 0x48, 0x75, 0x18, 0]),
+        // cmp [lives], 0; jl; jmp loadLevel; GameOver; CK_ContinueMenu
+        (
+            0x105E6,
+            &[0x83, 0x3E, 0x4A, 0x75, 0, 0x7C, 3, 0xE9, 0x53, 0xFD],
+        ),
+        (0x105F0, &[0x0E, 0xE8, 0x18, 0xEA, 0x0E, 0xE8, 0x26, 0xFB]),
+        // cmp [cheated], 0
+        (0x106D9, &[0x83, 0x3E, 0x54, 0x75, 0]),
+    ];
+    const FORAY_20A: &str = "f3b22297d1723a27f357e0e27dbf7de4cff851723aaf42ae94a88ac634dc9649";
+    const FORAY_20: &str = "8b494d04881768e984eace5439a65d945eb0dc7bb2428b01442622ca8092a27d";
+    const SHIPPED: [Shipped; 7] = [
         (
             "Atroxian",
             "b806be54748e8719b4e81ec34e4118dd5215659445cc5170cbeff5690300d5c0",
@@ -497,6 +728,10 @@ mod tests {
                 (0x1D62E, &[0x83, 0x3E, 0x2E, 0x72, 0, 0x75, 10]),
             ],
         ),
+        ("Foray", FORAY_20A, "FITF-X.EXE", FORAY),
+        ("Foray", FORAY_20A, "FITF-C.EXE", FORAY),
+        ("Foray", FORAY_20, "FITF-X.EXE", FORAY),
+        ("Foray", FORAY_20, "FITF-C.EXE", FORAY),
     ];
 
     /// The code is where the writes expect it, none touches a word DOS
@@ -506,7 +741,8 @@ mod tests {
     #[test]
     #[ignore = "needs the index's cached downloads"]
     fn as_shipped() {
-        assert_eq!(SHIPPED.len(), MODS.len());
+        let builds: usize = MODS.iter().map(|m| m.images.len()).sum();
+        assert_eq!(SHIPPED.len(), builds);
         for (name, archive, program, code) in SHIPPED {
             let zip = Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join(format!("../.local/mods/index-cache/{archive}.zip"));
@@ -523,8 +759,6 @@ mod tests {
             fs::write(&path, &exe).unwrap();
             let image = patchfile::image(&path).unwrap();
             assert_eq!(identify(&image), Some(known(name)));
-            let gold = name == "Keen Dreams";
-            assert_eq!(own_scenes(&image), gold.then_some(&[47][..]));
             for (at, bytes) in code {
                 assert_eq!(&image[*at..][..bytes.len()], *bytes, "{name}: {at:04X}");
             }
