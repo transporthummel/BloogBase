@@ -212,14 +212,27 @@ no more as done, and a higher number would be written into Keen's lives. Mods
 with the common patch for 32 levels, which keeps "done" in a byte per level
 instead of two, start levels 1 to 32 (`Release::last_level`).
 
-Atroxian Realm v1.4 is a program of its own that still takes `/TEDLEVEL n`,
-but goes on to the world map after the level (`new_levels/atroxian.rs`). In
-the launch's copy its game loop leads to the high scores and back to DOS
-instead, after a level done, "Exit to Krisle" and "Game Over!". Level 15
-ends with Atroxus' talk and doesn't go on to level 17. It reads no
-difficulty from the command, so that is written into the program. Levels 1
-to 25 start; the maps after them are leftovers. Its older versions have
-other addresses and start none.
+Some source mods, programs of their own, have it too
+(`new_levels/source_mods.rs`). Each version needs addresses of its own, so
+their older ones start no levels:
+
+- **Atroxian Realm v1.4** still takes `/TEDLEVEL n`, but goes on to the world
+  map after the level. In the launch's copy its game loop leads to the high
+  scores and back to DOS instead, after a level done, "Exit to Krisle" and
+  "Game Over!". Level 15 ends with Atroxus' talk and doesn't go on to level
+  17. It reads no difficulty from the command, so that is written into the
+  program. Levels 1 to 25; the maps after them are leftovers.
+- **Return to the Shadowlands v1.8** has Keen 4's code, so it takes the same
+  arguments and the same writes as Keen 4, at its own addresses. Levels 1 to
+  20, 19 being the high scores.
+- **Keen Dreams Gold Edition of 2026-05-31** reads no level from its command.
+  Level and difficulty are written into its title loop, much as in Keen
+  Dreams, and the two waits for a key at the start are skipped. A level
+  done, and "Exit to the Land of Tuberia" after a lost one, lead to the high
+  scores and then to DOS. The end of a game also turns the night mode off,
+  which the settings keep; such a run leaves it alone. Levels 1 to 46, from
+  23 on those of the night mode; its difficulties "Keen" and "Grand" aren't
+  offered.
 
 Keen Dreams v1.13 and v1.93 have it like Keen 1-3 (`new_levels/dreams.rs`),
 as v1.0 ignores `/TEDLEVEL` and 1.13 starts through a menu that doesn't pass

@@ -284,7 +284,7 @@ cargo test --lib new_levels::dreams -- --ignored
 cargo test --lib keen_dreams_level -- --ignored
 cargo test --lib every_vorticons_release_starts_in_a_level -- --ignored
 cargo test --lib new_levels::galaxy -- --ignored
-cargo test --lib new_levels::atroxian -- --ignored   # download cached by pnpm index:check
+cargo test --lib new_levels::source_mods -- --ignored   # downloads cached by pnpm index:check
 ```
 
 The first lists, for every Keen 1-6 level pack in `.local/dev-data`, what
@@ -306,7 +306,7 @@ linked in, the level names, the places that end a level like a game)
 against the executables in
 `.local/games/versions`; run them after adding a release. The sixth prints
 the entry for a release it doesn't know. The last checks the same for
-Atroxian Realm v1.4 (`new_levels/atroxian.rs`).
+the source mods that start levels (`new_levels/source_mods.rs`).
 
 ## Mod index
 

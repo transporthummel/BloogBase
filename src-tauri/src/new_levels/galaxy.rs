@@ -50,22 +50,22 @@ pub struct Release {
 pub struct Ending {
     /// In `GameLoop`, `TEDDeath()`'s far call for a level that ended other
     /// than by dying or loading a game; becomes `jmp check_score`.
-    game_loop: usize,
+    pub(super) game_loop: usize,
     /// `check_score:`, with `CheckHighScore`, after which `GameLoop`
     /// returns.
-    check_score: usize,
+    pub(super) check_score: usize,
     /// In `DemoLoop`, `TEDDeath(); state = 0; playstate = 0;` after the
     /// level; becomes `state = 4; playstate = 0; tedlevel = 0;`: out of
     /// the TED mode, the demo loop starting with the high score table.
-    demo_loop: usize,
+    pub(super) demo_loop: usize,
     /// Where `tedlevel` and `playstate` are in the data segment.
-    tedlevel: u16,
-    playstate: u16,
+    pub(super) tedlevel: u16,
+    pub(super) playstate: u16,
 }
 
 impl Ending {
     /// What's written, and what's there in the release.
-    fn writes(&self) -> [(usize, Vec<u8>, Vec<Option<u8>>); 2] {
+    pub(super) fn writes(&self) -> [(usize, Vec<u8>, Vec<Option<u8>>); 2] {
         let jump = (self.check_score as isize - (self.game_loop as isize + 3)) as i16;
         let [t0, t1] = self.tedlevel.to_le_bytes();
         let [p0, p1] = self.playstate.to_le_bytes();
@@ -95,7 +95,7 @@ impl Ending {
 }
 
 /// `mov ax, 4C00h; int 21h`.
-const EXIT: [u8; 5] = [0xB8, 0x00, 0x4C, 0xCD, 0x21];
+pub(super) const EXIT: [u8; 5] = [0xB8, 0x00, 0x4C, 0xCD, 0x21];
 
 const fn release(
     game: &'static str,

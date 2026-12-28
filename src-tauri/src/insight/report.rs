@@ -753,15 +753,20 @@ fn read(
 
     let entrances = entrances(game, &maps);
     let world_map = run.has_world_map(game, &maps);
+    let own_scenes = run.own_scenes();
     let levels = maps
         .into_iter()
         .filter(|(_, (name, tiles))| !is_blank(game, name.as_deref(), tiles))
         .map(|(n, (name, tiles))| LevelInfo {
             off_map: is_off_map(game, &entrances, n),
             number: n,
-            kind: match kind_of(game, n) {
-                LevelKind::WorldMap if !world_map => LevelKind::Level,
-                kind => kind,
+            kind: match (kind_of(game, n), own_scenes) {
+                (LevelKind::WorldMap, _) if !world_map => LevelKind::Level,
+                (LevelKind::Level | LevelKind::Scene, Some(scenes)) => match scenes.contains(&n) {
+                    true => LevelKind::Scene,
+                    false => LevelKind::Level,
+                },
+                (kind, _) => kind,
             },
             name: run.name_of(n, name, world_map),
             entry: run.entry(n),
@@ -1064,6 +1069,12 @@ impl Run {
     /// of its own (Keen Dreams Gold Edition).
     fn has_world_map(&self, game: &Game, maps: &AllMaps) -> bool {
         (self.own_program && self.release.is_none()) || has_world_map(game, maps)
+    }
+
+    /// [`new_levels::own_scenes`]
+    fn own_scenes(&self) -> Option<&'static [u8]> {
+        let image = self.original.as_deref().filter(|_| self.own_program)?;
+        new_levels::own_scenes(image)
     }
 
     /// What `%level.entry` has the game say on entering level `n`.

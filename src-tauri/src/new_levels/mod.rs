@@ -6,14 +6,15 @@
 //! Where the pack keeps the game's world map, Keen starts by its nearest
 //! new level. Keen 4-6: one new level, picked at the start (`galaxy`).
 //! "What's inside" starts any one level, in Keen 1-3 (`vorticons`) and Keen
-//! Dreams (`dreams`) too, and in Atroxian Realm (`atroxian`).
+//! Dreams (`dreams`) too, and in some source mods
+//! (`source_mods`).
 
-mod atroxian;
 mod dreams;
 pub(crate) mod galaxy;
 pub(crate) mod map;
 mod reach;
 mod release;
+mod source_mods;
 mod vorticons;
 
 use std::collections::BTreeSet;
@@ -124,8 +125,8 @@ enum How {
     Entry(vorticons::Entry),
     /// Keen Dreams: likewise.
     Dreams(dreams::Entry),
-    /// Atroxian Realm: `/TEDLEVEL`, and the difficulty in the program.
-    Atroxian(atroxian::Entry),
+    /// A source mod's own program: in its command, the program or both.
+    SourceMod(source_mods::Entry),
 }
 
 /// What a Keen 1-3 run writes into the world map.
@@ -176,19 +177,11 @@ impl Run {
         match (&self.how, start) {
             (How::World(_), Start::World) => Some(Vec::new()),
             (How::Level { .. }, Start::Level(l)) if self.shown.levels.contains(&l.level) => {
-                let difficulty = match l.difficulty {
-                    Some(LevelDifficulty::Easy) => "easy",
-                    None | Some(LevelDifficulty::Normal) => "normal",
-                    Some(LevelDifficulty::Hard) => "hard",
-                };
-                Some(vec![
-                    "/TEDLEVEL".into(),
-                    l.level.to_string(),
-                    difficulty.into(),
-                ])
+                let difficulty = l.difficulty.unwrap_or(LevelDifficulty::Normal);
+                Some(ted_level(l.level, difficulty))
             }
-            (How::Atroxian(_), Start::Level(l)) if self.shown.levels.contains(&l.level) => {
-                Some(vec!["/TEDLEVEL".into(), l.level.to_string()])
+            (How::SourceMod(entry), Start::Level(l)) if self.shown.levels.contains(&l.level) => {
+                Some(entry.picked(&l).args())
             }
             // It's in the program.
             (How::Entry(_) | How::Dreams(_), Start::Level(l))
@@ -208,16 +201,14 @@ impl Run {
 
     /// The run as `start` asks: Keen 1-3 and Keen Dreams have the level written
     /// into the program, Keen 4-6 where it doesn't read the argument, Keen 4
-    /// the high score level's texts, Atroxian Realm the difficulty.
+    /// the high score level's texts, source mods what they don't read.
     pub fn picked(mut self, start: Start) -> Run {
         match (&mut self.how, start) {
             (How::Entry(entry), Start::Level(l)) => *entry = entry.picked(l.level, l.pogo),
             (How::Dreams(entry), Start::Level(l)) => {
                 *entry = entry.picked(l.level, l.difficulty);
             }
-            (How::Atroxian(entry), Start::Level(l)) => {
-                *entry = atroxian::Entry::picked(l.difficulty);
-            }
+            (How::SourceMod(entry), Start::Level(l)) => *entry = entry.picked(&l),
             (
                 How::Level {
                     exit,
@@ -239,6 +230,16 @@ impl Run {
         }
         self
     }
+}
+
+/// The arguments that start `level` in Keen 4-6.
+fn ted_level(level: u8, difficulty: LevelDifficulty) -> Vec<String> {
+    let difficulty = match difficulty {
+        LevelDifficulty::Easy => "easy",
+        LevelDifficulty::Normal => "normal",
+        LevelDifficulty::Hard => "hard",
+    };
+    vec!["/TEDLEVEL".into(), level.to_string(), difficulty.into()]
 }
 
 /// The folders of a mod's run, as `profiles::Layers` has them.
@@ -329,6 +330,12 @@ pub fn is_vorticons_release(game: &Game, image: &[u8]) -> bool {
     vorticons::identify(&game.id, image).is_some()
 }
 
+/// The maps that are no levels but a title or the like in the source mod whose
+/// load image `image` is; `None` where they are those of its game.
+pub fn own_scenes(image: &[u8]) -> Option<&'static [u8]> {
+    source_mods::own_scenes(image)
+}
+
 /// The load image of the one program `recipe` runs from `files`, and its
 /// patch file; `None` where it runs several.
 fn program(game: &Game, recipe: &Recipe, files: &Files) -> Option<(Vec<u8>, Option<String>)> {
@@ -357,7 +364,7 @@ pub fn any_level(game: &Game, recipe: &Recipe, stack: &Stack) -> Option<Run> {
         return dreams_with(game, recipe, stack, &dreams::identify);
     }
     if game.id == "keen4"
-        && let Some(run) = atroxian_with(game, recipe, stack, &atroxian::identify)
+        && let Some(run) = source_mod_with(game, recipe, stack, &source_mods::identify)
     {
         return Some(run);
     }
@@ -396,17 +403,17 @@ fn dreams_with(
     })
 }
 
-/// [`any_level`] for Atroxian Realm, with `identify` telling its version.
-fn atroxian_with(
+/// [`any_level`] for source mods, with `identify` telling which.
+fn source_mod_with(
     game: &Game,
     recipe: &Recipe,
     stack: &Stack,
-    identify: &dyn Fn(&[u8]) -> bool,
+    identify: &dyn Fn(&[u8]) -> Option<&'static source_mods::SourceMod>,
 ) -> Option<Run> {
-    let entry = atroxian::Entry::new(game, recipe, stack, identify)?;
+    let entry = source_mods::Entry::new(game, recipe, stack, identify)?;
     Some(Run {
-        shown: one_of(atroxian::Entry::levels()),
-        how: How::Atroxian(entry),
+        shown: one_of(entry.levels()),
+        how: How::SourceMod(entry),
         part: None,
     })
 }
@@ -710,7 +717,7 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, run: &Run) -> Result<()> 
         }
         How::Entry(entry) => return write_patch(game, recipe, &files, &entry.patch()),
         How::Dreams(entry) => return write_patch(game, recipe, &files, &entry.patch()),
-        How::Atroxian(entry) => return write_patch(game, recipe, &files, &entry.patch()),
+        How::SourceMod(entry) => return write_patch(game, recipe, &files, &entry.patch()),
     };
     let path = files
         .find(&run.map)
