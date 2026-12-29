@@ -557,8 +557,8 @@ test("music and sounds to listen to, the mod's own first", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Play: Shadowlands" }));
   expect(commands.insightSound).toHaveBeenLastCalledWith(profile.id, null, "music", 1);
 
-  await userEvent.click(screen.getByRole("button", { name: "Listen to the sounds" }));
-  // The AdLib card doesn't play this one, the PC speaker does.
+  // Open from the start, as one is the mod's own. The AdLib card doesn't play
+  // it, the PC speaker does.
   expect(screen.getByRole("button", { name: "Play: Sound 7" })).toBeDisabled();
   await userEvent.click(screen.getByRole("button", { name: "Play: Sound 0" }));
   expect(commands.insightSound).toHaveBeenLastCalledWith(profile.id, null, "adlib", 0);
@@ -584,10 +584,31 @@ test("music of a Keen 1-3 mod by its file, with its levels", async () => {
   expect(await screen.findByText("Level 2 (Carrot Village) · World map")).toBeVisible();
   // Its patch file may say nothing about sound.
   expect(screen.getByText("New sounds or music")).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Listen to the sounds" }));
+  // Folded, as none is the mod's own.
+  const fold = screen.getByRole("button", { name: "Listen to the sounds" });
+  expect(fold).toHaveAttribute("aria-expanded", "false");
+  await userEvent.click(fold);
   // Only the PC speaker plays them: nothing to choose.
   expect(screen.queryByRole("button", { name: "AdLib" })).toBeNull();
   expect(screen.getByRole("button", { name: "Play: KEENJUMPSND" })).toBeEnabled();
+});
+
+test("a game's sounds are open from the start", async () => {
+  open(
+    {
+      ...empty,
+      sounds: {
+        sounds: { total: 1, own: null },
+        music: { total: 0, own: null },
+        soundList: [{ number: 6, name: "KEENJUMPSND", own: null, adlib: false, speaker: true }],
+        musicList: [],
+      },
+    },
+    false,
+    [],
+    { modId: null },
+  );
+  expect(await screen.findByRole("button", { name: "Play: KEENJUMPSND" })).toBeVisible();
 });
 
 test("enemies and items in all levels and in one", async () => {

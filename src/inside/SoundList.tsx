@@ -69,6 +69,8 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
   // Where all are the mod's own, the count above says so once.
   const mixed = (list: { own?: boolean | null }[]) =>
     list.some((l) => l.own) && list.some((l) => !l.own);
+  // Folded only where a mod has none of its own.
+  const open = !profile.modId || soundList.some((s) => s.own);
   return (
     <>
       {!!player.error && <Notice tone="error">{errorMessage(t, player.error)}</Notice>}
@@ -86,7 +88,7 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
         </ul>
       )}
       {soundList.length > 0 && (
-        <Disclosure title={t("inside.listen")} level={3}>
+        <Disclosure title={t("inside.listen")} level={3} defaultOpen={open}>
           {both && (
             <div role="group" aria-label={t("inside.soundCard")} className="flex flex-wrap gap-2">
               <Chip on={kind === "adlib"} onClick={() => setChosen("adlib")}>
