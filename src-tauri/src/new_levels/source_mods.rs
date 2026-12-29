@@ -5,7 +5,8 @@
 //! menu is passed by.
 //!
 //! The addresses come from the mods' published sources, which rebuild byte
-//! for byte; every version needs its own. No word DOS relocates is touched,
+//! for byte, or from the symbols in their programs; every version needs its
+//! own. No word DOS relocates is touched,
 //! nor what QuickSave writes (`tests::as_shipped`).
 
 use std::path::Path;
@@ -74,7 +75,7 @@ enum Command {
     Nothing,
 }
 
-const MODS: [SourceMod; 4] = [
+const MODS: [SourceMod; 6] = [
     SourceMod {
         name: "Atroxian Realm v1.4",
         images: &["b35ada7a7086d7a47a979cb27c0a2ade551e3b8f49faf2a2a1edc939c651ffb6"],
@@ -127,6 +128,25 @@ const MODS: [SourceMod; 4] = [
         command: Command::NoWait,
         writes: foray,
     },
+    SourceMod {
+        name: "DarkAle's New Keen 5 Levelpack v1.1",
+        images: &["a653d3ad8779401f35c8d564675af5ce2db87e58eda26175423fa4a96e7cbe08"],
+        menu: None,
+        levels: 1..=15,
+        scenes: None,
+        command: Command::LevelAndDifficulty,
+        writes: |_, _| darkale(),
+    },
+    SourceMod {
+        name: "Operation Station Infiltration v1.4",
+        images: &["bc25675f11bc49444c90fb0c354589630035506fedbf6c699015388b8d412fd4"],
+        menu: None,
+        levels: 1..=19,
+        // 15, Keen 5's high scores, is Sec Ops 2.
+        scenes: Some(&[19]),
+        command: Command::Level,
+        writes: station_infiltration,
+    },
 ];
 
 /// Atroxian Realm goes on to the world map after the level, and always plays
@@ -173,9 +193,68 @@ fn shadowlands() -> Writes {
         tedlevel: 0x6BC0,
         playstate: 0x8F9A,
     };
-    let exit = (0x3D30 + 0x31F, EXIT.to_vec());
+    like_a_game(0x3D30 + 0x31F, &ending)
+}
+
+/// DarkAle's levelpack is Keen 5 v1.4's source, rebuilt: it ends a level like
+/// Keen 5 does here (`galaxy`).
+fn darkale() -> Writes {
+    let ending = galaxy::Ending {
+        game_loop: 0x5D60 + 0xE34,
+        check_score: 0x5D60 + 0xF41,
+        demo_loop: 0x3920 + 0x41A,
+        tedlevel: 0x6FD2,
+        playstate: 0x6F66,
+    };
+    like_a_game(0x3920 + 0x323, &ending)
+}
+
+/// What `galaxy` writes into a release: `exit` as in [`galaxy::Release`].
+fn like_a_game(exit: usize, ending: &galaxy::Ending) -> Writes {
     let ends = ending.writes().map(|(at, bytes, _)| (at, bytes));
-    std::iter::once(exit).chain(ends).collect()
+    std::iter::once((exit, EXIT.to_vec())).chain(ends).collect()
+}
+
+/// Operation Station Infiltration goes on to the world map after the level,
+/// and always plays on Normal. Its `CK_GameLoop` now enters the score after a
+/// level done, also one with a fuse, and returns; "Exit to Omegamatrix" after
+/// a lost one ends the game. As in the mod, "Game Over!" enters no score.
+/// `DemoLoop` then shows the high scores and quits to DOS. The addresses come
+/// from the symbols in the program, as the source is that of another build.
+fn station_infiltration(_: u8, difficulty: LevelDifficulty) -> Writes {
+    const GAME: usize = 0xE430;
+    const MAIN: usize = 0xFB80;
+    /// `CK_SubmitHighScore`, and the return.
+    const SUBMIT: usize = 0x16F2;
+    /// `CK_DoHighScores` after a game.
+    const HIGH_SCORES: usize = 0x350;
+    const AFTER: usize = HIGH_SCORES + 5;
+    /// `Quit`
+    const QUIT: usize = 0x92;
+
+    // mov es:[numLives], -1 in place of es:[currentLevel], 0
+    let give_up = vec![0x26, 0xC7, 0x06, 0x52, 0, 0xFF, 0xFF];
+    // xor ax, ax; push ax; push cs; call Quit
+    let mut quit = vec![0x33, 0xC0, 0x50, 0x0E];
+    let [a, b] = (QUIT as u16)
+        .wrapping_sub((AFTER + quit.len()) as u16 + 3)
+        .to_le_bytes();
+    quit.extend([0xE8, a, b]);
+    vec![
+        // CK_TryAgainMenu: Esc, and the second item
+        (GAME + 0x1058, give_up.clone()),
+        (GAME + 0x109B, give_up),
+        // A level done, and one with a fuse; there are two bytes each
+        (GAME + 0x169C, vec![0xEB, (SUBMIT - 0x169E) as u8]),
+        (GAME + 0x16E1, vec![0xEB, (SUBMIT - 0x16E3) as u8]),
+        // After "Game Over!": past CK_DoHighScores, which follows anyway
+        (GAME + 0x172A, vec![0xEB, 3]),
+        // restartgame = D_Normal
+        (MAIN + 0x2DC, vec![value(difficulty)]),
+        // After CK_GameLoop
+        (MAIN + 0x2E3, jump(0x2E3, HIGH_SCORES)),
+        (MAIN + AFTER, quit),
+    ]
 }
 
 /// The Gold Edition reads no level from its command. `DemoLoop`
@@ -418,6 +497,14 @@ mod tests {
         catalog::game("keen4").unwrap()
     }
 
+    /// The game `name` is a mod of.
+    fn game_of(name: &str) -> &'static Game {
+        match name {
+            "DarkAle" | "Operation" => catalog::game("keen5").unwrap(),
+            _ => keen4(),
+        }
+    }
+
     fn recipe(program: &str) -> Recipe {
         Recipe::Program {
             program: program.into(),
@@ -478,6 +565,8 @@ mod tests {
             ("Return", 20, &["/TEDLEVEL", "3", "hard"]),
             ("Keen Dreams", 46, &[]),
             ("Foray", 26, &["NOWAIT"]),
+            ("DarkAle", 15, &["/TEDLEVEL", "3", "hard"]),
+            ("Operation", 19, &["/TEDLEVEL", "3"]),
         ] {
             let run = run(tmp.path(), &recipe("mod.exe"), Some(known(name))).unwrap();
             assert_eq!(run.shown.levels, (1..=last).collect::<Vec<u8>>());
@@ -549,6 +638,27 @@ mod tests {
                 (0xB023, &[0xE9, 0x24, 0x02]), // jmp 3C6Ah
             ];
             written("Keen Dreams", start(30, picked), &expected);
+        }
+    }
+
+    #[test]
+    fn station_infiltration_ends_after_the_level() {
+        for (picked, value) in [
+            (Some(LevelDifficulty::Easy), 1),
+            (None, 2),
+            (Some(LevelDifficulty::Hard), 3),
+        ] {
+            let expected: [(usize, &[u8]); 8] = [
+                (0xF488, &[0x26, 0xC7, 0x06, 0x52, 0, 0xFF, 0xFF]),
+                (0xF4CB, &[0x26, 0xC7, 0x06, 0x52, 0, 0xFF, 0xFF]),
+                (0xFACC, &[0xEB, 0x54]), // jmp 16F2h
+                (0xFB11, &[0xEB, 0x0F]), // jmp 16F2h
+                (0xFB5A, &[0xEB, 0x03]), // jmp 172Fh
+                (0xFE5C, &[value]),
+                (0xFE63, &[0xE9, 0x6A, 0x00]), // jmp 350h
+                (0xFED5, &[0x33, 0xC0, 0x50, 0x0E, 0xE8, 0x36, 0xFD]), // call 92h
+            ];
+            written("Operation", start(3, picked), &expected);
         }
     }
 
@@ -652,7 +762,7 @@ mod tests {
     ];
     const FORAY_20A: &str = "f3b22297d1723a27f357e0e27dbf7de4cff851723aaf42ae94a88ac634dc9649";
     const FORAY_20: &str = "8b494d04881768e984eace5439a65d945eb0dc7bb2428b01442622ca8092a27d";
-    const SHIPPED: [Shipped; 7] = [
+    const SHIPPED: [Shipped; 9] = [
         (
             "Atroxian",
             "b806be54748e8719b4e81ec34e4118dd5215659445cc5170cbeff5690300d5c0",
@@ -732,6 +842,55 @@ mod tests {
         ("Foray", FORAY_20A, "FITF-C.EXE", FORAY),
         ("Foray", FORAY_20, "FITF-X.EXE", FORAY),
         ("Foray", FORAY_20, "FITF-C.EXE", FORAY),
+        (
+            "DarkAle",
+            "f4c8a535fc215d17c33dd95bee8cdb6334bdfd2ca55da2d8e16c38ce8964452c",
+            "RCK5.EXE",
+            &[
+                // TEDDeath: push cs; call ShutdownId; execlp
+                (0x3C3F, &[0x0E, 0xE8, 0x52, 0xFD, 0x33, 0xC0, 0x50, 0xB8]),
+                // call TEDDeath; xor di, di; mov [playstate], 0
+                (
+                    0x3D3A,
+                    &[
+                        0x0E, 0xE8, 0xFE, 0xFE, 0x33, 0xFF, 0xC7, 6, 0x66, 0x6F, 0, 0,
+                    ],
+                ),
+                // cmp [playstate], ex_died; jne; jmp; call TEDDeath
+                (0x6B8A, &[0x83, 0x3E, 0x66, 0x6F, 1, 0x75, 3]),
+                (0x6B94, &[0x9A, 0x1C, 0x03, 0x92, 0x03]),
+                // GameOver, then check_score
+                (0x6C9C, &[0x9A, 0xFC, 8, 0xEA, 0x0E, 0x33, 0xF6, 0x56]),
+            ],
+        ),
+        (
+            "Operation",
+            "0a9ea1216d956a5d9c547fd06a4f7632837378a113eee66b50d8a2d09e6620d4",
+            "OSI.EXE",
+            &[
+                // mov es:[currentLevel], 0; IN_ClearKeysDown, and jmp out
+                (0xF488, &[0x26, 0xC7, 6, 0x50, 0, 0, 0, 0x9A, 0x27, 7]),
+                (0xF4CB, &[0x26, 0xC7, 6, 0x50, 0, 0, 0, 0xEB, 0x2F]),
+                // levelsDone = 1; jmp 1710h
+                (0xFAC5, &[0x26, 0xC7, 0x87, 4, 0, 1, 0, 0xEB, 0x72]),
+                // mov es:[currentLevel], 0; jmp 1710h
+                (0xFB0A, &[0x26, 0xC7, 6, 0x50, 0, 0, 0, 0xEB, 0x2D]),
+                // push 0 and the score
+                (0xFB22, &[0x33, 0xC0, 0x50, 0xB8]),
+                // cmp es:[numLives], 0; jl
+                (0xFB45, &[0x26, 0x83, 0x3E, 0x52, 0, 0, 0x7C, 3]),
+                // CK_DoHighScores; mov sp, bp; pop bp; retf
+                (
+                    0xFB5A,
+                    &[0x9A, 0x5F, 0x1D, 0x6C, 0x0C, 0x8B, 0xE5, 0x5D, 0xCB],
+                ),
+                // mov [restartgame], 2; CK_GameLoop; Quit(0)
+                (0xFE58, &[0xC7, 6, 0x6A, 0x61, 2, 0, 0x9A, 0x51, 0x14]),
+                (0xFE63, &[0x33, 0xC0, 0x50, 0x0E, 0xE8, 0xA8, 0xFD]),
+                // CK_DoHighScores; cmp [levelState], LS_ResetGame
+                (0xFED0, &[0x9A, 0x5F, 0x1D, 0x6C, 0x0C, 0x83, 0x3E]),
+            ],
+        ),
     ];
 
     /// The code is where the writes expect it, none touches a word DOS
@@ -770,8 +929,9 @@ mod tests {
                 .map(|at| word(at + 2) * 16 + word(at))
                 .collect();
             assert!(relocs.len() > 100);
+            let game = game_of(name);
             let recipe = recipe(program);
-            let run = any_level(keen4(), &recipe, &stack(tmp.path())).unwrap();
+            let run = any_level(game, &recipe, &stack(tmp.path())).unwrap();
             let run = run.picked(start(3, Some(LevelDifficulty::Easy)));
             let writes = (known(name).writes)(3, LevelDifficulty::Easy);
             for (at, bytes) in &writes {
@@ -779,14 +939,14 @@ mod tests {
                 assert!(!hit, "{name}: {at:04X} is relocated");
             }
 
-            quicksave::apply(keen4(), &recipe, tmp.path()).unwrap();
+            quicksave::apply(game, &recipe, tmp.path()).unwrap();
             let saves = patchfile::image(&path).unwrap();
             assert_ne!(saves, image);
             for (at, bytes) in &writes {
                 let range = *at..at + bytes.len();
                 assert_eq!(saves[range.clone()], image[range], "{name}: {at:04X}");
             }
-            apply(keen4(), &recipe, tmp.path(), &run).unwrap();
+            apply(game, &recipe, tmp.path(), &run).unwrap();
             let both = patchfile::image(&path).unwrap();
             for (at, bytes) in &writes {
                 assert_eq!(&both[*at..][..bytes.len()], &bytes[..], "{name}: {at:04X}");

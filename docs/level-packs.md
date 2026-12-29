@@ -245,6 +245,17 @@ their older ones start no levels:
   and Hard: the game takes them by itself, so they have no start of their own.
   "Expert" isn't offered. The very first start of the mod shows its news page
   before the level.
+- **DarkAle's New Keen 5 Levelpack v1.1** has Keen 5 v1.4's code, so it takes
+  the same arguments and the same writes as Keen 5, at its own addresses.
+  Levels 1 to 15, 15 being the high scores.
+- **Operation Station Infiltration v1.4** still takes `/TEDLEVEL n`, but goes
+  on to the world map after the level and reads no difficulty, so that is
+  written into the program. A level done, also one with a fuse, leads to the
+  high scores and then to DOS; so does "Exit to Omegamatrix" after a lost one,
+  by way of "Game Over", which, as in the mod, enters no score. The addresses
+  come from the symbols in `OSI.EXE`, as its source is Omnispeak's. Levels 1
+  to 19, 19 being the high scores; 15, Keen 5's, is a level here. v1.0 runs
+  Omnispeak and starts none.
 
 Keen Dreams v1.13 and v1.93 have it like Keen 1-3 (`new_levels/dreams.rs`),
 as v1.0 ignores `/TEDLEVEL` and 1.13 starts through a menu that doesn't pass

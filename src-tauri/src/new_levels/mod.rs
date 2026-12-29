@@ -382,7 +382,7 @@ pub fn any_level(game: &Game, recipe: &Recipe, stack: &Stack) -> Option<Run> {
     if game.id == "kdreams" {
         return dreams_with(game, recipe, stack, &dreams::identify);
     }
-    if game.id == "keen4"
+    if matches!(game.id.as_str(), "keen4" | "keen5")
         && let Some(run) = source_mod_with(game, recipe, stack, &source_mods::identify)
     {
         return Some(run);
