@@ -6,9 +6,10 @@
 //! Where the pack keeps the game's world map, Keen starts by its nearest
 //! new level. Keen 4-6: one new level, picked at the start (`galaxy`).
 //! "What's inside" starts any one level, in Keen 1-3 (`vorticons`) and Keen
-//! Dreams (`dreams`) too, and in some source mods
-//! (`source_mods`).
+//! Dreams (`dreams`) too, in some source mods (`source_mods`), and past a menu
+//! that asks who plays (`characters`).
 
+mod characters;
 mod dreams;
 pub(crate) mod galaxy;
 pub(crate) mod map;
@@ -87,6 +88,10 @@ pub struct LevelStart {
     /// several.
     #[serde(default)]
     pub part: Option<String>,
+    /// Who plays, where the mod has several characters
+    /// ([`Run::characters`]); the first of them if not given.
+    #[serde(default)]
+    pub character: Option<String>,
 }
 
 /// How a launch plays only a level pack's new levels.
@@ -127,6 +132,9 @@ enum How {
     Dreams(dreams::Entry),
     /// A source mod's own program: in its command, the program or both.
     SourceMod(source_mods::Entry),
+    /// Past a menu that asks who plays: as [`How::Level`], with the patch file
+    /// it would put together.
+    Character(characters::Entry),
 }
 
 /// What a Keen 1-3 run writes into the world map.
@@ -183,6 +191,11 @@ impl Run {
             (How::SourceMod(entry), Start::Level(l)) if self.shown.levels.contains(&l.level) => {
                 Some(entry.picked(&l).args())
             }
+            (How::Character(entry), Start::Level(l)) => {
+                entry.picked(l.level, l.character.as_deref())?;
+                let difficulty = l.difficulty.unwrap_or(LevelDifficulty::Normal);
+                Some(ted_level(l.level, difficulty))
+            }
             // It's in the program.
             (How::Entry(_) | How::Dreams(_), Start::Level(l))
                 if self.shown.levels.contains(&l.level) =>
@@ -190,6 +203,15 @@ impl Run {
                 Some(Vec::new())
             }
             _ => None,
+        }
+    }
+
+    /// Who can play `level`, where the mod asks; empty if there's no choice
+    /// of characters in it at all.
+    pub fn characters(&self, level: u8) -> Vec<String> {
+        match &self.how {
+            How::Character(entry) => entry.characters(level),
+            _ => Vec::new(),
         }
     }
 
@@ -214,6 +236,7 @@ impl Run {
         match (&self.part, &self.how) {
             (Some((_, recipe)), _) => Some(recipe.clone()),
             (None, How::SourceMod(entry)) => entry.recipe(recipe),
+            (None, How::Character(entry)) => Some(entry.recipe()),
             _ => None,
         }
     }
@@ -228,6 +251,11 @@ impl Run {
                 *entry = entry.picked(l.level, l.difficulty);
             }
             (How::SourceMod(entry), Start::Level(l)) => *entry = entry.picked(&l),
+            (How::Character(entry), Start::Level(l)) => {
+                if let Some(picked) = entry.picked(l.level, l.character.as_deref()) {
+                    *entry = picked;
+                }
+            }
             (
                 How::Level {
                     exit,
@@ -386,6 +414,15 @@ pub fn any_level(game: &Game, recipe: &Recipe, stack: &Stack) -> Option<Run> {
         && let Some(run) = source_mod_with(game, recipe, stack, &source_mods::identify)
     {
         return Some(run);
+    }
+    if game.id == "keen6"
+        && let Some(entry) = characters::Entry::new(game, recipe, stack)
+    {
+        return Some(Run {
+            shown: one_of(entry.levels()),
+            how: How::Character(entry),
+            part: None,
+        });
     }
     any_level_with(game, recipe, stack, &|game, image| {
         galaxy::identify(game, image).copied()
@@ -741,6 +778,7 @@ pub fn apply(game: &Game, recipe: &Recipe, dir: &Path, run: &Run) -> Result<()> 
             let recipe = past_menu.as_ref().unwrap_or(recipe);
             return write_patch(game, recipe, &files, &entry.patch());
         }
+        How::Character(entry) => return entry.apply(game, recipe, dir),
     };
     let path = files
         .find(&run.map)

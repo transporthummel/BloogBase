@@ -79,6 +79,8 @@ pub struct LevelInfo {
     pub off_map: bool,
     /// Whether it can be started on its own (Keen 1-6).
     pub playable: bool,
+    /// Who can play it then, where the mod's menu asks.
+    pub characters: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -469,6 +471,9 @@ pub fn insight(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Insig
                     LevelKind::Scene => has_keen(level.number),
                     LevelKind::WorldMap => false,
                 };
+            if level.playable {
+                level.characters = run.characters(level.number);
+            }
         }
     }
     Ok(insight)
@@ -780,6 +785,7 @@ fn read(
             height: tiles.height,
             change: below.as_ref().map(|b| change(b, n, &tiles)),
             playable: false,
+            characters: Vec::new(),
         })
         .filter(|l| {
             !l.change

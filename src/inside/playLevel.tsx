@@ -13,6 +13,7 @@ import { useGames } from "../catalog";
 import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
 import { useUpdatingMods } from "../jobs/queries";
+import { CharacterChoice } from "../profile/CharacterChoice";
 import { useControlsGate } from "../profile/controlsGate";
 import { DifficultyChoice } from "../profile/DifficultyChoice";
 import { refreshProfileFiles } from "../profile/refresh";
@@ -26,7 +27,7 @@ import { PartShown } from "./part";
 /**
  * Starts one level of a game or mod on its own, once the player has said
  * how: Keen 4-6 and Keen Dreams how hard, as a level pack's new ones start,
- * Keen 1 with the pogo or without. Keen 2 and 3 have nothing to ask and start at
+ * and as whom, where a mod has several characters; Keen 1 with the pogo or without. Keen 2 and 3 have nothing to ask and start at
  * once. `dialogs` and `error` go on the page.
  */
 export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => string) {
@@ -40,6 +41,7 @@ export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => stri
   // Both stay for the next level played.
   const [difficulty, setDifficulty] = useState<LevelDifficulty>("normal");
   const [pogo, setPogo] = useState(true);
+  const [character, setCharacter] = useState<string | null>(null);
   const asksPogo = profile.gameId === "keen1";
   const asksNothing = profile.gameId === "keen2" || profile.gameId === "keen3";
 
@@ -71,12 +73,17 @@ export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => stri
     if (shown) setDifficulty(shown);
     setAsking({ level, more: await gate.asks(game) });
   }
+  /** Who plays `level`: the one picked last if they can, else the first. */
+  const playing = ({ characters }: LevelInfo) =>
+    characters.find((c) => c === character) ?? characters[0];
   function start(level: LevelInfo) {
+    const who = playing(level);
     setAsking(null);
     picked.current = {
       level: level.number,
       part,
       ...(asksPogo ? { pogo } : asksNothing ? {} : { difficulty }),
+      ...(who && { character: who }),
     };
     void gate.play(profile, game);
   }
@@ -116,6 +123,13 @@ export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => stri
               }}
             >
               <p className="text-sm text-muted">{t("inside.playIntro")}</p>
+              {playing(asking.level) && (
+                <CharacterChoice
+                  characters={asking.level.characters}
+                  value={playing(asking.level)}
+                  onChange={setCharacter}
+                />
+              )}
               {asksPogo ? (
                 <label className="flex items-center gap-2 justify-self-start text-sm">
                   <input

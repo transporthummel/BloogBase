@@ -600,12 +600,28 @@ impl Program {
         let (original, patch) = super::program(game, recipe, &files)?;
         let release = identify(&game.id, &original)?;
         let mut image = original.clone();
+        if let Some(text) = &patch {
+            apply_writes(&mut image, text, &files, release.patch_version?);
+        }
+        let takes = |lines: &str| {
+            custom_patches::status(game, recipe, &dirs, lines) == CustomStatus::Applied
+        };
+        Program::of(game, release, original, image, patch, &takes)
+    }
+
+    /// The `release` with the load image `original`, `image` as `patch`, the
+    /// text of a patch file, leaves it. `takes`: whether lines for a patch
+    /// file reach what runs.
+    pub(super) fn of(
+        game: &Game,
+        release: Release,
+        original: Vec<u8>,
+        image: Vec<u8>,
+        patch: Option<String>,
+        takes: &dyn Fn(&str) -> bool,
+    ) -> Option<Program> {
         let directives = match &patch {
-            Some(text) => {
-                let version = release.patch_version?;
-                apply_writes(&mut image, text, &files, version);
-                directives(text, version)
-            }
+            Some(text) => directives(text, release.patch_version?),
             None => Vec::new(),
         };
         // The patch's spot as the episode has it, the mod's patches leaving
@@ -646,15 +662,13 @@ impl Program {
             version: release.patch_version,
             note,
         };
-        if custom_patches::status(game, recipe, &dirs, &exit.lines()) != CustomStatus::Applied {
+        if !takes(&exit.lines()) {
             return None;
         }
         let scores = if has_texts(&image, release.names, high_scores(&game.id)) {
             None
         } else {
-            scores_texts(&release, &original, &image).filter(|p| {
-                custom_patches::status(game, recipe, &dirs, &p.lines()) == CustomStatus::Applied
-            })
+            scores_texts(&release, &original, &image).filter(|p| takes(&p.lines()))
         };
         Some(Program {
             release,
@@ -1371,6 +1385,7 @@ pub(crate) mod tests {
                 difficulty: None,
                 pogo: false,
                 part: None,
+                character: None,
             });
             match run.clone().picked(start).how {
                 super::super::How::Level { exit, .. } => exit.writes,
@@ -1472,6 +1487,7 @@ pub(crate) mod tests {
                 difficulty: Some(LevelDifficulty::Hard),
                 pogo: false,
                 part: None,
+                character: None,
             })
         };
         assert_eq!(run.args(start(2)).unwrap(), ["/TEDLEVEL", "2", "hard"]);
@@ -1504,6 +1520,7 @@ pub(crate) mod tests {
                 difficulty: None,
                 pogo: false,
                 part: None,
+                character: None,
             });
             let run = s.plan(&patch())?.picked(start);
             let dir = s.composed();
@@ -1884,6 +1901,7 @@ pub(crate) mod tests {
                 difficulty: None,
                 pogo: false,
                 part: None,
+                character: None,
             }));
             let alone = [
                 with(&|dir| {

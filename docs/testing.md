@@ -285,6 +285,7 @@ cargo test --lib keen_dreams_level -- --ignored
 cargo test --lib every_vorticons_release_starts_in_a_level -- --ignored
 cargo test --lib new_levels::galaxy -- --ignored
 cargo test --lib new_levels::source_mods -- --ignored   # downloads cached by pnpm index:check
+cargo test --lib new_levels::characters -- --ignored    # likewise
 ```
 
 The first lists, for every Keen 1-6 level pack in `.local/dev-data`, what
@@ -305,8 +306,11 @@ Keen 4-6 (`new_levels/galaxy.rs`: the exit patch's spot, the map header
 linked in, the level names, the places that end a level like a game)
 against the executables in
 `.local/games/versions`; run them after adding a release. The sixth prints
-the entry for a release it doesn't know. The last checks the same for
-the source mods that start levels (`new_levels/source_mods.rs`).
+the entry for a release it doesn't know. The eighth checks the same for
+the source mods that start levels (`new_levels/source_mods.rs`), the last that
+The Prisoner's Dilemma gets the patch file its menu puts together, for Keen and
+for Rick (`new_levels/characters.rs`; with `KEEN_OUT`, a folder, it keeps the
+files to play them).
 
 ## Mod index
 

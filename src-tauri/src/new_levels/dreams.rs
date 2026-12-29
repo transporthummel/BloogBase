@@ -287,6 +287,7 @@ mod tests {
             difficulty,
             pogo: false,
             part: None,
+            character: None,
         })
     }
 

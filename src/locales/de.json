@@ -1630,6 +1630,8 @@
     "pickLevel": "Level",
     "level": "Level {{level}}",
     "hidden": "Nicht auf der Weltkarte",
+    "character": "Figur",
+    "onlyCharacter": "{{name}} spielt dieses Level.",
     "difficulty": "Schwierigkeit",
     "difficulties": {
       "easy": "Leicht",

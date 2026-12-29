@@ -409,6 +409,7 @@ mod tests {
             difficulty: None,
             pogo,
             part: None,
+            character: None,
         })
     }
 

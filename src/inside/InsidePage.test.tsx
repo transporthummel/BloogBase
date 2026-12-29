@@ -53,6 +53,7 @@ const level = (number: number, more: Partial<LevelInfo> = {}): LevelInfo => ({
   height: 30,
   change: null,
   offMap: false,
+  characters: [],
   playable: false,
   ...more,
 });
@@ -832,6 +833,53 @@ test("a Keen 1 level starts with the pogo or without", async () => {
     );
     await waitFor(() => expect(play).toBeEnabled());
   }
+});
+
+test("a level starts as the character picked, of those who can play it", async () => {
+  vi.mocked(commands.listGames).mockResolvedValue([]);
+  vi.mocked(commands.runtimeStatus).mockResolvedValue({
+    status: "ok",
+    data: { active: { version: "0.83" } },
+  } as never);
+  vi.mocked(commands.launchProfile).mockResolvedValue({ status: "ok", data: null });
+  const levels = [
+    level(1, { playable: true, characters: ["Keen", "Rick"] }),
+    level(8, { playable: true, characters: ["Keen"] }),
+  ];
+  open({ ...empty, levels }, false, [], { gameId: "keen6" });
+  const start = async (n: number, pick?: string) => {
+    const play = await screen.findByRole("button", { name: `Play level: Level ${n}` });
+    await waitFor(() => expect(play).toBeEnabled());
+    await userEvent.click(play);
+    const dialog = await screen.findByRole("dialog", { name: `Level ${n}` });
+    if (pick) await userEvent.click(within(dialog).getByRole("radio", { name: pick }));
+    return dialog;
+  };
+  const started = async (dialog: HTMLElement, level: number, character: string) => {
+    await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
+    await waitFor(() =>
+      expect(commands.launchProfile).toHaveBeenLastCalledWith(
+        profile.id,
+        null,
+        null,
+        true,
+        { level, part: null, difficulty: "normal", character },
+        expect.anything(),
+      ),
+    );
+  };
+  let dialog = await start(1);
+  expect(within(dialog).getByRole("radio", { name: "Keen" })).toBeChecked();
+  await started(dialog, 1, "Keen");
+  await started(await start(1, "Rick"), 1, "Rick");
+  // Not Rick's: nothing to pick.
+  dialog = await start(8);
+  expect(within(dialog).queryByRole("radio", { name: "Keen" })).toBeNull();
+  expect(within(dialog).getByText("Keen plays this level.")).toBeInTheDocument();
+  await started(dialog, 8, "Keen");
+  // Rick again where he can.
+  dialog = await start(1);
+  expect(within(dialog).getByRole("radio", { name: "Rick" })).toBeChecked();
 });
 
 test("a Keen Dreams level starts on the difficulty picked", async () => {

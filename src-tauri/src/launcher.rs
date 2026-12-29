@@ -1225,6 +1225,7 @@ mod tests {
             difficulty: None,
             pogo: false,
             part: None,
+            character: None,
         });
         for (start, command) in [(None, "@START.EXE"), (Some(level), "@KDREAMS.EXE")] {
             let spec = prepare(&paths, &db, "kdreams-1", false, None, start, "en").unwrap();
@@ -1266,11 +1267,81 @@ mod tests {
                 difficulty: None,
                 pogo: false,
                 part: None,
+                character: None,
             });
             let usual = program(None);
             assert_ne!(program(Some(level)), usual, "{folder}");
             assert_eq!(program(None), usual, "{folder}");
         }
+    }
+
+    /// The Prisoner's Dilemma, as installed from its archive, starts a level
+    /// past its menu as the character picked.
+    ///
+    /// `cargo test --lib a_character_starts_a_level -- --ignored`
+    #[test]
+    #[ignore = "needs the index's cached downloads and the games"]
+    fn a_character_starts_a_level() {
+        let tmp = tempfile::tempdir().unwrap();
+        let paths = AppPaths::new(tmp.path().join("data dir"));
+        paths.ensure().unwrap();
+        let db = Db::open_in_memory().unwrap();
+        let local = Path::new(env!("CARGO_MANIFEST_DIR")).join("../.local");
+        let game = local.join("games/versions/Commander Keen 6 v1.4");
+        library::import(&paths, &db, &game).unwrap();
+        let archive = "8e250a1bd43df6101124f9a0138fb0d38e44aa3a660041bf3667ccc41e8f887e";
+        let archive = local.join(format!("mods/index-cache/{archive}.zip"));
+        let m = crate::mods::install(
+            &paths,
+            &db,
+            &crate::mods::InstallModRequest {
+                path: archive.display().to_string(),
+                name: "The Prisoner's Dilemma".into(),
+                recipe: crate::recipe::Recipe::Program {
+                    program: "DILEMMA.EXE".into(),
+                    args: Vec::new(),
+                },
+                install_id: Some("keen6-1".into()),
+                keenwiki: None,
+                extends: None,
+                replace: None,
+            },
+        )
+        .unwrap();
+        let start = |level, character: &str| {
+            let level = new_levels::Start::Level(new_levels::LevelStart {
+                level,
+                difficulty: Some(new_levels::LevelDifficulty::Hard),
+                pogo: false,
+                part: None,
+                character: Some(character.into()),
+            });
+            prepare(&paths, &db, &m.profile_id, false, None, Some(level), "en")
+        };
+        for (level, character, saves) in [(9, "Rick", true), (8, "Keen", false)] {
+            let spec = start(level, character).unwrap();
+            let run = format!("@CK6PATCH.EXE ONELEVEL.CK6 /TEDLEVEL {level} hard");
+            assert!(spec.args.contains(&run), "{:?}", spec.args);
+            let patch = paths.composed(&m.profile_id).join("ONELEVEL.CK6");
+            let patch = fs::read_to_string(patch).unwrap();
+            assert_eq!(patch.contains("SAVEGAMx.RU6"), saves, "{character}");
+        }
+        assert!(matches!(start(9, "Keen"), Err(Error::LevelNotPlayable)));
+        // The menu again.
+        let spec = prepare(&paths, &db, &m.profile_id, false, None, None, "en").unwrap();
+        assert!(spec.args.iter().any(|a| a.contains("DILEMMA.EXE")));
+        assert!(!paths.composed(&m.profile_id).join("ONELEVEL.CK6").exists());
+
+        let insight = crate::insight::insight(&db, &m.profile_id, None).unwrap();
+        let who = |n: u8| {
+            let level = insight.levels.iter().find(|l| l.number == n).unwrap();
+            (level.playable, level.characters.join(" "))
+        };
+        assert_eq!(who(0), (false, String::new()));
+        assert_eq!(who(1), (true, "Keen Rick".into()));
+        assert_eq!(who(8), (true, "Keen".into()));
+        assert_eq!(who(15), (true, "Rick".into()));
+        assert_eq!(who(18), (true, "Keen Rick".into()));
     }
 
     #[test]
@@ -1281,6 +1352,7 @@ mod tests {
             difficulty: None,
             pogo: false,
             part: None,
+            character: None,
         });
         assert!(matches!(
             prepare(&paths, &db, "keen4-1", false, None, Some(level), "en"),

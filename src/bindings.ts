@@ -1385,6 +1385,8 @@ export type LevelInfo = {
 	offMap: boolean,
 	/**  Whether it can be started on its own (Keen 1-6). */
 	playable: boolean,
+	/**  Who can play it then, where the mod's menu asks. */
+	characters: string[],
 };
 
 export type LevelKind = "level" | "worldMap" | 
@@ -1409,6 +1411,11 @@ export type LevelStart = {
 	 *  several.
 	 */
 	part?: string | null,
+	/**
+	 *  Who plays, where the mod has several characters
+	 *  ([`Run::characters`]); the first of them if not given.
+	 */
+	character?: string | null,
 };
 
 /**  A level, small. */

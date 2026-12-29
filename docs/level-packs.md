@@ -257,6 +257,16 @@ their older ones start no levels:
   to 19, 19 being the high scores; 15, Keen 5's, is a level here. v1.0 runs
   Omnispeak and starts none.
 
+The Prisoner's Dilemma v1.1 and v1.0 run Keen 6 v1.4 from a menu that asks who
+plays, Keen or Rick, and puts the patch file together from `patch1.ck6` or
+`patch2.ck6` and `patch3.ck6`. The launch goes past it
+(`new_levels/characters.rs`): it puts them together the same way, as
+`ONELEVEL.CK6`, with what Keen 6 needs for a level, and runs the patcher with
+`/TEDLEVEL n`. The dialog asks for the character too. Levels 1 to 18, 18 being
+the high scores; 9, 14 and 15 only as Rick and 8, 11 and 13 only as Keen, as
+they are made for one of them: Rick starts five tiles higher, so in Rick's
+levels Keen would start in the ground.
+
 Keen Dreams v1.13 and v1.93 have it like Keen 1-3 (`new_levels/dreams.rs`),
 as v1.0 ignores `/TEDLEVEL` and 1.13 starts through a menu that doesn't pass
 arguments on. The dialog asks for the difficulty. The code goes into the
