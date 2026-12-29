@@ -173,6 +173,8 @@ may have been made when a level had another name. Two cases differ from
 
 - Where a launcher names several patch files (The Prisoner's Dilemma), only
   names they all agree on count; the other levels show their number.
+  A patch file it adds to each (`patch3.ck6`) counts as part of them
+  (`patchfile::patch_text`).
 - In a mod with `saveDirs`, each folder has names of its own, from its one
   `.PAT` file.
 

@@ -134,12 +134,61 @@ pub fn targets(game: &Game, recipe: &Recipe, files: &Files) -> Vec<Target> {
 /// Prisoner's Dilemma.
 fn starts_patch_file(path: &Path) -> bool {
     fs::read(path).is_ok_and(|text| {
-        text.split(|&b| b == b'\n')
-            .map(<[u8]>::trim_ascii)
-            .find(|line| !line.is_empty() && !line.starts_with(b"#"))
-            .and_then(|line| line.split(u8::is_ascii_whitespace).next())
-            .is_some_and(|first| first.eq_ignore_ascii_case(b"%ext"))
+        first_word(&text).is_some_and(|first| first.eq_ignore_ascii_case(b"%ext"))
     })
+}
+
+/// The first word of a patch file, past the comments.
+fn first_word(text: &[u8]) -> Option<&[u8]> {
+    text.split(|&b| b == b'\n')
+        .map(<[u8]>::trim_ascii)
+        .find(|line| !line.is_empty() && !line.starts_with(b"#"))
+        .and_then(|line| line.split(u8::is_ascii_whitespace).next())
+}
+
+/// The text of `patch`, one of the patch files `recipe` runs from `files`,
+/// as the patcher gets it: a launcher may add another it names, which goes on
+/// without an `%ext`, as The Prisoner's Dilemma's does `patch3.ck6`.
+pub fn patch_text(recipe: &Recipe, patch: &Path, files: &Files) -> Option<String> {
+    let mut text = fs::read(patch).ok()?;
+    if let Recipe::Program { program, .. } = recipe
+        && let Some(program) = files.find(program).and_then(|p| fs::read(p).ok())
+    {
+        let program = keen_graphics::unpack_exe(&program).unwrap_or(program);
+        let names = files.names();
+        let mut added = Vec::new();
+        for name in recipe::files_named_in(&program, names.iter().map(String::as_str)) {
+            let Some(path) = files.find(name).filter(|p| !added.contains(p)) else {
+                continue;
+            };
+            if let Ok(more) = fs::read(&path)
+                && first_word(&more).is_some_and(goes_on)
+            {
+                text.push(b'\n');
+                text.extend(more);
+                added.push(path);
+            }
+        }
+    }
+    Some(String::from_utf8_lossy(&text).into_owned())
+}
+
+/// Whether a patch file whose first word is `word` goes on from another.
+fn goes_on(word: &[u8]) -> bool {
+    [
+        &b"%version"[..],
+        b"%patch",
+        b"%patchfile",
+        b"%maphead",
+        b"%gamemaps",
+        b"%egahead",
+        b"%egagraph",
+        b"%audio",
+        b"%level.name",
+        b"%level.entry",
+    ]
+    .iter()
+    .any(|d| word.eq_ignore_ascii_case(d))
 }
 
 /// The load image of an executable, unpacked if LZEXE or PKLITE packed it.
@@ -538,6 +587,17 @@ pub mod tests {
             targets(keen6, &menu, &Files(&[dir])),
             ["patch1.ck6", "patch2.ck6"].map(|n| Target::Patch(dir.join(n)))
         );
+        let text = |recipe: &Recipe, n: &str| patch_text(recipe, &dir.join(n), &Files(&[dir]));
+        assert_eq!(
+            text(&menu, "patch2.ck6").unwrap(),
+            "%ext\tck6\n\n%patch $10 $01\n%end\n"
+        );
+        let patch = Recipe::Patch {
+            patcher: "CK6PATCH.EXE".into(),
+            patch: "patch2.ck6".into(),
+            args: Vec::new(),
+        };
+        assert_eq!(text(&patch, "patch2.ck6").unwrap(), "%ext\tck6\n");
     }
 
     #[test]

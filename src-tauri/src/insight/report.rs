@@ -22,7 +22,7 @@ use crate::covers;
 use crate::db::Db;
 use crate::error::{Error, Result};
 use crate::new_levels::{self, galaxy};
-use crate::patchfile::{Files, Target, apply_writes, number, targets, tokens};
+use crate::patchfile::{Files, Target, apply_writes, number, patch_text, targets, tokens};
 use crate::profiles::{self, Layers};
 use crate::recipe::{self, Recipe};
 
@@ -612,10 +612,11 @@ fn names_in(
         .partition(|t| matches!(t, Target::Patch(_)));
     let mut runs: Vec<Run> = patches
         .into_iter()
-        .map(|t| Run::of(game, Some(t), &files, version))
+        .map(|t| Run::of(game, recipe, Some(t), &files, version))
         .collect();
     if runs.is_empty() {
-        runs.push(Run::of(game, others.into_iter().next(), &files, version));
+        let other = others.into_iter().next();
+        runs.push(Run::of(game, recipe, other, &files, version));
     }
     let mut world_map = false;
     let mut names = Vec::new();
@@ -858,19 +859,22 @@ impl Run {
     fn new(game: &Game, recipe: &Recipe, files: &Files, version: Option<&str>) -> Run {
         // Of several, as a launcher names them, the first.
         let target = targets(game, recipe, files).into_iter().next();
-        Run::of(game, target, files, version)
+        Run::of(game, recipe, target, files, version)
     }
 
-    /// What running `target` runs, the episode without one.
-    fn of(game: &Game, target: Option<Target>, files: &Files, version: Option<&str>) -> Run {
+    /// What running `target` of `recipe` runs, the episode without one.
+    fn of(
+        game: &Game,
+        recipe: &Recipe,
+        target: Option<Target>,
+        files: &Files,
+        version: Option<&str>,
+    ) -> Run {
         let (exe, patch) = match target {
             Some(Target::Exe(exe)) => (Some(exe), None),
-            Some(Target::Patch(path)) => (
-                files.episode_exe(game),
-                fs::read(path)
-                    .ok()
-                    .map(|t| String::from_utf8_lossy(&t).into_owned()),
-            ),
+            Some(Target::Patch(path)) => {
+                (files.episode_exe(game), patch_text(recipe, &path, files))
+            }
             None => (files.episode_exe(game), None),
         };
         let episode = exe.is_none() || exe == files.episode_exe(game);
@@ -1628,6 +1632,39 @@ mod tests {
             [row(1, "The Attic"), row(2, "Slug Village")]
         );
         assert_eq!(names("TWO.BAT"), [row(2, "Slug Village")]);
+    }
+
+    #[test]
+    fn a_launchers_patch_file_goes_on_in_another() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (head, maps) = map_files(&[map(1, 1, "Border Village"), map(2, 1, "Slug Village")]);
+        write_folder(
+            tmp.path(),
+            &[
+                ("MAPHEAD.CK4", &head),
+                ("GAMEMAPS.CK4", &maps),
+                ("MENU.EXE", b"KEEN.CK4\0RICK.CK4\0BOTH.CK4\0"),
+                ("KEEN.CK4", b"%ext ck4\n%version 1.4\n"),
+                ("RICK.CK4", b"%ext ck4\n%version 1.4\n"),
+                (
+                    "BOTH.CK4",
+                    b"%maphead MAPHEAD.CK4\n%level.name 1\nThe Attic\n\n%end\n",
+                ),
+            ],
+        );
+        let menu = Recipe::Program {
+            program: "MENU.EXE".into(),
+            args: Vec::new(),
+        };
+        let game = catalog::game("keen4").unwrap();
+        let names: Vec<_> = names_in(game, &menu, &[tmp.path()], None, None)
+            .into_iter()
+            .map(|l| (l.number, l.name.unwrap()))
+            .collect();
+        assert_eq!(
+            names,
+            [(1, "The Attic".to_string()), (2, "Slug Village".into())]
+        );
     }
 
     /// The level each save of the development build's profiles is in.
