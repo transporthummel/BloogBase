@@ -221,9 +221,9 @@ their older ones start no levels:
 - **Atroxian Realm v1.4** still takes `/TEDLEVEL n`, but goes on to the world
   map after the level. In the launch's copy its game loop leads to the high
   scores and back to DOS instead, after a level done, "Exit to Krisle" and
-  "Game Over!". Level 15 ends with Atroxus' talk and doesn't go on to level
-  17. It reads no difficulty from the command, so that is written into the
-  program. Levels 1 to 25; the maps after them are leftovers.
+  "Game Over!". Level 15 ends with Atroxus' talk and doesn't go on to
+  level 17. It reads no difficulty from the command, so that is written into
+  the program. Levels 1 to 25; the maps after them are leftovers.
 - **Return to the Shadowlands v1.8** has Keen 4's code, so it takes the same
   arguments and the same writes as Keen 4, at its own addresses. Levels 1 to
   20, 19 being the high scores.
