@@ -38,6 +38,8 @@
 
 ### Misc
 
+- Updated zbus on Linux for a security fix (RUSTSEC-2026-0724).
+
 ## 1.7.0 (2026-12-17)
 
 ### Features
