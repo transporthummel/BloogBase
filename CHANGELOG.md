@@ -39,6 +39,7 @@
 ### Misc
 
 - Updated zbus on Linux for a security fix (RUSTSEC-2026-0724).
+- Updated dependencies, among them Tauri 2.13.1.
 
 ## 1.7.0 (2026-12-17)
 
