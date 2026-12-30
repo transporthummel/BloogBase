@@ -3,7 +3,7 @@
 
 use std::io::Cursor;
 
-use minisign::{KeyPair, PublicKey, SecretKey, SecretKeyBox};
+use minisign::{KeyAlgorithm, KeyPair, PublicKey, SecretKey, SecretKeyBox};
 use serde::Serialize;
 
 use crate::entry::Entry;
@@ -61,7 +61,9 @@ fn load_secret_key(text: &str) -> Result<SecretKey, String> {
 
 /// A new key pair: (secret key file, public key file, public key base64).
 pub fn keygen() -> Result<(String, String, String), String> {
-    let KeyPair { pk, sk } = KeyPair::generate_unencrypted_keypair().map_err(|e| e.to_string())?;
+    // Not the default (post-quantum) one, which older apps can't verify.
+    let KeyPair { pk, sk } =
+        KeyPair::generate_unencrypted_keypair(KeyAlgorithm::Ed25519).map_err(|e| e.to_string())?;
     let secret = sk
         .to_box(Some("BloogBase mod index secret key"))
         .map_err(|e| e.to_string())?
