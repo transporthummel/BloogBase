@@ -1,5 +1,5 @@
 id: sram-no-denooram-1-neek
-name: "sraM no denooraM :1 neeK"
+name: "ƧЯAM ИO ᗡƎИOOЯAM I ИƎƎꓘ"
 game: keen1
 authors: ["Hagel", "Levellass", "transporthummel"]
 authorLinks:
@@ -20,10 +20,10 @@ links:
 downloads:
   - version: "2.0"
     url: https://www.transporthummel.de/bloogbase/files/sram_no_denooram_1_neek_2.0.zip
-    sha256: eb046051751ca8efdd2d37bdfd8270d076780ae5e29caf364c9fa5fca0b39a76
-    size: 166613
+    sha256: 1e6721872f154a4e281ef6c7ae655536c208299e760f85b4b964822dcc54c875
+    size: 166617
     fingerprint:
-      sha256: b10236c5e122f173ab9dea6ced0a9116088b8a6e544e3cb9c5b3baf23d0334dc
+      sha256: 57a3e427746dde534b219f399a73ddb47d2513ec6da108a4e99f173643557022
       files:
         [
           "1NEEK.BAT",
@@ -80,7 +80,7 @@ variants:
       de:
         name: "Normale Sounds"
     fingerprint:
-      sha256: b10236c5e122f173ab9dea6ced0a9116088b8a6e544e3cb9c5b3baf23d0334dc
+      sha256: 57a3e427746dde534b219f399a73ddb47d2513ec6da108a4e99f173643557022
       files:
         [
           "1NEEK.BAT",
@@ -135,7 +135,7 @@ variants:
       patcher: CK1PATCH.EXE
       patch: 1neek_rs.pat
     fingerprint:
-      sha256: b10236c5e122f173ab9dea6ced0a9116088b8a6e544e3cb9c5b3baf23d0334dc
+      sha256: 57a3e427746dde534b219f399a73ddb47d2513ec6da108a4e99f173643557022
       files:
         [
           "1NEEK.BAT",
