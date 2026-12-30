@@ -175,7 +175,7 @@ fn changes_with(
                 continue;
             };
             for d in directives(&String::from_utf8_lossy(&data)) {
-                loaded.extend(d.loads(engine).map(&holds));
+                loaded.extend(d.loads(engine).map(holds));
                 known.insert(d);
             }
         }
@@ -196,7 +196,7 @@ fn changes_with(
         };
         let found = directives(&String::from_utf8_lossy(&data));
         for d in &found {
-            loaded.extend(d.loads(engine).map(&holds));
+            loaded.extend(d.loads(engine).map(holds));
         }
         if unchanged(name, &data) {
             continue;
