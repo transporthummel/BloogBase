@@ -682,10 +682,11 @@ impl Program {
         })
     }
 
-    /// Whether the game can start level `n` of `game`: not the world map,
-    /// nor one it has no texts for and can't be given any.
+    /// Whether the game can start level `n` of `game`: not one it has no texts
+    /// for and can't be given any. Level 0 counts, as some mods have a level
+    /// there; that it's no world map is for the caller to check.
     fn starts(&self, game: &Game, n: u16) -> bool {
-        (1..GAMELEVELS).contains(&n)
+        (0..GAMELEVELS).contains(&n)
             && (has_texts(&self.image, self.release.names, n)
                 || n == high_scores(&game.id) && self.scores.is_some())
     }
@@ -693,7 +694,7 @@ impl Program {
     /// Every level [`Program::starts`]; whether there is a map for it isn't
     /// asked.
     pub(super) fn levels(&self, game: &Game) -> Vec<u8> {
-        (1..GAMELEVELS)
+        (0..GAMELEVELS)
             .filter(|&n| self.starts(game, n))
             .map(|n| n as u8)
             .collect()
@@ -1311,8 +1312,9 @@ pub(crate) mod tests {
 
     #[test]
     fn any_level_starts_in_the_game_and_mods_that_change_them_all() {
-        // With the high scores' 19, but not 20, which has no texts.
-        let all: Vec<u8> = (1..=24).filter(|n| *n != 20).collect();
+        // With 0, a level in some mods, and the high scores' 19, but not 20,
+        // which has no texts.
+        let all: Vec<u8> = (0..=24).filter(|n| *n != 20).collect();
         let every = with(&[level(1, 9, ""), level(2, 8, ""), level(3, 7, "")]);
         let s = pack(&every, PAT);
         assert_eq!(s.plan(&patch()), None);

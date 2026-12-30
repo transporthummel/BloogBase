@@ -466,9 +466,10 @@ pub fn insight(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Insig
         for level in &mut insight.levels {
             level.playable = run.shown.levels.contains(&level.number)
                 && match level.kind {
-                    // Starting level 0 of a mod without a world map is untried.
-                    LevelKind::Level => level.number != 0,
+                    // Also level 0 of a mod without a world map.
+                    LevelKind::Level => true,
                     LevelKind::Scene => has_keen(level.number),
+                    // The run would end on going into the first level.
                     LevelKind::WorldMap => false,
                 };
             if level.playable {
@@ -1599,7 +1600,16 @@ mod tests {
                 .collect();
             let world_map = has_world_map(opened.game, &maps);
             if !world_map || !names.is_empty() {
-                eprintln!("{id}: entrances {world_map}, Keen {keen:?}, level 0 in saves {names:?}");
+                let starts = insight(&db, id, None)
+                    .unwrap()
+                    .levels
+                    .iter()
+                    .any(|l| l.number == 0 && l.playable);
+                eprintln!(
+                    "{id}: entrances {world_map}, Keen {keen:?}, starts {starts}, \
+                     level 0 in saves {names:?}"
+                );
+                assert!(!(world_map && starts), "{id}: starts the world map");
             }
         }
         eprintln!("{} profiles", ids.len());

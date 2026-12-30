@@ -174,7 +174,9 @@ so a mod started by one gets no "New levels".
 way, not only a level pack's new ones: a Play button beside each level in the
 list and below its map opens a dialog with the difficulty (Normal at first;
 from the map, the one shown). `new_levels::any_level` says which: every level
-that the program has a name and entry text for, whether changed or not. The
+that the program has a name and entry text for, whether changed or not. Level
+0 is one in mods without a world map (docs/saves.md); a world map isn't
+offered, as the run would end on going into its first level. The
 high score level is one too, if its map has a Keen. Keen 4 has no texts for
 it (null pointers, which a patch can't fill in, as DOS sets the segments), so
 for that start alone the three places that read them take the last level's,

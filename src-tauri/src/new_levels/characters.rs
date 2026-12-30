@@ -124,7 +124,8 @@ impl Entry {
                 return None;
             }
             let mut levels = program.levels(game);
-            levels.retain(|n| !character.not.contains(n));
+            // Level 0 is the world map in these mods.
+            levels.retain(|n| *n != 0 && !character.not.contains(n));
             Some(Side {
                 character,
                 levels,
