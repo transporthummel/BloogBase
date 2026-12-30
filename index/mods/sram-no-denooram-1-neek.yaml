@@ -1,0 +1,182 @@
+id: sram-no-denooram-1-neek
+name: "sraM no denooraM :1 neeK"
+game: keen1
+authors: ["Hagel", "Levellass", "transporthummel"]
+authorLinks:
+  "Hagel": https://keenwiki.shikadi.net/wiki/User:Hagel
+  "Levellass": https://keenwiki.shikadi.net/wiki/User:Levellass
+  "transporthummel": https://keenwiki.shikadi.net/wiki/User:Transporthummel
+version: "2.0"
+released: 2022-11-14
+updated: 2026-12-30
+added: 2026-12-30
+type: episode
+description: "Keen 1 mirrored: levels, graphics and lettering are flipped left to right and the texts read backwards. You'll get lost in places you thought you knew by heart."
+translations:
+  de:
+    description: "Keen 1 spiegelverkehrt: Levels, Grafiken und Schriftzüge sind seitenverkehrt, und die Texte laufen rückwärts. Selbst wer das Original auswendig kennt, verläuft sich hier."
+links:
+  pckf: https://pckf.com/viewtopic.php?t=15184
+downloads:
+  - version: "2.0"
+    url: https://www.transporthummel.de/bloogbase/files/sram_no_denooram_1_neek_2.0.zip
+    sha256: eb046051751ca8efdd2d37bdfd8270d076780ae5e29caf364c9fa5fca0b39a76
+    size: 166613
+    fingerprint:
+      sha256: b10236c5e122f173ab9dea6ced0a9116088b8a6e544e3cb9c5b3baf23d0334dc
+      files:
+        [
+          "1NEEK.BAT",
+          "1neek.pat",
+          "1NEEK_RS.BAT",
+          "1neek_rs.pat",
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          GO.BAT,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          LEVEL01.CK1,
+          LEVEL02.CK1,
+          LEVEL03.CK1,
+          LEVEL04.CK1,
+          LEVEL05.CK1,
+          LEVEL06.CK1,
+          LEVEL07.CK1,
+          LEVEL08.CK1,
+          LEVEL09.CK1,
+          LEVEL10.CK1,
+          LEVEL11.CK1,
+          LEVEL12.CK1,
+          LEVEL13.CK1,
+          LEVEL14.CK1,
+          LEVEL15.CK1,
+          LEVEL16.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          LIST.COM,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          SDNUOS.CK1,
+          SOUNDS.CK1,
+          STORYTXT.CK1,
+        ]
+# Brings an executable and all of the game's files: plays without a copy of it.
+standalone: true
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: 1neek.pat
+variants:
+  - id: normal-sounds
+    default: true
+    name: "Normal sounds"
+    translations:
+      de:
+        name: "Normale Sounds"
+    fingerprint:
+      sha256: b10236c5e122f173ab9dea6ced0a9116088b8a6e544e3cb9c5b3baf23d0334dc
+      files:
+        [
+          "1NEEK.BAT",
+          "1neek.pat",
+          "1NEEK_RS.BAT",
+          "1neek_rs.pat",
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          GO.BAT,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          LEVEL01.CK1,
+          LEVEL02.CK1,
+          LEVEL03.CK1,
+          LEVEL04.CK1,
+          LEVEL05.CK1,
+          LEVEL06.CK1,
+          LEVEL07.CK1,
+          LEVEL08.CK1,
+          LEVEL09.CK1,
+          LEVEL10.CK1,
+          LEVEL11.CK1,
+          LEVEL12.CK1,
+          LEVEL13.CK1,
+          LEVEL14.CK1,
+          LEVEL15.CK1,
+          LEVEL16.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          LIST.COM,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          SDNUOS.CK1,
+          SOUNDS.CK1,
+          STORYTXT.CK1,
+        ]
+  - id: reversed-sounds
+    name: "Reversed sounds"
+    description: "The sound effects play backwards too."
+    translations:
+      de:
+        name: "Umgekehrte Sounds"
+        description: "Auch die Soundeffekte laufen rückwärts."
+    recipe:
+      type: patch
+      patcher: CK1PATCH.EXE
+      patch: 1neek_rs.pat
+    fingerprint:
+      sha256: b10236c5e122f173ab9dea6ced0a9116088b8a6e544e3cb9c5b3baf23d0334dc
+      files:
+        [
+          "1NEEK.BAT",
+          "1neek.pat",
+          "1NEEK_RS.BAT",
+          "1neek_rs.pat",
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          GO.BAT,
+          HELPTEXT.CK1,
+          KEEN1.EXE,
+          LEVEL01.CK1,
+          LEVEL02.CK1,
+          LEVEL03.CK1,
+          LEVEL04.CK1,
+          LEVEL05.CK1,
+          LEVEL06.CK1,
+          LEVEL07.CK1,
+          LEVEL08.CK1,
+          LEVEL09.CK1,
+          LEVEL10.CK1,
+          LEVEL11.CK1,
+          LEVEL12.CK1,
+          LEVEL13.CK1,
+          LEVEL14.CK1,
+          LEVEL15.CK1,
+          LEVEL16.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          LIST.COM,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          SDNUOS.CK1,
+          SOUNDS.CK1,
+          STORYTXT.CK1,
+        ]
+# Older apps drop its unchanged executable and would play it without one.
+minAppVersion: 1.3.0
