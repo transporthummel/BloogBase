@@ -11,6 +11,7 @@ import { formatDate } from "../format";
 import { unwrap } from "../ipc";
 import { useBeforeInstall } from "../mods/beforeInstall";
 import { PlayOn } from "../mods/PlayOn";
+import { allNotesKey } from "../profile/notes";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Notice } from "../ui/Notice";
@@ -94,6 +95,7 @@ export function ImportExport({
       queryClient.invalidateQueries({ queryKey: profilesKey });
       queryClient.invalidateQueries({ queryKey: installsKey });
       queryClient.invalidateQueries({ queryKey: modsKey });
+      queryClient.invalidateQueries({ queryKey: allNotesKey });
       onDone();
       navigate({ to: "/profiles/$profileId", params: { profileId } });
     },

@@ -837,6 +837,14 @@
     "offMap": "not on the world map",
     "thingNames": "These are the names of the original game. In the mod they may be something else."
   },
+  "notes": {
+    "tab": "Notes",
+    "hint": "Jot down what you want to remember. Your notes save themselves.",
+    "allVersions": "They are the same for all versions of the game.",
+    "allVariants": "They are the same for all variants of the mod.",
+    "allWorlds": "They are the same for all worlds of the mod.",
+    "placeholder": "Where did you stop? Which secrets have you found?"
+  },
   "profile": {
     "back": "Library",
     "notFound": "This game isn’t in the library any more.",

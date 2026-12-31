@@ -21,6 +21,7 @@ use crate::library::{self, Install};
 use crate::mod_index::ModIndex;
 use crate::mods;
 use crate::new_levels::LevelDifficulty;
+use crate::notes;
 use crate::paths::AppPaths;
 use crate::profiles::{self, Profile};
 use crate::stores::{self, Store, StoreInstall};
@@ -30,6 +31,18 @@ use super::{blocking, warn_if_damaged};
 #[tauri::command]
 pub fn list_games() -> Vec<Game> {
     catalog::games().to_vec()
+}
+
+/// The player's notes on a profile's game, shared by its versions, or mod,
+/// shared by its variants and worlds.
+#[tauri::command]
+pub fn profile_note(db: State<'_, Db>, profile_id: String) -> CommandResult<String> {
+    Ok(notes::get(&db, &profile_id)?)
+}
+
+#[tauri::command]
+pub fn set_profile_note(db: State<'_, Db>, profile_id: String, text: String) -> CommandResult<()> {
+    Ok(notes::set(&db, &profile_id, &text)?)
 }
 
 #[tauri::command]

@@ -34,6 +34,7 @@ const MIGRATIONS_SLICE: &[M<'_>] = &[
     M::up(include_str!("../migrations/0021_variants.sql")),
     M::up(include_str!("../migrations/0022_contents.sql")),
     M::up(include_str!("../migrations/0023_managed_dosbox_only.sql")),
+    M::up(include_str!("../migrations/0024_notes.sql")),
 ];
 const MIGRATIONS: Migrations<'_> = Migrations::from_slice(MIGRATIONS_SLICE);
 
@@ -121,11 +122,11 @@ impl Db {
 }
 
 /// Whether the database at `path` holds anything of the player's: games,
-/// mods, profiles or backups. Opened read-only, without migrating.
+/// mods, profiles, backups or notes. Opened read-only, without migrating.
 pub fn holds_anything(path: &Path) -> Result<bool> {
     let conn = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     let mut any = false;
-    for table in ["installs", "mods", "profiles", "save_backups"] {
+    for table in ["installs", "mods", "profiles", "save_backups", "notes"] {
         let exists: bool = conn.query_row(
             "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?1)",
             [table],

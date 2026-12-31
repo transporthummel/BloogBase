@@ -143,6 +143,7 @@ export function stubDetail() {
   vi.mocked(commands.profileFiring).mockResolvedValue(ok(null));
   vi.mocked(commands.profileMachine).mockResolvedValue(ok(null));
   vi.mocked(commands.profileCustomPatches).mockResolvedValue(ok(null));
+  vi.mocked(commands.profileNote).mockResolvedValue(ok(""));
   vi.mocked(commands.modInstalls).mockResolvedValue(ok([]));
 }
 

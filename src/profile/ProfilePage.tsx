@@ -28,6 +28,7 @@ import { useControlsGate } from "./controlsGate";
 import { useNewLevelsGate } from "./newLevelsGate";
 import { playLabel } from "./playChoices";
 import { Hero } from "./Hero";
+import { NotesPanel } from "./NotesPanel";
 import { ReadmePanel } from "./ReadmePanel";
 import { useReadmes } from "./readme";
 import { SavesPanel } from "./SavesPanel";
@@ -54,6 +55,7 @@ type Tab =
   | "saves"
   | "screenshots"
   | "videos"
+  | "notes"
   | "config";
 
 export function ProfileRoute() {
@@ -263,6 +265,7 @@ export function ProfileDetail({
       count: shots.data?.length,
     },
     { id: "videos", label: t("profile.tabVideos"), count: videos.data?.length },
+    { id: "notes", label: t("notes.tab") },
     ...(game && profile?.modId ? [controls] : []),
     { id: "config", label: t("profile.tabConfig") },
   ];
@@ -317,7 +320,7 @@ export function ProfileDetail({
           {/* Text and lists of rows stay narrow to be read; keys, variants,
               worlds and captures take the width beside the picture above. */}
           <div
-            className={`@container ${["readme", "saves", "config"].includes(tab) ? "max-w-3xl" : ""}`}
+            className={`@container ${["readme", "saves", "notes", "config"].includes(tab) ? "max-w-3xl" : ""}`}
           >
             {readmes.data && tab === "readme" && (
               <>
@@ -394,6 +397,7 @@ export function ProfileDetail({
               <ScreenshotsPanel profile={profile} versions={versionLabels} />
             )}
             {tab === "videos" && <VideosPanel profile={profile} versions={versionLabels} />}
+            {tab === "notes" && <NotesPanel profile={profile} severalVersions={!!versions} />}
             {tab === "config" && <ConfigPanel profileId={profile.id} />}
           </div>
         </Tabs>

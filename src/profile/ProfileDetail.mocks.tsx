@@ -109,6 +109,8 @@ export const bindings = () => {
     "profileMachine",
     "profileCustomPatches",
     "setCustomPatches",
+    "profileNote",
+    "setProfileNote",
     "profileWorlds",
     "renameWorld",
     "setWorldFavourite",

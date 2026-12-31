@@ -730,7 +730,8 @@ fn back_up(paths: &AppPaths, db: &Db, profile_id: &str) -> Result<()> {
 
 /// Brings the saves of the export in `dir` into `profile_id`: those of each
 /// variant and world, settings and high scores, and as `options` say,
-/// screenshots, videos and backups, and the DOSBox settings. What the
+/// screenshots, videos and backups, the DOSBox settings, and the notes where
+/// it has none. What the
 /// profile had is backed up first. Not while the game runs: the caller
 /// holds the profile.
 pub fn restore(
@@ -778,6 +779,12 @@ pub fn restore(
     if let Some(conf) = &m.dosbox_override {
         fs::create_dir_all(&dirs.config)?;
         fs::write(&dirs.override_conf, conf)?;
+    }
+    // Notes written here since aren't replaced.
+    if let Some(note) = &m.note
+        && crate::notes::get(db, profile_id)?.is_empty()
+    {
+        crate::notes::set(db, profile_id, note)?;
     }
     if options.captures {
         restore_captures(&dirs.capture, dir, m)?;

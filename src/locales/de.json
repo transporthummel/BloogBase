@@ -837,6 +837,14 @@
     "offMap": "nicht auf der Weltkarte",
     "thingNames": "Die Namen stammen aus dem Originalspiel. In der Mod können sie etwas anderes sein."
   },
+  "notes": {
+    "tab": "Notizen",
+    "hint": "Schreib dir auf, was du dir merken willst. Deine Notizen speichern sich von selbst.",
+    "allVersions": "Sie gelten für alle Versionen des Spiels.",
+    "allVariants": "Sie gelten für alle Varianten der Mod.",
+    "allWorlds": "Sie gelten für alle Welten der Mod.",
+    "placeholder": "Wo hast du aufgehört? Welche Geheimnisse hast du gefunden?"
+  },
   "profile": {
     "back": "Bibliothek",
     "notFound": "Dieses Spiel ist nicht mehr in der Bibliothek.",

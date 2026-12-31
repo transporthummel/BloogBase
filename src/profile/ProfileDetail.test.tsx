@@ -826,6 +826,7 @@ test("tabs follow the arrow keys", async () => {
     "Controls",
     "Screenshots",
     "Videos",
+    "Notes",
     "Settings",
   ]);
   expect(saves).toHaveAttribute("aria-selected", "true");

@@ -784,6 +784,23 @@ fn a_mod_comes_back_with_its_game_saves_captures_and_backups() {
 }
 
 #[test]
+fn notes_come_along_but_replace_none() {
+    let t = setup();
+    let profile = t.install("Clouds Unseen", MOD);
+    crate::notes::set(&t.db, &profile, "Secret behind the tree").unwrap();
+    let out = t.export(&profile);
+    let other = empty();
+    let imported = import_here(&other, &out, &ALL_IN);
+    assert_eq!(
+        crate::notes::get(&other.db, &imported).unwrap(),
+        "Secret behind the tree"
+    );
+    crate::notes::set(&other.db, &imported, "Newer").unwrap();
+    import_here(&other, &out, &ALL_IN);
+    assert_eq!(crate::notes::get(&other.db, &imported).unwrap(), "Newer");
+}
+
+#[test]
 fn a_game_whose_export_makes_no_game_needs_a_copy_of_its_version() {
     let t = setup();
     let out = t.export("keen4-1");

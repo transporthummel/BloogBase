@@ -31,6 +31,7 @@ mod library;
 mod mod_index;
 mod mods;
 mod new_levels;
+mod notes;
 mod notice;
 mod overlay_view;
 mod pad_buttons;
@@ -161,6 +162,8 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::set_pad_sounds,
             commands::profile_custom_patches,
             commands::set_custom_patches,
+            commands::profile_note,
+            commands::set_profile_note,
             commands::profile_machine,
             commands::config_view,
             commands::save_config,

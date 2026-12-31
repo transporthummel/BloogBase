@@ -184,6 +184,9 @@ pub struct Manifest {
     pub dosbox_override: Option<String>,
     /// The custom patches of the game's copy.
     pub custom_patches: Option<String>,
+    /// The player's notes on the game or mod.
+    #[serde(default)]
+    pub note: Option<String>,
     /// Keen 1-3 fired with Space (a setting of all games).
     pub one_button_firing: bool,
     /// The DOSBox config in the main folder that starts it, if one was
@@ -755,6 +758,7 @@ fn plan(
         base_mod,
         dosbox_override: dosbox_override(paths, profile_id)?,
         custom_patches,
+        note: Some(crate::notes::get(db, profile_id)?).filter(|n| !n.is_empty()),
         one_button_firing: crate::firing::enabled(db)?,
         dosbox_conf: dosbox_conf.as_ref().map(|(name, _)| name.to_string()),
         variant: profile.active_variant.as_ref().map(|v| v.id.clone()),

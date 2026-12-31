@@ -18,6 +18,7 @@
 - "What's inside?" exports pictures of the characters and items of a game or mod to a folder.
 - "What's inside?" shows the levels with Keen, enemies, platforms and items, in Keen 4-6 for each difficulty, and exports pictures with them too.
 - "What's inside?" starts single levels of Keen 1-6 (in Keen 4-6 even the high scores), Keen Dreams and most of their mods on their own, in Keen 1 with the pogo if you like, in Keen 4-6 and Keen Dreams on the difficulty you pick.
+- The page of a game or mod has a Notes tab for your own notes, shared by all its versions, variants and worlds. Exports take them along.
 - Players without a GitHub account can write an email to bloogbase@transporthummel.de, from About and with a bug report.
 - Esc or B/Circle on the controller calls off a game's start while BloogBase waits for DOSBox.
 - Moving through BloogBase with a controller plays short retro bleeps, and a jingle when a game starts; Settings > Controls sets their volume or turns them off.

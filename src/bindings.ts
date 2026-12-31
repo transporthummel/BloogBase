@@ -237,6 +237,12 @@ export const commands = {
 	 * first line the patcher would stop at or BloogBase writes itself.
 	 */
 	setCustomPatches: (profileId: string, text: string, options?: InvokeOptions) => typedError<BadLine | null, CommandError>(__TAURI_INVOKE("set_custom_patches", { profileId, text }, options)),
+	/**
+	 * The player's notes on a profile's game, shared by its versions, or mod,
+	 * shared by its variants and worlds.
+	 */
+	profileNote: (profileId: string, options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("profile_note", { profileId }, options)),
+	setProfileNote: (profileId: string, text: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_profile_note", { profileId, text }, options)),
 	/** The machine a profile's mod needs instead of the default one, if any. */
 	profileMachine: (profileId: string, options?: InvokeOptions) => typedError<Machine | null, CommandError>(__TAURI_INVOKE("profile_machine", { profileId }, options)),
 	/**
