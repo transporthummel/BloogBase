@@ -784,20 +784,27 @@ fn a_mod_comes_back_with_its_game_saves_captures_and_backups() {
 }
 
 #[test]
-fn notes_come_along_but_replace_none() {
+fn notes_stay_out_of_an_export() {
     let t = setup();
     let profile = t.install("Clouds Unseen", MOD);
-    crate::notes::set(&t.db, &profile, "Secret behind the tree").unwrap();
+    let note = "Secret behind the tree";
+    crate::notes::set(&t.db, &profile, note).unwrap();
     let out = t.export(&profile);
+    for entry in walkdir::WalkDir::new(&out) {
+        let entry = entry.unwrap();
+        if entry.file_type().is_file() {
+            let bytes = fs::read(entry.path()).unwrap();
+            let found = bytes.windows(note.len()).any(|w| w == note.as_bytes());
+            assert!(!found, "{}", entry.path().display());
+        }
+    }
     let other = empty();
     let imported = import_here(&other, &out, &ALL_IN);
-    assert_eq!(
-        crate::notes::get(&other.db, &imported).unwrap(),
-        "Secret behind the tree"
-    );
-    crate::notes::set(&other.db, &imported, "Newer").unwrap();
+    assert_eq!(crate::notes::get(&other.db, &imported).unwrap(), "");
+    // An import leaves the notes of the library alone.
+    crate::notes::set(&other.db, &imported, "Mine").unwrap();
     import_here(&other, &out, &ALL_IN);
-    assert_eq!(crate::notes::get(&other.db, &imported).unwrap(), "Newer");
+    assert_eq!(crate::notes::get(&other.db, &imported).unwrap(), "Mine");
 }
 
 #[test]

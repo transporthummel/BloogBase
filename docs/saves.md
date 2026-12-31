@@ -457,8 +457,8 @@ are stored:
   mod, state, world, screenshot, video, backup), size and SHA-256, the mod
   as installed (index entry, source, recipe), the variant and world played,
   every world's seed and options, every backup's date, reason, variant and
-  world, the DOSBox override and custom patches, and the player's notes (put
-  back only where the library has none on that game or mod).
+  world, and the DOSBox override and custom patches. The player's
+  notes stay out: they are personal.
 - `BLOOGBASE.txt` (`export/info.rs`), always in English, tells a person
   what it is (name, game, authors, version, web link), how to start it in
   DOSBox (the recipe as a command line, the episode's program for a game),
