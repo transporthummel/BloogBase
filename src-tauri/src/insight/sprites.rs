@@ -450,8 +450,7 @@ impl LevelSprites {
     /// What there is in level `n`, the ones to draw first before the others.
     fn there(&self, n: u8, map: &Tiles) -> Vec<There> {
         let kind = kind_of(self.game, n);
-        // The high scores of Keen 4-6 are a level the game plays as a demo.
-        if kind == LevelKind::Scene && self.game.engine != Engine::Galaxy {
+        if kind == LevelKind::Scene {
             return Vec::new();
         }
         let vorticons = self.game.engine == Engine::Vorticons;

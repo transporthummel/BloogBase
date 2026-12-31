@@ -123,7 +123,7 @@ impl Entry {
             if program.number.is_some() || program.scores.is_some() {
                 return None;
             }
-            let mut levels = program.levels(game);
+            let mut levels = program.levels();
             // Level 0 is the world map in these mods.
             levels.retain(|n| *n != 0 && !character.not.contains(n));
             Some(Side {

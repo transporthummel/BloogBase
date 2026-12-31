@@ -428,8 +428,42 @@ pub(super) struct Offer {
 }
 
 /// The level whose map is the high score screen's: no new level of a
-/// pack's, but one that can be played (`Program::levels`).
-pub(crate) fn high_scores(game: &str) -> u16 {
+/// pack's, but one that can be played (`Program::levels`). The game's, but
+/// for mods that patch the number in `CheckHighScore` to have a level more
+/// (The Dead in the Desert Community Levelpack: 19, its 18 a level);
+/// `original` and `image`: the program as it was and as patched.
+pub(crate) fn high_scores(game: &str, original: &[u8], image: &[u8]) -> u16 {
+    let usual = usual_high_scores(game);
+    let [n0, n1] = usual.to_le_bytes();
+    // mov [scorescreenkludge], 1; mov [gamestate.mapon], n; mov ax, 1
+    let places: Vec<usize> = original
+        .windows(15)
+        .enumerate()
+        .filter(|(_, code)| {
+            code[..2] == [0xC7, 0x06]
+                && code[4..8] == [1, 0, 0xC7, 0x06]
+                && code[10..] == [n0, n1, 0xB8, 1, 0]
+        })
+        .map(|(at, _)| at)
+        .collect();
+    let [at] = places[..] else {
+        return usual;
+    };
+    match (original.get(at..at + 15), image.get(at..at + 15)) {
+        (Some(was), Some(is)) if was[..10] == is[..10] && was[12..] == is[12..] => {
+            let n = u16::from_le_bytes([is[10], is[11]]);
+            if (1..GAMELEVELS).contains(&n) {
+                n
+            } else {
+                usual
+            }
+        }
+        _ => usual,
+    }
+}
+
+/// The same in the games themselves (`HIGHSCORE_MAP`).
+fn usual_high_scores(game: &str) -> u16 {
     match game {
         "keen4" => 19,
         "keen5" => 15,
@@ -501,8 +535,10 @@ pub(super) struct Program {
     /// Where the level's number has to go, as the mod's program doesn't read
     /// `/TEDLEVEL` ([`level_number`]).
     pub(super) number: Option<usize>,
+    /// The high score level ([`high_scores`]).
+    pub(super) high_scores: u16,
     /// What the high score level needs besides, where the program has no
-    /// texts for it (Keen 4).
+    /// texts for it (Keen 4, or a mod that moved it up).
     pub(super) scores: Option<Patch>,
 }
 
@@ -510,14 +546,16 @@ pub(super) struct Program {
 const SCORES_NAME: &[u8] = b"High Scores\0";
 const SCORES_ENTER: &[u8] = b"Keen is in the High\nScore screen. Call Id!\0";
 
-/// Gives Keen 4's high score level texts: null pointers stand where the
-/// program would have them, and a patch can't write pointers, whose
-/// segments DOS sets. So the code that reads them (`SetupGameLevel`,
-/// `HandleDeath`, `DrawStatusWindow`) takes those of the last level,
-/// rewritten, whatever level is played. `None` where the code or the texts
-/// aren't as the release has them.
-fn scores_texts(release: &Release, original: &[u8], image: &[u8]) -> Option<Patch> {
-    let last = high_scores(release.game).checked_sub(1)?;
+/// Gives the high score level `scores` texts, Keen 4's or one a mod moved
+/// up: null pointers stand where the program would have them, and a patch
+/// can't write pointers, whose segments DOS sets. So the code that reads
+/// them (`SetupGameLevel`, `HandleDeath`, `DrawStatusWindow`) takes those of
+/// the last level before it with some, rewritten, whatever level is played.
+/// `None` where the code or the texts aren't as the release has them.
+fn scores_texts(release: &Release, original: &[u8], image: &[u8], scores: u16) -> Option<Patch> {
+    let last = (1..scores)
+        .rev()
+        .find(|&n| has_texts(original, release.names, n))?;
     let enter = release.names + usize::from(GAMELEVELS) * 4;
     // mov bx, [level]; shl bx, 2 (in two ways); push [bx + table + 2];
     // push [bx + table]
@@ -665,10 +703,11 @@ impl Program {
         if !takes(&exit.lines()) {
             return None;
         }
-        let scores = if has_texts(&image, release.names, high_scores(&game.id)) {
+        let high_scores = high_scores(&game.id, &original, &image);
+        let scores = if has_texts(&image, release.names, high_scores) {
             None
         } else {
-            scores_texts(&release, &original, &image).filter(|p| takes(&p.lines()))
+            scores_texts(&release, &original, &image, high_scores).filter(|p| takes(&p.lines()))
         };
         Some(Program {
             release,
@@ -678,24 +717,25 @@ impl Program {
             directives,
             exit,
             number,
+            high_scores,
             scores,
         })
     }
 
-    /// Whether the game can start level `n` of `game`: not one it has no texts
+    /// Whether the game can start level `n`: not one it has no texts
     /// for and can't be given any. Level 0 counts, as some mods have a level
     /// there; that it's no world map is for the caller to check.
-    fn starts(&self, game: &Game, n: u16) -> bool {
+    fn starts(&self, n: u16) -> bool {
         (0..GAMELEVELS).contains(&n)
             && (has_texts(&self.image, self.release.names, n)
-                || n == high_scores(&game.id) && self.scores.is_some())
+                || n == self.high_scores && self.scores.is_some())
     }
 
     /// Every level [`Program::starts`]; whether there is a map for it isn't
     /// asked.
-    pub(super) fn levels(&self, game: &Game) -> Vec<u8> {
+    pub(super) fn levels(&self) -> Vec<u8> {
         (0..GAMELEVELS)
-            .filter(|&n| self.starts(game, n))
+            .filter(|&n| self.starts(n))
             .map(|n| n as u8)
             .collect()
     }
@@ -757,7 +797,7 @@ pub(super) fn plan_with(
         .filter_map(|&i| entrance(i))
         .collect();
     let levels: Vec<(u16, Level)> = (1..GAMELEVELS)
-        .filter(|&n| n != high_scores(&game.id) && program.starts(game, n))
+        .filter(|&n| n != program.high_scores && program.starts(n))
         .filter_map(|n| maps.level(n).map(|l| (n, l)))
         .collect();
     type Numbered = Vec<(u16, Level)>;
@@ -1329,6 +1369,47 @@ pub(crate) mod tests {
         assert_eq!(s.any_level(Some(&patch())), None);
     }
 
+    /// `mov [kludge], 1; mov [mapon], n; mov ax, 1` at `at`.
+    fn write_scores_number(image: &mut [u8], at: usize, n: u8) {
+        image[at..at + 15].copy_from_slice(&[
+            0xC7, 0x06, 0x10, 0x70, 1, 0, 0xC7, 0x06, 0x20, 0x70, n, 0, 0xB8, 1, 0,
+        ]);
+    }
+
+    #[test]
+    fn the_high_scores_are_where_the_program_says() {
+        let mut original = vec![0u8; 0x100];
+        assert_eq!(high_scores("keen6", &original, &original), 18);
+        write_scores_number(&mut original, 0x40, 18);
+        assert_eq!(high_scores("keen6", &original, &original), 18);
+        let with = |at: usize, byte: u8| {
+            let mut image = original.clone();
+            image[at] = byte;
+            high_scores("keen6", &original, &image)
+        };
+        // As The Dead in the Desert Community Levelpack has it.
+        assert_eq!(with(0x4A, 19), 19);
+        // Beyond the levels, or other code.
+        assert_eq!(with(0x4A, 25), 18);
+        assert_eq!(with(0x4A, 0), 18);
+        assert_eq!(with(0x46, 0x90), 18);
+    }
+
+    #[test]
+    fn a_level_where_the_high_scores_were_is_one_of_the_packs() {
+        // The high scores moved from 19 to 4.
+        let s = pack(&with(&[level(4, 9, ""), level(19, 8, "")]), PAT);
+        let path = s.install.join("KEEN4E.EXE");
+        let mut exe = fs::read(&path).unwrap();
+        write_scores_number(&mut exe, 0x20 + 0x10, 19);
+        fs::write(&path, exe).unwrap();
+        assert_eq!(s.plan(&patch()).unwrap().shown.levels, [4]);
+        let own = s.own.join("MOD.PAT");
+        let text = fs::read_to_string(&own).unwrap();
+        fs::write(&own, format!("%patch $1A $04\n{text}")).unwrap();
+        assert_eq!(s.plan(&patch()).unwrap().shown.levels, [19]);
+    }
+
     #[test]
     fn the_high_scores_get_texts_where_the_program_has_none() {
         // The names at $300, the data segment at $100.
@@ -1349,7 +1430,12 @@ pub(crate) mod tests {
         image[0x500..0x530].fill(b'n');
         image[0x540..0x570].fill(b'e');
         let release = test_release(EXIT_AT, MAPHEAD_AT, NAMES_AT);
-        let texts = scores_texts(&release, &image, &image).unwrap();
+        let texts = scores_texts(&release, &image, &image, 19).unwrap();
+        // Moved further up, as The Pyramid of the Allowed does.
+        assert_eq!(
+            scores_texts(&release, &image, &image, 24).as_ref(),
+            Some(&texts)
+        );
         let code = vec![0xBB, 72, 0, 0x90, 0x90, 0x90, 0x90, 0x90];
         assert_eq!(
             texts.writes,
@@ -1365,7 +1451,7 @@ pub(crate) mod tests {
         for at in [0x42, 0x300 + 18 * 4] {
             let mut patched = image.clone();
             patched[at] ^= 1;
-            assert_eq!(scores_texts(&release, &image, &patched), None);
+            assert_eq!(scores_texts(&release, &image, &patched, 19), None);
         }
 
         // Only the high scores' start gets them.
@@ -1837,12 +1923,23 @@ pub(crate) mod tests {
                 "{folder}: {}",
                 last + 1
             );
-            // The high scores, which Keen 4 has no texts for.
-            if game == "keen4" {
-                let texts = scores_texts(release, &image, &image)
-                    .unwrap_or_else(|| panic!("{folder}: no texts for the high scores"));
-                assert_eq!(texts.writes.len(), 5, "{folder}");
-            }
+            // The high scores, which Keen 4 has no texts for, nor the others
+            // where a mod moves them up.
+            let texts = scores_texts(release, &image, &image, last + 1)
+                .unwrap_or_else(|| panic!("{folder}: no texts for the high scores"));
+            assert_eq!(texts.writes.len(), 5, "{folder}");
+            // Where the program has their number; the demo has none.
+            let usual = usual_high_scores(game);
+            assert_eq!(high_scores(game, &image, &image), usual, "{folder}");
+            let moved = image.windows(9).enumerate().filter(|(at, code)| {
+                code[..2] == [0xC7, 0x06] && code[4..] == [usual as u8, 0, 0xB8, 1, 0] && {
+                    let mut patched = image.clone();
+                    patched[at + 4] = 1;
+                    high_scores(game, &image, &patched) == 1
+                }
+            });
+            let there = usize::from(folder != "Commander Keen 4 Special Demo Version");
+            assert_eq!(moved.count(), there, "{folder}: number of the high scores");
         }
         assert!(missing.is_empty(), "\n{}", missing.join("\n"));
         assert_eq!(known.len(), RELEASES.len());
@@ -1896,7 +1993,7 @@ pub(crate) mod tests {
                 continue;
             };
             levels += 1;
-            let number = high_scores(id) as u8;
+            let number = usual_high_scores(id) as u8;
             assert!(run.shown.levels.contains(&number), "{folder}");
             let run = run.picked(super::super::Start::Level(super::super::LevelStart {
                 level: number,

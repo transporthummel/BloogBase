@@ -317,8 +317,10 @@ impl Opened {
             let episode = Run::new(self.game, &Recipe::Episode, &files, self.version);
             let below = below_maps(self.game, episode, run, &files, &dirs);
             let entrances = entrances(self.game, &maps);
+            let scores = run.high_scores(self.game);
             maps.retain(|&n, (_, tiles)| {
-                !is_leftover(self.game, &entrances, n, change(&below, n, tiles))
+                Some(n) == scores
+                    || !is_leftover(self.game, &entrances, n, change(&below, n, tiles))
             });
         }
         maps
@@ -350,9 +352,7 @@ impl Opened {
         }
         let levels = run.maps(self.game, self.recipe(), &files, &dirs);
         let levels = self.without_leftovers(&run, levels);
-        // The high scores of Keen 4-6 are a level with enemies.
-        let scene =
-            |n| self.game.engine != Engine::Galaxy && kind_of(self.game, n) == LevelKind::Scene;
+        let scene = |n| kind_of(self.game, n) == LevelKind::Scene;
         let levels = levels.into_iter().filter(|(n, (name, tiles))| {
             !is_blank(self.game, name.as_deref(), tiles) && !scene(*n)
         });
@@ -766,11 +766,12 @@ fn read(
         true => new_levels::own_scenes(game, recipe, &files),
         false => None,
     };
+    let scores = run.high_scores(game);
     let levels = maps
         .into_iter()
         .filter(|(_, (name, tiles))| !is_blank(game, name.as_deref(), tiles))
         .map(|(n, (name, tiles))| LevelInfo {
-            off_map: is_off_map(game, &entrances, n),
+            off_map: Some(n) != scores && is_off_map(game, &entrances, n),
             number: n,
             kind: match (kind_of(game, n), own_scenes) {
                 (LevelKind::WorldMap, _) if !world_map => LevelKind::Level,
@@ -778,6 +779,7 @@ fn read(
                     true => LevelKind::Scene,
                     false => LevelKind::Level,
                 },
+                (LevelKind::Level, None) if Some(n) == scores => LevelKind::Scene,
                 (kind, _) => kind,
             },
             name: run.name_of(n, name, world_map),
@@ -789,8 +791,10 @@ fn read(
             characters: Vec::new(),
         })
         .filter(|l| {
-            !l.change
-                .is_some_and(|c| is_leftover(game, &entrances, l.number, c))
+            Some(l.number) == scores
+                || !l
+                    .change
+                    .is_some_and(|c| is_leftover(game, &entrances, l.number, c))
         })
         .collect();
     let (known_patches, other_patches) = run.known_patches(game);
@@ -920,6 +924,14 @@ impl Run {
             patch,
             directives,
         }
+    }
+
+    /// The level of Keen 4-6 whose map is the high score screen's.
+    fn high_scores(&self, game: &Game) -> Option<u8> {
+        let original = self.original.as_deref().unwrap_or_default();
+        let image = self.image.as_deref().unwrap_or_default();
+        (game.engine == Engine::Galaxy)
+            .then(|| galaxy::high_scores(&game.id, original, image) as u8)
     }
 
     /// The sounds and music it plays; `own`: the files of the mod with them.
@@ -1218,11 +1230,12 @@ fn vorticons(game: &Game, recipe: &Recipe, dirs: &[&Path]) -> AllMaps {
 }
 
 /// What level `n` is in the game itself; in a mod, see [`has_world_map`] too.
+/// The high scores of Keen 4-6 are a level the game plays as a demo; which
+/// one is in the program ([`Run::high_scores`]).
 pub fn kind_of(game: &Game, n: u8) -> LevelKind {
     match (game.engine, n) {
         (Engine::Vorticons, 80) | (Engine::Galaxy | Engine::Dreams, 0) => LevelKind::WorldMap,
         (Engine::Vorticons, 81 | 90) | (Engine::Dreams, 20) => LevelKind::Scene,
-        (Engine::Galaxy, n) if u16::from(n) == galaxy::high_scores(&game.id) => LevelKind::Scene,
         _ => LevelKind::Level,
     }
 }

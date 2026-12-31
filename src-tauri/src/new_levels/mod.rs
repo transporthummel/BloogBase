@@ -499,13 +499,11 @@ fn any_level_with(
     }
     let program = galaxy::Program::new(game, recipe, stack, identify)?;
     Some(Run {
-        shown: one_of(program.levels(game)),
+        shown: one_of(program.levels()),
         how: How::Level {
             exit: program.exit,
             number: program.number,
-            scores: program
-                .scores
-                .map(|p| (galaxy::high_scores(&game.id) as u8, p)),
+            scores: program.scores.map(|p| (program.high_scores as u8, p)),
         },
         part: None,
     })

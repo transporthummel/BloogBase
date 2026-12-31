@@ -151,8 +151,9 @@ as one-button firing does.
 Offered are the levels the pack changes (from `MAPHEAD` and `GAMEMAPS`, per
 map, against the layers below), but not:
 
-- the world map, the high score level (Keen 4: 19, Keen 5: 15, Keen 6: 18)
-  or maps past the game's 25 levels;
+- the world map, the high score level (Keen 4: 19, Keen 5: 15, Keen 6: 18,
+  or where a mod's patch moves it, `galaxy::high_scores`) or maps past the
+  game's 25 levels;
 - a level the program has no name and entry text for (the game would
   crash: Keen 4 and 6 from 19 on, Keen 5 from 16 on);
 - a copy of a level of the game or of another of the pack's (an author's
@@ -178,9 +179,10 @@ that the program has a name and entry text for, whether changed or not. Level
 0 is one in mods without a world map (docs/saves.md); a world map isn't
 offered, as the run would end on going into its first level. The
 high score level is one too, if its map has a Keen. Keen 4 has no texts for
-it (null pointers, which a patch can't fill in, as DOS sets the segments), so
-for that start alone the three places that read them take the last level's,
-rewritten with those of Keen 6 (`galaxy::scores_texts`); where a mod changes
+it, nor do Keen 5 and 6 where a mod moves it past their last level (null
+pointers, which a patch can't fill in, as DOS sets the segments), so for that
+start alone the three places that read them take those of the last level with
+some, rewritten with Keen 6's (`galaxy::scores_texts`); where a mod changes
 one of them, the level isn't offered. The program must pass the same checks as above (a known
 release, the exit's spot left alone, no menu program, an executable run
 directly not packed with PKLITE), and mods that generate their levels are
