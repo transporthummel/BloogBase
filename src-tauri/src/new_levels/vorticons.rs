@@ -20,10 +20,13 @@ use crate::patchfile::{Target, apply_writes, targets};
 use crate::recipe::Recipe;
 
 /// The last level whose "done" the game keeps, in a word each; a higher
-/// number would write past them, into Keen's lives and ammo.
+/// number would write past them, into Keen's lives and ammo, so a run of
+/// one doesn't write it down ([`Release::not_done`]).
 const LAST: u8 = 16;
 /// The same where a mod keeps it in a byte each, in the same space.
 const LAST_IN_BYTES: u8 = 32;
+/// The last level there can be a file for, `LEVELnn`.
+const LAST_FILE: u8 = 99;
 
 /// The part of the wait written over, from [`Release::wait`] on, that a mod
 /// may have filled with NOPs so that the game doesn't wait.
@@ -221,8 +224,9 @@ pub(super) fn identify(game: &str, image: &[u8]) -> Option<Release> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Entry {
     release: Release,
-    /// The last level that can be started.
-    last: u8,
+    /// The last level with room for its "done"; `None` where it isn't known
+    /// how that is written down.
+    kept: Option<u8>,
     level: u8,
     pogo: bool,
 }
@@ -262,6 +266,13 @@ impl Release {
         writes
     }
 
+    /// The write that keeps a level done from being written down, `nop`s for
+    /// the `mov`: nothing in such a run needs it but the "done" tiles on the
+    /// map, which only levels up to [`LAST`] get.
+    fn not_done(&self) -> (usize, Vec<u8>) {
+        (self.done + 2, vec![NOP; 6])
+    }
+
     /// The code that has to be as the release has it: what's written over,
     /// and what such a run goes through around it.
     fn untouched(&self) -> [std::ops::Range<usize>; 8] {
@@ -285,25 +296,27 @@ impl Release {
 
     /// The last level `image` has room for as done: more than in the
     /// `original` where a mod has the common patch for 32 levels, `nop; nop`
-    /// (or `mov bh, 0`) and `mov byte [bx + table + 1], 1; nop`.
-    fn last_level(&self, original: &[u8], image: &[u8]) -> u8 {
+    /// (or `mov bh, 0`) and `mov byte [bx + table + 1], 1; nop`. `None`
+    /// where it's written down in some other way.
+    fn last_kept(&self, original: &[u8], image: &[u8]) -> Option<u8> {
         let code = self.done..self.done + 8;
-        let (Some(was), Some(is)) = (original.get(code.clone()), image.get(code)) else {
-            return LAST;
-        };
+        let was = original.get(code.clone())?;
+        let is = image.get(code)?;
         let [0xD1, 0xE3, 0xC7, 0x87, low, high, 1, 0] = *was else {
-            return LAST;
+            return None;
         };
+        // The way there has to be the game's.
+        let way = self.judged..self.done;
+        if original.get(way.clone()) != image.get(way) {
+            return None;
+        }
+        if is == was {
+            return Some(LAST);
+        }
         let [low, high] = (u16::from_le_bytes([low, high]).wrapping_add(1)).to_le_bytes();
         let bytes =
             matches!(is[..2], [NOP, NOP] | [0xB7, 0]) && is[2..] == [0xC6, 0x87, low, high, 1, NOP];
-        // And the way there is the game's.
-        let way = self.judged..self.done;
-        if bytes && original.get(way.clone()) == image.get(way) {
-            LAST_IN_BYTES
-        } else {
-            LAST
-        }
+        bytes.then_some(LAST_IN_BYTES)
     }
 }
 
@@ -336,7 +349,7 @@ impl Entry {
         }
         let entry = Entry {
             release,
-            last: release.last_level(&original, &image),
+            kept: release.last_kept(&original, &image),
             level: 1,
             pogo: false,
         };
@@ -352,7 +365,7 @@ impl Entry {
     }
 
     pub(super) fn levels(&self) -> Vec<u8> {
-        (1..=self.last).collect()
+        (1..=self.kept.map_or(LAST, |_| LAST_FILE)).collect()
     }
 
     /// The same for the level picked.
@@ -369,6 +382,9 @@ impl Entry {
         if let (true, Some(at)) = (self.pogo, self.release.pogo) {
             writes.push((at, vec![1]));
         }
+        if self.kept.is_some_and(|kept| self.level > kept) {
+            writes.push(self.release.not_done());
+        }
         Patch {
             writes,
             version: Some(self.release.version),
@@ -381,7 +397,7 @@ impl Entry {
 mod tests {
     use std::path::{Path, PathBuf};
 
-    use super::super::{LevelStart, Run, Start, apply, entry_with};
+    use super::super::{How, LevelStart, Run, Start, apply, entry_with};
     use super::*;
     use crate::source::testutil::write_folder;
     use crate::{catalog, firing, patchfile, quicksave};
@@ -570,17 +586,21 @@ mod tests {
         }
     }
 
-    /// A mod that keeps "done" in a byte per level has room for 32.
+    /// `KEENn.EXE` with the game's code that writes a level down as done.
+    fn exe_with_done(r: &Release) -> Vec<u8> {
+        let mut exe = exe();
+        exe[0x20 + r.done..][..8].copy_from_slice(&[0xD1, 0xE3, 0xC7, 0x87, 0xA4, 0xAA, 1, 0]);
+        exe
+    }
+
+    /// The levels the game has no room for as done start too where it's
+    /// known how they would be written down.
     #[test]
-    fn up_to_level_32_where_a_mod_keeps_done_in_bytes() {
-        let count = |game: &str, pat: &str| {
-            let r = release(game);
-            let table = 0xAAA4u16.to_le_bytes();
-            let mut exe = exe();
-            exe[0x20 + r.done..][..8]
-                .copy_from_slice(&[0xD1, 0xE3, 0xC7, 0x87, table[0], table[1], 1, 0]);
+    fn levels_above_16_where_done_is_kept_as_known() {
+        let last = |game: &str, pat: &str| {
             let tmp = tempfile::tempdir().unwrap();
             let name = format!("KEEN{}.EXE", &game[4..]);
+            let exe = exe_with_done(&release(game));
             write_folder(
                 tmp.path(),
                 &[(name.as_str(), &exe), ("MOD.PAT", pat.as_bytes())],
@@ -592,41 +612,65 @@ mod tests {
             assert_eq!(levels, (1..=last).collect::<Vec<u8>>());
             assert_eq!(run.args(start(last, false)), Some(vec![]));
             assert_eq!(run.args(start(last + 1, false)), None);
-            last
+            // What's written over "done" for a level, if anything is.
+            let over = |level: u8| {
+                let How::Entry(entry) = &run.clone().picked(start(level, false)).how else {
+                    panic!("not an entry");
+                };
+                let at = entry.release.done + 2;
+                let writes = entry.patch().writes;
+                writes.into_iter().find(|w| w.0 == at).map(|w| w.1)
+            };
+            let kept = (1..=last).take_while(|&n| over(n).is_none()).count();
+            for n in kept as u8 + 1..=last {
+                assert_eq!(over(n), Some(vec![NOP; 6]), "{n}");
+            }
+            (last, kept)
         };
-        assert_eq!(count("keen1", "%ext ck1\n"), 16);
-        // Art Pass Competition and others, and Keen Is At It Again!
+        assert_eq!(last("keen1", "%ext ck1\n"), (99, 16));
+        assert_eq!(last("keen2", "%ext ck2\n"), (99, 16));
+        assert_eq!(last("keen3", "%ext ck3\n"), (99, 16));
+        // Art Pass Competition and others, and Keen Is At It Again!: "done"
+        // in a byte per level, with room for 32.
         let nops = "$90 $90 $C6 $87 $A5 $AA $01 $90";
         let bh = "$B7 $00 $C6 $87 $AAA5W $01 $90";
-        assert_eq!(
-            count("keen1", &format!("%ext ck1\n%patch $8013 {nops}\n")),
-            32
-        );
-        assert_eq!(
-            count("keen1", &format!("%ext ck1\n%patch $8013 {bh}\n")),
-            32
-        );
-        assert_eq!(
-            count("keen2", &format!("%ext ck2\n%patch $8412 {nops}\n")),
-            32
-        );
-        assert_eq!(
-            count("keen3", &format!("%ext ck3\n%patch $8DE1 {nops}\n")),
-            32
-        );
+        for (game, at, code) in [
+            ("keen1", "$8013", nops),
+            ("keen1", "$8013", bh),
+            ("keen2", "$8412", nops),
+            ("keen3", "$8DE1", nops),
+        ] {
+            let pat = format!("%ext ck{}\n%patch {at} {code}\n", &game[4..]);
+            assert_eq!(last(game, &pat), (99, 32), "{pat}");
+        }
         for other in [
             // Elsewhere, still doubled, words, or another way to get there.
             "%patch $8013 $90 $90 $C6 $87 $A6 $AA $01 $90",
             "%patch $8013 $D1 $E3 $C6 $87 $A5 $AA $01 $90",
             "%patch $8013 $90 $90",
             "%patch $8013 $90 $90 $C6 $87 $A5 $AA $01 $90\n%patch $8003 $90",
+            "%patch $8003 $90",
         ] {
-            assert_eq!(
-                count("keen1", &format!("%ext ck1\n{other}\n")),
-                16,
-                "{other}"
-            );
+            let pat = format!("%ext ck1\n{other}\n");
+            assert_eq!(last("keen1", &pat), (16, 16), "{other}");
         }
+    }
+
+    /// A.R.'s Keen 1 Levelpack: level files alone, up to 84.
+    #[test]
+    fn a_level_above_16_isnt_written_down_as_done() {
+        let r = release("keen1");
+        let tmp = tempfile::tempdir().unwrap();
+        write_folder(tmp.path(), &[("KEEN1.EXE", &exe_with_done(&r))]);
+        let run = run(tmp.path(), &Recipe::Episode).unwrap();
+        let picked = run.picked(start(84, false));
+        apply(keen1(), &Recipe::Episode, tmp.path(), &picked).unwrap();
+        let exe = fs::read(tmp.path().join("KEEN1.EXE")).unwrap();
+        assert_eq!(exe[0x20 + 0x7EA9 + 9], 84);
+        assert_eq!(
+            exe[0x20 + r.done..][..8],
+            [0xD1, 0xE3, NOP, NOP, NOP, NOP, NOP, NOP]
+        );
     }
 
     /// The folder of each release in `.local/games/versions`.
@@ -665,7 +709,8 @@ mod tests {
                 let entry = word(0x18) + i * 4;
                 let at = word(entry + 2) * 16 + word(entry);
                 let hit = |(to, bytes): &(usize, Vec<u8>)| at + 1 >= *to && at < to + bytes.len();
-                assert!(!r.writes(16).iter().any(hit), "{folder}: {at:04X}");
+                let writes = r.writes(16).into_iter().chain([r.not_done()]);
+                assert!(!writes.into_iter().any(|w| hit(&w)), "{folder}: {at:04X}");
             }
             // movedata(introscn + 7, .., 4000) to gotoxy(1, 21), then the
             // extension
@@ -776,7 +821,8 @@ mod tests {
                 own_files: false,
             };
             let run = super::super::any_level(game, episode, &stack).unwrap();
-            let run = run.picked(start(3, true));
+            // Above 16, for the write over "done" as well.
+            let run = run.picked(start(84, true));
             let level = |dir: &Path| apply(game, episode, dir, &run).unwrap();
             let alone = [with(&fire), with(&save), with(&level)];
             // As a launch does it: ours last.

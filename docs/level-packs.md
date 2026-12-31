@@ -209,10 +209,12 @@ does, v1.31, v1.32 and Keen 1 v1.34, which have the same code at other
 addresses (Keen 1 v1.32's text at the start, which waits for a key, is
 skipped; those packed with PKLITE are written unpacked), one program (through
 a launcher as well), a mod that leaves those places alone (it may take out
-the wait or change the sound of going in), and levels 1 to 16: the game keeps
-no more as done, and a higher number would be written into Keen's lives. Mods
-with the common patch for 32 levels, which keeps "done" in a byte per level
-instead of two, start levels 1 to 32 (`Release::last_level`).
+the wait or change the sound of going in). The game keeps only levels 1 to 16
+as done, mods with the common patch for 32 levels, which keeps "done" in a
+byte per level instead of two, 1 to 32; a higher number would be written into
+Keen's lives and what comes after them. Nothing in such a run needs it, so a
+level above that isn't written down as done. Where a mod writes it down in
+some other way, only levels 1 to 16 start (`Release::last_kept`).
 
 Some source mods, programs of their own, have it too
 (`new_levels/source_mods.rs`). Each version needs addresses of its own, so
