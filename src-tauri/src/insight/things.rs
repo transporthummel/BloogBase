@@ -3,19 +3,22 @@
 //! what they look like there. Read when asked; nothing is stored.
 
 use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
 
 use keen_graphics::Image;
 use keen_graphics::tiles::{TRANSPARENT, Tile, Tiles};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use super::looks::{ItemTile, looks};
-use super::pictures::data_url;
+use super::pictures::{data_url, png_in};
 use super::report::{LevelKind, Opened, Program, kind_of};
 use crate::catalog::{Engine, Game};
 use crate::covers::Colors;
 use crate::db::Db;
-use crate::error::Result;
+use crate::error::{Error, Result};
+use crate::paths::{free_folder_name, safe_name};
 
 /// Empty where they can't be told: a source mod has its own.
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Type)]
@@ -872,6 +875,82 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
     })
 }
 
+/// An enemy or item to export, by its English name.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ThingName {
+    pub id: String,
+    pub look: u8,
+    pub name: String,
+    /// The folder within the exported one it goes into, with others of its
+    /// kind.
+    pub folder: String,
+}
+
+/// What [`export`] wrote.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportedThings {
+    pub folder: String,
+    pub files: u32,
+}
+
+/// Writes the pictures of `names` in original size into a new folder `folder`
+/// in `dest`, each as "Items/Name.png"; of several with the same name the
+/// others get a number. A folder of that name that is there already stays as
+/// it is; the new one gets a number.
+pub fn export(
+    db: &Db,
+    profile_id: &str,
+    variant: Option<&str>,
+    names: &[ThingName],
+    dest: &Path,
+    folder: &str,
+) -> Result<ExportedThings> {
+    let found = things(db, profile_id, variant)?;
+    write_things(&found, names, dest, &safe_name(folder, profile_id))
+}
+
+fn write_things(
+    found: &Things,
+    names: &[ThingName],
+    dest: &Path,
+    folder: &str,
+) -> Result<ExportedThings> {
+    let picture = |name: &ThingName| {
+        let mut all = found.enemies.iter().chain(&found.items);
+        let thing = all.find(|t| t.id == name.id && t.look == name.look)?;
+        png_in(thing.image.as_ref()?)
+    };
+    let pictures: Vec<(&ThingName, Vec<u8>)> = names
+        .iter()
+        .filter_map(|n| Some((n, picture(n)?)))
+        .collect();
+    if pictures.is_empty() {
+        return Err(Error::NotFound("pictures to export".into()));
+    }
+    let dir = dest.join(free_folder_name(folder, |n| dest.join(n).exists()));
+    fs::create_dir(&dir)?;
+    let write = |(name, png): &(&ThingName, Vec<u8>)| {
+        let dir = dir.join(safe_name(&name.folder, "Items"));
+        fs::create_dir_all(&dir)?;
+        let path = |file: &str| dir.join(format!("{file}.png"));
+        let file = free_folder_name(&safe_name(&name.name, "Item"), |n| path(n).exists());
+        fs::write(path(&file), png)
+    };
+    let written: std::io::Result<()> = pictures.iter().try_for_each(write);
+    if let Err(e) = written {
+        // Half an export is of no use, e.g. on a full disk.
+        let _ = fs::remove_dir_all(&dir);
+        return Err(e.into());
+    }
+    tracing::info!("exported {} things to {}", pictures.len(), dir.display());
+    Ok(ExportedThings {
+        folder: dir.display().to_string(),
+        files: pictures.len() as u32,
+    })
+}
+
 /// The tiles in the levels that are items, with their pictures from the
 /// first level that has them; `tiles` keeps what is read for them.
 fn items_in_levels(
@@ -1233,6 +1312,69 @@ mod tests {
         assert_eq!(usual(vec![wall(1)]), None);
         // A single tile always counts.
         assert_eq!(usual(vec![place(1, &[7])]), Some(place(1, &[7])));
+    }
+
+    #[test]
+    fn exports_into_a_folder_for_each_kind() {
+        let tmp = tempfile::tempdir().unwrap();
+        let thing = |id: &str, look, color: Option<u8>| Thing {
+            id: id.into(),
+            look,
+            image: color.and_then(|color| {
+                let image = Image {
+                    width: 8,
+                    height: 16,
+                    pixels: vec![color; 8 * 16],
+                };
+                data_url(&image, &Colors::Palette(keen_graphics::EGA_PALETTE))
+            }),
+            points: None,
+            levels: Vec::new(),
+        };
+        let found = Things {
+            enemies: vec![thing("Yorp", 0, Some(2)), thing("heart", 0, None)],
+            items: vec![
+                thing("points500", 0, Some(4)),
+                thing("points500", 1, Some(5)),
+            ],
+            sprites: true,
+        };
+        let name = |id: &str, look, name: &str, folder: &str| ThingName {
+            id: id.into(),
+            look,
+            name: name.into(),
+            folder: folder.into(),
+        };
+        let names = [
+            name("Yorp", 0, "Yorp?", "Enemies"),
+            name("points500", 0, "500 points", "Items"),
+            name("points500", 1, "500 points", "Items"),
+            // Without a picture.
+            name("heart", 0, "Heart", "Enemies"),
+        ];
+        let export = |names| write_things(&found, names, tmp.path(), "Keen 1");
+        let done = export(&names).unwrap();
+        let dir = tmp.path().join("Keen 1");
+        assert_eq!(done.folder, dir.display().to_string());
+        assert_eq!(done.files, 3);
+        assert_eq!(fs::read_dir(dir.join("Enemies")).unwrap().count(), 1);
+        assert!(dir.join("Enemies/Yorp_.png").is_file());
+        for (file, color) in [("500 points.png", 4), ("500 points (2).png", 5)] {
+            let file = fs::File::open(dir.join("Items").join(file)).unwrap();
+            let mut reader = png::Decoder::new(std::io::BufReader::new(file))
+                .read_info()
+                .unwrap();
+            assert_eq!((reader.info().width, reader.info().height), (8, 16));
+            let mut pixels = [0; 8 * 16];
+            reader.next_frame(&mut pixels).unwrap();
+            assert_eq!(pixels, [color; 8 * 16]);
+        }
+
+        // The next goes beside it, and no picture leaves no folder.
+        let again = export(&names[..1]).unwrap();
+        assert!(again.folder.ends_with("Keen 1 (2)"));
+        assert!(matches!(export(&names[3..]), Err(Error::NotFound(_))));
+        assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 2);
     }
 
     /// Every value of the info plane is one thing only.

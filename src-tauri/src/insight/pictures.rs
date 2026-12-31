@@ -343,9 +343,17 @@ pub(super) fn data_url(image: &Image, colors: &Colors) -> Option<String> {
     ))
 }
 
+const PNG_URL: &str = "data:image/png;base64,";
+
 fn png_url(png: &[u8]) -> String {
     let data = base64::engine::general_purpose::STANDARD.encode(png);
-    format!("data:image/png;base64,{data}")
+    format!("{PNG_URL}{data}")
+}
+
+/// The PNG in a URL that [`data_url`] made.
+pub(super) fn png_in(url: &str) -> Option<Vec<u8>> {
+    let data = url.strip_prefix(PNG_URL)?;
+    base64::engine::general_purpose::STANDARD.decode(data).ok()
 }
 
 fn rgb_png(

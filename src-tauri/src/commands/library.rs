@@ -250,6 +250,30 @@ pub async fn insight_things(
     blocking(move || things::things(&app.state::<Db>(), &profile_id, variant.as_deref())).await
 }
 
+/// Writes pictures of `things`, enemies and items of the profile's game or
+/// mod, into a new folder `folder` in `dest`.
+#[tauri::command]
+pub async fn export_things(
+    app: AppHandle,
+    profile_id: String,
+    variant: Option<String>,
+    things: Vec<things::ThingName>,
+    dest: String,
+    folder: String,
+) -> CommandResult<things::ExportedThings> {
+    blocking(move || {
+        things::export(
+            &app.state::<Db>(),
+            &profile_id,
+            variant.as_deref(),
+            &things,
+            std::path::Path::new(&dest),
+            &folder,
+        )
+    })
+    .await
+}
+
 /// A mod played on a copy of a game and, were the copy removed, the copy
 /// it would move to (`None`: it would wait for the game).
 #[derive(Serialize, Type)]

@@ -12,6 +12,7 @@ import {
   type LevelInfo,
   type Profile,
   type Sounds,
+  type Things,
 } from "../bindings";
 import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
@@ -30,6 +31,7 @@ import { PageHeader } from "../ui/PageHeader";
 import { Tabs } from "../ui/Tabs";
 import { levelTitle, useExportLevels } from "./exportLevels";
 import { useExportSounds } from "./exportSounds";
+import { useExportThings } from "./exportThings";
 import { GraphicsSheets } from "./GraphicsSheets";
 import { LevelMap, type LevelView } from "./LevelMap";
 import { PartShown } from "./part";
@@ -144,17 +146,7 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
           <p className="text-sm text-muted">{t("inside.noLevels")}</p>
         )}
       </Section>
-      {!!things?.enemies.length && (
-        <Section title={t("inside.enemies")}>
-          {profile.modId && <p className="text-sm text-muted">{t("inside.thingNames")}</p>}
-          <ThingList things={things.enemies} />
-        </Section>
-      )}
-      {!!things?.items.length && (
-        <Section title={t("inside.items")}>
-          <ThingList things={things.items} />
-        </Section>
-      )}
+      {things && <ThingSections profile={profile} things={things} />}
       {(!!contents?.graphics || insight.levels.length > 0) && (
         <Section title={t("inside.graphics")}>
           {!!contents?.graphics && (
@@ -379,6 +371,43 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
         />
       )}
       {playing.dialogs}
+    </>
+  );
+}
+
+/** The enemies and the items; the button in the first section exports both. */
+function ThingSections({ profile, things }: { profile: Profile; things: Things }) {
+  const { t } = useTranslation();
+  const pictures = useExportThings(profile, things);
+  const { enemies, items } = things;
+  const note = enemies.length > 0 && profile.modId && (
+    <p className="text-sm text-muted">{t("inside.thingNames")}</p>
+  );
+  const head = (
+    <>
+      {(note || pictures.button) && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {note}
+          {pictures.button && <div className="ml-auto">{pictures.button}</div>}
+        </div>
+      )}
+      {pictures.result}
+    </>
+  );
+  return (
+    <>
+      {enemies.length > 0 && (
+        <Section title={t("inside.enemies")}>
+          {head}
+          <ThingList things={enemies} />
+        </Section>
+      )}
+      {items.length > 0 && (
+        <Section title={t("inside.items")}>
+          {enemies.length === 0 && head}
+          <ThingList things={items} />
+        </Section>
+      )}
     </>
   );
 }

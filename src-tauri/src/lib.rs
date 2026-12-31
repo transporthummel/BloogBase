@@ -113,6 +113,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::insight_tiles,
             commands::insight_graphics,
             commands::insight_things,
+            commands::export_things,
             commands::insight_sound,
             commands::export_sounds,
             commands::mods_after_removal,

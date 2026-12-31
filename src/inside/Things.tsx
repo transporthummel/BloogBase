@@ -1,6 +1,6 @@
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { type Places, type Profile, type Thing } from "../bindings";
+import { thingName } from "./exportThings";
 import type { LevelView } from "./LevelMap";
 import { useThings } from "./useThings";
 
@@ -9,15 +9,6 @@ type Counts = Pick<Places, "easy" | "normal" | "hard">;
 function total(places: Places[]): Counts {
   const sum = (key: keyof Counts) => places.reduce((n, p) => n + p[key], 0);
   return { easy: sum("easy"), normal: sum("normal"), hard: sum("hard") };
-}
-
-/** Its name; those of the creatures are the same in every language. */
-function nameOf(t: TFunction, thing: Thing) {
-  if (/^points\d/.test(thing.id))
-    return t("inside.things.points", { points: thing.points ?? Number(thing.id.slice(6)) });
-  if (!/^[a-z]/.test(thing.id)) return thing.id;
-  const name = t(`inside.things.${thing.id}`);
-  return thing.points ? `${name} (${t("inside.things.points", { points: thing.points })})` : name;
 }
 
 /** All enemies or items, with how many there are in the whole game. */
@@ -42,7 +33,7 @@ export function ThingList({ things }: { things: Thing[] }) {
               )}
             </span>
             <span className="grid min-w-0">
-              <span className="text-sm font-semibold">{nameOf(t, thing)}</span>
+              <span className="text-sm font-semibold">{thingName(t, thing)}</span>
               {thing.levels.length === 0 ? (
                 <span className="text-sm text-muted">{t("inside.player")}</span>
               ) : (
@@ -95,7 +86,7 @@ export function LevelThings({
     >
       {here.map(({ thing, places }) => {
         const { easy, hard } = places;
-        const name = nameOf(t, thing);
+        const name = thingName(t, thing);
         return (
           <li
             key={`${thing.id} ${thing.look}`}

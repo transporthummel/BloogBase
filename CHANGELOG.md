@@ -15,6 +15,7 @@
 - "What's inside?" shows the levels of the current world in mods that generate them, with its name or seed.
 - "What's inside?" names the common patches a mod makes to the game's program, with links to KeenWiki.
 - "What's inside?" exports pictures of all levels in original size to a folder.
+- "What's inside?" exports pictures of the characters and items of a game or mod to a folder.
 - "What's inside?" shows the levels with Keen, enemies, platforms and items, in Keen 4-6 for each difficulty, and exports pictures with them too.
 - "What's inside?" starts single levels of Keen 1-6 (in Keen 4-6 even the high scores), Keen Dreams and most of their mods on their own, in Keen 1 with the pogo if you like, in Keen 4-6 and Keen Dreams on the difficulty you pick.
 - Players without a GitHub account can write an email to bloogbase@transporthummel.de, from About and with a bug report.

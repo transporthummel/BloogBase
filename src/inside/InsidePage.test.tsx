@@ -38,6 +38,7 @@ vi.mock("../bindings", async () => {
       insightTiles: vi.fn(),
       insightGraphics: vi.fn(),
       insightThings: vi.fn(),
+      exportThings: vi.fn(),
       insightSound: vi.fn(),
       exportSounds: vi.fn(),
     },
@@ -538,6 +539,60 @@ test("exports music, and sounds as from each card that has them", async () => {
     "D:\\Sounds",
     "Random (v1.2) - Sounds and music",
   );
+});
+
+test("exports pictures of characters and items with English names", async () => {
+  await i18n.changeLanguage("de");
+  try {
+    vi.mocked(commands.listMods).mockResolvedValue({ status: "ok", data: [{ id: "m" } as Mod] });
+    const image = "data:image/png;base64,x";
+    const levels = [{ level: 1, easy: 1, normal: 1, hard: 1 }];
+    const thing = { look: 0, image, points: null, levels };
+    vi.mocked(commands.insightThings).mockResolvedValue({
+      status: "ok",
+      data: {
+        enemies: [
+          { ...thing, id: "Commander Keen", levels: [] },
+          // Without a picture.
+          { ...thing, id: "heart", image: null },
+        ],
+        items: [
+          { ...thing, id: "points500", points: 500 },
+          { ...thing, id: "points500", points: 500, look: 1 },
+          { ...thing, id: "raygun" },
+          { ...thing, id: "drop" },
+        ],
+        sprites: true,
+      },
+    });
+    vi.mocked(commands.exportThings).mockResolvedValue({
+      status: "ok",
+      data: { folder: "D:\\K", files: 5 },
+    });
+    vi.mocked(openDialog).mockResolvedValueOnce("D:\\");
+    open(empty, false, [], { label: "Random" });
+    const button = await screen.findByRole("button", {
+      name: "Figuren und Gegenstände exportieren…",
+    });
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+    expect(await screen.findByText(/5 Bilder exportiert nach/)).toBeVisible();
+    expect(commands.exportThings).toHaveBeenCalledWith(
+      profile.id,
+      null,
+      [
+        { id: "Commander Keen", look: 0, name: "Commander Keen", folder: "Enemies and characters" },
+        { id: "points500", look: 0, name: "500 points", folder: "Items" },
+        { id: "points500", look: 1, name: "500 points", folder: "Items" },
+        { id: "raygun", look: 0, name: "Raygun", folder: "Items" },
+        { id: "drop", look: 0, name: "100 for an extra life", folder: "Items" },
+      ],
+      "D:\\",
+      "Random - Characters and items",
+    );
+  } finally {
+    await i18n.changeLanguage("en");
+  }
 });
 
 test("music and sounds to listen to, the mod's own first", async () => {

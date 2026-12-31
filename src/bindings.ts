@@ -99,6 +99,11 @@ export const commands = {
 	/** The enemies and items in the levels of the profile's game or mod. */
 	insightThings: (profileId: string, variant: string | null, options?: InvokeOptions) => typedError<Things, CommandError>(__TAURI_INVOKE("insight_things", { profileId, variant }, options)),
 	/**
+	 * Writes pictures of `things`, enemies and items of the profile's game or
+	 * mod, into a new folder `folder` in `dest`.
+	 */
+	exportThings: (profileId: string, variant: string | null, things: ThingName[], dest: string, folder: string, options?: InvokeOptions) => typedError<ExportedThings, CommandError>(__TAURI_INVOKE("export_things", { profileId, variant, things, dest, folder }, options)),
+	/**
 	 * Sound or piece of music `number` of the profile's game or mod as a WAV
 	 * file; the page plays it through the asset protocol.
 	 */
@@ -832,6 +837,12 @@ export type ExportedLevels = {
 
 /**  What [`export`] wrote. */
 export type ExportedSounds = {
+	folder: string,
+	files: number,
+};
+
+/**  What [`export`] wrote. */
+export type ExportedThings = {
 	folder: string,
 	files: number,
 };
@@ -2172,6 +2183,18 @@ export type Thing = {
 	points?: number | null,
 	/**  Where it is, by level number; empty for Keen, who is in all. */
 	levels: Places[],
+};
+
+/**  An enemy or item to export, by its English name. */
+export type ThingName = {
+	id: string,
+	look: number,
+	name: string,
+	/**
+	 *  The folder within the exported one it goes into, with others of its
+	 *  kind.
+	 */
+	folder: string,
 };
 
 /**  Empty where they can't be told: a source mod has its own. */
