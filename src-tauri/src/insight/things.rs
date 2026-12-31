@@ -468,23 +468,55 @@ impl Spawns<'_> {
         let kinds = self.known.enemies.iter().chain(self.known.items);
         let mut values: Vec<u16> = kinds.flat_map(|k| k.values.concat()).collect();
         values.extend(others);
-        let (at, start) = self.known.list;
-        let entry =
-            |image: Option<&[u8]>, n: u16| word(image?, at + usize::from(n.checked_sub(1)?) * 2);
-        let documented = [1, 2].map(|n| entry(self.original, n)) == start.map(Some);
+        let documented = self.documented();
         let last = self.last();
         let original = |value: u16| {
-            let now = entry(self.patched, value);
-            if !documented || value > last || now == entry(self.original, value) {
+            let now = self.entry(self.patched, value);
+            if !documented || value > last || now == self.entry(self.original, value) {
                 return Some(value);
             }
             let mut listed = values.iter().copied().filter(|&n| n <= last);
-            listed.find(|&n| entry(self.original, n) == now)
+            listed.find(|&n| self.entry(self.original, n) == now)
         };
         values
             .iter()
             .filter_map(|&v| Some((v, original(v)?)))
             .collect()
+    }
+
+    /// Whether `value` may put Keen into a level, as those of `keens` do in
+    /// the original game: also one that a mod has become something of its own,
+    /// which can be anything (Buried in Oblivion has Keen ride up on a
+    /// platform), and any where the list isn't found.
+    pub fn may_be_keen(&self, value: u16, keens: &[u16]) -> bool {
+        if keens.contains(&value) {
+            return true;
+        }
+        if value == 0 || value > self.last() {
+            return false;
+        }
+        if !self.documented() {
+            return true;
+        }
+        let now = self.entry(self.patched, value);
+        if now == self.entry(self.original, value) {
+            return false;
+        }
+        let was = |n: &u16| self.entry(self.original, *n) == now;
+        keens.iter().any(was) || !(1..=self.last()).any(|n| was(&n))
+    }
+
+    /// Where the program goes for value `n`.
+    fn entry(&self, image: Option<&[u8]>, n: u16) -> Option<u16> {
+        word(
+            image?,
+            self.known.list.0 + usize::from(n.checked_sub(1)?) * 2,
+        )
+    }
+
+    /// Whether the list is where it's known to be.
+    fn documented(&self) -> bool {
+        [1, 2].map(|n| self.entry(self.original, n)) == self.known.list.1.map(Some)
     }
 
     /// The last value the list is for; Keen 1 and 2 treat the others apart.
@@ -1158,6 +1190,41 @@ mod tests {
         // Another release has its list elsewhere: as in the original game.
         let found = values(spawns(&[]));
         assert_eq!(found, [1, 2, 3, 4, 5].map(Some));
+    }
+
+    #[test]
+    fn a_value_puts_keen_in_a_level_or_something_of_the_mods_own() {
+        let known = known("keen4");
+        let (at, _) = known.list;
+        let image = |list: [u16; 6]| {
+            let mut list = list.to_vec();
+            list.resize(254, 0x50D);
+            [vec![0; at], words(&list)].concat()
+        };
+        let original = image([0x64, 0x90, 0xBC, 0xE8, 0x10D, 0x122]);
+        // 4 becomes Keen, 5 the councilman and 6 something new.
+        let patched = image([0x64, 0x90, 0xBC, 0x64, 0xE8, 0xA9]);
+        let keen = |patched: &[u8], original: &[u8]| {
+            let spawns = Spawns {
+                known: &known,
+                patched: Some(patched),
+                original: Some(original),
+            };
+            [0, 1, 3, 4, 5, 6, 7, 0xC001].map(|v| spawns.may_be_keen(v, &[1, 2, 3]))
+        };
+        assert_eq!(
+            keen(&original, &original),
+            [false, true, true, false, false, false, false, false]
+        );
+        assert_eq!(
+            keen(&patched, &original),
+            [false, true, true, true, false, true, false, false]
+        );
+        // Another release has its list elsewhere, so that can't be told.
+        assert_eq!(
+            keen(&[], &[]),
+            [false, true, true, true, true, true, true, false]
+        );
     }
 
     #[test]

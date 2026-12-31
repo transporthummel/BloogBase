@@ -177,7 +177,11 @@ list and below its map opens a dialog with the difficulty (Normal at first;
 from the map, the one shown). `new_levels::any_level` says which: every level
 that the program has a name and entry text for, whether changed or not. Level
 0 is one in mods without a world map (docs/saves.md); a world map isn't
-offered, as the run would end on going into its first level. The
+offered, as the run would end on going into its first level. Nor is a level
+without a Keen, an author's unfinished one, where the game shows a black screen
+and hangs: none of the info plane's values puts him there (1 and 2, 3 as on the
+world map, in Keen 4 also 42, swimming) or leads to code of the mod's own,
+which may (Buried in Oblivion's level 18; `Spawns::may_be_keen`). The
 high score level is one too, if its map has a Keen. Keen 4 has no texts for
 it, nor do Keen 5 and 6 where a mod moves it past their last level (null
 pointers, which a patch can't fill in, as DOS sets the segments), so for that

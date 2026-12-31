@@ -3,6 +3,7 @@
 //! map and title screen are its own, and what its patch file says. Read from
 //! the installed files when the page opens; nothing is stored.
 
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -17,6 +18,7 @@ use super::files::{Changes, Contents};
 use super::patches::{self, KnownPatch};
 use super::sounds::{self, Sounds};
 use super::stored;
+use super::things::{Spawns, known};
 use crate::catalog::{self, Engine, Game};
 use crate::covers;
 use crate::db::Db;
@@ -454,21 +456,13 @@ pub fn insight(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Insig
         false => opened.start.clone(),
     };
     if let Some(run) = run {
-        // Some mods' high scores have no Keen, whom the game can't do without.
-        let has_keen = |n: u8| {
-            opened.game.engine == Engine::Galaxy
-                && opened
-                    .maps()
-                    .get(&n)
-                    .and_then(|(_, map)| map.planes.get(2))
-                    .is_some_and(|info| info.iter().any(|v| matches!(v, 1 | 2)))
-        };
+        let keens = Keens::new(&opened);
         for level in &mut insight.levels {
             level.playable = run.shown.levels.contains(&level.number)
                 && match level.kind {
                     // Also level 0 of a mod without a world map.
-                    LevelKind::Level => true,
-                    LevelKind::Scene => has_keen(level.number),
+                    LevelKind::Level => keens.may_be_in(level.number),
+                    LevelKind::Scene => keens.start_in(level.number),
                     // The run would end on going into the first level.
                     LevelKind::WorldMap => false,
                 };
@@ -478,6 +472,64 @@ pub fn insight(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Insig
         }
     }
     Ok(insight)
+}
+
+/// Which levels of Keen 4-6 have a Keen: without one the game shows a black
+/// screen and hangs. Keen 1-3 always have one, whom the level only moves to
+/// his place.
+struct Keens<'a> {
+    opened: &'a Opened,
+    /// Of Keen 4-6 alone.
+    maps: Option<AllMaps>,
+    /// `None` for a source mod, which has values of its own.
+    program: OnceCell<Option<Program>>,
+}
+
+impl<'a> Keens<'a> {
+    fn new(opened: &'a Opened) -> Keens<'a> {
+        Keens {
+            opened,
+            maps: (opened.game.engine == Engine::Galaxy).then(|| opened.maps()),
+            program: OnceCell::new(),
+        }
+    }
+
+    /// The info plane of level `n`.
+    fn info(&self, n: u8) -> Option<&[u16]> {
+        let (_, map) = self.maps.as_ref()?.get(&n)?;
+        map.planes.get(2).map(Vec::as_slice)
+    }
+
+    /// Whether he starts in level `n` as in the games' levels.
+    fn start_in(&self, n: u8) -> bool {
+        self.info(n)
+            .is_some_and(|info| info.iter().any(|v| matches!(v, 1 | 2)))
+    }
+
+    /// Whether level `n` has him in some way, or that can't be told.
+    fn may_be_in(&self, n: u8) -> bool {
+        // On foot, on the world map (as some mods have him in all levels) and
+        // swimming.
+        let keens: &[u16] = match self.opened.game.id.as_str() {
+            "keen4" => &[1, 2, 3, 42],
+            _ => &[1, 2, 3],
+        };
+        let Some(info) = self.info(n) else {
+            return true;
+        };
+        if info.iter().any(|v| keens.contains(v)) {
+            return true;
+        }
+        let Some(program) = self.program.get_or_init(|| self.opened.program()) else {
+            return true;
+        };
+        let spawns = Spawns {
+            known: &known(&self.opened.game.id),
+            patched: program.image.as_deref(),
+            original: program.original.as_deref(),
+        };
+        info.iter().any(|&v| spawns.may_be_keen(v, keens))
+    }
 }
 
 /// What the game calls a level of a profile's saves.
