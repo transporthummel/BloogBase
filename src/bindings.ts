@@ -2119,6 +2119,11 @@ export type SoundInfo = {
 	number: number,
 	/**  As the file has it, "KEENJUMPSND"; only in Keen 1-3. */
 	name?: string | null,
+	/**
+	 *  What it is for where the files don't say, as in the app's
+	 *  `inside.soundNames`.
+	 */
+	id?: string | null,
 	/**  As in [`Count::own`]. */
 	own?: boolean | null,
 	/**  What there is to hear of it. */

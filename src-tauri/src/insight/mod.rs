@@ -7,6 +7,7 @@ mod looks;
 mod patches;
 pub mod pictures;
 mod report;
+mod sound_names;
 pub mod sounds;
 mod sprites;
 mod stored;

@@ -382,7 +382,7 @@ test("exports have English names in the German app too", async () => {
         sounds: {
           sounds: { total: 1, own: null },
           music: { total: 1, own: null },
-          soundList: [{ number: 3, name: null, own: null, adlib: true, speaker: false }],
+          soundList: [{ number: 3, id: null, name: null, own: null, adlib: true, speaker: false }],
           musicList: [{ number: 1, title: null, levels: [], own: null, seconds: 13 }],
         },
       },
@@ -620,8 +620,8 @@ const heard = {
   sounds: { total: 2, own: 1 },
   music: { total: 2, own: 1 },
   soundList: [
-    { number: 0, name: null, own: false, adlib: true, speaker: true },
-    { number: 7, name: null, own: true, adlib: false, speaker: true },
+    { number: 0, id: null, name: null, own: false, adlib: true, speaker: true },
+    { number: 7, id: "burp", name: null, own: true, adlib: false, speaker: true },
   ],
   musicList: [
     { number: 1, title: "Shadowlands", levels: [], own: false, seconds: 21 },
@@ -645,8 +645,8 @@ test("exports music, and sounds as from each card that has them", async () => {
         sounds: { total: 2, own: null },
         music: { total: 1, own: null },
         soundList: [
-          { number: 0, name: null, own: null, adlib: true, speaker: true },
-          { number: 7, name: "JUMP", own: null, adlib: false, speaker: false },
+          { number: 0, id: null, name: null, own: null, adlib: true, speaker: true },
+          { number: 7, id: null, name: "JUMP", own: null, adlib: false, speaker: false },
         ],
         musicList: [{ number: 1, title: "Ancients", levels: [], own: null, seconds: 13 }],
       },
@@ -753,11 +753,11 @@ test("music and sounds to listen to, the mod's own first", async () => {
 
   // Open from the start, as one is the mod's own. The AdLib card doesn't play
   // it, the PC speaker does.
-  expect(screen.getByRole("button", { name: "Play: Sound 7 (new)" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Play: Dopefish burps (new)" })).toBeDisabled();
   await userEvent.click(screen.getByRole("button", { name: "Play: Sound 0" }));
   expect(commands.insightSound).toHaveBeenLastCalledWith(profile.id, null, "adlib", 0);
   await userEvent.click(screen.getByRole("button", { name: "PC speaker (in the computer)" }));
-  await userEvent.click(screen.getByRole("button", { name: "Play: Sound 7 (new)" }));
+  await userEvent.click(screen.getByRole("button", { name: "Play: Dopefish burps (new)" }));
   expect(commands.insightSound).toHaveBeenLastCalledWith(profile.id, null, "speaker", 7);
 });
 
@@ -771,7 +771,9 @@ test("music of a Keen 1-3 mod by its file, with its levels", async () => {
     sounds: {
       sounds: { total: 1, own: 0 },
       music: { total: 1, own: 1 },
-      soundList: [{ number: 6, name: "KEENJUMPSND", own: false, adlib: false, speaker: true }],
+      soundList: [
+        { number: 6, id: null, name: "KEENJUMPSND", own: false, adlib: false, speaker: true },
+      ],
       musicList: [{ number: 1, title: "mst02", levels, own: true, seconds: 60 }],
     },
   });
@@ -794,7 +796,9 @@ test("a game's sounds are open from the start", async () => {
       sounds: {
         sounds: { total: 1, own: null },
         music: { total: 0, own: null },
-        soundList: [{ number: 6, name: "KEENJUMPSND", own: null, adlib: false, speaker: true }],
+        soundList: [
+          { number: 6, id: null, name: "KEENJUMPSND", own: null, adlib: false, speaker: true },
+        ],
         musicList: [],
       },
     },
@@ -805,6 +809,32 @@ test("a game's sounds are open from the start", async () => {
   const jump = await screen.findByRole("button", { name: "Play: Jump" });
   // What the file calls it stays below.
   expect(jump).toHaveTextContent(/^JumpKEENJUMPSND$/);
+});
+
+test("says what sounds without names in the files are for, and folds away mere numbers", async () => {
+  const sound = { name: null, own: null, adlib: true, speaker: true };
+  const openWith = (ids: (string | null)[]) =>
+    open(
+      {
+        ...empty,
+        sounds: {
+          sounds: { total: ids.length, own: null },
+          music: { total: 0, own: null },
+          soundList: ids.map((id, number) => ({ ...sound, number, id })),
+          musicList: [],
+        },
+      },
+      false,
+      [],
+      { modId: null },
+    );
+  const { unmount } = openWith(["burp", null]);
+  expect(await screen.findByRole("button", { name: "Play: Dopefish burps" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Play: Sound 1" })).toBeVisible();
+  unmount();
+  openWith([null, null]);
+  const fold = await screen.findByRole("button", { name: "Listen to the sounds" });
+  expect(fold).toHaveAttribute("aria-expanded", "false");
 });
 
 test("enemies and items in all levels and in one", async () => {

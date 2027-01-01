@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use super::report::Opened;
+use super::sound_names;
 use crate::catalog::{Engine, Game};
 use crate::db::Db;
 use crate::detect::sha256_hex;
@@ -45,6 +46,9 @@ pub struct SoundInfo {
     pub number: u32,
     /// As the file has it, "KEENJUMPSND"; only in Keen 1-3.
     pub name: Option<String>,
+    /// What it is for where the files don't say, as in the app's
+    /// `inside.soundNames`.
+    pub id: Option<String>,
     /// As in [`Count::own`].
     pub own: Option<bool>,
     /// What there is to hear of it.
@@ -321,6 +325,7 @@ pub(super) fn list(game: &Game, found: &Found, below: Option<&Found>) -> Sounds 
         .map(|(n, s)| SoundInfo {
             number: (n + first) as u32,
             name: s.name.clone(),
+            id: None,
             own: new_sound(n, s),
             adlib: s.adlib.iter().skip(17).any(|note| *note != 0),
             speaker: s.speaker.iter().any(|tone| *tone != 0),
@@ -353,6 +358,19 @@ pub(super) fn list(game: &Game, found: &Found, below: Option<&Found>) -> Sounds 
         music: count(music_list.iter().map(|m| m.own), below.is_some()),
         sound_list,
         music_list,
+    }
+}
+
+impl Sounds {
+    /// Says what each is for, of the `found` ones they were listed from.
+    /// `tables`: as [`super::report::Program::tables`].
+    pub(super) fn identify(mut self, tables: &str, found: &Found) -> Self {
+        let ids = sound_names::ids(tables, found.audio.sounds.len());
+        for sound in &mut self.sound_list {
+            let id = ids.get(sound.number as usize).copied().flatten();
+            sound.id = id.map(Into::into);
+        }
+        self
     }
 }
 
@@ -614,6 +632,29 @@ mod tests {
             },
             songs: Vec::new(),
         }
+    }
+
+    #[test]
+    fn says_what_the_sounds_of_keen_4_are_for() {
+        let keen4 = crate::catalog::game("keen4").unwrap();
+        // The empty ones aren't listed, so the number counts, not the place.
+        let mut all = vec![Sound::default(); 52];
+        all[2].adlib = vec![1; 30];
+        all[42].adlib = vec![1; 30];
+        let found = found(&all, &[]);
+        let ids = |tables| -> Vec<(u32, Option<String>)> {
+            let sounds = list(keen4, &found, None).identify(tables, &found);
+            sounds
+                .sound_list
+                .into_iter()
+                .map(|s| (s.number, s.id))
+                .collect()
+        };
+        assert_eq!(
+            ids("keen4"),
+            [(2, Some("keenjumpsnd".into())), (42, Some("burp".into()))]
+        );
+        assert_eq!(ids("keen5"), [(2, None), (42, None)]);
     }
 
     #[test]

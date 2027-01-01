@@ -17,19 +17,23 @@ import { useExport } from "./useExport";
 export const pieceTitle = (t: TFunction, { title, number }: Piece) =>
   title ?? t("inside.piece", { number });
 
-/** What the sounds of Keen 1-3 are called in their files, said plainly. */
-const known = (name: string | null | undefined) => {
-  const key = name?.toLowerCase() ?? "";
+/** What a sound is for: in Keen 1-3 as their files call it, said plainly. */
+const known = ({ id, name }: SoundInfo) => {
+  const key = id ?? name?.toLowerCase() ?? "";
   return key in en.inside.soundNames ? (key as keyof typeof en.inside.soundNames) : null;
 };
 
-export const soundTitle = (t: TFunction, { name, number }: SoundInfo) => {
-  const key = known(name);
-  return key ? t(`inside.soundNames.${key}`) : (name ?? t("inside.soundNumber", { number }));
+export const soundTitle = (t: TFunction, sound: SoundInfo) => {
+  const key = known(sound);
+  if (key) return t(`inside.soundNames.${key}`);
+  return sound.name ?? t("inside.soundNumber", { number: sound.number });
 };
 
 /** The name in the file, for those who know it, where the title is another. */
-export const soundFileName = ({ name }: SoundInfo) => (known(name) ? name : null);
+export const soundFileName = (sound: SoundInfo) => (known(sound) ? sound.name : null);
+
+/** Whether any of them says more than a number. */
+export const anyNamed = (sounds: SoundInfo[]) => sounds.some((s) => s.name || known(s));
 
 /**
  * "Sounds and music…": every piece of music, and every sound as from

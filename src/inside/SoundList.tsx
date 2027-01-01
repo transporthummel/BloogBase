@@ -21,7 +21,7 @@ import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Disclosure } from "../ui/Disclosure";
 import { Notice } from "../ui/Notice";
-import { pieceTitle, soundFileName, soundTitle } from "./exportSounds";
+import { anyNamed, pieceTitle, soundFileName, soundTitle } from "./exportSounds";
 import { useShown } from "./part";
 import { SoundPlayer } from "./player";
 
@@ -71,8 +71,9 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
   // Where all are the mod's own, the count above says so once.
   const mixed = (list: { own?: boolean | null }[]) =>
     list.some((l) => l.own) && list.some((l) => !l.own);
-  // Folded only where a mod has none of its own.
-  const open = !profile.modId || soundList.some((s) => s.own);
+  // Folded where a mod has none of its own, and where there is nothing to
+  // choose by but numbers.
+  const open = anyNamed(soundList) && (!profile.modId || soundList.some((s) => s.own));
   // Beside what was to be played.
   const error = (name: string) =>
     player.failed === name && <Notice tone="error">{errorMessage(t, player.error)}</Notice>;
@@ -81,7 +82,10 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
     <>
       {song && <NowPlaying title={pieceTitle(t, song)} seconds={song.seconds} player={player} />}
       {musicList.length > 0 && (
-        <ul className="grid gap-2" aria-label={t("settings.music")}>
+        <ul
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-2"
+          aria-label={t("settings.music")}
+        >
           {ownFirst(musicList).map((piece) => (
             <MusicRow
               key={piece.number}

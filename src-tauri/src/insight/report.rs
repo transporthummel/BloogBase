@@ -369,11 +369,8 @@ impl Opened {
         let dirs = self.dirs();
         let files = Files(&dirs);
         let run = Run::new(self.game, self.recipe(), &files, self.version);
-        let own = run.own_program && run.release.is_none();
-        let tables = match own {
-            true => new_levels::own_things(self.game, self.recipe(), &files)?,
-            false => &self.game.id,
-        };
+        let own = run.is_source_mod();
+        let tables = run.tables(self.game, self.recipe(), &files)?;
         let head_file = || {
             let ext = match tables {
                 "atroxian" => "D",
@@ -888,7 +885,13 @@ fn read(
         levels,
         new_title: None,
         contents,
-        sounds: sounds.map(|s| sounds::list(game, &s, below_sounds.as_ref())),
+        sounds: sounds.map(|s| {
+            let list = sounds::list(game, &s, below_sounds.as_ref());
+            match run.tables(game, recipe, &files) {
+                Some(tables) => list.identify(tables, &s),
+                None => list,
+            }
+        }),
         files: changes,
         texts: run.texts(),
         patches: run.count("patch"),
@@ -1018,6 +1021,20 @@ impl Run {
         let image = self.image.as_deref().unwrap_or_default();
         (game.engine == Engine::Galaxy)
             .then(|| galaxy::high_scores(&game.id, original, image) as u8)
+    }
+
+    /// Whether its program isn't the game's, patched or not.
+    fn is_source_mod(&self) -> bool {
+        self.own_program && self.release.is_none()
+    }
+
+    /// As [`Program::tables`]; `None` for a source mod whose numbers aren't
+    /// known.
+    fn tables<'g>(&self, game: &'g Game, recipe: &Recipe, files: &Files) -> Option<&'g str> {
+        match self.is_source_mod() {
+            true => new_levels::own_things(game, recipe, files),
+            false => Some(&game.id),
+        }
     }
 
     /// The sounds and music it plays; `own`: the files of the mod with them.
