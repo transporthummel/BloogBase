@@ -674,7 +674,7 @@ test("music and sounds to listen to, the mod's own first", async () => {
   expect(screen.getByRole("button", { name: "Play: Sound 7" })).toBeDisabled();
   await userEvent.click(screen.getByRole("button", { name: "Play: Sound 0" }));
   expect(commands.insightSound).toHaveBeenLastCalledWith(profile.id, null, "adlib", 0);
-  await userEvent.click(screen.getByRole("button", { name: "PC Speaker" }));
+  await userEvent.click(screen.getByRole("button", { name: "PC speaker (in the computer)" }));
   await userEvent.click(screen.getByRole("button", { name: "Play: Sound 7" }));
   expect(commands.insightSound).toHaveBeenLastCalledWith(profile.id, null, "speaker", 7);
 });
@@ -701,7 +701,7 @@ test("music of a Keen 1-3 mod by its file, with its levels", async () => {
   expect(fold).toHaveAttribute("aria-expanded", "false");
   await userEvent.click(fold);
   // Only the PC speaker plays them: nothing to choose.
-  expect(screen.queryByRole("button", { name: "AdLib" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /AdLib/ })).toBeNull();
   expect(screen.getByRole("button", { name: "Play: Jump" })).toBeEnabled();
 });
 

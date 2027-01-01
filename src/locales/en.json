@@ -762,6 +762,8 @@
     "musicCount_other": "{{count}} pieces of music",
     "listen": "Listen to the sounds",
     "soundCard": "Sound as from",
+    "adlib": "AdLib (sound card)",
+    "speaker": "PC speaker (in the computer)",
     "piece": "Piece {{number}}",
     "soundNames": {
       "wldwalksnd": "Step on the map",

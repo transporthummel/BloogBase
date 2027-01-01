@@ -762,6 +762,8 @@
     "musicCount_other": "{{count}} Musikstücke",
     "listen": "Geräusche anhören",
     "soundCard": "Klang wie von",
+    "adlib": "AdLib (Soundkarte)",
+    "speaker": "PC Speaker (im Rechner)",
     "piece": "Musikstück {{number}}",
     "soundNames": {
       "wldwalksnd": "Schritt auf der Karte",

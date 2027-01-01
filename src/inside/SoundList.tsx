@@ -90,12 +90,19 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
       {soundList.length > 0 && (
         <Disclosure title={t("inside.listen")} level={3} defaultOpen={open}>
           {both && (
-            <div role="group" aria-label={t("inside.soundCard")} className="flex flex-wrap gap-2">
+            <div
+              role="group"
+              aria-label={t("inside.soundCard")}
+              className="flex flex-wrap items-center gap-2"
+            >
+              <span aria-hidden className="text-sm text-muted">
+                {t("inside.soundCard")}
+              </span>
               <Chip on={kind === "adlib"} onClick={() => setChosen("adlib")}>
-                AdLib
+                {t("inside.adlib")}
               </Chip>
               <Chip on={kind === "speaker"} onClick={() => setChosen("speaker")}>
-                PC Speaker
+                {t("inside.speaker")}
               </Chip>
             </div>
           )}
