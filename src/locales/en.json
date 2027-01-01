@@ -1101,6 +1101,7 @@
     "renameMod": "Rename…",
     "replaceMod": "Replace with a local copy…",
     "bothWorkIn": "Both work in <v>{{version}}</v>.",
+    "needsVersion": "For that you need <v>{{version}}</v>.",
     "worksIn": "It works in <v>{{version}}</v>.",
     "firing": {
       "on": "Space shoots, Enter opens the status window.",

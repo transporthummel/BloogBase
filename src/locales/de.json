@@ -1101,6 +1101,7 @@
     "renameMod": "Umbenennen…",
     "replaceMod": "Durch lokale Kopie ersetzen…",
     "bothWorkIn": "In <v>{{version}}</v> geht beides.",
+    "needsVersion": "Dafür brauchst du <v>{{version}}</v>.",
     "worksIn": "In <v>{{version}}</v> geht es.",
     "firing": {
       "on": "Die Leertaste schießt, Enter öffnet das Statusfenster.",

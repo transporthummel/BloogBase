@@ -749,7 +749,10 @@ test("says how Keen 1-3 shoot where the setting or the mod changes it", async ()
   ).toBeInTheDocument();
   cleanup();
 
-  // A mod's note names version 1.31, which every mod can fire in.
+  // A mod's note names version 1.31, which every mod can fire in; it's there,
+  // but the mod can't go on it.
+  const old = { versionId: "keen4-1.31" } as Install;
+  vi.mocked(commands.listInstalls).mockResolvedValue(ok([old]));
   vi.mocked(commands.listProfiles).mockResolvedValue(
     ok([{ ...profile, modId: "aurora-bliss", label: "Aurora Bliss" }]),
   );
@@ -760,6 +763,15 @@ test("says how Keen 1-3 shoot where the setting or the mod changes it", async ()
     "One-button firing doesn’t work in this mod’s version of the game. It works in v1.31.",
   );
   expect(version.tagName).toBe("SPAN");
+  cleanup();
+
+  // Without such a copy, the way to one.
+  vi.mocked(commands.listInstalls).mockResolvedValue(ok([]));
+  renderDetail();
+  const get = await screen.findByText(`${keen4.shortTitle} v1.31`, { selector: "p a" });
+  expect(get.closest("p")).toHaveTextContent(
+    /in this mod’s version of the game\. For that you need .+ v1\.31\.$/,
+  );
 });
 
 test("says which machine DOSBox runs as for a mod that needs another", async () => {

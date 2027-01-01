@@ -34,7 +34,7 @@ import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
 import { keysContext } from "../platform";
 import { forgetRemovedCovers } from "../library/covers";
-import { installsKey, modsKey, profilesKey } from "../library/queries";
+import { installsKey, modsKey, profilesKey, useInstalls } from "../library/queries";
 import { AddModDialog } from "../mods/AddModDialog";
 import { SuggestToIndex } from "../mods/KeenwikiImport";
 import { ModReportDialog } from "../mods/ModReport";
@@ -690,6 +690,9 @@ function FiringNote({
   });
   const s = useQuery(firingQuery(profileId)).data;
   const working = useFiringElsewhere({ profileId, mod, game, versions });
+  const installs = useInstalls().data;
+  // The copy to play the mod on is still to get, from Discover.
+  const missing = !!game && !!installs?.every((i) => i.versionId !== `${game.id}-1.31`);
   // A mod's own one-button firing is worth knowing even with the setting off.
   if (!s || (s !== "builtIn" && !enabled.data)) return null;
   return (
@@ -704,7 +707,19 @@ function FiringNote({
             {working && (
               <WorksIn version={working.label} link={<VersionLink profileId={working.id} />} />
             )}
-            {mod && (
+            {mod && missing && (
+              <>
+                {" "}
+                <Trans
+                  i18nKey="profile.needsVersion"
+                  values={{ version: `${game.shortTitle} v1.31` }}
+                  components={{
+                    v: <Link to="/discover" search={{ tab: "games" }} className={noteLink} />,
+                  }}
+                />
+              </>
+            )}
+            {mod && !missing && (
               <WorksIn
                 version="v1.31"
                 link={
