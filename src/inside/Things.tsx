@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Places, type Profile, type Thing } from "../bindings";
-import { Button } from "../ui/Button";
+import { Chip } from "../discover/Filters";
 import { thingName } from "./exportThings";
 import type { LevelView } from "./LevelMap";
 import { useThings } from "./useThings";
@@ -125,13 +125,9 @@ export function LevelThings({
         })}
       </ul>
       {here.some(({ thing }) => thing.image) && (
-        <Button
-          variant={named ? "secondary" : "ghost"}
-          aria-pressed={named}
-          onClick={() => setNamed(!named)}
-        >
+        <Chip on={named} onClick={() => setNamed(!named)}>
           {t("inside.showNames")}
-        </Button>
+        </Chip>
       )}
     </div>
   );

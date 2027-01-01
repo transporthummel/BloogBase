@@ -15,6 +15,7 @@ import { commands, type LevelDifficulty, type LevelInfo, type Profile } from "..
 import { errorMessage } from "../errors";
 import { isPadKey } from "../gamepad/actions";
 import { unwrap } from "../ipc";
+import { Chip } from "../discover/Filters";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Loading } from "../ui/Loading";
@@ -166,16 +167,9 @@ export function LevelMap({
           )}
           <div role="group" aria-label={t("inside.zoom")} className="ml-auto flex flex-wrap gap-2">
             {ZOOMS.map((z) => (
-              <Button
-                key={z}
-                variant={z === zoom ? "secondary" : "ghost"}
-                aria-pressed={z === zoom}
-                onClick={() => setZoom(z)}
-                aria-label={zoomName(z)}
-                title={zoomName(z)}
-              >
+              <Chip key={z} on={z === zoom} onClick={() => setZoom(z)} label={zoomName(z)}>
                 {z === "fit" ? <Maximize className="size-4" aria-hidden /> : `${z}×`}
-              </Button>
+              </Chip>
             ))}
           </div>
         </div>

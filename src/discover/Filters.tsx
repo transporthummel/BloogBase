@@ -10,11 +10,14 @@ export function Chip({
   on,
   onClick,
   hint,
+  label,
   children,
 }: {
   on: boolean;
   onClick: () => void;
   hint?: string;
+  /** Its name, for one that shows a sign only. */
+  label?: string;
   children: ReactNode;
 }) {
   return (
@@ -22,7 +25,8 @@ export function Chip({
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      title={hint}
+      aria-label={label}
+      title={hint ?? label}
       aria-description={hint}
       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition active:translate-y-px active:duration-0 ${
         on
