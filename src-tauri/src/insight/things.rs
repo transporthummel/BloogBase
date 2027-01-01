@@ -284,6 +284,18 @@ const KEEN5_ITEMS: &[Kind] = &[
     one("greenGem", 230, &[60]),
     one("keycard", 207, &[70]),
 ];
+/// What Operation Station Infiltration has besides Keen 5's, named as its
+/// sprites are.
+const INFILTRATION_ENEMIES: &[Kind] = &[
+    kind("Big Ampton", 448, [&[132], &[133], &[134]]),
+    kind("Robo Blue", 460, [&[126], &[127], &[128]]),
+    kind("Robo Green", 469, [&[129], &[130], &[131]]),
+    kind("Robo Yellow", 482, [&[138], &[139], &[140]]),
+    kind("Sparky Jr.", 496, [&[141], &[142], &[143]]),
+    kind("Sparky II", 508, [&[149], &[150], &[151]]),
+    kind("Sparky III", 521, [&[152], &[153], &[154]]),
+    kind("Vlorg", 534, [&[135], &[136], &[137]]),
+];
 const KEEN6_ENEMIES: &[Kind] = &[
     kind("Bloog", 342, [&[4], &[5], &[6]]),
     one("Blooglet", 351, &[7, 8, 9, 10, 11, 12, 13, 14]),
@@ -463,6 +475,11 @@ pub(super) fn known(tables: &str) -> Known {
             [102, 346],
             (0xF4C6, [0x146, 0x170]),
         ),
+        "infiltration" => Known {
+            enemies: KEEN5_ENEMIES.iter().chain(INFILTRATION_ENEMIES).collect(),
+            sprites: 436,
+            ..known("keen5")
+        },
         "keen6" => galaxy(
             KEEN6_ENEMIES,
             KEEN6_ITEMS,
@@ -1495,6 +1512,7 @@ mod tests {
             "keen6",
             "kdreams",
             "shadowlands",
+            "infiltration",
         ] {
             let known = known(game);
             let kinds = known.enemies.iter().copied().chain(known.items);

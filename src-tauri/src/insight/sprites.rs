@@ -247,6 +247,28 @@ const KEEN5_PLACES: &[Place] = &[
     // Korath
     place(&[124], 294, [0, -128], 0),
 ];
+/// What Operation Station Infiltration v1.4 has besides Keen 5's, measured
+/// alike.
+const INFILTRATION_PLACES: &[Place] = &[
+    // Big Ampton
+    place(&[132, 133, 134], 448, [0, -640], 0),
+    // Robo Blue
+    place(&[126, 127, 128], 460, [0, -896], 0),
+    // Robo Green
+    place(&[129, 130, 131], 469, [0, -1024], 0),
+    // Robo Yellow
+    place(&[138, 139, 140], 482, [0, -1024], 0),
+    // Sparky Jr.
+    place(&[141, 142, 143], 496, [0, -288], 0),
+    // Sparky II
+    place(&[149, 150, 151], 508, [0, -384], 0),
+    // Sparky III
+    place(&[152, 153, 154], 521, [0, -256], 1),
+    // Vlorg
+    place(&[135, 136, 137], 534, [0, -512], 3),
+    // Its eye, which the game draws on it.
+    place(&[135, 136, 137], 533, [176, -512 + 176], 3),
+];
 const KEEN6_PLACES: &[Place] = &[
     // Keen
     place(&[1], 52, [0, -241], 1),
@@ -351,12 +373,13 @@ fn places(tables: &str) -> impl Iterator<Item = &'static Place> {
         "keen2" => KEEN2_PLACES,
         "keen3" => KEEN3_PLACES,
         "keen4" | "shadowlands" => KEEN4_PLACES,
-        "keen5" => KEEN5_PLACES,
+        "keen5" | "infiltration" => KEEN5_PLACES,
         "keen6" => KEEN6_PLACES,
         _ => DREAMS_PLACES,
     };
     let more = match tables {
         "shadowlands" => SHADOWLANDS_PLACES,
+        "infiltration" => INFILTRATION_PLACES,
         _ => &[],
     };
     places.iter().chain(more)
@@ -636,6 +659,7 @@ mod tests {
             "keen6",
             "kdreams",
             "shadowlands",
+            "infiltration",
         ] {
             let enemies = by_value(known(id).enemies.iter().copied());
             let placed: Vec<u16> = places(id).flat_map(|p| p.values).copied().collect();

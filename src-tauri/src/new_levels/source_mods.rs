@@ -153,7 +153,7 @@ const MODS: [SourceMod; 6] = [
         levels: 1..=19,
         // 15, Keen 5's high scores, is Sec Ops 2.
         scenes: Some(&[19]),
-        things: None,
+        things: Some("infiltration"),
         command: Command::Level,
         writes: station_infiltration,
     },
