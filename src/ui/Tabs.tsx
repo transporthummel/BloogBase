@@ -10,6 +10,8 @@ export type TabItem<T extends string> = {
   label: string;
   /** How many there are, as a badge after the name; none for 0. */
   count?: number;
+  /** A dot after the name, for something in it; says what to screen readers. */
+  mark?: string;
 };
 
 /**
@@ -66,7 +68,7 @@ export function Tabs<T extends string>({
   });
 
   // Again whenever a name or count changes, and with the window.
-  const key = tabs.map((x) => `${x.id}:${x.label}:${x.count ?? 0}`).join("|");
+  const key = tabs.map((x) => `${x.id}:${x.label}:${x.count ?? 0}:${x.mark ?? ""}`).join("|");
   useLayoutEffect(() => fit.current(), [key, selected]);
   useLayoutEffect(() => {
     if (!row.current || !ruler.current || typeof ResizeObserver === "undefined") return;
@@ -152,7 +154,11 @@ export function Tabs<T extends string>({
             }
             items={inMenu.map((x) => ({
               label: x.label,
-              aside: x.count ? <Badge>{x.count}</Badge> : undefined,
+              aside: x.count ? (
+                <Badge>{x.count}</Badge>
+              ) : x.mark ? (
+                <Mark text={x.mark} />
+              ) : undefined,
               onSelect: () => {
                 focusNext.current = x.id;
                 onSelect(x.id);
@@ -201,6 +207,21 @@ function TabName<T extends string>({ tab }: { tab: TabItem<T> }) {
           <Badge>{tab.count}</Badge>
         </>
       )}
+      {tab.mark && (
+        <>
+          {" "}
+          <Mark text={tab.mark} />
+        </>
+      )}
     </>
+  );
+}
+
+function Mark({ text }: { text: string }) {
+  return (
+    <span title={text} className="inline-flex items-center">
+      <span className="size-1.5 rounded-full bg-accent" aria-hidden />
+      <span className="sr-only">({text})</span>
+    </span>
   );
 }

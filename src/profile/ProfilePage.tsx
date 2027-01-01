@@ -28,6 +28,7 @@ import { useControlsGate } from "./controlsGate";
 import { useNewLevelsGate } from "./newLevelsGate";
 import { playLabel } from "./playChoices";
 import { Hero } from "./Hero";
+import { useNote } from "./notes";
 import { NotesPanel } from "./NotesPanel";
 import { ReadmePanel } from "./ReadmePanel";
 import { useReadmes } from "./readme";
@@ -190,6 +191,7 @@ export function ProfileDetail({
   // A game's versions keep their own captures; its page shows them together.
   const captureIds = versions ? versions.versions.map((p) => p.id) : [profileId];
   const shots = useScreenshotsOf(captureIds);
+  const note = useNote(profile);
   const videos = useVideosOf(captureIds);
   const worlds = useWorlds({ id: profileId, worlds: !!profile?.worlds });
   const variants = useVariants({ id: profileId, variantCount: profile?.variantCount ?? 0 });
@@ -265,7 +267,11 @@ export function ProfileDetail({
       count: shots.data?.length,
     },
     { id: "videos", label: t("profile.tabVideos"), count: videos.data?.length },
-    { id: "notes", label: t("notes.tab") },
+    {
+      id: "notes",
+      label: t("notes.tab"),
+      mark: note.data?.trim() ? t("notes.written") : undefined,
+    },
     ...(game && profile?.modId ? [controls] : []),
     { id: "config", label: t("profile.tabConfig") },
   ];

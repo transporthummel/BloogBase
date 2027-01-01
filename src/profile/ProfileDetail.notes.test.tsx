@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 
 const openNotes = async () => {
-  await userEvent.click(await screen.findByRole("tab", { name: "Notes" }));
+  await userEvent.click(await screen.findByRole("tab", { name: /^Notes/ }));
   return screen.findByRole("textbox", { name: "Notes" });
 };
 
@@ -63,4 +63,11 @@ test("a game with several versions says its notes are for all of them", async ()
   renderDetail();
   await openNotes();
   expect(screen.getByText(/all versions of the game/)).toBeInTheDocument();
+});
+
+test("the tab says whether there are notes", async () => {
+  renderDetail();
+  const tab = await screen.findByRole("tab", { name: "Notes (with text)" });
+  await userEvent.clear(await openNotes());
+  expect(tab).toHaveAccessibleName("Notes");
 });

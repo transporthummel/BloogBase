@@ -1,11 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type Profile } from "../bindings";
 import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
 import { Notice } from "../ui/Notice";
-import { notesKey } from "./notes";
+import { notesKey, useNote } from "./notes";
 
 /** How long typing has to pause before the notes are saved. */
 const SAVE_AFTER_MS = 300;
@@ -23,12 +23,7 @@ export function NotesPanel({
   severalVersions: boolean;
 }) {
   const { t } = useTranslation();
-  const note = useQuery({
-    queryKey: notesKey(profile),
-    queryFn: () => unwrap(commands.profileNote(profile.id)),
-    // Only this page changes them, and keeps the cache up to date.
-    staleTime: Infinity,
-  });
+  const note = useNote(profile);
   const scope = severalVersions
     ? t("notes.allVersions")
     : profile.worlds
