@@ -422,6 +422,7 @@ test("arrows lead from level to level", async () => {
   const next = screen.getByRole("button", { name: "Next level" });
   await userEvent.click(next);
   expect(screen.getByRole("dialog", { name: "Level 2" })).toBeVisible();
+  expect(screen.getByText("Level 2, 2 of 3")).toHaveAttribute("aria-live", "polite");
   // One that can't be drawn doesn't end the way.
   expect(await screen.findByText(/can't draw this level/)).toBeVisible();
   expect(next).toHaveFocus();

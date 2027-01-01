@@ -118,6 +118,10 @@ export function LevelMap({
             <p className="m-auto text-sm text-muted">{t("inside.noMap")}</p>
           )}
         </Pannable>
+        {/* The focus stays on the arrow, so the new level has to be said. */}
+        <p aria-live="polite" className="sr-only">
+          {`${name}, ${t("screenshots.position", { n: index + 1, count: levels.length })}`}
+        </p>
         <div className="flex flex-wrap items-center gap-2">
           <Arrow
             label={t("inside.previousLevel")}
