@@ -54,12 +54,14 @@ export function ReportDialog({
       <p className="max-w-prose text-sm">{hint}</p>
       <ol className="grid max-w-prose list-decimal gap-1 pl-5 text-sm text-pretty">
         <li>
-          {t("report.open")}{" "}
-          <Trans
-            i18nKey="report.mail"
-            values={{ address: FEEDBACK_MAIL }}
-            components={{ mail: <span className="font-semibold select-text" /> }}
-          />
+          <span className="block">{t("report.open")}</span>
+          <span className="block">
+            <Trans
+              i18nKey="report.mail"
+              values={{ address: FEEDBACK_MAIL }}
+              components={{ mail: <span className="font-semibold select-text" /> }}
+            />
+          </span>
         </li>
         <li>{paste}</li>
       </ol>
