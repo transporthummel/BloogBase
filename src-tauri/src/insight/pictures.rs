@@ -73,10 +73,16 @@ pub struct LevelThumbnail {
 /// screens with small pixels.
 const THUMBNAIL: (usize, usize) = (192, 120);
 
-/// All levels of the profile's game or mod that can be drawn, small, with
-/// their sprites as on normal.
-pub fn thumbnails(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Vec<LevelThumbnail>> {
-    let mut thumbnails = Vec::new();
+/// Hands all levels of the profile's game or mod that can be drawn to `show`,
+/// small, with their sprites as on normal, each as soon as it's drawn. Returns
+/// how many.
+pub fn thumbnails(
+    db: &Db,
+    profile_id: &str,
+    variant: Option<&str>,
+    mut show: impl FnMut(LevelThumbnail),
+) -> Result<u32> {
+    let mut count = 0;
     let opened = Opened::new(db, profile_id, variant)?;
     let sprites = LevelSprites::new(&opened);
     opened.draw_each(|drawn| {
@@ -98,13 +104,14 @@ pub fn thumbnails(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Ve
         let (width, height, rgb) =
             keen_graphics::shrink::shrink(image.width, image.height, &rgb, THUMBNAIL);
         if let Ok(png) = rgb_png(width, height, &rgb) {
-            thumbnails.push(LevelThumbnail {
+            show(LevelThumbnail {
                 number,
                 image: png_url(&png),
             });
+            count += 1;
         }
     });
-    Ok(thumbnails)
+    Ok(count)
 }
 
 /// A level to export, by its English name.

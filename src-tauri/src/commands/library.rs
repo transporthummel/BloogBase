@@ -4,6 +4,7 @@ use std::path::Path;
 
 use serde::Serialize;
 use specta::Type;
+use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 
 use crate::catalog::{self, Game};
@@ -154,16 +155,22 @@ pub async fn insight_map(
     .await
 }
 
-/// Small pictures of all levels of the profile's game or mod that can be
-/// drawn.
+/// Small pictures of the levels, sent one by one as they're drawn. Returns how
+/// many: the last ones may arrive after that.
 #[tauri::command]
 pub async fn insight_thumbnails(
     app: AppHandle,
     profile_id: String,
     variant: Option<String>,
-) -> CommandResult<Vec<pictures::LevelThumbnail>> {
-    blocking(move || pictures::thumbnails(&app.state::<Db>(), &profile_id, variant.as_deref()))
-        .await
+    on_drawn: Channel<pictures::LevelThumbnail>,
+) -> CommandResult<u32> {
+    blocking(move || {
+        pictures::thumbnails(&app.state::<Db>(), &profile_id, variant.as_deref(), |t| {
+            // Nobody listens any more once the window is closed.
+            let _ = on_drawn.send(t);
+        })
+    })
+    .await
 }
 
 /// Writes pictures of `levels` of the profile's game or mod in original

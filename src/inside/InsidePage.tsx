@@ -466,7 +466,7 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
                 {thumbnails && (
                   // Holds its place until the picture is there.
                   <span
-                    className={`flex h-15 w-24 shrink-0 items-center justify-center overflow-hidden rounded bg-surface-raised ${drawing ? "animate-pulse motion-reduce:animate-none" : ""}`}
+                    className={`flex h-15 w-24 shrink-0 items-center justify-center overflow-hidden rounded bg-surface-raised ${drawing && !thumbnails.has(l.number) ? "animate-pulse motion-reduce:animate-none" : ""}`}
                   >
                     {thumbnails.has(l.number) && (
                       <img

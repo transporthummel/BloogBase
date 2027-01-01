@@ -23,7 +23,12 @@ vi.mock(
   "@tanstack/react-router",
   async () => (await import("../profile/ProfileDetail.mocks")).router,
 );
-vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://${p}` }));
+vi.mock("@tauri-apps/api/core", () => ({
+  convertFileSrc: (p: string) => `asset://${p}`,
+  Channel: class {
+    constructor(public onmessage: (message: unknown) => void) {}
+  },
+}));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 vi.mock("../bindings", async () => {
@@ -85,7 +90,10 @@ function open(
     data: [{ ...profile, modId: "m", levelPack, ...more }],
   });
   vi.mocked(commands.profileInsight).mockResolvedValue({ status: "ok", data: insight });
-  vi.mocked(commands.insightThumbnails).mockResolvedValue({ status: "ok", data: thumbnails });
+  vi.mocked(commands.insightThumbnails).mockImplementation(async (_, __, { onmessage }) => {
+    thumbnails.forEach(onmessage);
+    return { status: "ok", data: thumbnails.length };
+  });
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <InsidePage profileId={profile.id} />
@@ -214,6 +222,31 @@ test("levels show a small picture once it's drawn", async () => {
   await waitFor(() => expect(second.querySelector("img")).toHaveAttribute("src", image));
   // One that can't be drawn keeps its place.
   expect(screen.getByRole("button", { name: /Level 1/ }).querySelector("img")).toBeNull();
+});
+
+test("small pictures come one by one, the last even after the command is done", async () => {
+  open({ ...empty, levels: [level(1), level(2)] });
+  let send: (t: LevelThumbnail) => void = () => {};
+  let finish: (count: number) => void = () => {};
+  vi.mocked(commands.insightThumbnails).mockImplementation((_, __, { onmessage }) => {
+    send = onmessage;
+    return new Promise((resolve) => {
+      finish = (data) => resolve({ status: "ok", data });
+    });
+  });
+  const first = await screen.findByRole("button", { name: /Level 1/ });
+  const second = screen.getByRole("button", { name: /Level 2/ });
+  const drawing = (button: HTMLElement) => button.querySelector(".animate-pulse") !== null;
+  await waitFor(() => expect(drawing(first)).toBe(true));
+  act(() => send({ number: 1, image: "data:1" }));
+  await waitFor(() => expect(first.querySelector("img")).toHaveAttribute("src", "data:1"));
+  expect(drawing(first)).toBe(false);
+  expect(drawing(second)).toBe(true);
+  await act(async () => finish(2));
+  expect(drawing(second)).toBe(true);
+  act(() => send({ number: 2, image: "data:2" }));
+  await waitFor(() => expect(second.querySelector("img")).toHaveAttribute("src", "data:2"));
+  await waitFor(() => expect(drawing(second)).toBe(false));
 });
 
 test("the current world is in the heading, with what it was made with", async () => {
