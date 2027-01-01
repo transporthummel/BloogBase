@@ -333,7 +333,8 @@ function Summary({
         ))}
       </ul>
       {definition && world && (
-        <div className="w-full">
+        // Takes no room where a world has no details.
+        <div className="w-full empty:hidden">
           <WorldDetails definition={definition} world={world} />
         </div>
       )}
