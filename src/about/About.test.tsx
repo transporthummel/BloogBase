@@ -69,13 +69,10 @@ test("diagnostics are shown, copied and taken to a new issue", async () => {
 
 test("players without a GitHub account can write an email", async () => {
   renderAbout();
-  for (const name of ["Email", "bloogbase@transporthummel.de"]) {
-    vi.mocked(openUrl).mockClear();
-    await userEvent.click(screen.getByRole("button", { name }));
-    expect(openUrl).toHaveBeenCalledWith(
-      "mailto:bloogbase@transporthummel.de?subject=BloogBase%20feedback",
-    );
-  }
+  await userEvent.click(screen.getByRole("button", { name: "bloogbase@transporthummel.de" }));
+  expect(openUrl).toHaveBeenCalledWith(
+    "mailto:bloogbase@transporthummel.de?subject=BloogBase%20feedback",
+  );
 });
 
 test("diagnostics can be taken to an email", async () => {

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Bug, ExternalLink, FileText, Mail } from "lucide-react";
+import { Bug, ExternalLink, FileText } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { commands } from "../bindings";
@@ -75,14 +75,6 @@ export function About() {
                 <LinkButton url={WEBSITE_URL}>{t("about.website")}</LinkButton>
                 <LinkButton url={REPO_URL}>{t("about.sourceCode")}</LinkButton>
                 <LinkButton url={`${REPO_URL}/issues`}>{t("about.feedback")}</LinkButton>
-                <Button
-                  variant="secondary"
-                  className="px-3 py-1.5"
-                  onClick={() => openUrl(mailUrl("BloogBase feedback"))}
-                >
-                  <Mail className="size-4" aria-hidden />
-                  {t("about.mail")}
-                </Button>
                 <Button
                   variant="secondary"
                   className="px-3 py-1.5"
