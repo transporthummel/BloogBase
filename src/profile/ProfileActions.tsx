@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   Bug,
   ChevronDown,
+  ChevronRight,
   CircleAlert,
   FileArchive,
   FolderOpen,
@@ -47,6 +48,7 @@ import { useUpdatingMods } from "../jobs/queries";
 import { InstallRuntimeButton } from "../runtime/InstallRuntimeButton";
 import { useRuntimeStatus } from "../runtime/queries";
 import { Button } from "../ui/Button";
+import { buttonClass } from "../ui/buttonClass";
 import { Dialog } from "../ui/Dialog";
 import { Menu, type MenuItem } from "../ui/Menu";
 import { Notice } from "../ui/Notice";
@@ -275,15 +277,15 @@ export function ProfileActions({
         <Link
           to="/profiles/$profileId/inside"
           params={{ profileId: profile.id }}
-          className="group flex w-fit gap-1.5 rounded-sm text-sm"
+          // As wide as the column: a button, but one that says where it leads.
+          className={buttonClass("secondary", "w-full justify-start! gap-3! text-left")}
         >
-          <PackageOpen className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
-          <span className="flex flex-wrap gap-x-2">
-            <span className="font-semibold underline-offset-2 group-hover:underline">
-              {t("inside.title")}
-            </span>{" "}
-            <span className="text-muted">{t("inside.what")}</span>
+          <PackageOpen className="size-5 shrink-0" aria-hidden />
+          <span className="grid min-w-0 flex-1">
+            <span className="text-base">{t("inside.title")}</span>{" "}
+            <span className="font-normal text-muted">{t("inside.what")}</span>
           </span>
+          <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
         </Link>
       )}
       {choices.split?.kind === "newLevels" && profile.newLevels && !blocked && (
