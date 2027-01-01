@@ -1489,8 +1489,8 @@
     "paste": "Paste the report into the issue or email and say what happens when you start the mod."
   },
   "report": {
-    "open": "With a GitHub account (free): “Copy and open an issue”.",
-    "mail": "Without one: “Copy and write an email”, to <mail>{{address}}</mail>.",
+    "open": "With a GitHub account (free)",
+    "mail": "Without one, to <mail>{{address}}</mail>",
     "mailButton": "Copy and write an email",
     "show": "Show the report"
   },

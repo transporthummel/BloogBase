@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Copy, ExternalLink, Mail } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { FEEDBACK_MAIL, mailUrl } from "../about/contact";
 import { Button } from "./Button";
@@ -52,19 +52,38 @@ export function ReportDialog({
   return (
     <Dialog wide title={title} onClose={onClose}>
       <p className="max-w-prose text-sm">{hint}</p>
-      <ol className="grid max-w-prose list-decimal gap-1 pl-5 text-sm text-pretty">
-        <li>
-          <span className="block">{t("report.open")}</span>
-          <span className="block">
-            <Trans
-              i18nKey="report.mail"
-              values={{ address: FEEDBACK_MAIL }}
-              components={{ mail: <span className="font-semibold select-text" /> }}
-            />
-          </span>
-        </li>
-        <li>{paste}</li>
-      </ol>
+      {/* Neither is the main one: newcomers rather write an email. */}
+      <ul className="grid gap-2 text-sm">
+        <Way
+          button={
+            <Button variant="secondary" disabled={!text.data} onClick={() => void report(issueUrl)}>
+              <ExternalLink className="size-4" aria-hidden />
+              {t("about.newIssue")}
+            </Button>
+          }
+        >
+          {t("report.open")}
+        </Way>
+        <Way
+          button={
+            <Button
+              variant="secondary"
+              disabled={!text.data}
+              onClick={() => void report(mailUrl(mailSubject))}
+            >
+              <Mail className="size-4" aria-hidden />
+              {t("report.mailButton")}
+            </Button>
+          }
+        >
+          <Trans
+            i18nKey="report.mail"
+            values={{ address: FEEDBACK_MAIL }}
+            components={{ mail: <span className="font-semibold select-text" /> }}
+          />
+        </Way>
+      </ul>
+      <p className="max-w-prose text-sm">{paste}</p>
       {text.isPending && <Loading />}
       {text.isError && <Notice tone="error">{String(text.error)}</Notice>}
       {text.data && (
@@ -87,19 +106,17 @@ export function ReportDialog({
           <Copy className="size-4" aria-hidden />
           {copied ? t("about.copied") : t("about.copy")}
         </Button>
-        <Button
-          variant="secondary"
-          disabled={!text.data}
-          onClick={() => void report(mailUrl(mailSubject))}
-        >
-          <Mail className="size-4" aria-hidden />
-          {t("report.mailButton")}
-        </Button>
-        <Button disabled={!text.data} onClick={() => void report(issueUrl)}>
-          <ExternalLink className="size-4" aria-hidden />
-          {t("about.newIssue")}
-        </Button>
       </div>
     </Dialog>
+  );
+}
+
+/** One way to send the report, with its button. */
+function Way({ button, children }: { button: ReactNode; children: ReactNode }) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-border px-3 py-2">
+      <span>{children}</span>
+      {button}
+    </li>
   );
 }

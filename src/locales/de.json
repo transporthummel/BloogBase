@@ -1489,8 +1489,8 @@
     "paste": "Füge den Bericht in das Issue oder die E-Mail ein und schreib dazu, was beim Starten der Mod passiert."
   },
   "report": {
-    "open": "Mit GitHub-Konto (kostenlos): „Kopieren und Issue öffnen“.",
-    "mail": "Ohne Konto: „Kopieren und E-Mail schreiben“, an <mail>{{address}}</mail>.",
+    "open": "Mit GitHub-Konto (kostenlos)",
+    "mail": "Ohne Konto, an <mail>{{address}}</mail>",
     "mailButton": "Kopieren und E-Mail schreiben",
     "show": "Bericht ansehen"
   },
