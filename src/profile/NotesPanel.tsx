@@ -95,6 +95,11 @@ function NotesField({ profile, saved }: { profile: Profile; saved: string }) {
         onBlur={flush}
         className="w-full resize-y rounded-lg border border-border bg-surface-raised px-3 py-2 text-sm leading-relaxed placeholder:text-muted"
       />
+      {/* Keeps its line, so nothing moves. Not announced: it would be at every
+          pause in typing. */}
+      <p className="min-h-4 text-xs text-muted">
+        {save.isSuccess && save.variables === text && t("notes.saved")}
+      </p>
       {save.error && <Notice tone="error">{errorMessage(t, save.error)}</Notice>}
     </>
   );

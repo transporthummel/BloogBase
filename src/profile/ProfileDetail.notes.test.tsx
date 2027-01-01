@@ -26,10 +26,12 @@ test("notes save themselves once typing pauses", async () => {
   renderDetail();
   const field = await openNotes();
   expect(field).toHaveValue("Secret level: ");
+  expect(screen.queryByText("Saved")).toBeNull();
   await userEvent.type(field, "pyramid");
   await waitFor(() =>
     expect(commands.setProfileNote).toHaveBeenLastCalledWith("keen4-1", "Secret level: pyramid"),
   );
+  expect(await screen.findByText("Saved")).toBeVisible();
 });
 
 test("leaving the tab while typing saves the notes and keeps them shown", async () => {
