@@ -29,6 +29,8 @@ pub struct Things {
     pub items: Vec<Thing>,
     /// Whether the levels can be drawn with their sprites.
     pub sprites: bool,
+    /// Whether the names are the mod's own, not the original game's.
+    pub own_names: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
@@ -243,6 +245,52 @@ const SHADOWLANDS_ENEMIES: &[Kind] = &[
     kind("Witch Doctor", 531, [&[39], &[40], &[41]]),
     kind("Stingaru", 541, [&[89], &[106], &[107]]),
     one("Oracle Janitor", 535, &[33]),
+];
+/// Of Atroxian Realm, which has none of Keen 4's. The names are KeenWiki's;
+/// its source calls the Guard Drone "Krile Guardian" and the Krile Sentry
+/// "Moxel".
+const ATROXIAN_ENEMIES: &[Kind] = &[
+    kind("Atroxian", 385, [&[76], &[77], &[78]]),
+    kind("Atroxite", 484, [&[14], &[47], &[48]]),
+    one("Atroxus", 414, &[15]),
+    one("Axoclaw", 508, &[9]),
+    kind("Axosis", 435, [&[20], &[73], &[74]]),
+    one("Beetlebone", 335, &[21]),
+    one("Dartfrog", 501, &[12]),
+    kind("Guard Drone", 513, [&[5], &[49], &[50]]),
+    kind("Hornet", 469, [&[7], &[51], &[52]]),
+    one("Krile Ghost", 290, &[18]),
+    kind("Krile Sentry", 441, [&[17], &[23], &[24]]),
+    kind("Larvac", 325, [&[22], &[43], &[44]]),
+    kind("Larvbat", 453, [&[8], &[45], &[46]]),
+    one("Magmine", 343, &[11]),
+    one("Splider", 403, &[19]),
+    one("Moving Fireball", 450, &[70, 71, 72]),
+    kind(
+        "dart",
+        392,
+        [&[53, 54, 55, 56], &[79, 80, 81, 82], &[83, 84, 85, 86]],
+    ),
+    // As it starts to explode; until then it's built of tiles.
+    one("Atroxian Power Grid", 366, &[4]),
+    one("Cyraaun Kriuus Llquo", 364, &[38, 40]),
+    one("Elder Caraanae-Augustrus Krislen", 363, &[6]),
+];
+const ATROXIAN_ITEMS: &[Kind] = &[
+    one("points100", 237, &[61]),
+    one("points200", 239, &[62]),
+    one("points500", 241, &[63]),
+    one("points1000", 243, &[64]),
+    one("points2000", 245, &[65]),
+    one("points5000", 247, &[66]),
+    one("extraLife", 249, &[67]),
+    // Three extra lives.
+    one("3-UP Hyper Star", 340, &[69]),
+    one("raygun", 261, &[68, 34]),
+    one("redGem", 252, &[57]),
+    one("yellowGem", 254, &[58]),
+    one("blueGem", 256, &[59]),
+    one("greenGem", 258, &[60]),
 ];
 const KEEN5_ENEMIES: &[Kind] = &[
     kind("Sparky", 366, [&[4], &[5], &[6]]),
@@ -469,6 +517,13 @@ pub(super) fn known(tables: &str) -> Known {
             gone: Some(241),
             ..known("keen4")
         },
+        "atroxian" => galaxy(
+            ATROXIAN_ENEMIES,
+            ATROXIAN_ITEMS,
+            [134, 397],
+            // Its program isn't patched, so the list isn't looked for.
+            known("keen4").list,
+        ),
         "keen5" => galaxy(
             KEEN5_ENEMIES,
             KEEN5_ITEMS,
@@ -650,10 +705,12 @@ fn find_points(points: &[u16], image: &[u8]) -> Option<usize> {
 /// Where the tile properties of Keen 4-6 and Dreams are, after the map header
 /// at `maphead`, and how many background and foreground tiles there are: two
 /// lists of a byte per background tile, then seven per foreground tile.
-fn galaxy_tile_info(game: &str, image: &[u8], maphead: usize) -> (usize, usize, usize) {
-    let (head, counts): (_, &[_]) = match game {
-        "keen4" => (402, &[(1296, 2916)]),
-        "keen5" => (402, &[(1512, 2952)]),
+/// `tables`: as [`Program::tables`].
+fn galaxy_tile_info(tables: &str, image: &[u8], maphead: usize) -> (usize, usize, usize) {
+    let (head, counts): (_, &[_]) = match tables {
+        "keen4" | "shadowlands" => (402, &[(1296, 2916)]),
+        "atroxian" => (402, &[(1386, 3204)]),
+        "keen5" | "infiltration" => (402, &[(1512, 2952)]),
         // The demos have fewer.
         "keen6" => (402, &[(2376, 2736), (1296, 2736)]),
         _ => (keen_graphics::titlemap::MAP_HEAD_LEN, &[(1440, 1206)]),
@@ -676,16 +733,17 @@ fn galaxy_tile_info(game: &str, image: &[u8], maphead: usize) -> (usize, usize, 
 
 /// What each tile does by its number: of Keen 1-3 the background tiles, of
 /// the others the foreground ones. `maphead`: where the map header is, which
-/// the tile properties follow from Keen 4 on.
+/// the tile properties follow from Keen 4 on. `tables`: as
+/// [`Program::tables`].
 pub(super) fn tile_behaviors(
-    game: &str,
+    tables: &str,
     engine: Engine,
     image: &[u8],
     original: &[u8],
     maphead: Option<usize>,
 ) -> Vec<(u16, u16)> {
     if engine == Engine::Vorticons {
-        let Some((at, tiles)) = vorticons_tile_info(game, original) else {
+        let Some((at, tiles)) = vorticons_tile_info(tables, original) else {
             return Vec::new();
         };
         return (0..tiles)
@@ -695,7 +753,7 @@ pub(super) fn tile_behaviors(
     let Some(maphead) = maphead else {
         return Vec::new();
     };
-    let (at, background, foreground) = galaxy_tile_info(game, image, maphead);
+    let (at, background, foreground) = galaxy_tile_info(tables, image, maphead);
     // The sixth list: what it is.
     let at = at + 2 * background + 5 * foreground;
     (1..foreground)
@@ -706,7 +764,7 @@ pub(super) fn tile_behaviors(
 /// The tile that follows each animated one: of Keen 1-3 the background tiles,
 /// of the others the foreground ones.
 fn next_tiles(
-    game: &str,
+    tables: &str,
     engine: Engine,
     image: &[u8],
     original: &[u8],
@@ -714,7 +772,7 @@ fn next_tiles(
 ) -> BTreeMap<u16, u16> {
     let mut next = BTreeMap::new();
     if engine == Engine::Vorticons {
-        let Some((at, tiles)) = vorticons_tile_info(game, original) else {
+        let Some((at, tiles)) = vorticons_tile_info(tables, original) else {
             return next;
         };
         // The first of 2 or 4 starts a loop of as many, whatever follows.
@@ -730,7 +788,7 @@ fn next_tiles(
         return next;
     }
     let Some(maphead) = maphead else { return next };
-    let (at, background, foreground) = galaxy_tile_info(game, image, maphead);
+    let (at, background, foreground) = galaxy_tile_info(tables, image, maphead);
     // The fifth list: how many tiles further on.
     let at = at + 2 * background + 4 * foreground;
     let step = |n: usize| Some(*image.get(at + n)? as i8);
@@ -743,7 +801,7 @@ fn next_tiles(
 
 /// What each tile is as an item.
 fn tile_items(
-    game: &str,
+    tables: &str,
     engine: Engine,
     image: &[u8],
     original: &[u8],
@@ -758,11 +816,11 @@ fn tile_items(
             _ => return None,
         })
     };
-    tile_behaviors(game, engine, image, original, maphead)
+    tile_behaviors(tables, engine, image, original, maphead)
         .into_iter()
         .filter_map(|(n, behavior)| {
             let item = match engine {
-                Engine::Vorticons => vorticons_item(game, behavior),
+                Engine::Vorticons => vorticons_item(tables, behavior),
                 _ => galaxy_item(behavior),
             };
             Some((n, item?))
@@ -794,8 +852,8 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
     let (tile_items, next_tiles) = match (program.tile_info(), game.engine) {
         (None, _) | (_, Engine::Dreams) => Default::default(),
         (Some((p, o, maphead)), engine) => (
-            tile_items(&game.id, engine, p, o, maphead),
-            next_tiles(&game.id, engine, p, o, maphead),
+            tile_items(program.tables, engine, p, o, maphead),
+            next_tiles(program.tables, engine, p, o, maphead),
         ),
     };
     let points = match (patched, original) {
@@ -952,6 +1010,7 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             .collect(),
         items,
         sprites: sprites.is_some_and(|n| n >= known.sprites),
+        own_names: program.tables == "atroxian",
     })
 }
 
@@ -1326,6 +1385,18 @@ mod tests {
     }
 
     #[test]
+    fn atroxian_realm_has_more_tiles_than_keen_4() {
+        let mut image = vec![0; 402 + 2 * 1386 + 7 * 3204];
+        let property = 402 + 2 * 1386 + 5 * 3204;
+        image[property + 9] = 4;
+        image[property + 3203] = 0x80 | 27;
+        let items = |tables| tile_items(tables, Engine::Galaxy, &image, &image, Some(0));
+        let expected = BTreeMap::from([(9, "drop"), (3203, "extraLife")]);
+        assert_eq!(items("atroxian"), expected);
+        assert_ne!(items("keen4"), expected);
+    }
+
+    #[test]
     fn the_keen_6_demos_have_fewer_tiles() {
         let mut image = vec![0; 402 + 2 * 1296 + 7 * 2736];
         let list = |n: usize| 402 + 2 * 1296 + n * 2736;
@@ -1453,6 +1524,7 @@ mod tests {
                 thing("points500", 1, Some(5)),
             ],
             sprites: true,
+            own_names: false,
         };
         let name = |id: &str, look, name: &str, folder: &str| ThingName {
             id: id.into(),
@@ -1513,6 +1585,7 @@ mod tests {
             "kdreams",
             "shadowlands",
             "infiltration",
+            "atroxian",
         ] {
             let known = known(game);
             let kinds = known.enemies.iter().copied().chain(known.items);

@@ -86,7 +86,7 @@ const MODS: [SourceMod; 6] = [
         // Those it has names for; the maps after them are leftovers.
         levels: 1..=25,
         scenes: None,
-        things: None,
+        things: Some("atroxian"),
         command: Command::Level,
         writes: atroxian_realm,
     },

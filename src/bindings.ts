@@ -2210,6 +2210,8 @@ export type Things = {
 	items: Thing[],
 	/**  Whether the levels can be drawn with their sprites. */
 	sprites: boolean,
+	/**  Whether the names are the mod's own, not the original game's. */
+	ownNames: boolean,
 };
 
 /**  All 16x16 tiles, as `data:` URLs of PNGs. */

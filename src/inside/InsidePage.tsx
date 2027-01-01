@@ -380,7 +380,7 @@ function ThingSections({ profile, things }: { profile: Profile; things: Things }
   const { t } = useTranslation();
   const pictures = useExportThings(profile, things);
   const { enemies, items } = things;
-  const note = enemies.length > 0 && profile.modId && (
+  const note = enemies.length > 0 && profile.modId && !things.ownNames && (
     <p className="text-sm text-muted">{t("inside.thingNames")}</p>
   );
   const head = (

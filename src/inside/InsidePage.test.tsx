@@ -95,7 +95,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(commands.insightThings).mockResolvedValue({
     status: "ok",
-    data: { enemies: [], items: [], sprites: false },
+    data: { enemies: [], items: [], sprites: false, ownNames: false },
   });
 });
 
@@ -563,6 +563,7 @@ test("exports pictures of characters and items with English names", async () => 
           { ...thing, id: "drop" },
         ],
         sprites: true,
+        ownNames: false,
       },
     });
     vi.mocked(commands.exportThings).mockResolvedValue({
@@ -693,6 +694,7 @@ test("enemies and items in all levels and in one", async () => {
         { id: "raygun", look: 0, image: null, points: null, levels: [at(2, 3)] },
       ],
       sprites: true,
+      ownNames: false,
     },
   });
   vi.mocked(commands.insightMap).mockResolvedValue({ status: "ok", data: null });
@@ -716,6 +718,21 @@ test("enemies and items in all levels and in one", async () => {
   expect(within(here).getByText("Raygun")).toBeVisible();
 });
 
+test("names of the mod's own aren't said to be the original game's", async () => {
+  vi.mocked(commands.insightThings).mockResolvedValue({
+    status: "ok",
+    data: {
+      enemies: [{ id: "Larvac", look: 0, image: null, points: null, levels: [] }],
+      items: [],
+      sprites: true,
+      ownNames: true,
+    },
+  });
+  open({ ...empty, levels: [level(1)] });
+  expect(await screen.findByText("Larvac")).toBeVisible();
+  expect(screen.queryByText(/names of the original game/)).toBeNull();
+});
+
 test("a level the world map doesn't lead to", async () => {
   open({ ...empty, levels: [level(1), level(2, { offMap: true })] });
   expect(await screen.findByRole("button", { name: /Level 2/ })).toHaveTextContent(
@@ -733,6 +750,7 @@ async function openLevel(more: Partial<Profile>, sprites = true) {
       enemies: [{ id: "Lick", look: 0, image: null, points: null, levels: places }],
       items: [],
       sprites,
+      ownNames: false,
     },
   });
   vi.mocked(commands.insightMap).mockImplementation((_, __, n, view) =>
@@ -812,7 +830,7 @@ test("a level starts on its own, on the difficulty picked", async () => {
   vi.mocked(commands.insightMap).mockResolvedValue({ status: "ok", data: "data:x" });
   vi.mocked(commands.insightThings).mockResolvedValue({
     status: "ok",
-    data: { enemies: [], items: [], sprites: true },
+    data: { enemies: [], items: [], sprites: true, ownNames: false },
   });
   const levels = [
     level(0, { kind: "worldMap", name: "Shadowlands" }),

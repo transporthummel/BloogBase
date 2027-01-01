@@ -375,7 +375,10 @@ impl Opened {
             false => &self.game.id,
         };
         let head_file = || {
-            let ext = self.game.id.trim_start_matches("keen");
+            let ext = match tables {
+                "atroxian" => "D",
+                _ => self.game.id.trim_start_matches("keen"),
+            };
             fs::read(files.find(&format!("MAPHEAD.CK{ext}"))?).ok()
         };
         let levels = run.maps(self.game, self.recipe(), &files, &dirs);
