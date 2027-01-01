@@ -693,6 +693,8 @@
     "openOrPlay": "Pick a level to see its map, or play it right away. Maps may give secrets away.",
     "playThis": "Play level",
     "playLevel": "Play level: {{name}}",
+    "playAfterGame": "You can play a level once the game that's running has ended.",
+    "playAfterUpdate": "You can play a level once the mod is updated.",
     "withPogo": "With the pogo stick",
     "playIntro": "The level starts on its own, without a save; when it's done, the game ends.",
     "exportLevels": "Export level pictures…",

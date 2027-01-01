@@ -18,6 +18,7 @@ import { useControlsGate } from "../profile/controlsGate";
 import { DifficultyChoice } from "../profile/DifficultyChoice";
 import { refreshProfileFiles } from "../profile/refresh";
 import { StartButton } from "../profile/StartButton";
+import { InstallRuntimeButton } from "../runtime/InstallRuntimeButton";
 import { useRuntimeStatus } from "../runtime/queries";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
@@ -28,7 +29,8 @@ import { PartShown } from "./part";
  * Starts one level of a game or mod on its own, once the player has said
  * how: Keen 4-6 and Keen Dreams how hard, as a level pack's new ones start,
  * and as whom, where a mod has several characters; Keen 1 with the pogo or without. Keen 2 and 3 have nothing to ask and start at
- * once. `dialogs` and `error` go on the page.
+ * once. `dialogs`, `error` and
+ * `blocked` (why none can start) go on the page.
  */
 export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => string) {
   const { t, i18n } = useTranslation();
@@ -88,6 +90,26 @@ export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => stri
     void gate.play(profile, game);
   }
 
+  // Why no level can start, as the game's or mod's page says it.
+  const noDosbox = !!runtime.data && !runtime.data.active;
+  const blocked =
+    profile.missingGame != null ? (
+      <Notice>{t("mods.waitingHint", { game: profile.missingGame })}</Notice>
+    ) : noDosbox ? (
+      <div className="grid justify-items-start gap-2">
+        <Notice>{t("runtime.missingHint")}</Notice>
+        {runtime.data?.downloadAvailable && (
+          <InstallRuntimeButton
+            label={t("runtime.install", { version: runtime.data.pinnedVersion })}
+          />
+        )}
+      </div>
+    ) : profile.running ? (
+      <Notice>{t("inside.playAfterGame")}</Notice>
+    ) : updating ? (
+      <Notice>{t("inside.playAfterUpdate")}</Notice>
+    ) : null;
+
   return {
     play,
     canPlay:
@@ -96,6 +118,7 @@ export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => stri
       !profile.running &&
       !updating &&
       !launch.isPending,
+    blocked,
     error: launch.error && <Notice tone="error">{errorMessage(t, launch.error)}</Notice>,
     dialogs: (
       <>

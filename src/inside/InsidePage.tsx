@@ -365,6 +365,7 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
         {thumbnails && pictures.button}
       </div>
       {pictures.result}
+      {levels.some((l) => l.playable) && playing.blocked}
       {playing.error}
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-2">
         {levels.map((l, i) => {

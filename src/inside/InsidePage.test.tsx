@@ -1063,4 +1063,15 @@ test("a Keen 3 level starts at once", async () => {
 test("no level starts while the game runs", async () => {
   open({ ...empty, levels: [level(1, { playable: true })] }, false, [], { running: true });
   expect(await screen.findByRole("button", { name: "Play level: Level 1" })).toBeDisabled();
+  expect(screen.getByText(/once the game that's running has ended/)).toBeVisible();
+});
+
+test("says that levels need DOSBox, with the button to get it", async () => {
+  vi.mocked(commands.runtimeStatus).mockResolvedValue({
+    status: "ok",
+    data: { active: null, downloadAvailable: true, pinnedVersion: "0.83" },
+  } as never);
+  open({ ...empty, levels: [level(1, { playable: true })] });
+  expect(await screen.findByText(/needs DOSBox Staging/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Download DOSBox Staging 0.83" })).toBeEnabled();
 });
