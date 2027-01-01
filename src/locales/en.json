@@ -229,7 +229,7 @@
     "controllerLayoutXbox": "Xbox",
     "controllerLayoutPlaystation": "PlayStation",
     "padSounds": "Navigation sounds",
-    "padSoundsHint": "Short bleeps as you move through BloogBase with a controller. Not in the games, and not for the mouse or keyboard.",
+    "padSoundsHint": "Short bleeps as you move through BloogBase with a controller, and a little tune when a game starts. Not in the games, and not for the mouse or keyboard.",
     "padSoundsOff": "Off",
     "padSoundsQuiet": "Quiet",
     "padSoundsMedium": "Medium",
