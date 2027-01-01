@@ -29,8 +29,7 @@ export function useExportThings(profile: Profile, things?: Things) {
       .map((thing) => ({
         id: thing.id,
         look: thing.look,
-        // What the list says of the drops is a sentence, not a name.
-        name: thing.id === "drop" ? "100 for an extra life" : thingName(english, thing),
+        name: thingName(english, thing),
         folder,
       }));
   const files = [

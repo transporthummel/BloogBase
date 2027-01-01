@@ -36,6 +36,9 @@ export function ThingList({ things }: { things: Thing[] }) {
             </span>
             <span className="grid min-w-0">
               <span className="text-sm font-semibold">{thingName(t, thing)}</span>
+              {thing.id === "drop" && (
+                <span className="text-sm text-muted">{t("inside.things.dropRule")}</span>
+              )}
               {thing.levels.length === 0 ? (
                 <span className="text-sm text-muted">{t("inside.player")}</span>
               ) : (

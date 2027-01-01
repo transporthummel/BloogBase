@@ -717,7 +717,7 @@ test("exports pictures of characters and items with English names", async () => 
         { id: "points500", look: 0, name: "500 points", folder: "Items" },
         { id: "points500", look: 1, name: "500 points", folder: "Items" },
         { id: "raygun", look: 0, name: "Raygun", folder: "Items" },
-        { id: "drop", look: 0, name: "100 for an extra life", folder: "Items" },
+        { id: "drop", look: 0, name: "Drop", folder: "Items" },
       ],
       "D:\\",
       "Random - Characters and items",
