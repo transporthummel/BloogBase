@@ -1,5 +1,5 @@
 import { keepPreviousData, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, type LucideIcon, Maximize } from "lucide-react";
 import {
   type KeyboardEvent,
   type PointerEvent,
@@ -98,6 +98,8 @@ export function LevelMap({
     }
   }, [client, profile, variant, levels, index, view, settled]);
   const name = title(level);
+  const zoomName = (z: (typeof ZOOMS)[number]) =>
+    t(z === "fit" ? "inside.zoomFit" : z === 1 ? "inside.zoomOriginal" : "inside.zoomDouble");
   const turn = (e: KeyboardEvent) => {
     const to = index + ({ ArrowLeft: -1, ArrowRight: 1 }[e.key] ?? 0);
     if (to === index || !levels[to] || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
@@ -167,14 +169,10 @@ export function LevelMap({
                 variant={z === zoom ? "secondary" : "ghost"}
                 aria-pressed={z === zoom}
                 onClick={() => setZoom(z)}
+                aria-label={zoomName(z)}
+                title={zoomName(z)}
               >
-                {t(
-                  z === "fit"
-                    ? "inside.zoomFit"
-                    : z === 1
-                      ? "inside.zoomOriginal"
-                      : "inside.zoomDouble",
-                )}
+                {z === "fit" ? <Maximize className="size-4" aria-hidden /> : `${z}×`}
               </Button>
             ))}
           </div>

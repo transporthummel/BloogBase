@@ -86,8 +86,11 @@ export function LevelThings({
   // Without pictures of the sprites there is no difficulty to choose.
   const difficulty = things.data?.sprites ? view : null;
   return (
-    // As high in every level, so the arrows above stay put.
-    <div className={`flex shrink-0 items-start gap-4 ${named ? "h-28" : "h-14"}`}>
+    // As high in every level, so the arrows above stay put. In a low window the
+    // named ones take the room they need and the dialog scrolls, not the list.
+    <div
+      className={`flex shrink-0 items-start gap-4 ${named ? "h-28 [@media(max-height:700px)]:h-auto" : "h-14"}`}
+    >
       <ul
         aria-label={t("inside.inLevel")}
         className="flex max-h-full min-w-0 flex-1 flex-wrap content-start gap-x-4 gap-y-2 overflow-y-auto"
