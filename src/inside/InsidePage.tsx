@@ -40,6 +40,7 @@ import { WorldDetails } from "../profile/WorldDetails";
 import { useActiveWorld, useWorlds, worldName } from "../profile/worlds";
 import { useBackPath } from "../shell/navSection";
 import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Disclosure } from "../ui/Disclosure";
 import { Loading } from "../ui/Loading";
@@ -98,7 +99,16 @@ export function InsidePage({ profileId }: { profileId: string }) {
     return <Notice tone="error">{t("profile.notFound")}</Notice>;
   if (!profile) return <Loading />;
   const contents = insight.isError ? (
-    <Notice tone="error">{errorMessage(t, insight.error)}</Notice>
+    <div className="grid justify-items-start gap-3">
+      <Notice tone="error">{errorMessage(t, insight.error)}</Notice>
+      <Button
+        variant="secondary"
+        disabled={insight.isFetching}
+        onClick={() => void insight.refetch()}
+      >
+        {t("jobs.retry")}
+      </Button>
+    </div>
   ) : insight.data ? (
     <PartShown value={part}>
       <Contents key={part} profile={profile} insight={insight.data} />

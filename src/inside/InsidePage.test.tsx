@@ -608,6 +608,17 @@ test("shows the sprites a mod has of its own and how many", async () => {
   expect(await screen.findByText(/All of them are the game's/)).toBeVisible();
 });
 
+test("a page that can't be read can be tried again", async () => {
+  open(empty);
+  vi.mocked(commands.profileInsight).mockResolvedValueOnce({
+    status: "error",
+    error: { kind: "internal", message: "busy" },
+  } as never);
+  await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  expect(await screen.findByText(/can't read the levels/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+});
+
 test("says when the levels can't be read", async () => {
   open(empty);
   expect(await screen.findByText(/can't read the levels/)).toBeVisible();
