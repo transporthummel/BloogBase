@@ -173,6 +173,14 @@ test("texts stay folded away until asked for", async () => {
   expect(screen.getByText(/Abiathar 2.9/)).toBeVisible();
 });
 
+test("only levels with a name show their number beside it", async () => {
+  const levels = [level(1, { name: "Border Village" }), level(81, { kind: "scene" })];
+  open({ ...empty, levels });
+  const named = await screen.findByText("Border Village");
+  expect(named.closest("li")).toHaveTextContent(/^1Border Village/);
+  expect(screen.getByText("Ending").closest("li")).not.toHaveTextContent("81");
+});
+
 test("levels show a small picture once it's drawn", async () => {
   const image = "data:image/png;base64,small";
   open({ ...empty, levels: [level(1), level(2)] }, false, [{ number: 2, image }]);
