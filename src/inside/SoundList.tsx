@@ -19,7 +19,7 @@ import { formatDuration } from "../profile/captures";
 import { Badge } from "../ui/Badge";
 import { Disclosure } from "../ui/Disclosure";
 import { Notice } from "../ui/Notice";
-import { pieceTitle, soundTitle } from "./exportSounds";
+import { pieceTitle, soundFileName, soundTitle } from "./exportSounds";
 import { useShown } from "./part";
 import { SoundPlayer } from "./player";
 
@@ -208,6 +208,7 @@ function SoundButton({
 }) {
   const { t } = useTranslation();
   const name = soundTitle(t, sound);
+  const fileName = soundFileName(sound);
   return (
     <button
       type="button"
@@ -218,7 +219,12 @@ function SoundButton({
       className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-left text-sm transition hover:border-muted hover:bg-surface-raised disabled:pointer-events-none disabled:opacity-50"
     >
       <Play className={`size-4 shrink-0 ${playing ? "text-accent" : ""}`} aria-hidden />
-      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <span className="grid min-w-0 flex-1">
+        <span className="truncate" title={name}>
+          {name}
+        </span>
+        {fileName && <span className="truncate text-xs text-muted">{fileName}</span>}
+      </span>
       {marked && <Badge>{t("inside.new")}</Badge>}
     </button>
   );

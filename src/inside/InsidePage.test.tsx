@@ -702,7 +702,7 @@ test("music of a Keen 1-3 mod by its file, with its levels", async () => {
   await userEvent.click(fold);
   // Only the PC speaker plays them: nothing to choose.
   expect(screen.queryByRole("button", { name: "AdLib" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Play: KEENJUMPSND" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Play: Jump" })).toBeEnabled();
 });
 
 test("a game's sounds are open from the start", async () => {
@@ -720,7 +720,9 @@ test("a game's sounds are open from the start", async () => {
     [],
     { modId: null },
   );
-  expect(await screen.findByRole("button", { name: "Play: KEENJUMPSND" })).toBeVisible();
+  const jump = await screen.findByRole("button", { name: "Play: Jump" });
+  // What the file calls it stays below.
+  expect(jump).toHaveTextContent(/^JumpKEENJUMPSND$/);
 });
 
 test("enemies and items in all levels and in one", async () => {

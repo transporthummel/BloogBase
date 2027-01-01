@@ -9,14 +9,26 @@ import {
   type Sounds,
 } from "../bindings";
 import { unwrap } from "../ipc";
+import en from "../locales/en.json";
 import { useShown } from "./part";
 import { useExport } from "./useExport";
 
 export const pieceTitle = (t: TFunction, { title, number }: Piece) =>
   title ?? t("inside.piece", { number });
 
-export const soundTitle = (t: TFunction, { name, number }: SoundInfo) =>
-  name ?? t("inside.soundNumber", { number });
+/** What the sounds of Keen 1-3 are called in their files, said plainly. */
+const known = (name: string | null | undefined) => {
+  const key = name?.toLowerCase() ?? "";
+  return key in en.inside.soundNames ? (key as keyof typeof en.inside.soundNames) : null;
+};
+
+export const soundTitle = (t: TFunction, { name, number }: SoundInfo) => {
+  const key = known(name);
+  return key ? t(`inside.soundNames.${key}`) : (name ?? t("inside.soundNumber", { number }));
+};
+
+/** The name in the file, for those who know it, where the title is another. */
+export const soundFileName = ({ name }: SoundInfo) => (known(name) ? name : null);
 
 /**
  * "Export sounds and music…": every piece of music, and every sound as from
