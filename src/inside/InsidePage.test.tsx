@@ -577,7 +577,8 @@ test("a game's sounds, without music in Keen 1", async () => {
     },
   });
   expect(await screen.findByText("63 sounds")).toBeVisible();
-  expect(screen.queryByText(/music,|pieces/)).toBeNull();
+  expect(screen.getByRole("heading", { name: "Sounds" })).toBeVisible();
+  expect(screen.queryByText(/music/)).toBeNull();
 });
 
 const heard = {

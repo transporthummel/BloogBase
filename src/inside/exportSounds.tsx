@@ -58,7 +58,8 @@ export function useExportSounds(profile: Profile, { musicList, soundList }: Soun
     ...card("speaker", "PC Speaker"),
   ];
   const { button, result } = useExport(profile, {
-    label: t("inside.exportSounds"),
+    // Keen 1-3 have no music.
+    label: t(musicList.length > 0 ? "inside.exportSounds" : "inside.exportSoundsOnly"),
     write: (dest, folder) => {
       // Not the name of the folder the level pictures go into.
       const own = `${folder} - Sounds and music`;

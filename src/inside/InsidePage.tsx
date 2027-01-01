@@ -189,7 +189,8 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
     enemies: t("inside.enemies"),
     items: t("inside.items"),
     graphics: t("inside.graphics"),
-    sound: t("inside.sound"),
+    // Keen 1-3 have no music.
+    sound: t(insight.sounds?.music.total === 0 ? "inside.soundOnly" : "inside.sound"),
     texts: t("inside.texts"),
     program: t("inside.program"),
   };
@@ -243,7 +244,7 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
         </Section>
       )}
       {shown.sound && (
-        <Section id="sound" title={t("inside.sound")}>
+        <Section id="sound" title={titles.sound}>
           {insight.sounds ? (
             <SoundSummary profile={profile} sounds={insight.sounds} />
           ) : (
