@@ -25,7 +25,7 @@ export function ThingList({ things }: { things: Thing[] }) {
             key={`${thing.id} ${thing.look}`}
             className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2"
           >
-            <span className="flex size-16 shrink-0 items-center justify-center rounded bg-surface-raised p-1">
+            <span className="flex size-16 shrink-0 items-center justify-center rounded bg-sprite p-1">
               {thing.image && (
                 <img
                   src={thing.image}
@@ -102,7 +102,7 @@ export function LevelThings({
                 <img
                   src={thing.image}
                   alt={named ? "" : name}
-                  className="size-6 object-contain [image-rendering:pixelated]"
+                  className="size-6 rounded-sm object-contain light:bg-sprite light:p-0.5 [image-rendering:pixelated]"
                 />
               )}
               {(named || !thing.image) && <span>{name}</span>}

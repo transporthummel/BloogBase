@@ -29,6 +29,8 @@
   --bb-bg: #0d0c1d;
   --bb-surface: #181631;
   --bb-surface-raised: #221f42;
+  /* Behind sprites, which may be all white or outlined in black. */
+  --bb-sprite: var(--bb-surface-raised);
   --bb-border: #34305e;
   --bb-ink: #f2f0ff;
   --bb-muted: #a19dc4;
@@ -73,6 +75,7 @@
   --bb-bg: #d9d1bc;
   --bb-surface: #efe9da;
   --bb-surface-raised: #e3dbc7;
+  --bb-sprite: #6b6252;
   --bb-sidebar: #cfc6ad;
   --bb-border: #b2a68a;
   --bb-ink: #221e1a;
@@ -137,6 +140,7 @@
   --color-bg: var(--bb-bg);
   --color-surface: var(--bb-surface);
   --color-surface-raised: var(--bb-surface-raised);
+  --color-sprite: var(--bb-sprite);
   --color-border: var(--bb-border);
   --color-ink: var(--bb-ink);
   --color-muted: var(--bb-muted);
