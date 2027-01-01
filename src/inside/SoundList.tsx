@@ -152,7 +152,8 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
             className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2"
           >
             {(sound) => (
-              <li key={sound.number} className="grid content-start gap-1">
+              // As high as the others in its row, where one has a longer name.
+              <li key={sound.number} className="flex flex-col gap-1">
                 <SoundButton
                   sound={sound}
                   playing={player.current === `${kind} ${sound.number}` && player.playing}
@@ -319,7 +320,7 @@ function SoundButton({
       disabled={silent}
       aria-label={t("inside.playSound", { name })}
       title={silent ? t("inside.silent") : undefined}
-      className="flex h-full items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-left text-sm transition hover:border-muted hover:bg-surface-raised disabled:pointer-events-none disabled:opacity-50"
+      className="flex grow items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-left text-sm transition hover:border-muted hover:bg-surface-raised disabled:pointer-events-none disabled:opacity-50"
     >
       {playing ? (
         <Volume2 className="size-4 shrink-0 text-accent" aria-hidden />
