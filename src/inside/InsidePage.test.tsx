@@ -130,7 +130,7 @@ test("a mod's levels, with what changed", async () => {
     },
     true,
   );
-  expect(await screen.findByText("2 levels, 1 of them its own")).toBeVisible();
+  expect(await screen.findByText("2 levels, 1 of them changed")).toBeVisible();
   expect(screen.getByText("Its own world map")).toBeVisible();
   expect(screen.getByText("Its own title screen")).toBeVisible();
   const attic = screen.getByText("The Attic").closest("li")!;
@@ -141,18 +141,23 @@ test("a mod's levels, with what changed", async () => {
   expect(screen.queryByText("The mod has graphics of its own.")).toBeNull();
 });
 
-test("levels that are all the mod's own aren't marked one by one", async () => {
-  open({
+test("levels that are all new aren't marked one by one", async () => {
+  const { unmount } = open({
     ...empty,
     levels: [
-      level(1, { change: "changed" }),
+      level(1, { change: "new" }),
       level(2, { change: "new" }),
       level(81, { kind: "scene", change: "same" }),
     ],
   });
-  expect(await screen.findByText("2 levels, all its own")).toBeVisible();
-  expect(screen.queryByText("changed")).toBeNull();
+  expect(await screen.findByText("2 levels, all new")).toBeVisible();
   expect(screen.queryByText("new")).toBeNull();
+  unmount();
+  // None is the game's, but they aren't all the same either.
+  open({ ...empty, levels: [level(1, { change: "changed" }), level(2, { change: "new" })] });
+  expect(await screen.findByText("2 levels, 1 of them new and 1 changed")).toBeVisible();
+  expect(screen.getByText("changed")).toBeVisible();
+  expect(screen.getByText("new")).toBeVisible();
 });
 
 test("a bar jumps to the sections there are", async () => {

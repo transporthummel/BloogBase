@@ -305,7 +305,8 @@ function Summary({
   const definition = useWorlds(profile).data?.definition;
   const world = useActiveWorld(profile);
   const levels = insight.levels.filter((l) => l.kind === "level");
-  const own = levels.filter((l) => l.change === "new" || l.change === "changed").length;
+  const fresh = levels.filter((l) => l.change === "new").length;
+  const changed = levels.filter((l) => l.change === "changed").length;
   const compared = levels.some((l) => l.change !== null);
   const worldMap = insight.levels.find((l) => l.kind === "worldMap");
   // A game has nothing new to tell of, so it's how much there is of each.
@@ -318,11 +319,20 @@ function Summary({
   const facts = [
     levels.length > 0 &&
       (compared
-        ? own === 0
+        ? fresh + changed === 0
           ? t("inside.noneNew", { count: levels.length })
-          : own === levels.length
-            ? t("inside.allNew", { count: own })
-            : t("inside.someNew", { count: levels.length, own })
+          : fresh === levels.length
+            ? t("inside.allNew", { count: fresh })
+            : changed === levels.length
+              ? t("inside.allChanged", { count: changed })
+              : t(
+                  changed === 0
+                    ? "inside.someNew"
+                    : fresh === 0
+                      ? "inside.someChanged"
+                      : "inside.newAndChanged",
+                  { count: levels.length, fresh, changed },
+                )
         : t("inside.levelCount", { count: levels.length })),
     (worldMap?.change === "changed" || worldMap?.change === "new") && t("inside.newWorldMap"),
     insight.newTitle && t("inside.newTitle"),
@@ -422,9 +432,9 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
   const title = (l: LevelInfo) => levelTitle(t, l);
   const playing = usePlayLevel(profile, title, () => setOpen(null));
   const { thumbnails, drawing } = useThumbnails(profile);
-  // Where every one is the mod's own, the summary says so once; like it, this
+  // Where all are new or all changed, the summary says so once; like it, this
   // leaves out the scenes.
-  const mixed = levels.some((l) => l.kind === "level" && l.change === "same");
+  const mixed = new Set(levels.flatMap((l) => (l.kind === "level" ? l.change : []))).size > 1;
   // Those of Keen 1-3 have no names: "Level 1" says it, and a scene's number
   // (81, 90) means nothing to players.
   const numbered = levels.some((l) => l.name !== null);

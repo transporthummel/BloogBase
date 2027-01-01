@@ -1371,8 +1371,10 @@ export type LaunchPhase = "starting" |
 "failed";
 
 export type LevelChange = 
-/**  The game has no level of this number. */
-"new" | "changed" | "same";
+/**  The game has no level of this number, or quite another one. */
+"new" | 
+/**  The game's, edited. */
+"changed" | "same";
 
 /**
  *  How hard a level of Keen 4-6 (as `/TEDLEVEL` takes it) or Keen Dreams is
