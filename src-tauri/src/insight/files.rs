@@ -20,7 +20,7 @@ use crate::recipe::{self, Recipe, has_ext};
 use crate::source::{Source, split_dir};
 
 /// Bump when the rules change: every installed mod is classified again.
-pub const VERSION: i64 = 22;
+pub const VERSION: i64 = 23;
 
 /// How many changed files and patch directives there are of each kind.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -353,7 +353,7 @@ fn by_name(engine: Engine, name: &str) -> Option<Category> {
             }
             ("EGAGRAPH" | "EGAHEAD" | "EGADICT" | "CGAGRAPH" | "CGAHEAD" | "CGADICT", _)
             | ("KDREAMS", "EGA" | "CGA" | "CMP") => Category::Graphics,
-            ("AUDIO" | "AUDIOT" | "AUDIOHED" | "AUDIODCT", _) | ("KDREAMS", "AUD") => {
+            ("AUDIO" | "AUDIOT" | "AUDIOHED" | "AUDIOHHD" | "AUDIODCT", _) | ("KDREAMS", "AUD") => {
                 Category::Sound
             }
             _ => return None,

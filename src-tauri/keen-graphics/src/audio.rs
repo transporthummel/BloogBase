@@ -276,14 +276,14 @@ fn is_pc_sound(chunk: &[u8]) -> bool {
 fn kinds(chunks: &[&[u8]], read: &Read) -> (usize, usize) {
     // As many as the releases of Keen 4, 5 and 6, the Keen 6 demos and
     // Keen Dreams have: mods fill the digitized ones' slots with something.
-    match chunks.len() {
-        162 => return (52, 156),
-        206 => return (64, 192),
-        189 => return (60, 180),
-        146 => return (47, 141),
-        84 => return (28, 84),
-        _ => {}
-    }
+    let released = match chunks.len() {
+        162 => Some((52, 156)),
+        206 => Some((64, 192)),
+        189 => Some((60, 180)),
+        146 => Some((47, 141)),
+        84 => Some((28, 84)),
+        _ => None,
+    };
     // More may follow the last one's samples, as the tag, but not as much
     // as an AdLib sound has besides them.
     let speaker = |chunk: &&[u8]| {
@@ -292,6 +292,13 @@ fn kinds(chunks: &[&[u8]], read: &Read) -> (usize, usize) {
         len.and_then(|len| chunk.len().checked_sub(len as usize))
             .is_some_and(|more| (SPEAKER..ADLIB).contains(&more))
     };
+    // Operation Station Infiltration has as many chunks as Keen 5, but more
+    // sounds in them.
+    if let Some((count, music_at)) = released
+        && !speaker(&chunks[count])
+    {
+        return (count, music_at);
+    }
     let half = &chunks[..chunks.len() / 2];
     let count = half.iter().rposition(speaker);
     let count = count.map_or(0, |last| last + 1);
@@ -461,6 +468,25 @@ mod tests {
         let audio = Audio::from_galaxy(&data, Some(&head), &[]).unwrap();
         assert_eq!((audio.sounds.len(), audio.music.len()), (2, 0));
         assert!(Audio::from_galaxy(&data, None, &[]).is_err());
+    }
+
+    #[test]
+    fn as_many_chunks_as_keen_5_may_hold_more_sounds() {
+        for count in [64, 77] {
+            let mut chunks = vec![pc(7); count];
+            chunks.extend(vec![adlib(8); count]);
+            chunks.resize(192, Vec::new());
+            chunks.resize(206, MUSIC.to_vec());
+            let (data, head) = file(&chunks);
+            let audio = Audio::from_galaxy(&data, Some(&head), &[]).unwrap();
+            assert_eq!(audio.sounds.len(), count);
+            let last = audio.sounds.last().unwrap();
+            assert_eq!(
+                (&last.speaker, &last.adlib),
+                (&sound(7).speaker, &sound(8).adlib)
+            );
+            assert_eq!(audio.music.len(), 14);
+        }
     }
 
     #[test]
