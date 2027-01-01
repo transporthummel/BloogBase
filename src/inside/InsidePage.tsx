@@ -184,7 +184,7 @@ type SectionId = (typeof sectionIds)[number];
 function Contents({ profile, insight }: { profile: Profile; insight: Insight }) {
   const { t } = useTranslation();
   const { contents, files, texts, patches, knownPatches, otherPatches, tool } = insight;
-  const things = useThings(profile).data;
+  const { data: things, isPending: looking } = useThings(profile);
   const titles: Record<SectionId, string> = {
     levels: t("inside.levels"),
     enemies: t("inside.enemies"),
@@ -197,8 +197,10 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
   };
   const shown: Record<SectionId, boolean> = {
     levels: true,
-    enemies: !!things && things.enemies.length > 0,
-    items: !!things && things.items.length > 0,
+    // They take longer. Their places are held, so the bar doesn't change under
+    // the pointer.
+    enemies: looking || (!!things && things.enemies.length > 0),
+    items: looking || (!!things && things.items.length > 0),
     graphics: !!contents?.graphics || insight.levels.length > 0,
     sound: !!contents?.sound || !!insight.sounds,
     texts: texts.length > 0 || files.texts.length > 0,
@@ -227,6 +229,12 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
         )}
       </Section>
       {things && <ThingSections profile={profile} things={things} />}
+      {looking &&
+        (["enemies", "items"] as const).map((id) => (
+          <Section key={id} id={id} title={titles[id]}>
+            <Loading />
+          </Section>
+        ))}
       {shown.graphics && (
         <Section id="graphics" title={t("inside.graphics")}>
           {!!contents?.graphics && (

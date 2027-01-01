@@ -160,11 +160,32 @@ test("levels that are all new aren't marked one by one", async () => {
   expect(screen.getByText("new")).toBeVisible();
 });
 
+test("holds the places of enemies and items until they are read", async () => {
+  const names = () =>
+    within(screen.getByRole("navigation", { name: "Sections of this page" }))
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+  let read!: (things: Awaited<ReturnType<typeof commands.insightThings>>) => void;
+  vi.mocked(commands.insightThings).mockReturnValueOnce(new Promise((done) => (read = done)));
+  open({ ...empty, levels: [level(1)] });
+  await screen.findByRole("heading", { name: "Items" });
+  expect(names()).toEqual(["Levels", "Enemies and characters", "Items", "Graphics"]);
+  const thing = { look: 0, image: null, points: null, levels: [] };
+  read({
+    status: "ok",
+    data: { enemies: [{ ...thing, id: "Lick" }], items: [], sprites: true, ownNames: false },
+  });
+  await screen.findByText("Lick");
+  // There are none.
+  expect(names()).toEqual(["Levels", "Enemies and characters", "Graphics"]);
+});
+
 test("a bar jumps to the sections there are", async () => {
   Element.prototype.scrollIntoView = vi.fn();
   window.matchMedia ??= vi.fn(() => ({ matches: false })) as never;
   open({ ...empty, levels: [level(1)], texts: ["Keen wins!"] });
   const bar = await screen.findByRole("navigation", { name: "Sections of this page" });
+  await waitFor(() => expect(within(bar).queryByRole("button", { name: "Items" })).toBeNull());
   const names = within(bar).getAllByRole("button");
   expect(names.map((b) => b.textContent)).toEqual(["Levels", "Graphics", "Texts"]);
   expect(names[0]).toHaveAttribute("aria-current", "location");
