@@ -1,5 +1,5 @@
 import { keepPreviousData, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import {
   type PointerEvent,
   type ReactNode,
@@ -119,27 +119,21 @@ export function LevelMap({
           )}
         </Pannable>
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="ghost"
+          <Arrow
+            label={t("inside.previousLevel")}
+            icon={ChevronLeft}
+            end={index === 0}
             onClick={() => setIndex(index - 1)}
-            disabled={index === 0}
-            aria-label={t("inside.previousLevel")}
-            title={t("inside.previousLevel")}
-          >
-            <ChevronLeft className="size-4" aria-hidden />
-          </Button>
+          />
           <span className="text-sm text-muted">
             {t("screenshots.position", { n: index + 1, count: levels.length })}
           </span>
-          <Button
-            variant="ghost"
+          <Arrow
+            label={t("inside.nextLevel")}
+            icon={ChevronRight}
+            end={index === levels.length - 1}
             onClick={() => setIndex(index + 1)}
-            disabled={index === levels.length - 1}
-            aria-label={t("inside.nextLevel")}
-            title={t("inside.nextLevel")}
-          >
-            <ChevronRight className="size-4" aria-hidden />
-          </Button>
+          />
           <ViewChoice profile={profile} value={view} onChange={onView} />
           {level.playable && (
             <PlayButton onClick={() => onPlay(level)} disabled={!canPlay}>
@@ -168,6 +162,35 @@ export function LevelMap({
         <LevelThings profile={profile} level={level.number} view={view} />
       </Dialog>
     </div>
+  );
+}
+
+/**
+ * Leads to the level before or after. At the `end` it does nothing but keeps
+ * the focus, which a disabled button would lose.
+ */
+function Arrow({
+  label,
+  icon: Icon,
+  end,
+  onClick,
+}: {
+  label: string;
+  icon: LucideIcon;
+  end: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      onClick={end ? undefined : onClick}
+      aria-disabled={end}
+      aria-label={label}
+      title={label}
+      className={end ? "cursor-default opacity-50 hover:bg-transparent! hover:text-muted!" : ""}
+    >
+      <Icon className="size-4" aria-hidden />
+    </Button>
   );
 }
 

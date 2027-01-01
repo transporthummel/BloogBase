@@ -414,7 +414,10 @@ test("arrows lead from level to level", async () => {
   );
   open({ ...empty, levels: [level(1), level(2), level(4)] });
   await userEvent.click(await screen.findByRole("button", { name: /Level 1/ }));
-  expect(screen.getByRole("button", { name: "Previous level" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Previous level" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
   expect(screen.getByText("1 of 3")).toBeVisible();
   const next = screen.getByRole("button", { name: "Next level" });
   await userEvent.click(next);
@@ -427,7 +430,11 @@ test("arrows lead from level to level", async () => {
   expect(map).toHaveAttribute("src", "data:image/png;base64,4");
   // Counts the levels, not their numbers.
   expect(screen.getByText("3 of 3")).toBeVisible();
-  expect(next).toBeDisabled();
+  // At the end it keeps the focus and leads nowhere.
+  expect(next).toHaveAttribute("aria-disabled", "true");
+  await userEvent.click(next);
+  expect(next).toHaveFocus();
+  expect(screen.getByRole("dialog", { name: "Level 4" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Previous level" }));
   expect(screen.getByRole("dialog", { name: "Level 2" })).toBeVisible();
 });
