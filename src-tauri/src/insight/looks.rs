@@ -90,6 +90,35 @@ pub(super) fn looks(
         .collect()
 }
 
+/// Makes the look that `sprite` shows the first of `id`'s. Keen 4-6 have
+/// items as sprites too, which count as look 0 and are shown for it.
+pub(super) fn lead(
+    looks: &mut BTreeMap<u16, u8>,
+    items: &BTreeMap<u16, ItemTile>,
+    id: &str,
+    sprite: Tile,
+) {
+    let sprite = ItemTile {
+        pixels: Some(sprite),
+        ..ItemTile::default()
+    };
+    let of_id = || items.iter().filter(|(_, item)| item.id == id);
+    let alike = of_id().filter(|(_, item)| look_alike(item, &sprite));
+    let Some(look) = alike.filter_map(|(n, _)| looks.get(n).copied()).min() else {
+        return;
+    };
+    // Hidden ones stay with the first.
+    for (n, _) in of_id().filter(|(_, item)| own_pixels(item).count() >= VISIBLE) {
+        if let Some(l) = looks.get_mut(n) {
+            *l = match *l {
+                0 => look,
+                l if l == look => 0,
+                l => l,
+            };
+        }
+    }
+}
+
 /// Where a tile differs from what's behind it; nowhere if it's plain.
 fn own_pixels(item: &ItemTile) -> impl Iterator<Item = usize> {
     let pixels = item.pixels.filter(|p| p.iter().any(|&c| c != p[0]));
@@ -115,6 +144,25 @@ fn look_alike(a: &ItemTile, b: &ItemTile) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_look_of_the_sprite_comes_first() {
+        let items = BTreeMap::from([
+            (1, item("points1000", 200, 1, 0, TRANSPARENT)),
+            (2, item("points1000", 60, 2, 4, TRANSPARENT)),
+            (3, item("points1000", 3, 3, 0, TRANSPARENT)),
+            (4, item("points500", 9, 2, 4, TRANSPARENT)),
+        ]);
+        let mut looks = looks(&items, &BTreeMap::new(), 18);
+        let of = |looks: &BTreeMap<u16, u8>| looks.values().copied().collect::<Vec<_>>();
+        assert_eq!(of(&looks), [0, 1, 2, 0]);
+        let sprite = |color| item("", 1, color, 4, TRANSPARENT).pixels.unwrap();
+        // Like none of them: as it was.
+        lead(&mut looks, &items, "points1000", sprite(7));
+        assert_eq!(of(&looks), [0, 1, 2, 0]);
+        lead(&mut looks, &items, "points1000", sprite(2));
+        assert_eq!(of(&looks), [1, 0, 2, 0]);
+    }
 
     /// A square of `color` from `from` on, on a plain `background`.
     fn item(id: &'static str, count: u32, color: u8, from: usize, background: u8) -> ItemTile {

@@ -11,7 +11,7 @@ use keen_graphics::tiles::{TRANSPARENT, Tile, Tiles};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::looks::{ItemTile, looks};
+use super::looks::{ItemTile, lead, looks};
 use super::pictures::{data_url, png_in};
 use super::report::{LevelKind, Opened, Program, kind_of};
 use crate::catalog::{Engine, Game};
@@ -1074,11 +1074,24 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
         Engine::Vorticons => 13,
         _ => 18,
     };
-    let looks = looks(
-        &items_in_levels(&opened, &program, tile_plane, row, &tile_items, &mut tiles),
-        &next_tiles,
-        row,
-    );
+    let in_levels = items_in_levels(&opened, &program, tile_plane, row, &tile_items, &mut tiles);
+    let mut looks = looks(&in_levels, &next_tiles, row);
+    let graphics = opened.graphics().ok();
+    let sprite_of = |n: usize| {
+        let (own, colors, _) = graphics.as_ref()?;
+        let n = known.index(n)?;
+        if own.sprites.len() < known.sprites {
+            return None;
+        }
+        let n = first_visible(&own.sprites, n)?;
+        Some((own.sprites[n].as_ref()?, colors))
+    };
+    for item in known.items.iter().filter(|k| k.look == 0) {
+        let sprite = item.sprite.and_then(sprite_of);
+        if let Some(tile) = sprite.and_then(|(image, _)| image.pixels.as_slice().try_into().ok()) {
+            lead(&mut looks, &in_levels, item.id, tile);
+        }
+    }
     let mut found: BTreeMap<(&'static str, u8), Vec<Places>> = BTreeMap::new();
     // The first level with it and its tile there.
     let mut tile_of: BTreeMap<(&'static str, u8), (u8, u16)> = BTreeMap::new();
@@ -1120,7 +1133,6 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
         }
     }
 
-    let graphics = opened.graphics().ok();
     let around: BTreeMap<_, _> = around
         .into_iter()
         .filter_map(|(id, places)| Some((id, usual(places)?)))
@@ -1131,15 +1143,6 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             .entry(level)
             .or_insert_with(|| opened.tiles(Some(level)).ok());
     }
-    let sprite_of = |n: usize| {
-        let (own, colors, _) = graphics.as_ref()?;
-        let n = known.index(n)?;
-        if own.sprites.len() < known.sprites {
-            return None;
-        }
-        let n = first_visible(&own.sprites, n)?;
-        Some((own.sprites[n].as_ref()?, colors))
-    };
     let thing = |(id, look): (&'static str, u8), sprite: Option<usize>, cutout: Option<Cutout>| {
         let levels = found.get(&(id, look))?.clone();
         let sprite = || sprite_of(sprite?);
