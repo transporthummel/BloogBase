@@ -721,7 +721,7 @@
       "normal": "On Normal",
       "hard": "On Hard"
     },
-    "sprites": "Keen, enemies and items",
+    "sprites": "Every frame of the characters and items",
     "pictures": "Pictures and menus",
     "graphicsOwn_one": "{{own}} of {{count}} is the mod's own. Only that is shown.",
     "graphicsOwn_other": "{{own}} of {{count}} are the mod's own. Only those are shown.",

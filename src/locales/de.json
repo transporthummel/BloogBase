@@ -721,7 +721,7 @@
       "normal": "Auf Normal",
       "hard": "Auf Schwer"
     },
-    "sprites": "Keen, Gegner und Gegenstände",
+    "sprites": "Alle Einzelbilder der Figuren und Gegenstände",
     "pictures": "Bilder und Menüs",
     "graphicsOwn_one": "{{own}} von {{count}} stammt von der Mod. Nur das ist zu sehen.",
     "graphicsOwn_other": "{{own}} von {{count}} stammen von der Mod. Nur diese sind zu sehen.",

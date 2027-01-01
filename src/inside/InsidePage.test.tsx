@@ -602,7 +602,7 @@ test("shows the sprites a mod has of its own and how many", async () => {
     data: { sprites: sheet, pictures: { image: null, shown: 0, total: 9, compared: true } },
   });
   open({ ...empty, levels: [level(1)] });
-  await userEvent.click(await screen.findByRole("button", { name: /enemies and items/ }));
+  await userEvent.click(await screen.findByRole("button", { name: /characters and items/ }));
   expect(await screen.findByText(/214 of 374 are the mod's own/)).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: /Pictures and menus/ }));
   expect(await screen.findByText(/All of them are the game's/)).toBeVisible();
