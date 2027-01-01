@@ -205,7 +205,10 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
   const sections = sectionIds.filter((id) => shown[id]);
   return (
     <div className="grid grid-cols-1 gap-8">
-      <Summary profile={profile} insight={insight} things={things} />
+      <div className="grid gap-4">
+        <Summary profile={profile} insight={insight} things={things} />
+        <p className="text-sm text-muted">{t("inside.spoilers")}</p>
+      </div>
       {sections.length > 1 && (
         <SectionNav
           label={t("inside.sections")}
