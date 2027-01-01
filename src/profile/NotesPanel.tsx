@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type Profile } from "../bindings";
 import { errorMessage } from "../errors";
@@ -32,19 +32,31 @@ export function NotesPanel({
         ? t("notes.allVariants")
         : null;
 
+  const hint = (
+    <p id="notes-hint" className="text-sm text-muted">
+      {t("notes.hint")}
+      {scope && ` ${scope}`}
+    </p>
+  );
+
   return (
     <div className="grid gap-3">
-      <p id="notes-hint" className="text-sm text-muted">
-        {t("notes.hint")}
-        {scope && ` ${scope}`}
-      </p>
+      {note.data === undefined && hint}
       {note.error && <Notice tone="error">{errorMessage(t, note.error)}</Notice>}
-      {note.data !== undefined && <NotesField profile={profile} saved={note.data} />}
+      {note.data !== undefined && <NotesField profile={profile} saved={note.data} hint={hint} />}
     </div>
   );
 }
 
-function NotesField({ profile, saved }: { profile: Profile; saved: string }) {
+function NotesField({
+  profile,
+  saved,
+  hint,
+}: {
+  profile: Profile;
+  saved: string;
+  hint: ReactNode;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [text, setText] = useState(saved);
@@ -77,6 +89,14 @@ function NotesField({ profile, saved }: { profile: Profile; saved: string }) {
 
   return (
     <>
+      {/* Above the field, whose end may be out of sight. Keeps its room, so
+          nothing moves. Not announced: it would be at every pause in typing. */}
+      <div className="flex items-baseline justify-between gap-4">
+        {hint}
+        <p className="min-w-20 shrink-0 text-right text-xs text-muted">
+          {save.isSuccess && save.variables === text && t("notes.saved")}
+        </p>
+      </div>
       <textarea
         aria-label={t("notes.tab")}
         aria-describedby="notes-hint"
@@ -95,11 +115,6 @@ function NotesField({ profile, saved }: { profile: Profile; saved: string }) {
         onBlur={flush}
         className="w-full resize-y rounded-lg border border-border bg-surface-raised px-3 py-2 text-sm leading-relaxed placeholder:text-muted"
       />
-      {/* Keeps its line, so nothing moves. Not announced: it would be at every
-          pause in typing. */}
-      <p className="min-h-4 text-xs text-muted">
-        {save.isSuccess && save.variables === text && t("notes.saved")}
-      </p>
       {save.error && <Notice tone="error">{errorMessage(t, save.error)}</Notice>}
     </>
   );
