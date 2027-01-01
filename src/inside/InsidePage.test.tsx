@@ -814,11 +814,12 @@ test("music and sounds to listen to, the mod's own first", async () => {
     },
   );
   open({ ...empty, sounds: heard });
-  const music = await screen.findByRole("list", { name: "Music" });
-  const rows = within(music).getAllByRole("listitem");
-  expect(rows[0]).toHaveTextContent(/Piece 2.*new.*2:05/);
-  expect(rows[1]).toHaveTextContent(/Shadowlands.*0:21/);
-  expect(rows[1]).not.toHaveTextContent("new");
+  const own = await screen.findByRole("list", { name: "Music: The mod's own" });
+  expect(within(own).getByRole("listitem")).toHaveTextContent(/Piece 2.*2:05/);
+  const games = screen.getByRole("list", { name: "Music: From the game" });
+  const row = within(games).getByRole("listitem");
+  expect(row).toHaveTextContent(/Shadowlands.*0:21/);
+  expect(own.compareDocumentPosition(games)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   vi.mocked(commands.insightSound).mockReturnValueOnce(new Promise(() => {}));
   await userEvent.click(screen.getByRole("button", { name: "Play: Shadowlands" }));
   expect(commands.insightSound).toHaveBeenLastCalledWith(profile.id, null, "music", 1);
@@ -831,15 +832,15 @@ test("music and sounds to listen to, the mod's own first", async () => {
 
   // A failure shows with the piece, not above the list.
   await userEvent.click(screen.getByRole("button", { name: "Play: Shadowlands" }));
-  expect((await screen.findByRole("alert")).closest("li")).toBe(rows[1]);
+  expect((await screen.findByRole("alert")).closest("li")).toBe(row);
 
   // Open from the start, as one is the mod's own. The AdLib card doesn't play
   // it, the PC speaker does.
-  expect(screen.getByRole("button", { name: "Play: Dopefish burps (new)" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Play: Dopefish burps" })).toBeDisabled();
   await userEvent.click(screen.getByRole("button", { name: "Play: Sound 0" }));
   expect(commands.insightSound).toHaveBeenLastCalledWith(profile.id, null, "adlib", 0);
   await userEvent.click(screen.getByRole("button", { name: "PC speaker (in the computer)" }));
-  await userEvent.click(screen.getByRole("button", { name: "Play: Dopefish burps (new)" }));
+  await userEvent.click(screen.getByRole("button", { name: "Play: Dopefish burps" }));
   expect(commands.insightSound).toHaveBeenLastCalledWith(profile.id, null, "speaker", 7);
 });
 
@@ -861,7 +862,7 @@ test("music of a Keen 1-3 mod by its file, with its levels", async () => {
   });
   expect(await screen.findByText("Level 2 (Carrot Village) · World map")).toBeVisible();
   // Its patch file may say nothing about sound.
-  expect(screen.getByText("New sounds or music")).toBeVisible();
+  expect(screen.getByText("Its own sounds or music")).toBeVisible();
   // Folded, as none is the mod's own.
   const fold = screen.getByRole("button", { name: "Listen to the sounds" });
   expect(fold).toHaveAttribute("aria-expanded", "false");

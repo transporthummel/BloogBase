@@ -17,7 +17,6 @@ import { unwrap } from "../ipc";
 import { useProfiles } from "../library/queries";
 import { formatDuration } from "../profile/captures";
 import { PageFooter } from "../shell/PageFooter";
-import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Disclosure } from "../ui/Disclosure";
 import { Notice } from "../ui/Notice";
@@ -44,11 +43,44 @@ function usePlayer() {
   return player;
 }
 
-/** The mod's own first, where some are the game's. */
-const ownFirst = <T extends { own?: boolean | null }>(list: T[]) => [
-  ...list.filter((l) => l.own),
-  ...list.filter((l) => !l.own),
-];
+/**
+ * The mod's own and the game's apart, in this order, where there are both;
+ * else one list named `label`.
+ */
+function Groups<T extends { own?: boolean | null }>({
+  list,
+  label,
+  className,
+  children,
+}: {
+  list: T[];
+  label: string;
+  className: string;
+  children: (item: T) => ReactNode;
+}) {
+  const { t } = useTranslation();
+  const own = list.filter((l) => l.own);
+  if (own.length === 0 || own.length === list.length)
+    return (
+      <ul className={className} aria-label={label}>
+        {list.map(children)}
+      </ul>
+    );
+  const groups = [
+    [t("inside.fromMod"), own],
+    [t("inside.fromGame"), list.filter((l) => !l.own)],
+  ] as const;
+  return groups.map(([name, items]) => (
+    <div key={name} className="grid gap-2">
+      <p aria-hidden className="text-sm font-semibold">
+        {name}
+      </p>
+      <ul className={className} aria-label={`${label}: ${name}`}>
+        {items.map(children)}
+      </ul>
+    </div>
+  ));
+}
 
 /** The music and sounds of a game or mod, to listen to. */
 export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sounds }) {
@@ -68,9 +100,6 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
       kind === "music",
     );
   };
-  // Where all are the mod's own, the count above says so once.
-  const mixed = (list: { own?: boolean | null }[]) =>
-    list.some((l) => l.own) && list.some((l) => !l.own);
   // Folded where a mod has none of its own, and where there is nothing to
   // choose by but numbers.
   const open = anyNamed(soundList) && (!profile.modId || soundList.some((s) => s.own));
@@ -82,21 +111,21 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
     <>
       {song && <NowPlaying title={pieceTitle(t, song)} seconds={song.seconds} player={player} />}
       {musicList.length > 0 && (
-        <ul
+        <Groups
+          list={musicList}
           className="grid grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-2"
-          aria-label={t("settings.music")}
+          label={t("settings.music")}
         >
-          {ownFirst(musicList).map((piece) => (
+          {(piece) => (
             <MusicRow
               key={piece.number}
               piece={piece}
-              marked={!!piece.own && mixed(musicList)}
               player={player}
               onPlay={() => play("music", piece.number)}
               error={error(`music ${piece.number}`)}
             />
-          ))}
-        </ul>
+          )}
+        </Groups>
       )}
       {soundList.length > 0 && (
         <Disclosure title={t("inside.listen")} level={3} defaultOpen={open}>
@@ -117,20 +146,23 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
               </Chip>
             </div>
           )}
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2">
-            {ownFirst(soundList).map((sound) => (
+          <Groups
+            list={soundList}
+            label={t("inside.soundOnly")}
+            className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2"
+          >
+            {(sound) => (
               <li key={sound.number} className="grid content-start gap-1">
                 <SoundButton
                   sound={sound}
-                  marked={!!sound.own && mixed(soundList)}
                   playing={player.current === `${kind} ${sound.number}` && player.playing}
                   silent={!sound[kind]}
                   onPlay={() => play(kind, sound.number)}
                 />
                 {error(`${kind} ${sound.number}`)}
               </li>
-            ))}
-          </ul>
+            )}
+          </Groups>
         </Disclosure>
       )}
     </>
@@ -159,13 +191,11 @@ const playClass =
 
 function MusicRow({
   piece,
-  marked,
   player,
   onPlay,
   error,
 }: {
   piece: Piece;
-  marked: boolean;
   player: SoundPlayer;
   onPlay: () => void;
   error: ReactNode;
@@ -190,10 +220,7 @@ function MusicRow({
         />
       </button>
       <span className="grid min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold break-words">{title}</span>
-          {marked && <Badge>{t("inside.new")}</Badge>}
-        </span>
+        <span className="text-sm font-semibold break-words">{title}</span>
         {levels && <span className="text-xs text-muted">{levels}</span>}
         {current && !player.loading && (
           <input
@@ -272,13 +299,11 @@ function NowPlaying({
 
 function SoundButton({
   sound,
-  marked,
   playing,
   silent,
   onPlay,
 }: {
   sound: SoundInfo;
-  marked: boolean;
   playing: boolean;
   /** Nothing to hear of it on the chosen card. */
   silent: boolean;
@@ -287,14 +312,12 @@ function SoundButton({
   const { t } = useTranslation();
   const name = soundTitle(t, sound);
   const fileName = soundFileName(sound);
-  const play = t("inside.playSound", { name });
   return (
     <button
       type="button"
       onClick={onPlay}
       disabled={silent}
-      // Said too, as the label stands for all there is in the button.
-      aria-label={marked ? `${play} (${t("inside.new")})` : play}
+      aria-label={t("inside.playSound", { name })}
       title={silent ? t("inside.silent") : undefined}
       className="flex h-full items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-left text-sm transition hover:border-muted hover:bg-surface-raised disabled:pointer-events-none disabled:opacity-50"
     >
@@ -307,7 +330,6 @@ function SoundButton({
         <span className="break-words">{name}</span>
         {fileName && <span className="truncate text-xs text-muted">{fileName}</span>}
       </span>
-      {marked && <Badge>{t("inside.new")}</Badge>}
     </button>
   );
 }
