@@ -9,7 +9,9 @@ use keen_graphics::graphics::Graphics;
 use keen_graphics::tiles::{self, Tile, draw_in_front, draw_sprite, masked};
 
 use super::report::{LevelKind, Opened, Program, Tiles, kind_of};
-use super::things::{ByValue, Known, Spawns, by_value, first_visible, known, tile_behaviors};
+use super::things::{
+    ByValue, Known, Spawns, by_value, first_visible, is_there, known, tile_behaviors,
+};
 use crate::catalog::{Engine, Game};
 use crate::new_levels::LevelDifficulty;
 
@@ -27,6 +29,8 @@ struct Place {
     priority: u8,
     /// The hardest difficulty it's there on.
     last: usize,
+    /// Drawn upside down.
+    flipped: bool,
 }
 
 const IN_FRONT: u8 = 3;
@@ -39,12 +43,21 @@ const fn place(values: &'static [u16], sprite: usize, offset: [i32; 2], priority
         offset,
         priority,
         last: HARD,
+        flipped: false,
     }
 }
 
 /// One that is there up to difficulty `last` only.
 const fn up_to(last: usize, place: Place) -> Place {
     Place { last, ..place }
+}
+
+/// One that is drawn upside down, without the sprite's own way down.
+const fn flipped(place: Place) -> Place {
+    Place {
+        flipped: true,
+        ..place
+    }
 }
 
 // Measured: what the original programs (v1.31, v1.4 and Keen Dreams v1.13)
@@ -246,6 +259,120 @@ const ATROXIAN_PLACES: &[Place] = &[
     // Elder Caraanae-Augustrus Krislen
     place(&[6], 363, [0, 0], 0),
 ];
+// What can't be seen from the start: the flying boot (120), smoke (122), Nessi
+// and the doughnut cloud on the world map (46, 118) and a fifth one of the
+// machines that clone (55).
+const FORAY_PLACES: &[Place] = &[
+    // Keen
+    place(&[1], 109, [0, -241], 1),
+    // In the first level 81 is where the game starts, 1 where Keen comes back
+    // to the ship.
+    place(&[2, 81], 117, [0, -241], 1),
+    // Keen on the world map
+    place(&[3], 262, [0, 0], 1),
+    // platform
+    place(&[27, 28, 29, 30, 32], 364, [0, 0], 0),
+    // log
+    place(&[71, 72, 73], 473, [0, 48], 0),
+    // cloud
+    place(&[19], 700, [0, 0], 2),
+    // block that falls
+    place(&[115], 792, [-128, 0], 0),
+    place(&[115], 793, [-128, 0], 2),
+    // checkpoint
+    place(&[35], 678, [0, -704], 0),
+    // Bean-with-Bacon Megarocket
+    place(&[40], 660, [0, 0], 0),
+    place(&[40], 659, [0, 0], IN_FRONT),
+    // obelisk
+    place(&[88], 714, [0, 0], 0),
+    // what the machines clone: Levar, Diggens, Chemolain and Nisasi
+    place(&[51], 521, [0, -129], 0),
+    place(&[52], 681, [0, -49], 0),
+    place(&[53], 459, [0, -353], 0),
+    place(&[54], 774, [0, -129], 0),
+    // Blu Bird
+    place(&[23], 587, [0, 0], 2),
+    // Brain Fucl
+    place(&[13], 316, [0, 0], 2),
+    // Chemolain
+    place(&[70], 459, [0, 0], 1),
+    // Corona Plant
+    place(&[76], 782, [0, 0], 0),
+    place(&[77], 784, [0, 0], 0),
+    place(&[78], 786, [0, 0], 0),
+    // Crocodent
+    place(&[24], 549, [0, 32], 1),
+    // Dickie "Dig" Diggens
+    place(&[20], 685, [0, -64], 0),
+    // Dung Beetle
+    place(&[69], 451, [0, 80], 0),
+    // Fat Red Cat
+    place(&[10], 655, [0, -160], 1),
+    // Flying Smirky
+    place(&[18], 381, [0, 0], 0),
+    // Froggo
+    place(&[47], 701, [0, 0], 0),
+    // Fungus Amongus, looking like a mushroom
+    place(&[16], 450, [-256, -400], 0),
+    // Gelatin Spoop, which comes and goes
+    place(&[11], 569, [0, 0], 1),
+    // Gretenta
+    place(&[33], 735, [0, 0], 2),
+    // Lapis Crab, on the ceiling and on the floor
+    flipped(place(&[45], 617, [0, -16], 0)),
+    place(&[80], 617, [0, -145], 0),
+    // Leavea Trip, still a leaf
+    place(&[36], 662, [0, 0], 0),
+    // Legbery, looking like a bush
+    place(&[75], 506, [0, -176], 0),
+    // Lemon Shark
+    place(&[117], 661, [0, 0], 0),
+    // Levar: in all levels on a pole.
+    place(&[9], 515, [-120, 0], 1),
+    // Mummy, which rises out of the ground at one of them
+    place(&[116], 794, [0, -320], 0),
+    // Nipnap, asleep
+    place(&[79], 777, [0, 0], 0),
+    // Nisasi
+    place(&[42], 766, [0, -176], 0),
+    // Optiquat
+    place(&[14], 431, [0, 0], 2),
+    // Pat-o-Pat
+    place(&[37], 411, [0, -192], IN_FRONT),
+    place(&[38], 408, [0, -64], IN_FRONT),
+    // Poison Slug, and the doughnut one carries
+    place(&[22, 123], 371, [0, -113], 2),
+    place(&[123], 218, [-64, -49], 2),
+    // Puffpuff
+    place(&[12], 503, [0, -144], 1),
+    // Purple Tentacle, curled up
+    place(&[5], 528, [0, 0], 1),
+    // Salamander
+    place(&[74], 475, [0, 0], 0),
+    // Skypest
+    place(&[8], 396, [0, 0], 0),
+    // Sneaky Tree
+    place(&[21], 702, [0, -384], 0),
+    // Thornbush
+    place(&[15], 695, [-64, -336], 0),
+    // Waddle
+    place(&[17], 715, [0, -432], 1),
+    // Wormouth, in the grass
+    place(&[7], 487, [0, 143], 0),
+    // Zibblinx, in the ground
+    place(&[39], 743, [0, -592], 0),
+    // Princess Lindsey
+    place(&[6, 89], 425, [0, -256], 0),
+    // Sleepwalking Council Page
+    place(&[48, 50], 342, [128, -240], 0),
+    // The Janitor and a bucket
+    place(JANITORS, 414, [0, -369], 0),
+    place(JANITORS, 424, [0, 0], 0),
+];
+const JANITORS: &[u16] = &[
+    56, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114,
+];
 const KEEN5_PLACES: &[Place] = &[
     // Keen
     place(&[1], 108, [0, -241], 1),
@@ -434,6 +561,7 @@ fn places(tables: &str) -> impl Iterator<Item = &'static Place> {
         "keen5" | "infiltration" => KEEN5_PLACES,
         "keen6" => KEEN6_PLACES,
         "atroxian" => ATROXIAN_PLACES,
+        "foray" => FORAY_PLACES,
         _ => DREAMS_PLACES,
     };
     let more = match tables {
@@ -483,14 +611,27 @@ const KEEN3_ON_MAP: Place = place(&[255], 0x23, [0, 0], 0);
 /// Keen 3's Messie, and what its way over the water is marked with.
 const MESSIE: Place = place(&[0x2000], 0x82, [0, 0], 0);
 
-/// How an item is put in the level: where its tile is, but for two.
+/// How an item is put in the level: where its tile is, but for a few.
 fn item_place(tables: &str, value: u16, sprite: usize) -> Place {
     match (tables, value) {
         // wetsuit
         ("keen4" | "shadowlands", 35) => place(&[], sprite, [0, -256], 0),
         // flower pot
         ("kdreams", 30) => place(&[], sprite, [0, -128], 2),
+        // lollipop, which gives the same as the candy with the other value
+        ("foray", 4) => place(&[], 213, [0, 0], 2),
+        // plushie
+        ("foray", 82) => place(&[], sprite, [0, -160], 0),
         _ => place(&[], sprite, [0, 0], 2),
+    }
+}
+
+fn upside_down(image: &Image) -> Image {
+    let rows = image.pixels.chunks(image.width.max(1)).rev();
+    Image {
+        width: image.width,
+        height: image.height,
+        pixels: rows.flatten().copied().collect(),
     }
 }
 
@@ -568,6 +709,9 @@ impl LevelSprites {
             let Some(&value) = originals.get(value) else {
                 continue;
             };
+            if !is_there(self.program.tables, n, value) {
+                continue;
+            }
             if let Some(&(kind, from)) = self.items.get(&value)
                 && let Some(sprite) = kind.sprite
             {
@@ -664,7 +808,13 @@ impl LevelSprites {
                     continue;
                 };
                 let origin = self.graphics.origins.get(sprite).copied();
-                let (right, down) = origin.unwrap_or_default();
+                let (right, mut down) = origin.unwrap_or_default();
+                let mut turned = None;
+                if place.flipped {
+                    down = 0;
+                    turned = Some(upside_down(picture));
+                }
+                let picture = turned.as_ref().unwrap_or(picture);
                 let [x, y] = place.offset;
                 let pixel = |tile: usize, offset: i32| tile as i32 * 16 + offset.div_euclid(16);
                 let (x, y) = (pixel(at % width, x + right), pixel(at / width, y + down));
@@ -720,6 +870,7 @@ mod tests {
             "shadowlands",
             "infiltration",
             "atroxian",
+            "foray",
         ] {
             let enemies = by_value(known(id).enemies.iter().copied());
             let placed: Vec<u16> = places(id).flat_map(|p| p.values).copied().collect();
@@ -745,6 +896,16 @@ mod tests {
         ]
         .map(keen);
         assert_eq!(first, [0, 0, 0, 130, 108, 52, 72]);
+    }
+
+    #[test]
+    fn turns_a_sprite_upside_down() {
+        let image = Image {
+            width: 2,
+            height: 3,
+            pixels: vec![1, 2, 3, 4, 5, 6],
+        };
+        assert_eq!(upside_down(&image).pixels, [5, 6, 3, 4, 1, 2]);
     }
 
     #[test]

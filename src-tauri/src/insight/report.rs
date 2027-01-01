@@ -377,6 +377,7 @@ impl Opened {
         let head_file = || {
             let ext = match tables {
                 "atroxian" => "D",
+                "foray" => "S",
                 _ => self.game.id.trim_start_matches("keen"),
             };
             fs::read(files.find(&format!("MAPHEAD.CK{ext}"))?).ok()

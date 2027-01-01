@@ -131,7 +131,7 @@ const MODS: [SourceMod; 6] = [
         levels: 1..=26,
         // 19, Keen 4's high scores, is the Slugidarium.
         scenes: Some(&[21]),
-        things: None,
+        things: Some("foray"),
         command: Command::NoWait,
         writes: foray,
     },

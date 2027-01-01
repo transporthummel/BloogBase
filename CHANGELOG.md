@@ -11,7 +11,7 @@
 - "What's inside?" plays the music and sounds of a game or mod, also the music of Keen 1-3 mods. Music repeats until stopped.
 - "What's inside?" exports the music and sounds of a game or mod as WAV files to a folder.
 - "What's inside?" lists Keen, the enemies and items with their pictures, and how many there are in each level, in Keen 4-6 on the difficulty shown. Items that give the same but look different are listed one by one.
-- "What's inside?" shows the enemies and items of Atroxian Realm, Return to the Shadowlands, Operation Station Infiltration and DarkAle's New Keen 5 Levelpack too, though they have programs of their own.
+- "What's inside?" shows the enemies and items of Atroxian Realm, Foray in the Forest, Return to the Shadowlands, Operation Station Infiltration and DarkAle's New Keen 5 Levelpack too, though they have programs of their own.
 - "What's inside?" marks a mod's levels that aren't on its world map, and leaves out those left over of the original game.
 - "What's inside?" shows the levels of the current world in mods that generate them, with its name or seed.
 - "What's inside?" names the common patches a mod makes to the game's program, with links to KeenWiki.
