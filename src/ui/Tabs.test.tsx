@@ -31,7 +31,7 @@ test("a tab picked from More comes into the line and takes the focus", async () 
           { id: "a", label: "Alpha" },
           { id: "b", label: "Beta" },
           { id: "c", label: "Gamma", count: 3 },
-          { id: "d", label: "Delta" },
+          { id: "d", label: "Delta", mark: "with text" },
         ]}
         selected={tab}
         onSelect={setTab}
@@ -44,11 +44,16 @@ test("a tab picked from More comes into the line and takes the focus", async () 
   render(<Page />);
   expect(screen.getAllByRole("tab").map((x) => x.textContent)).toEqual(["Alpha", "Beta"]);
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "More" }));
+  // It has the dot of the tab it hides.
+  await user.click(screen.getByRole("button", { name: "More (Delta: with text)" }));
   expect(screen.getByRole("menuitem", { name: "Gamma 3" })).toBeInTheDocument();
-  await user.click(screen.getByRole("menuitem", { name: "Delta" }));
-  expect(screen.getAllByRole("tab").map((x) => x.textContent)).toEqual(["Alpha", "Delta"]);
-  expect(screen.getByRole("tab", { name: "Delta" })).toHaveFocus();
+  await user.click(screen.getByRole("menuitem", { name: /^Delta/ }));
+  expect(screen.getAllByRole("tab").map((x) => x.textContent)).toEqual([
+    "Alpha",
+    "Delta (with text)",
+  ]);
+  expect(screen.getByRole("button", { name: "More" })).toBeVisible();
+  expect(screen.getByRole("tab", { name: /^Delta/ })).toHaveFocus();
   expect(screen.getByRole("tabpanel")).toHaveTextContent("d");
   // The arrow keys go through the tabs in the line.
   await user.keyboard("{ArrowRight}");

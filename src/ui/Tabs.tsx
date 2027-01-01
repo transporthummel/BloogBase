@@ -92,6 +92,9 @@ export function Tabs<T extends string>({
   const inLine = shown ? tabs.filter((x) => shown.includes(x.id)) : tabs;
   const inMenu = shown ? tabs.filter((x) => !shown.includes(x.id)) : [];
 
+  // The "More" button has the dot of what it hides.
+  const marked = inMenu.find((x) => x.mark);
+
   function onKeyDown(e: KeyboardEvent) {
     const at = inLine.findIndex((x) => x.id === selected);
     const next = {
@@ -143,12 +146,13 @@ export function Tabs<T extends string>({
         </div>
         {inMenu.length > 0 && (
           <Menu
-            label={moreLabel}
+            label={marked ? `${moreLabel} (${marked.label}: ${marked.mark})` : moreLabel}
             bare
             className={`${tabClass} border-transparent text-muted hover:text-ink`}
             trigger={
               <>
                 {moreLabel}
+                {marked?.mark && <Mark text={`${marked.label}: ${marked.mark}`} />}
                 <ChevronDown className="size-4" aria-hidden />
               </>
             }
@@ -180,6 +184,7 @@ export function Tabs<T extends string>({
             ))}
             <span className={`${tabClass} border-transparent`}>
               {moreLabel}
+              {tabs.some((x) => x.mark) && <Mark text="" />}
               <span className="size-4" />
             </span>
           </div>
