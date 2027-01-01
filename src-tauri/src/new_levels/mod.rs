@@ -383,6 +383,12 @@ pub fn own_scenes(game: &Game, recipe: &Recipe, files: &Files) -> Option<&'stati
     source_mods::own_scenes(game, recipe, files)
 }
 
+/// Which tables of `insight` say what is in the levels of the source mod
+/// `recipe` runs from `files`; `None` where that isn't known.
+pub fn own_things(game: &Game, recipe: &Recipe, files: &Files) -> Option<&'static str> {
+    source_mods::own_things(game, recipe, files)
+}
+
 /// The load image of the one program `recipe` runs from `files`, and its
 /// patch file; `None` where it runs several.
 fn program(game: &Game, recipe: &Recipe, files: &Files) -> Option<(Vec<u8>, Option<String>)> {

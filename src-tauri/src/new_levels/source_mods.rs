@@ -34,6 +34,9 @@ pub(super) struct SourceMod {
     levels: std::ops::RangeInclusive<u8>,
     /// Its maps that are no levels, where they aren't those of its game.
     scenes: Option<&'static [u8]>,
+    /// The tables that say what is in its levels ("What's inside"): a game's
+    /// or its own.
+    things: Option<&'static str>,
     command: Command,
     /// What starts and ends `level` as asked.
     writes: fn(level: u8, difficulty: LevelDifficulty) -> Writes,
@@ -83,6 +86,7 @@ const MODS: [SourceMod; 6] = [
         // Those it has names for; the maps after them are leftovers.
         levels: 1..=25,
         scenes: None,
+        things: None,
         command: Command::Level,
         writes: atroxian_realm,
     },
@@ -93,6 +97,7 @@ const MODS: [SourceMod; 6] = [
         // It has no texts for later ones.
         levels: 1..=20,
         scenes: None,
+        things: Some("shadowlands"),
         command: Command::LevelAndDifficulty,
         writes: |_, _| shadowlands(),
     },
@@ -104,6 +109,7 @@ const MODS: [SourceMod; 6] = [
         levels: 1..=46,
         // 19, Keen 4's high scores, is Castle Tuberia.
         scenes: Some(&[47]),
+        things: None,
         command: Command::Nothing,
         writes: dreams_gold,
     },
@@ -125,6 +131,7 @@ const MODS: [SourceMod; 6] = [
         levels: 1..=26,
         // 19, Keen 4's high scores, is the Slugidarium.
         scenes: Some(&[21]),
+        things: None,
         command: Command::NoWait,
         writes: foray,
     },
@@ -134,6 +141,8 @@ const MODS: [SourceMod; 6] = [
         menu: None,
         levels: 1..=15,
         scenes: None,
+        // It puts the same in its levels as Keen 5, value by value.
+        things: Some("keen5"),
         command: Command::LevelAndDifficulty,
         writes: |_, _| darkale(),
     },
@@ -144,6 +153,7 @@ const MODS: [SourceMod; 6] = [
         levels: 1..=19,
         // 15, Keen 5's high scores, is Sec Ops 2.
         scenes: Some(&[19]),
+        things: None,
         command: Command::Level,
         writes: station_infiltration,
     },
@@ -394,6 +404,11 @@ fn find(
 /// [`super::own_scenes`]
 pub(super) fn own_scenes(game: &Game, recipe: &Recipe, files: &Files) -> Option<&'static [u8]> {
     find(game, recipe, files, &identify)?.0.scenes
+}
+
+/// [`super::own_things`]
+pub(super) fn own_things(game: &Game, recipe: &Recipe, files: &Files) -> Option<&'static str> {
+    find(game, recipe, files, &identify)?.0.things
 }
 
 /// A level started this way.

@@ -2203,7 +2203,7 @@ export type ThingName = {
 	folder: string,
 };
 
-/**  Empty where they can't be told: a source mod has its own. */
+/**  Empty where they can't be told: most source mods have their own. */
 export type Things = {
 	/**  Keen first, where there's a picture of him. */
 	enemies: Thing[],

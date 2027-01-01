@@ -126,14 +126,34 @@ impl From<Level> for Tiles {
 
 /// What tells the things in a game's levels.
 pub(super) struct Program {
+    /// Which tables are for it: its game's, by the game's id, or a source
+    /// mod's own.
+    pub tables: &'static str,
     /// As patched, and as it was.
     pub image: Option<Vec<u8>>,
     pub original: Option<Vec<u8>>,
     /// Where the map header is in it: of Keen 4-6 if it's a known release,
     /// of Keen Dreams if it's found.
     pub maphead: Option<usize>,
+    /// A source mod's map header and tile properties, from its file.
+    pub head_file: Option<Vec<u8>>,
     /// By number.
     pub levels: BTreeMap<u8, Tiles>,
+}
+
+impl Program {
+    /// What has the tile properties, as patched and as it was, and where the
+    /// map header is in it.
+    pub fn tile_info(&self) -> Option<(&[u8], &[u8], Option<usize>)> {
+        match &self.head_file {
+            Some(file) => Some((file, file, Some(0))),
+            None => Some((
+                self.image.as_deref()?,
+                self.original.as_deref()?,
+                self.maphead,
+            )),
+        }
+    }
 }
 
 /// A level as [`Opened::draw_each`] hands it over, and what it's made of.
@@ -344,14 +364,20 @@ impl Opened {
     }
 
     /// Its program and levels, to tell what is in them; `None` where the
-    /// program is a source mod's, which has numbers of its own.
+    /// program is a source mod's whose numbers aren't known.
     pub fn program(&self) -> Option<Program> {
         let dirs = self.dirs();
         let files = Files(&dirs);
         let run = Run::new(self.game, self.recipe(), &files, self.version);
-        if run.own_program && run.release.is_none() {
-            return None;
-        }
+        let own = run.own_program && run.release.is_none();
+        let tables = match own {
+            true => new_levels::own_things(self.game, self.recipe(), &files)?,
+            false => &self.game.id,
+        };
+        let head_file = || {
+            let ext = self.game.id.trim_start_matches("keen");
+            fs::read(files.find(&format!("MAPHEAD.CK{ext}"))?).ok()
+        };
         let levels = run.maps(self.game, self.recipe(), &files, &dirs);
         let levels = self.without_leftovers(&run, levels);
         let scene = |n| kind_of(self.game, n) == LevelKind::Scene;
@@ -359,6 +385,8 @@ impl Opened {
             !is_blank(self.game, name.as_deref(), tiles) && !scene(*n)
         });
         Some(Program {
+            tables,
+            head_file: own.then(head_file).flatten(),
             levels: levels.map(|(n, (_, tiles))| (n, tiles)).collect(),
             maphead: match self.game.engine {
                 Engine::Dreams => run.dreams_head(&files),
@@ -524,7 +552,7 @@ impl<'a> Keens<'a> {
             return true;
         };
         let spawns = Spawns {
-            known: &known(&self.opened.game.id),
+            known: &known(program.tables),
             patched: program.image.as_deref(),
             original: program.original.as_deref(),
         };

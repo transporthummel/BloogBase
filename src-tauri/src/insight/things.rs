@@ -20,7 +20,7 @@ use crate::db::Db;
 use crate::error::{Error, Result};
 use crate::paths::{free_folder_name, safe_name};
 
-/// Empty where they can't be told: a source mod has its own.
+/// Empty where they can't be told: most source mods have their own.
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Things {
@@ -236,6 +236,14 @@ const KEEN4_ITEMS: &[Kind] = &[
     one("greenGem", 248, &[60]),
     one("wetsuit", 430, &[35]),
 ];
+/// What Return to the Shadowlands has besides Keen 4's, numbered as if it had
+/// all of its sprites ([`Known::gone`]).
+const SHADOWLANDS_ENEMIES: &[Kind] = &[
+    kind("Badoing", 527, [&[36], &[37], &[38]]),
+    kind("Witch Doctor", 531, [&[39], &[40], &[41]]),
+    kind("Stingaru", 541, [&[89], &[106], &[107]]),
+    one("Oracle Janitor", 535, &[33]),
+];
 const KEEN5_ENEMIES: &[Kind] = &[
     kind("Sparky", 366, [&[4], &[5], &[6]]),
     kind("Shikadi Mine", 380, [&[7], &[8], &[9]]),
@@ -341,10 +349,13 @@ const DREAMS_ITEMS: &[Kind] = &[
 
 /// Of a game, what is known about the levels' info plane and tiles.
 pub(super) struct Known {
-    pub enemies: &'static [Kind],
+    pub enemies: Vec<&'static Kind>,
     pub items: &'static [Kind],
     /// The chunk of the first sprite, which the tables count from.
     pub first_sprite: usize,
+    /// The sprite of the game that a source mod built on it lacks: those
+    /// after it are one lower than in the tables.
+    gone: Option<usize>,
     /// How many sprites there are; the demos have fewer, numbered
     /// otherwise.
     pub sprites: usize,
@@ -355,6 +366,14 @@ pub(super) struct Known {
     points: &'static [u16],
     /// The items those points are for, in order.
     point_items: &'static [&'static str],
+}
+
+impl Known {
+    /// Where sprite `n` of the tables is among those of the graphics file.
+    pub fn index(&self, n: usize) -> Option<usize> {
+        let gone = self.gone.is_some_and(|gone| n > gone);
+        n.checked_sub(self.first_sprite + usize::from(gone))
+    }
 }
 
 const POINTS: [&str; 6] = [
@@ -399,26 +418,30 @@ pub(super) fn by_value(kinds: impl Iterator<Item = &'static Kind>) -> ByValue {
     by_value
 }
 
-pub(super) fn known(game: &str) -> Known {
-    let vorticons = |enemies, list| Known {
-        enemies,
+/// `tables`: as [`Program::tables`].
+pub(super) fn known(tables: &str) -> Known {
+    let vorticons = |enemies: &'static [Kind], list| Known {
+        enemies: enemies.iter().collect(),
         items: &[],
         first_sprite: 0,
+        gone: None,
         sprites: 0,
         list,
         points: VORTICONS_POINTS,
         point_items: VORTICONS_POINT_ITEMS,
     };
-    let galaxy = |enemies, items, [first_sprite, sprites]: [usize; 2], list| Known {
-        enemies,
-        items,
-        first_sprite,
-        sprites,
-        list,
-        points: GALAXY_POINTS,
-        point_items: GALAXY_POINT_ITEMS,
-    };
-    match game {
+    let galaxy =
+        |enemies: &'static [Kind], items, [first_sprite, sprites]: [usize; 2], list| Known {
+            enemies: enemies.iter().collect(),
+            items,
+            first_sprite,
+            gone: None,
+            sprites,
+            list,
+            points: GALAXY_POINTS,
+            point_items: GALAXY_POINT_ITEMS,
+        };
+    match tables {
         "keen1" => vorticons(KEEN1_ENEMIES, (0x1709, [0x1656, 0x1661])),
         "keen2" => vorticons(KEEN2_ENEMIES, (0x3BE2, [0x3B5E, 0x3B68])),
         "keen3" => vorticons(KEEN3_ENEMIES, (0x3BFA, [0x3ADF, 0x3AE9])),
@@ -428,6 +451,12 @@ pub(super) fn known(game: &str) -> Known {
             [124, 397],
             (0xEE85, [0x64, 0x90]),
         ),
+        "shadowlands" => Known {
+            enemies: KEEN4_ENEMIES.iter().chain(SHADOWLANDS_ENEMIES).collect(),
+            sprites: 431,
+            gone: Some(241),
+            ..known("keen4")
+        },
         "keen5" => galaxy(
             KEEN5_ENEMIES,
             KEEN5_ITEMS,
@@ -465,7 +494,7 @@ impl Spawns<'_> {
     /// now, the original's value for it: mods may have it become something
     /// else. `others`: values that aren't enemies or items.
     pub fn originals(&self, others: impl Iterator<Item = u16>) -> BTreeMap<u16, u16> {
-        let kinds = self.known.enemies.iter().chain(self.known.items);
+        let kinds = self.known.enemies.iter().copied().chain(self.known.items);
         let mut values: Vec<u16> = kinds.flat_map(|k| k.values.concat()).collect();
         values.extend(others);
         let documented = self.documented();
@@ -738,31 +767,31 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
         return Ok(Things::default());
     };
     let game = opened.game;
-    let known = known(&game.id);
+    let known = known(program.tables);
     let (patched, original) = (program.image.as_deref(), program.original.as_deref());
     let spawns = Spawns {
         known: &known,
         patched,
         original,
     };
-    let (tile_items, next_tiles, points) = match (patched, original) {
-        (Some(p), Some(o)) => match game.engine {
-            Engine::Dreams => (BTreeMap::new(), BTreeMap::new(), points(&known, o, p)),
-            engine => (
-                tile_items(&game.id, engine, p, o, program.maphead),
-                next_tiles(&game.id, engine, p, o, program.maphead),
-                points(&known, o, p),
-            ),
-        },
-        _ => Default::default(),
+    let (tile_items, next_tiles) = match (program.tile_info(), game.engine) {
+        (None, _) | (_, Engine::Dreams) => Default::default(),
+        (Some((p, o, maphead)), engine) => (
+            tile_items(&game.id, engine, p, o, maphead),
+            next_tiles(&game.id, engine, p, o, maphead),
+        ),
+    };
+    let points = match (patched, original) {
+        (Some(p), Some(o)) => points(&known, o, p),
+        _ => BTreeMap::new(),
     };
     let (tile_plane, info_plane) = match game.engine {
         Engine::Vorticons => (0, 1),
         _ => (1, 2),
     };
 
-    let by_value = by_value(known.enemies.iter().chain(known.items));
-    let originals = spawns.originals(super::sprites::values(&game.id));
+    let by_value = by_value(known.enemies.iter().copied().chain(known.items));
+    let originals = spawns.originals(super::sprites::values(program.tables));
     // Keen 1-3 mods may have others for each level.
     let mut tiles: BTreeMap<u8, Option<(Tiles, Colors)>> = BTreeMap::new();
     // How many tiles the set has in a row.
@@ -827,7 +856,7 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
     }
     let sprite_of = |n: usize| {
         let (own, colors, _) = graphics.as_ref()?;
-        let n = n.checked_sub(known.first_sprite)?;
+        let n = known.index(n)?;
         if own.sprites.len() < known.sprites {
             return None;
         }
@@ -873,9 +902,8 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
         })
     };
     let other_looks = |id: &'static str| found.range((id, 1)..=(id, u8::MAX)).map(|(&l, _)| l);
-    let of = |kinds: &'static [Kind]| -> Vec<Thing> {
+    let of = |kinds: &mut dyn Iterator<Item = &'static Kind>| -> Vec<Thing> {
         kinds
-            .iter()
             .flat_map(|k| {
                 let others = other_looks(k.id).filter_map(|l| thing(l, None, None));
                 let first = thing((k.id, 0), k.sprite, k.tiles);
@@ -883,7 +911,7 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             })
             .collect()
     };
-    let mut items = of(known.items);
+    let mut items = of(&mut known.items.iter());
     let more = POINTS.iter().chain(&TILE_ITEMS);
     let more = more.filter(|id| known.items.iter().all(|k| k.id != **id));
     items.extend(
@@ -891,7 +919,7 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             .filter_map(|look| thing(look, None, None)),
     );
     let sprites = graphics.as_ref().map(|(own, _, _)| own.sprites.len());
-    let keen = sprite_of(super::sprites::keen(&game.id));
+    let keen = sprite_of(super::sprites::keen(program.tables));
     let keen = keen.and_then(|(image, colors)| data_url(image, colors));
     let keen = keen.map(|image| Thing {
         id: "Commander Keen".into(),
@@ -901,7 +929,10 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
         levels: Vec::new(),
     });
     Ok(Things {
-        enemies: keen.into_iter().chain(of(known.enemies)).collect(),
+        enemies: keen
+            .into_iter()
+            .chain(of(&mut known.enemies.iter().copied()))
+            .collect(),
         items,
         sprites: sprites.is_some_and(|n| n >= known.sprites),
     })
@@ -1444,14 +1475,29 @@ mod tests {
         assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 2);
     }
 
+    #[test]
+    fn sprites_after_the_one_a_source_mod_lacks_are_one_lower() {
+        let index = |tables| [130, 240, 242, 520].map(|n| known(tables).index(n));
+        assert_eq!(index("keen4"), [6, 116, 118, 396].map(Some));
+        assert_eq!(index("shadowlands"), [6, 116, 117, 395].map(Some));
+        assert_eq!(known("keen4").index(5), None);
+    }
+
     /// Every value of the info plane is one thing only.
     #[test]
     fn values_stand_for_one_thing() {
         for game in [
-            "keen1", "keen2", "keen3", "keen4", "keen5", "keen6", "kdreams",
+            "keen1",
+            "keen2",
+            "keen3",
+            "keen4",
+            "keen5",
+            "keen6",
+            "kdreams",
+            "shadowlands",
         ] {
             let known = known(game);
-            let kinds = known.enemies.iter().chain(known.items);
+            let kinds = known.enemies.iter().copied().chain(known.items);
             let mut values: Vec<u16> = kinds.flat_map(|k| k.values.concat()).collect();
             let count = values.len();
             values.sort();

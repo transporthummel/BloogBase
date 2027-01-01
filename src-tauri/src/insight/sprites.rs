@@ -177,6 +177,17 @@ const KEEN4_PLACES: &[Place] = &[
     // Princess Lindsey
     place(&[6], 329, [0, -256], 0),
 ];
+/// What Return to the Shadowlands v1.8 has besides Keen 4's, measured alike.
+const SHADOWLANDS_PLACES: &[Place] = &[
+    // Badoing, hidden
+    place(&[36, 37, 38], 521, [0, 0], 0),
+    // Witch Doctor
+    place(&[39, 40, 41], 531, [0, -256], 0),
+    // Oracle Janitor
+    place(&[33], 535, [0, -369], 0),
+    // Stingaru
+    place(&[89, 106, 107], 555, [0, -240], 0),
+];
 const KEEN5_PLACES: &[Place] = &[
     // Keen
     place(&[1], 108, [0, -241], 1),
@@ -333,28 +344,33 @@ const DREAMS_PLACES: &[Place] = &[
     place(&[61], 359, [0, -1408], 0),
 ];
 
-fn places(game: &str) -> &'static [Place] {
-    match game {
+/// `tables`: as [`Program::tables`].
+fn places(tables: &str) -> impl Iterator<Item = &'static Place> {
+    let places = match tables {
         "keen1" => KEEN1_PLACES,
         "keen2" => KEEN2_PLACES,
         "keen3" => KEEN3_PLACES,
-        "keen4" => KEEN4_PLACES,
+        "keen4" | "shadowlands" => KEEN4_PLACES,
         "keen5" => KEEN5_PLACES,
         "keen6" => KEEN6_PLACES,
         _ => DREAMS_PLACES,
-    }
+    };
+    let more = match tables {
+        "shadowlands" => SHADOWLANDS_PLACES,
+        _ => &[],
+    };
+    places.iter().chain(more)
 }
 
 /// The sprite Keen starts the levels with, as `things.rs` numbers them.
-pub(super) fn keen(game: &str) -> usize {
+pub(super) fn keen(tables: &str) -> usize {
     // The first in each list.
-    places(game)[0].sprite
+    places(tables).next().map_or(0, |p| p.sprite)
 }
 
-/// The values of the info plane that stand for something in `game`, items
-/// aside.
-pub(super) fn values(game: &str) -> impl Iterator<Item = u16> {
-    places(game).iter().flat_map(|p| p.values).copied()
+/// The values of the info plane that stand for something, items aside.
+pub(super) fn values(tables: &str) -> impl Iterator<Item = u16> {
+    places(tables).flat_map(|p| p.values).copied()
 }
 
 /// How a tile is in front of sprites.
@@ -386,10 +402,10 @@ const KEEN3_ON_MAP: Place = place(&[255], 0x23, [0, 0], 0);
 const MESSIE: Place = place(&[0x2000], 0x82, [0, 0], 0);
 
 /// How an item is put in the level: where its tile is, but for two.
-fn item_place(game: &str, value: u16, sprite: usize) -> Place {
-    match (game, value) {
+fn item_place(tables: &str, value: u16, sprite: usize) -> Place {
+    match (tables, value) {
         // wetsuit
-        ("keen4", 35) => place(&[], sprite, [0, -256], 0),
+        ("keen4" | "shadowlands", 35) => place(&[], sprite, [0, -256], 0),
         // flower pot
         ("kdreams", 30) => place(&[], sprite, [0, -128], 2),
         _ => place(&[], sprite, [0, 0], 2),
@@ -419,12 +435,12 @@ pub(super) struct LevelSprites {
 
 impl LevelSprites {
     /// `None` where it can't be told what is in the levels or there are no
-    /// known sprites: a source mod has its own, the demos number them
+    /// known sprites: most source mods have their own, the demos number them
     /// otherwise.
     pub fn new(opened: &Opened) -> Option<LevelSprites> {
         let game = opened.game;
         let program = opened.program()?;
-        let known = known(&game.id);
+        let known = known(program.tables);
         let (graphics, _) = opened
             .own_graphics()
             .inspect_err(|e| tracing::info!("no sprites: {e}"))
@@ -432,13 +448,13 @@ impl LevelSprites {
         if graphics.sprites.len() < known.sprites {
             return None;
         }
-        let behaviors = match (&program.image, &program.original) {
-            (Some(p), Some(o)) => tile_behaviors(&game.id, game.engine, p, o, program.maphead),
-            _ => Vec::new(),
-        };
+        let behaviors = program
+            .tile_info()
+            .map(|(p, o, maphead)| tile_behaviors(&game.id, game.engine, p, o, maphead))
+            .unwrap_or_default();
         Some(LevelSprites {
             game,
-            enemies: by_value(known.enemies.iter()),
+            enemies: by_value(known.enemies.iter().copied()),
             items: by_value(known.items.iter()),
             known,
             program,
@@ -459,13 +475,12 @@ impl LevelSprites {
         if vorticons && kind == LevelKind::WorldMap {
             return self.on_early_world_map(info, map.width.into());
         }
-        let others = places(&self.game.id);
         let spawns = Spawns {
             known: &self.known,
             patched: self.program.image.as_deref(),
             original: self.program.original.as_deref(),
         };
-        let originals = spawns.originals(values(&self.game.id));
+        let originals = spawns.originals(values(self.program.tables));
         let mut there = Vec::new();
         for (at, value) in info.iter().enumerate() {
             let Some(&value) = originals.get(value) else {
@@ -476,13 +491,13 @@ impl LevelSprites {
             {
                 there.push(There {
                     at,
-                    place: item_place(&self.game.id, value, sprite),
+                    place: item_place(self.program.tables, value, sprite),
                     from,
                     item: true,
                 });
             }
             let from = self.enemies.get(&value).map_or(0, |&(_, from)| from);
-            let here = others.iter().filter(|p| p.values.contains(&value));
+            let here = places(self.program.tables).filter(|p| p.values.contains(&value));
             there.extend(here.map(|&place| There {
                 at,
                 place,
@@ -558,7 +573,7 @@ impl LevelSprites {
         let (width, height) = (usize::from(map.width), usize::from(map.height));
         let draw = |image: &mut Image, there: &[There]| {
             for There { at, place, .. } in there {
-                let sprite = place.sprite.checked_sub(self.known.first_sprite);
+                let sprite = self.known.index(place.sprite);
                 let Some(sprite) = sprite.and_then(|s| first_visible(&self.graphics.sprites, s))
                 else {
                     continue;
@@ -613,10 +628,17 @@ mod tests {
     #[test]
     fn every_enemy_has_a_place() {
         for id in [
-            "keen1", "keen2", "keen3", "keen4", "keen5", "keen6", "kdreams",
+            "keen1",
+            "keen2",
+            "keen3",
+            "keen4",
+            "keen5",
+            "keen6",
+            "kdreams",
+            "shadowlands",
         ] {
-            let enemies = by_value(known(id).enemies.iter());
-            let placed: Vec<u16> = places(id).iter().flat_map(|p| p.values).copied().collect();
+            let enemies = by_value(known(id).enemies.iter().copied());
+            let placed: Vec<u16> = places(id).flat_map(|p| p.values).copied().collect();
             let without: Vec<&str> = enemies
                 .iter()
                 .filter(|(v, _)| !placed.contains(v))
@@ -677,10 +699,12 @@ mod tests {
         origins[315 - known.first_sprite] = (32, 0);
         let found = LevelSprites {
             game: game("keen4").unwrap(),
-            enemies: by_value(known.enemies.iter()),
+            enemies: by_value(known.enemies.iter().copied()),
             items: by_value(known.items.iter()),
             known,
             program: Program {
+                tables: "keen4",
+                head_file: None,
                 image: None,
                 original: None,
                 maphead: None,

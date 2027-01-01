@@ -245,8 +245,9 @@ are the sounds and pieces of music, how many are the mod's own and how many
 there are; `None` where they can't be read: as of 2026-12-28 Operation Station
 Infiltration and Keen Dreams Gold Edition. Then come the
 enemies and items there are, and how many of them have no picture. None at all
-means they can't be told: source mods number them their own way, and some
-patches bring all enemies anew. The demos number their sprites otherwise and
+means they can't be told: source mods number them their own way (those that
+are known name their tables in `new_levels/source_mods.rs`), and some patches
+bring all enemies anew. The demos number their sprites otherwise and
 have no pictures.
 
 The patches of `src-tauri/catalog/known-patches.json` a mod makes are named
