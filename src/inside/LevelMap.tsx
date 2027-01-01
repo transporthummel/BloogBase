@@ -95,10 +95,11 @@ export function LevelMap({
   return (
     <div className="select-text">
       <Dialog fill closeButton title={name} onClose={onClose}>
-        {levels.some((l) => l.entry) && (
-          // Holds its place in levels without one, so the arrows stay put.
-          <p className="min-h-5 text-sm text-muted">{level.entry}</p>
-        )}
+        <p className="-mt-3 text-sm text-muted">
+          {[level.entry, t("inside.size", { width: level.width, height: level.height })]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
         <Pannable
           label={name}
           level={level.number}

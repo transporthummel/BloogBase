@@ -369,6 +369,9 @@ test("a level's map opens only when it's picked", async () => {
   await userEvent.click(card);
   const dialog = screen.getByRole("dialog", { name: "The Attic" });
   const map = await within(dialog).findByRole("img", { name: "The Attic" });
+  // Its size only here; the list has no room for it.
+  expect(within(dialog).getByText("Keen climbs up · 40 × 30 tiles")).toBeVisible();
+  expect(screen.getAllByText(/40 × 30/)).toHaveLength(1);
   expect(map).toHaveAttribute("src", "data:image/png;base64,x");
   expect(commands.insightMap).toHaveBeenCalledWith(profile.id, null, 1, "normal");
   expect(within(dialog).getByRole("group", { name: "The Attic" })).toHaveFocus();

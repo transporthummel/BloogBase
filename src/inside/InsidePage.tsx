@@ -338,6 +338,12 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-2">
         {levels.map((l, i) => {
           const kept = l.change === "same";
+          const facts = [
+            l.name !== null && l.kind === "worldMap" && t("inside.worldMap"),
+            l.name !== null && l.kind === "scene" && !l.playable && t("inside.scene"),
+            kept && t("inside.same"),
+            l.offMap && t("inside.offMap"),
+          ].filter(Boolean);
           return (
             <li
               key={l.number}
@@ -347,10 +353,10 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
                 type="button"
                 aria-haspopup="dialog"
                 onClick={() => setOpen(i)}
-                className="flex min-w-0 flex-1 items-start gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-surface-raised"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-surface-raised"
               >
                 <span
-                  className="w-6 shrink-0 pt-1 text-right font-pixel text-[0.6rem] text-muted"
+                  className="w-6 shrink-0 text-right font-pixel text-[0.6rem] text-muted"
                   aria-hidden
                 >
                   {l.number}
@@ -372,17 +378,9 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
                     {title(l)}
                   </span>
                   {l.entry && <span className="text-sm text-muted">{l.entry}</span>}
-                  <span className="text-xs text-muted">
-                    {[
-                      l.name !== null && l.kind === "worldMap" && t("inside.worldMap"),
-                      l.name !== null && l.kind === "scene" && !l.playable && t("inside.scene"),
-                      t("inside.size", { width: l.width, height: l.height }),
-                      kept && t("inside.same"),
-                      l.offMap && t("inside.offMap"),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
+                  {facts.length > 0 && (
+                    <span className="text-xs text-muted">{facts.join(" · ")}</span>
+                  )}
                   {mixed && (l.change === "new" || l.change === "changed") && (
                     <span className="mt-1 justify-self-start">
                       <Badge>{t(l.change === "new" ? "inside.new" : "inside.changed")}</Badge>
