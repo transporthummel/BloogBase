@@ -666,8 +666,15 @@ test("music and sounds to listen to, the mod's own first", async () => {
   expect(rows[0]).toHaveTextContent(/Piece 2.*new.*2:05/);
   expect(rows[1]).toHaveTextContent(/Shadowlands.*0:21/);
   expect(rows[1]).not.toHaveTextContent("new");
+  vi.mocked(commands.insightSound).mockReturnValueOnce(new Promise(() => {}));
   await userEvent.click(screen.getByRole("button", { name: "Play: Shadowlands" }));
   expect(commands.insightSound).toHaveBeenLastCalledWith(profile.id, null, "music", 1);
+
+  // It stays in reach while the page scrolls.
+  const bar = screen.getByRole("region", { name: "Now playing" });
+  expect(bar).toHaveTextContent(/Shadowlands.*0:21/);
+  await userEvent.click(within(bar).getByRole("button", { name: "Stop the music" }));
+  expect(screen.queryByRole("region", { name: "Now playing" })).toBeNull();
 
   // Open from the start, as one is the mod's own. The AdLib card doesn't play
   // it, the PC speaker does.

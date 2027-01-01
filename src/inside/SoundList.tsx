@@ -1,6 +1,6 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { TFunction } from "i18next";
-import { LoaderCircle, Pause, Play } from "lucide-react";
+import { LoaderCircle, Pause, Play, X } from "lucide-react";
 import { useEffect, useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -16,7 +16,9 @@ import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
 import { useProfiles } from "../library/queries";
 import { formatDuration } from "../profile/captures";
+import { PageFooter } from "../shell/PageFooter";
 import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
 import { Disclosure } from "../ui/Disclosure";
 import { Notice } from "../ui/Notice";
 import { pieceTitle, soundFileName, soundTitle } from "./exportSounds";
@@ -71,8 +73,10 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
     list.some((l) => l.own) && list.some((l) => !l.own);
   // Folded only where a mod has none of its own.
   const open = !profile.modId || soundList.some((s) => s.own);
+  const song = musicList.find((piece) => player.current === `music ${piece.number}`);
   return (
     <>
+      {song && <NowPlaying title={pieceTitle(t, song)} seconds={song.seconds} player={player} />}
       {!!player.error && <Notice tone="error">{errorMessage(t, player.error)}</Notice>}
       {musicList.length > 0 && (
         <ul className="grid gap-2" aria-label={t("settings.music")}>
@@ -142,6 +146,9 @@ function levelsOf(t: TFunction, { levels }: Piece) {
     .join(" · ");
 }
 
+const playClass =
+  "flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-raised shadow-key transition hover:border-muted active:translate-y-px active:shadow-key-down active:duration-0";
+
 function MusicRow({
   piece,
   marked,
@@ -165,7 +172,7 @@ function MusicRow({
         type="button"
         aria-label={t(playing ? "inside.pauseSound" : "inside.playSound", { name: title })}
         onClick={() => (current && !player.loading ? player.toggle() : onPlay())}
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-raised shadow-key transition hover:border-muted active:translate-y-px active:shadow-key-down active:duration-0"
+        className={playClass}
       >
         <Icon
           className={`size-4 ${Icon === LoaderCircle ? "animate-spin motion-reduce:animate-none" : ""}`}
@@ -196,6 +203,59 @@ function MusicRow({
         {formatDuration(piece.seconds)}
       </span>
     </li>
+  );
+}
+
+/**
+ * The music playing, at the bottom of the window: it goes on and on, and its
+ * row may be far out of sight.
+ */
+function NowPlaying({
+  title,
+  seconds,
+  player,
+}: {
+  title: string;
+  seconds: number;
+  player: SoundPlayer;
+}) {
+  const { t } = useTranslation();
+  const Icon = player.loading ? LoaderCircle : player.playing ? Pause : Play;
+  return (
+    <PageFooter>
+      <section aria-label={t("inside.nowPlaying")} className="border-t border-border bg-surface">
+        {/* Lined up with the page content above. */}
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-6 py-2 xl:px-8">
+          <button
+            type="button"
+            aria-label={t(player.playing ? "inside.pauseSound" : "inside.playSound", {
+              name: title,
+            })}
+            disabled={player.loading}
+            onClick={() => player.toggle()}
+            className={playClass}
+          >
+            <Icon
+              className={`size-4 ${player.loading ? "animate-spin motion-reduce:animate-none" : ""}`}
+              aria-hidden
+            />
+          </button>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</span>
+          <span className="text-sm text-muted tabular-nums">
+            {formatDuration(Math.floor(player.time))} / {formatDuration(seconds)}
+          </span>
+          <Button
+            variant="ghost"
+            className="px-2!"
+            aria-label={t("inside.stopMusic")}
+            title={t("inside.stopMusic")}
+            onClick={() => player.stop()}
+          >
+            <X className="size-4" aria-hidden />
+          </Button>
+        </div>
+      </section>
+    </PageFooter>
   );
 }
 

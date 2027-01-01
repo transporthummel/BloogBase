@@ -819,6 +819,8 @@
     "exportedSounds_other": "Exported {{count}} files to:",
     "playSound": "Play: {{name}}",
     "pauseSound": "Pause: {{name}}",
+    "nowPlaying": "Now playing",
+    "stopMusic": "Stop the music",
     "silent": "Nothing to hear with this choice.",
     "soundsSame": "all from the game",
     "soundsAllOwn": "all the mod's own",

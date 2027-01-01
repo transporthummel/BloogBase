@@ -819,6 +819,8 @@
     "exportedSounds_other": "{{count}} Dateien exportiert nach:",
     "playSound": "Abspielen: {{name}}",
     "pauseSound": "Anhalten: {{name}}",
+    "nowPlaying": "Läuft gerade",
+    "stopMusic": "Musik beenden",
     "silent": "Mit dieser Auswahl ist nichts zu hören.",
     "soundsSame": "alle aus dem Spiel",
     "soundsAllOwn": "alle von der Mod",
