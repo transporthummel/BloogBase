@@ -109,7 +109,7 @@ const MODS: [SourceMod; 6] = [
         levels: 1..=46,
         // 19, Keen 4's high scores, is Castle Tuberia.
         scenes: Some(&[47]),
-        things: None,
+        things: Some("gold"),
         command: Command::Nothing,
         writes: dreams_gold,
     },

@@ -63,6 +63,8 @@ pub struct Places {
 /// An enemy or item the level editor puts in the info plane.
 pub(super) struct Kind {
     pub id: &'static str,
+    /// As [`Thing::look`]: another one of a mod's with the same `id`.
+    look: u8,
     /// The sprite to show, by its number in the release most mods are for.
     pub sprite: Option<usize>,
     /// The values that stand for it on every difficulty, from normal on and
@@ -88,6 +90,7 @@ struct Cutout {
 const fn kind(id: &'static str, sprite: usize, values: [&'static [u16]; 3]) -> Kind {
     Kind {
         id,
+        look: 0,
         sprite: Some(sprite),
         values,
         tiles: None,
@@ -97,6 +100,15 @@ const fn kind(id: &'static str, sprite: usize, values: [&'static [u16]; 3]) -> K
 /// One that is the same on every difficulty, as all in Keen 1-3.
 const fn one(id: &'static str, sprite: usize, values: &'static [u16]) -> Kind {
     kind(id, sprite, [values, &[], &[]])
+}
+
+/// What another one of the same `id` looks like in the levels at night of
+/// Keen Dreams Gold Edition.
+const fn at_night(id: &'static str, sprite: usize, values: &'static [u16]) -> Kind {
+    Kind {
+        look: 1,
+        ..one(id, sprite, values)
+    }
 }
 
 /// One in Keen 1-3 that is shown with the tiles around it.
@@ -177,6 +189,7 @@ const KEEN3_ENEMIES: &[Kind] = &[
     // One that shoots to the side; it has no sprite.
     Kind {
         id: "gun",
+        look: 0,
         sprite: None,
         values: [&[14, 15], &[], &[]],
         tiles: Some(Cutout {
@@ -189,6 +202,7 @@ const KEEN3_ENEMIES: &[Kind] = &[
     },
     Kind {
         id: "Mangling Machine",
+        look: 0,
         sprite: None,
         // Its left foot; its hands and the other foot count for it.
         values: [&[17], &[], &[]],
@@ -368,6 +382,7 @@ const FORAY_ITEMS: &[Kind] = &[
     // Two tiles, which the game counts.
     Kind {
         id: SLUG_SODA,
+        look: 0,
         sprite: None,
         values: [&[], &[], &[]],
         tiles: None,
@@ -486,6 +501,82 @@ const DREAMS_ITEMS: &[Kind] = &[
     one("flowerPot", 190, &[30]),
     one("boobusBomb", 192, &[31]),
     one("key", 197, &[32]),
+];
+
+/// What a value from level 23 on, at night, stands for in Keen Dreams Gold
+/// Edition is listed this much higher, where it's something else there.
+const NIGHT: u16 = 1000;
+/// From the source of Keen Dreams Gold Edition and what its program does
+/// with each value; the creatures are named as in its source and its list of
+/// changes. See [`meaning`] for the values over 1000.
+const GOLD_ENEMIES: &[Kind] = &[
+    one("Broccolash", 382, &[41]),
+    one("Tomatooth", 401, &[42]),
+    one("Carrot Courier", 409, &[43]),
+    one("Asparagusto", 420, &[45]),
+    one("Sour Grape", 429, &[46]),
+    one("Tater Trooper", 433, &[47]),
+    one("Frenchy", 465, &[49]),
+    one("Melon Lips", 480, &[50, 51, 52, 53]),
+    one("Cantaloupe Lips", 496, &[1050, 1051, 1052, 1053]),
+    one("Squasher", 512, &[57]),
+    at_night("Squasher", 521, &[1057]),
+    one("Apel", 530, &[58]),
+    one("Pea Pod", 543, &[59]),
+    one("Pea Brain", 554, &[60]),
+    one("Celery", 619, &[62]),
+    one("Mushroom", 625, &[55]),
+    one("Brussels Sprout", 627, &[56]),
+    one("Turnip", 631, &[38]),
+    one("Cauliflower", 633, &[39]),
+    one("Rhubarb", 638, &[40]),
+    one("Parsnip", 644, &[37]),
+    one("Horseradish", 653, &[36]),
+    one("Pumpkin", 654, &[44]),
+    one("Eggplant", 657, &[34]),
+    one("Pear", 662, &[1698]),
+    one("Beet", 666, &[1712]),
+    one("Bean Seed", 668, &[1036]),
+    one("Baberry", 675, &[1037]),
+    one("Kumquat", 678, &[1055]),
+    one("Colonel Corn", 681, &[1038]),
+    one("Mosquito", 699, &[1039]),
+    one("Gargoyle", 689, &[1651]),
+    one("Guard Robot", 706, &[1054]),
+    one("Steel Cart", 724, &[1056]),
+    one("Dream Machine", 688, &[54]),
+    one("Boobus Tuber", 563, &[61]),
+    one("Mortimer McMire", 726, &[35]),
+    one("Vorticon", 712, &[68]),
+    one("Snake", 718, &[2006]),
+    one("Dave", 719, &[2008]),
+    one("Rover", 721, &[759, 2026]),
+    one("Pink Owl", 709, &[760]),
+    one("Kid", 723, &[1062]),
+];
+const GOLD_ITEMS: &[Kind] = &[
+    one("points100", 267, &[21]),
+    at_night("points100", 283, &[1021]),
+    one("points200", 269, &[22]),
+    at_night("points200", 285, &[1022]),
+    one("points500", 271, &[23]),
+    at_night("points500", 287, &[1023]),
+    one("points1000", 273, &[24]),
+    at_night("points1000", 289, &[1024]),
+    one("points2000", 275, &[25]),
+    at_night("points2000", 291, &[1025]),
+    one("points5000", 277, &[26]),
+    at_night("points5000", 293, &[1026]),
+    one("extraLife", 279, &[27]),
+    at_night("extraLife", 295, &[1027]),
+    one("Magic Eyeball", 299, &[28]),
+    one("flowerPower", 239, &[29]),
+    one("flowerPot", 308, &[30]),
+    one("Vorticon Hyperpistol", 245, &[1029]),
+    one("Vorticon Hyperpistol Ammo", 314, &[1030]),
+    one("boobusBomb", 318, &[31, 1067]),
+    one("key", 327, &[32]),
+    one("Tuberian Royal Keycard", 891, &[67]),
 ];
 
 /// Of a game, what is known about the levels' info plane and tiles.
@@ -612,6 +703,7 @@ pub(super) fn known(tables: &str) -> Known {
             (0xF4C6, [0x146, 0x170]),
         ),
         "foray" => galaxy(FORAY_ENEMIES, FORAY_ITEMS, [103, 706], known("keen4").list),
+        "gold" => galaxy(GOLD_ENEMIES, GOLD_ITEMS, [94, 799], known("keen4").list),
         "infiltration" => Known {
             enemies: KEEN5_ENEMIES.iter().chain(INFILTRATION_ENEMIES).collect(),
             sprites: 436,
@@ -920,11 +1012,25 @@ pub(super) fn has_things(game: &Game, level: u8) -> bool {
     game.engine != Engine::Vorticons || kind_of(game, level) != LevelKind::WorldMap
 }
 
-/// Whether what `value` of the info plane stands for is there when level `n`
-/// starts. Foray in the Forest's first level shows the plushies that were
-/// found in the others.
-pub(super) fn is_there(tables: &str, n: u8, value: u16) -> bool {
-    !(tables == "foray" && n == 1 && (82..=87).contains(&value))
+/// The value the tables list what `value` of the info plane stands for in
+/// level `n` under; `None` where nothing is there when the level starts.
+/// Foray in the Forest's first level shows the plushies that were found in
+/// the others. Keen Dreams Gold Edition has other things in the levels at
+/// night, and some of the values depend on the level.
+pub(super) fn meaning(tables: &str, n: u8, value: u16) -> Option<u16> {
+    let night = (23..=46).contains(&n);
+    match (tables, value) {
+        ("foray", 82..=87) if n == 1 => None,
+        ("gold", 35) if n != 21 => None,
+        // a metal door
+        ("gold", 61) if n == 18 => Some(2061),
+        // guests from other games
+        ("gold", 65) => matches!(n, 6 | 8 | 26).then_some(2000 + u16::from(n)),
+        ("gold", 760) if !matches!(n, 22 | 46) => None,
+        ("gold", 651 | 698 | 712) => night.then_some(value + NIGHT),
+        ("gold", 21..=27 | 29 | 30 | 36..=39 | 50..=57 | 62 | 67) if night => Some(value + NIGHT),
+        _ => Some(value),
+    }
 }
 
 /// The enemies and items of the profile's game or mod.
@@ -942,7 +1048,9 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
         original,
     };
     let (tile_items, next_tiles) = match (program.tile_info(), game.engine) {
+        // Keen Dreams has no tiles that are items.
         (None, _) | (_, Engine::Dreams) => Default::default(),
+        _ if program.tables == "gold" => Default::default(),
         (Some((p, o, maphead)), engine) => (
             tile_items(program.tables, engine, p, o, maphead),
             next_tiles(program.tables, engine, p, o, maphead),
@@ -990,14 +1098,14 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             p.hard += 1;
         };
         for (at, &value) in planes.get(info_plane).into_iter().flatten().enumerate() {
-            let original = originals.get(&value);
-            let original = original.filter(|&&v| is_there(program.tables, level, v));
+            let value = meaning(program.tables, level, value);
+            let original = value.and_then(|v| originals.get(&v));
             if let Some(&(kind, from)) = original.and_then(|v| by_value.get(v)) {
                 if let (Some(cutout), Some(plane)) = (kind.tiles, planes.get(tile_plane)) {
                     let tiles = tiles_around(cutout, plane, map.width.into(), at);
                     around.entry(kind.id).or_default().push((level, tiles));
                 }
-                add((kind.id, 0), from);
+                add((kind.id, kind.look), from);
             }
         }
         for tile in planes.get(tile_plane).into_iter().flatten() {
@@ -1074,8 +1182,13 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
     let of = |kinds: &mut dyn Iterator<Item = &'static Kind>| -> Vec<Thing> {
         kinds
             .flat_map(|k| {
-                let others = other_looks(k.id).filter_map(|l| thing(l, None, None));
-                let first = thing((k.id, 0), k.sprite, k.tiles);
+                let listed = |&(_, look): &(&str, u8)| {
+                    let kinds = known.enemies.iter().copied().chain(known.items);
+                    k.look > 0 || kinds.filter(|o| o.id == k.id).any(|o| o.look == look)
+                };
+                let others = other_looks(k.id).filter(|l| !listed(l));
+                let others = others.filter_map(|l| thing(l, None, None));
+                let first = thing((k.id, k.look), k.sprite, k.tiles);
                 first.into_iter().chain(others).collect::<Vec<_>>()
             })
             .collect()
@@ -1104,7 +1217,7 @@ pub fn things(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<Things
             .collect(),
         items,
         sprites: sprites.is_some_and(|n| n >= known.sprites),
-        own_names: matches!(program.tables, "atroxian" | "foray"),
+        own_names: matches!(program.tables, "atroxian" | "foray" | "gold"),
     })
 }
 
@@ -1501,10 +1614,31 @@ mod tests {
         let expected = [(9, "drop"), (0x5B, "points100"), (0x5C, SLUG_SODA)];
         assert_eq!(items, BTreeMap::from(expected));
 
-        assert!(!is_there("foray", 1, 82));
-        assert!(is_there("foray", 12, 82));
-        assert!(is_there("foray", 1, 81));
-        assert!(is_there("keen5", 1, 82));
+        assert_eq!(meaning("foray", 1, 82), None);
+        assert_eq!(meaning("foray", 12, 82), Some(82));
+        assert_eq!(meaning("foray", 1, 81), Some(81));
+        assert_eq!(meaning("keen5", 1, 82), Some(82));
+    }
+
+    #[test]
+    fn keen_dreams_gold_has_other_things_at_night() {
+        let known = known("gold");
+        let by_value = by_value(known.enemies.iter().copied().chain(known.items));
+        let there = |n, value| {
+            let (kind, _) = by_value.get(&meaning("gold", n, value)?)?;
+            Some((kind.id, kind.look))
+        };
+        assert_eq!(there(22, 36), Some(("Horseradish", 0)));
+        assert_eq!(there(23, 36), Some(("Bean Seed", 0)));
+        assert_eq!(there(22, 21), Some(("points100", 0)));
+        assert_eq!(there(46, 21), Some(("points100", 1)));
+        assert_eq!(there(46, 41), Some(("Broccolash", 0)));
+        assert_eq!(there(21, 35), Some(("Mortimer McMire", 0)));
+        assert_eq!(there(20, 35), None);
+        // A door there.
+        assert_eq!(there(18, 61), None);
+        assert_eq!(there(26, 65), Some(("Rover", 0)));
+        assert_eq!(there(7, 65), None);
     }
 
     #[test]
@@ -1698,6 +1832,7 @@ mod tests {
             "infiltration",
             "atroxian",
             "foray",
+            "gold",
         ] {
             let known = known(game);
             let kinds = known.enemies.iter().copied().chain(known.items);

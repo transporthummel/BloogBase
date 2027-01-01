@@ -10,7 +10,7 @@ use keen_graphics::tiles::{self, Tile, draw_in_front, draw_sprite, masked};
 
 use super::report::{LevelKind, Opened, Program, Tiles, kind_of};
 use super::things::{
-    ByValue, Known, Spawns, by_value, first_visible, is_there, known, tile_behaviors,
+    ByValue, Known, Spawns, by_value, first_visible, known, meaning, tile_behaviors,
 };
 use crate::catalog::{Engine, Game};
 use crate::new_levels::LevelDifficulty;
@@ -27,7 +27,9 @@ struct Place {
     /// Those with a higher one are drawn over the others, those with
     /// [`IN_FRONT`] over every tile too.
     priority: u8,
-    /// The hardest difficulty it's there on.
+    /// The easiest and the hardest difficulty it's there on; its value may
+    /// have it there from a later one on.
+    from: usize,
     last: usize,
     /// Drawn upside down.
     flipped: bool,
@@ -42,6 +44,7 @@ const fn place(values: &'static [u16], sprite: usize, offset: [i32; 2], priority
         sprite,
         offset,
         priority,
+        from: 0,
         last: HARD,
         flipped: false,
     }
@@ -50,6 +53,19 @@ const fn place(values: &'static [u16], sprite: usize, offset: [i32; 2], priority
 /// One that is there up to difficulty `last` only.
 const fn up_to(last: usize, place: Place) -> Place {
     Place { last, ..place }
+}
+
+/// One that is there from `difficulty` on.
+const fn from(difficulty: usize, place: Place) -> Place {
+    Place {
+        from: difficulty,
+        ..place
+    }
+}
+
+/// One that is there on `difficulty` only.
+const fn only(difficulty: usize, place: Place) -> Place {
+    from(difficulty, up_to(difficulty, place))
 }
 
 /// One that is drawn upside down, without the sprite's own way down.
@@ -551,6 +567,121 @@ const DREAMS_PLACES: &[Place] = &[
     place(&[61], 359, [0, -1408], 0),
 ];
 
+/// Measured in the emulator; see [`super::things::meaning`] for the values
+/// over 1000.
+const GOLD_PLACES: &[Place] = &[
+    // Keen
+    place(&[70], 102, [0, -256], 1),
+    place(&[71], 110, [0, -256], 1),
+    // Keen on the world map
+    place(&[575], 356, [0, 0], 1),
+    // doors
+    place(&[33], 348, [0, -256], 0),
+    place(&[2061], 350, [0, -256], 0),
+    // carts
+    place(&[48], 461, [0, -48], 0),
+    place(&[66], 463, [0, -48], 0),
+    place(&[1056], 724, [0, -512], 0),
+    // Broccolash
+    place(&[41], 390, [0, -256], 0),
+    // Tomatooth, a blue one on easy and hard
+    only(0, place(&[42], 406, [0, -128], 0)),
+    only(1, place(&[42], 401, [0, -128], 0)),
+    only(HARD, place(&[42], 406, [0, -128], 0)),
+    // Carrot Courier
+    place(&[43], 414, [0, -256], 0),
+    // Asparagusto
+    place(&[45], 424, [0, 0], 0),
+    // Sour Grape, which looks the other way on easy
+    only(0, place(&[46], 431, [0, 0], 1)),
+    from(1, place(&[46], 429, [0, 0], 1)),
+    // Tater Trooper, Trooperina on easy
+    only(0, place(&[47], 446, [0, -241], 0)),
+    from(1, place(&[47], 433, [0, -241], 0)),
+    // Frenchy
+    place(&[49], 465, [0, -256], 0),
+    // Melon Lips
+    place(&[50], 482, [0, 0], 0),
+    place(&[51], 480, [0, 0], 0),
+    place(&[52], 484, [0, 0], 0),
+    place(&[53], 486, [0, 0], 0),
+    // Cantaloupe Lips
+    place(&[1050], 498, [0, 0], 0),
+    place(&[1051], 496, [0, 0], 0),
+    place(&[1052], 500, [0, 0], 0),
+    place(&[1053], 502, [0, 0], 0),
+    // Squasher
+    place(&[57], 512, [0, -256], 0),
+    place(&[1057], 521, [0, -256], 0),
+    // Apel
+    place(&[58], 530, [0, -256], 0),
+    // Pea Pod
+    place(&[59], 543, [0, -256], 0),
+    // Pea Brain
+    place(&[60], 554, [0, 0], 0),
+    // Boobus Tuber: Bustling Tuberina on easy, in teal on hard
+    only(0, place(&[61], 605, [0, -1408], 0)),
+    only(1, place(&[61], 563, [0, -1408], 0)),
+    only(HARD, place(&[61], 577, [0, -1408], 0)),
+    // Celery
+    place(&[62], 619, [0, -512], 1),
+    // Mushroom
+    place(&[55], 625, [0, 0], 0),
+    // Brussels Sprout
+    place(&[56], 627, [0, -128], 0),
+    // Turnip
+    place(&[38], 631, [0, -288], 0),
+    // Cauliflower
+    place(&[39], 633, [0, -416], 1),
+    // Rhubarb
+    place(&[40], 638, [0, -256], 0),
+    // Parsnip
+    place(&[37], 644, [0, -256], 0),
+    // Horseradish, still in the ground
+    place(&[36], 650, [0, -256], 1),
+    // Pumpkin
+    place(&[44], 654, [0, -241], 1),
+    // Eggplant
+    place(&[34], 657, [0, -256], 0),
+    // Pear
+    place(&[1698], 662, [0, -256], 0),
+    // Beet
+    place(&[1712], 666, [0, -256], 1),
+    // Bean Seed
+    place(&[1036], 668, [0, 0], 0),
+    // Baberry, asleep
+    place(&[1037], 677, [0, 0], 1),
+    // Kumquat
+    place(&[1055], 678, [0, 0], 1),
+    // Colonel Corn
+    place(&[1038], 681, [0, -256], 0),
+    // Mosquito
+    place(&[1039], 699, [0, 0], 0),
+    // Gargoyle
+    place(&[1651], 689, [0, -113], 1),
+    // Guard Robot
+    place(&[1054], 706, [0, 256], 0),
+    // Dream Machine
+    place(&[54], 688, [0, -768], 1),
+    // Mortimer McMire
+    place(&[35], 726, [0, -256], 1),
+    // Vorticon, another on each difficulty
+    only(0, place(&[68], 710, [0, -256], 1)),
+    only(1, place(&[68], 712, [0, -256], 1)),
+    only(HARD, place(&[68], 714, [0, -256], 1)),
+    // Snake
+    place(&[2006], 718, [0, -384], 1),
+    // Dave
+    place(&[2008], 719, [0, -256], 1),
+    // Rover
+    place(&[2026], 716, [0, -256], 1),
+    place(&[759], 721, [0, -256], 1),
+    // Pink Owl
+    place(&[760], 709, [0, -288], 1),
+    // Kid
+    place(&[1062], 723, [0, -256], 1),
+];
+
 /// `tables`: as [`Program::tables`].
 fn places(tables: &str) -> impl Iterator<Item = &'static Place> {
     let places = match tables {
@@ -562,6 +693,7 @@ fn places(tables: &str) -> impl Iterator<Item = &'static Place> {
         "keen6" => KEEN6_PLACES,
         "atroxian" => ATROXIAN_PLACES,
         "foray" => FORAY_PLACES,
+        "gold" => GOLD_PLACES,
         _ => DREAMS_PLACES,
     };
     let more = match tables {
@@ -617,7 +749,7 @@ fn item_place(tables: &str, value: u16, sprite: usize) -> Place {
         // wetsuit
         ("keen4" | "shadowlands", 35) => place(&[], sprite, [0, -256], 0),
         // flower pot
-        ("kdreams", 30) => place(&[], sprite, [0, -128], 2),
+        ("kdreams", 30) | ("gold", 30 | 1030) => place(&[], sprite, [0, -128], 2),
         // lollipop, which gives the same as the candy with the other value
         ("foray", 4) => place(&[], 213, [0, 0], 2),
         // plushie
@@ -706,12 +838,10 @@ impl LevelSprites {
         let originals = spawns.originals(values(self.program.tables));
         let mut there = Vec::new();
         for (at, value) in info.iter().enumerate() {
-            let Some(&value) = originals.get(value) else {
+            let value = meaning(self.program.tables, n, *value);
+            let Some(&value) = value.and_then(|v| originals.get(&v)) else {
                 continue;
             };
-            if !is_there(self.program.tables, n, value) {
-                continue;
-            }
             if let Some(&(kind, from)) = self.items.get(&value)
                 && let Some(sprite) = kind.sprite
             {
@@ -727,7 +857,7 @@ impl LevelSprites {
             there.extend(here.map(|&place| There {
                 at,
                 place,
-                from,
+                from: from.max(place.from),
                 item: false,
             }));
         }
@@ -871,6 +1001,7 @@ mod tests {
             "infiltration",
             "atroxian",
             "foray",
+            "gold",
         ] {
             let enemies = by_value(known(id).enemies.iter().copied());
             let placed: Vec<u16> = places(id).flat_map(|p| p.values).copied().collect();

@@ -394,6 +394,8 @@ impl Opened {
             levels: levels.map(|(n, (_, tiles))| (n, tiles)).collect(),
             maphead: match self.game.engine {
                 Engine::Dreams => run.dreams_head(&files),
+                // Made from Keen Dreams.
+                _ if tables == "gold" => run.dreams_head(&files),
                 _ => run.release.map(|r| r.maphead),
             },
             image: run.image,
@@ -1256,7 +1258,7 @@ fn write_dreams_tables(image: &mut [u8], directives: &[(String, String)], files:
 }
 
 fn dreams_data(files: &Files) -> Option<Vec<u8>> {
-    ["KDREAMS.MAP", "GAMEMAPS.KDR"]
+    ["KDREAMS.MAP", "GAMEMAPS.KDR", "KDGOLD.MAP"]
         .iter()
         .find_map(|n| fs::read(files.find(n)?).ok())
 }
