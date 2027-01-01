@@ -70,8 +70,8 @@ function Groups<T extends { own?: boolean | null }>({
     [t("inside.fromMod"), own],
     [t("inside.fromGame"), list.filter((l) => !l.own)],
   ] as const;
-  return groups.map(([name, items]) => (
-    <div key={name} className="grid gap-2">
+  return groups.map(([name, items], i) => (
+    <div key={name} className={`grid gap-2 ${i > 0 ? "mt-4" : ""}`}>
       <p aria-hidden className="text-sm font-semibold">
         {name}
       </p>
