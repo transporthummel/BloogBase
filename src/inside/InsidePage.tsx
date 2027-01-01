@@ -420,7 +420,7 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
   // Stays for the next level opened.
   const [view, setView] = useState<LevelView>("normal");
   const title = (l: LevelInfo) => levelTitle(t, l);
-  const playing = usePlayLevel(profile, title);
+  const playing = usePlayLevel(profile, title, () => setOpen(null));
   const { thumbnails, drawing } = useThumbnails(profile);
   // Where every one is the mod's own, the summary says so once; like it, this
   // leaves out the scenes.
@@ -518,14 +518,12 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
           view={view}
           onView={setView}
           canPlay={playing.canPlay}
-          onPlay={(l) => {
-            setOpen(null);
-            void playing.play(l, view);
-          }}
+          onPlay={(l) => void playing.play(l, view)}
+          dialogs={playing.dialogs}
           onClose={() => setOpen(null)}
         />
       )}
-      {playing.dialogs}
+      {open === null && playing.dialogs}
     </>
   );
 }

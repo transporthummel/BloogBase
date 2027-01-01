@@ -31,9 +31,14 @@ import { PartShown } from "./part";
  * how: Keen 4-6 and Keen Dreams how hard, as a level pack's new ones start,
  * and as whom, where a mod has several characters; Keen 1 with the pogo or without. Keen 2 and 3 have nothing to ask and start at
  * once. `dialogs` and `blocked` (why none can
- * start) go on the page, `error` with its level.
+ * start) go on the page, `error` with its level. `onLaunch` runs once all is
+ * said, not when the player calls it off.
  */
-export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => string) {
+export function usePlayLevel(
+  profile: Profile,
+  title: (level: LevelInfo) => string,
+  onLaunch: () => void,
+) {
   const { t, i18n } = useTranslation();
   const part = useContext(PartShown);
   const queryClient = useQueryClient();
@@ -67,7 +72,9 @@ export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => stri
   const picked = useRef<LevelStart | null>(null);
   // The first start of a series shows its keys first.
   const gate = useControlsGate(() => {
-    if (picked.current) launch.mutate(picked.current);
+    if (!picked.current) return;
+    onLaunch();
+    launch.mutate(picked.current);
   });
 
   /** Asks how; `shown`: the difficulty the level is looked at on. */

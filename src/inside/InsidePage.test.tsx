@@ -977,10 +977,17 @@ test("a level starts on its own, on the difficulty picked", async () => {
   const fromMap = within(dialog).getByRole("button", { name: "Play level" });
   await waitFor(() => expect(fromMap).toBeEnabled());
   await userEvent.click(fromMap);
-  dialog = await screen.findByRole("dialog", { name: "Border Village" });
-  expect(within(dialog).getByRole("radio", { name: "Easy" })).toBeChecked();
+  expect(await screen.findByRole("radio", { name: "Easy" })).toBeChecked();
+  // Called off, the map is still there.
+  await userEvent.keyboard("{Escape}");
+  expect(screen.queryByRole("radio")).toBeNull();
+  expect(screen.getByRole("dialog", { name: "Border Village" })).toBe(dialog);
+  expect(fromMap).toHaveFocus();
+  await userEvent.click(fromMap);
+  await screen.findByRole("radio", { name: "Easy" });
   await userEvent.keyboard("{Enter}");
   await waitFor(() => started("easy"));
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("a Keen 1 level starts with the pogo or without", async () => {

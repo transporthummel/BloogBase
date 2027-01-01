@@ -61,6 +61,7 @@ export function LevelMap({
   onView,
   onPlay,
   canPlay,
+  dialogs,
   onClose,
 }: {
   profile: Profile;
@@ -72,6 +73,8 @@ export function LevelMap({
   onView: (view: LevelView) => void;
   onPlay: (level: LevelInfo) => void;
   canPlay: boolean;
+  /** What playing asks first, over this one: called off, the level is still there. */
+  dialogs: ReactNode;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -177,6 +180,7 @@ export function LevelMap({
           </div>
         </div>
         <LevelThings profile={profile} level={level.number} view={view} />
+        {dialogs}
       </Dialog>
     </div>
   );
