@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { Ghost } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { commands, type Profile, type Thing, type Things } from "../bindings";
 import { unwrap } from "../ipc";
@@ -15,15 +16,15 @@ export function thingName(t: TFunction, thing: Thing) {
 }
 
 /**
- * "Export characters and items…": the picture of each that has one, in
+ * "Characters and items…": the picture of each that has one, in
  * original size.
  */
-export function useExportThings(profile: Profile, { enemies, items }: Things) {
+export function useExportThings(profile: Profile, things?: Things) {
   const { t, i18n } = useTranslation();
   const variant = useShown(profile);
   const english = i18n.getFixedT("en");
-  const named = (things: Thing[], folder: string) =>
-    things
+  const named = (list: Thing[], folder: string) =>
+    list
       .filter((thing) => thing.image)
       .map((thing) => ({
         id: thing.id,
@@ -33,11 +34,12 @@ export function useExportThings(profile: Profile, { enemies, items }: Things) {
         folder,
       }));
   const files = [
-    ...named(enemies, english("inside.enemies")),
-    ...named(items, english("inside.items")),
+    ...named(things?.enemies ?? [], english("inside.enemies")),
+    ...named(things?.items ?? [], english("inside.items")),
   ];
-  const { button, result } = useExport(profile, {
+  const run = useExport(profile, {
     label: t("inside.exportThings"),
+    icon: <Ghost className="size-4" />,
     write: (dest, folder) => {
       // Not the name of the folder the level pictures go into.
       const own = `${folder} - Characters and items`;
@@ -45,5 +47,5 @@ export function useExportThings(profile: Profile, { enemies, items }: Things) {
     },
     done: ({ files }) => t("inside.exportedThings", { count: files }),
   });
-  return { button: files.length > 0 && button, result };
+  return { ...run, item: files.length > 0 ? run.item : null };
 }

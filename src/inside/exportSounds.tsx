@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { Music } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   commands,
@@ -31,10 +32,11 @@ export const soundTitle = (t: TFunction, { name, number }: SoundInfo) => {
 export const soundFileName = ({ name }: SoundInfo) => (known(name) ? name : null);
 
 /**
- * "Export sounds and music…": every piece of music, and every sound as from
+ * "Sounds and music…": every piece of music, and every sound as from
  * each sound card it is there for, as WAV files.
  */
-export function useExportSounds(profile: Profile, { musicList, soundList }: Sounds) {
+export function useExportSounds(profile: Profile, sounds?: Sounds) {
+  const { musicList = [], soundList = [] } = sounds ?? {};
   const { t, i18n } = useTranslation();
   const variant = useShown(profile);
   const english = i18n.getFixedT("en");
@@ -57,9 +59,10 @@ export function useExportSounds(profile: Profile, { musicList, soundList }: Soun
     ...card("adlib", "AdLib"),
     ...card("speaker", "PC Speaker"),
   ];
-  const { button, result } = useExport(profile, {
+  const run = useExport(profile, {
     // Keen 1-3 have no music.
     label: t(musicList.length > 0 ? "inside.exportSounds" : "inside.exportSoundsOnly"),
+    icon: <Music className="size-4" />,
     write: (dest, folder) => {
       // Not the name of the folder the level pictures go into.
       const own = `${folder} - Sounds and music`;
@@ -67,5 +70,5 @@ export function useExportSounds(profile: Profile, { musicList, soundList }: Soun
     },
     done: ({ files }) => t("inside.exportedSounds", { count: files }),
   });
-  return { button: files.length > 0 && button, result };
+  return { ...run, item: files.length > 0 ? run.item : null };
 }

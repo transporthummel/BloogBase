@@ -93,6 +93,14 @@ function open(
   );
 }
 
+/** Picks an entry of the export menu, once its folder's name is known. */
+async function exportFrom(entry: string, menu = "Export") {
+  await userEvent.click(await screen.findByRole("button", { name: menu }));
+  const item = await screen.findByRole("menuitem", { name: entry });
+  await waitFor(() => expect(item).toBeEnabled());
+  await userEvent.click(item);
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(commands.insightThings).mockResolvedValue({
@@ -265,15 +273,13 @@ test("exports the pictures of all levels into a folder named after the mod", asy
     worlds: true,
     activeVariant: { id: "easy", name: "Easy" } as Profile["activeVariant"],
   });
-  const button = await screen.findByRole("button", { name: "Export level pictures…" });
-  await waitFor(() => expect(button).toBeEnabled());
-  expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Random (Easy, Mine)");
+  expect(await screen.findByRole("heading", { name: "Random (Easy, Mine)" })).toBeVisible();
   // Calling the folder dialog off exports nothing.
   vi.mocked(openDialog).mockResolvedValueOnce(null);
-  await userEvent.click(button);
+  await exportFrom("Level pictures…");
   expect(commands.exportLevelPictures).not.toHaveBeenCalled();
   vi.mocked(openDialog).mockResolvedValueOnce("D:\\Pictures");
-  await userEvent.click(button);
+  await exportFrom("Level pictures…");
   expect(await screen.findByText(/Exported 3 levels to/)).toBeVisible();
   expect(screen.getByText(/can't draw 1 level,/)).toBeVisible();
   vi.mocked(commands.openExportFolder).mockResolvedValue({ status: "ok", data: null });
@@ -359,16 +365,14 @@ test("exports have English names in the German app too", async () => {
         } as unknown as Profile["activeVariant"],
       },
     );
-    const pictures = await screen.findByRole("button", { name: "Levelbilder exportieren…" });
-    await waitFor(() => expect(pictures).toBeEnabled());
-    await userEvent.click(pictures);
+    await exportFrom("Levelbilder…", "Exportieren");
     await screen.findByText(/1 Level exportiert nach/);
     expect(vi.mocked(commands.exportLevelPictures).mock.calls[0].slice(2)).toEqual([
       [{ number: 80, name: "World map" }],
       "D:\\",
       "Random (Easy, World 2)",
     ]);
-    await userEvent.click(screen.getByRole("button", { name: "Geräusche und Musik exportieren…" }));
+    await exportFrom("Geräusche und Musik…", "Exportieren");
     await screen.findByText(/2 Dateien exportiert nach/);
     expect(vi.mocked(commands.exportSounds).mock.calls[0].slice(2)).toEqual([
       [
@@ -399,9 +403,7 @@ test("a game's folder has its version", async () => {
     versionId: "v14",
   });
   expect(await screen.findByText("What's inside? · v1.4 EGA")).toBeVisible();
-  const button = await screen.findByRole("button", { name: "Export level pictures…" });
-  await waitFor(() => expect(button).toBeEnabled());
-  await userEvent.click(button);
+  await exportFrom("Level pictures…");
   await screen.findByText(/Exported 1 level to/);
   expect(vi.mocked(commands.exportLevelPictures).mock.calls[0][4]).toBe(
     "Commander Keen 4 (v1.4 EGA)",
@@ -620,10 +622,8 @@ test("exports music, and sounds as from each card that has them", async () => {
     [],
     { label: "Random" },
   );
-  const button = await screen.findByRole("button", { name: "Export sounds and music…" });
-  await waitFor(() => expect(button).toBeEnabled());
   vi.mocked(openDialog).mockResolvedValueOnce("D:\\Sounds");
-  await userEvent.click(button);
+  await exportFrom("Sounds and music…");
   expect(await screen.findByText(/Exported 3 files to/)).toBeVisible();
   expect(commands.exportSounds).toHaveBeenCalledWith(
     profile.id,
@@ -669,11 +669,7 @@ test("exports pictures of characters and items with English names", async () => 
     });
     vi.mocked(openDialog).mockResolvedValueOnce("D:\\");
     open(empty, false, [], { label: "Random" });
-    const button = await screen.findByRole("button", {
-      name: "Figuren und Gegenstände exportieren…",
-    });
-    await waitFor(() => expect(button).toBeEnabled());
-    await userEvent.click(button);
+    await exportFrom("Figuren und Gegenstände…", "Exportieren");
     expect(await screen.findByText(/5 Bilder exportiert nach/)).toBeVisible();
     expect(commands.exportThings).toHaveBeenCalledWith(
       profile.id,

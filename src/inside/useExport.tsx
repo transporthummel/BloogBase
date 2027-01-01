@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { open } from "@tauri-apps/plugin-dialog";
-import { FolderOpen, FolderOutput } from "lucide-react";
+import { FolderOpen } from "lucide-react";
 import { type ReactNode, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type Profile } from "../bindings";
@@ -12,24 +12,27 @@ import { folderName } from "../profile/saves";
 import { variantName } from "../profile/variants";
 import { useActiveWorld, useWorlds, worldName } from "../profile/worlds";
 import { Button } from "../ui/Button";
+import type { MenuItem } from "../ui/Menu";
 import { Notice } from "../ui/Notice";
 import { PartShown } from "./part";
 
 /**
  * Exports something of a game or mod into a folder named after it in the one
  * the player picks. Files and folders have English names in every language, so
- * exports of different players match. The button and what came of it, to be
- * placed apart.
+ * exports of different players match. The entry of the page's export menu and
+ * what came of it, to be placed apart.
  */
 export function useExport<T extends { folder: string }>(
   profile: Profile,
   {
     label,
+    icon,
     write,
     done,
     more,
   }: {
     label: string;
+    icon: ReactNode;
     /** Writes it into a new folder `folder` in `dest`. */
     write: (dest: string, folder: string) => Promise<T>;
     /** What to say before the folder's path, and below it. */
@@ -50,16 +53,12 @@ export function useExport<T extends { folder: string }>(
     mutationFn: (path: string) => unwrap(commands.openExportFolder(path)),
   });
 
-  const button = (
-    <Button
-      variant="secondary"
-      disabled={name === null || run.isPending}
-      onClick={() => name !== null && run.mutate(name)}
-    >
-      <FolderOutput className="size-4" aria-hidden />
-      {run.isPending ? t("export.exporting") : label}
-    </Button>
-  );
+  const item: MenuItem = {
+    label,
+    icon,
+    disabled: name === null || run.isPending,
+    onSelect: () => name !== null && run.mutate(name),
+  };
   const written = run.data;
   const result = (
     <>
@@ -79,7 +78,7 @@ export function useExport<T extends { folder: string }>(
       {run.error && <Notice tone="error">{errorMessage(t, run.error)}</Notice>}
     </>
   );
-  return { button, result };
+  return { item, result, exporting: run.isPending };
 }
 
 /**

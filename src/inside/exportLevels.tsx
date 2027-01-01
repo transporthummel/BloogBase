@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { Map as MapIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { commands, type LevelInfo, type Profile } from "../bindings";
 import { unwrap } from "../ipc";
@@ -18,7 +19,7 @@ export const levelTitle = (t: TFunction, l: LevelInfo): string =>
       : t("inside.level", { number: l.number }));
 
 /**
- * "Export level pictures…": every level in original size, empty and as it
+ * "Level pictures…": every level in original size, empty and as it
  * starts.
  */
 export function useExportLevels(profile: Profile, levels: LevelInfo[]) {
@@ -26,6 +27,7 @@ export function useExportLevels(profile: Profile, levels: LevelInfo[]) {
   const variant = useShown(profile);
   return useExport(profile, {
     label: t("inside.exportLevels"),
+    icon: <MapIcon className="size-4" />,
     write: (dest, folder) => {
       const names = levels.map((l) => ({
         number: l.number,

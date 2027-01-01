@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useRouter } from "@tanstack/react-router";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ChevronDown, ExternalLink, FolderOutput } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -29,6 +29,7 @@ import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
 import { Disclosure } from "../ui/Disclosure";
 import { Loading } from "../ui/Loading";
+import { Menu } from "../ui/Menu";
 import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
 import { PlayButton } from "../ui/PlayButton";
@@ -208,7 +209,9 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
     <div className="grid grid-cols-1 gap-8">
       <div className="grid gap-4">
         <Summary profile={profile} insight={insight} things={things} />
-        <p className="text-sm text-muted">{t("inside.spoilers")}</p>
+        <Exports profile={profile} insight={insight} things={things}>
+          <p className="text-sm text-muted">{t("inside.spoilers")}</p>
+        </Exports>
       </div>
       {sections.length > 1 && (
         <SectionNav
@@ -246,7 +249,7 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
       {shown.sound && (
         <Section id="sound" title={titles.sound}>
           {insight.sounds ? (
-            <SoundSummary profile={profile} sounds={insight.sounds} />
+            <SoundCounts sounds={insight.sounds} />
           ) : (
             <p className="text-sm">{t("inside.soundText")}</p>
           )}
@@ -346,6 +349,56 @@ function Summary({
   );
 }
 
+/** One menu for all that can be exported, beside `children`; below, what came of it. */
+function Exports({
+  profile,
+  insight,
+  things,
+  children,
+}: {
+  profile: Profile;
+  insight: Insight;
+  things?: Things;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const { thumbnails } = useThumbnails(profile);
+  const levels = useExportLevels(profile, insight.levels);
+  const pictures = useExportThings(profile, things);
+  const sounds = useExportSounds(profile, insight.sounds ?? undefined);
+  const items = [
+    // Not where none can be drawn.
+    insight.levels.length > 0 && thumbnails ? levels.item : null,
+    pictures.item,
+    sounds.item,
+  ].filter((item) => item !== null);
+  const exporting = levels.exporting || pictures.exporting || sounds.exporting;
+  const label = t(exporting ? "export.exporting" : "inside.export");
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {children}
+        {items.length > 0 && (
+          <Menu
+            label={label}
+            items={items}
+            trigger={
+              <>
+                <FolderOutput className="size-4" aria-hidden />
+                {label}
+                <ChevronDown className="size-4" aria-hidden />
+              </>
+            }
+          />
+        )}
+      </div>
+      {levels.result}
+      {pictures.result}
+      {sounds.result}
+    </>
+  );
+}
+
 function Section({ id, title, children }: { id: SectionId; title: string; children: ReactNode }) {
   return (
     <section id={`inside-${id}`} className="grid gap-3">
@@ -369,7 +422,6 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
   const title = (l: LevelInfo) => levelTitle(t, l);
   const playing = usePlayLevel(profile, title);
   const { thumbnails, drawing } = useThumbnails(profile);
-  const pictures = useExportLevels(profile, levels);
   // Where every one is the mod's own, the summary says so once; like it, this
   // leaves out the scenes.
   const mixed = levels.some((l) => l.kind === "level" && l.change === "same");
@@ -378,14 +430,9 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
   const numbered = levels.some((l) => l.name !== null);
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">
-          {t(levels.some((l) => l.playable) ? "inside.openOrPlay" : "inside.openLevel")}
-        </p>
-        {/* Nothing to export where none can be drawn. */}
-        {thumbnails && pictures.button}
-      </div>
-      {pictures.result}
+      <p className="text-sm text-muted">
+        {t(levels.some((l) => l.playable) ? "inside.openOrPlay" : "inside.openLevel")}
+      </p>
       {levels.some((l) => l.playable) && playing.blocked}
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-2">
         {levels.map((l, i) => {
@@ -483,53 +530,26 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
   );
 }
 
-/** The enemies and the items; the button in the first section exports both. */
+/** The enemies and the items. */
 function ThingSections({ profile, things }: { profile: Profile; things: Things }) {
   const { t } = useTranslation();
-  const pictures = useExportThings(profile, things);
   const { enemies, items } = things;
   const note = enemies.length > 0 && profile.modId && !things.ownNames && (
     <p className="text-sm text-muted">{t("inside.thingNames")}</p>
-  );
-  const head = (
-    <>
-      {(note || pictures.button) && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {note}
-          {pictures.button && <div className="ml-auto">{pictures.button}</div>}
-        </div>
-      )}
-      {pictures.result}
-    </>
   );
   return (
     <>
       {enemies.length > 0 && (
         <Section id="enemies" title={t("inside.enemies")}>
-          {head}
+          {note}
           <ThingList things={enemies} />
         </Section>
       )}
       {items.length > 0 && (
         <Section id="items" title={t("inside.items")}>
-          {enemies.length === 0 && head}
           <ThingList things={items} />
         </Section>
       )}
-    </>
-  );
-}
-
-/** The counts, beside them the button that exports what they count. */
-function SoundSummary({ profile, sounds }: { profile: Profile; sounds: Sounds }) {
-  const files = useExportSounds(profile, sounds);
-  return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SoundCounts sounds={sounds} />
-        {files.button}
-      </div>
-      {files.result}
     </>
   );
 }
