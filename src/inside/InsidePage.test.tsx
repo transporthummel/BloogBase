@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import {
@@ -552,6 +552,36 @@ test("the arrow keys lead from level to level, unless they move the picture", as
   act(() => screen.getByRole("button", { name: "Original size" }).focus());
   await userEvent.keyboard("{ArrowRight}");
   expect(screen.getByRole("dialog", { name: "Level 2" })).toBeVisible();
+});
+
+test("a click on the whole level enlarges it there", async () => {
+  vi.mocked(commands.insightMap).mockResolvedValue({ status: "ok", data: "data:x" });
+  open({ ...empty, levels: [level(1)] });
+  await userEvent.click(await screen.findByRole("button", { name: /Level 1/ }));
+  const box = screen.getByRole("group", { name: "Picture of the level" });
+  const img = await picture();
+  // 1000 × 500, shown at half its size in the middle of 500 × 450.
+  Object.defineProperties(img, { naturalWidth: { value: 1000 }, naturalHeight: { value: 500 } });
+  img.getBoundingClientRect = () => new DOMRect(0, 0, 500, 450);
+  for (const [name, value] of Object.entries({
+    scrollWidth: 1000,
+    scrollHeight: 500,
+    clientWidth: 500,
+    clientHeight: 400,
+  }))
+    Object.defineProperty(box, name, { value });
+  // Beside it nothing happens.
+  fireEvent.click(img, { clientX: 250, clientY: 20 });
+  expect(screen.getByRole("button", { name: "Whole level" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  fireEvent.click(img, { clientX: 300, clientY: 225 });
+  expect(screen.getByRole("button", { name: "Original size" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect([box.scrollLeft, box.scrollTop]).toEqual([350, 50]);
 });
 
 test("the levels next to the one shown are drawn ahead", async () => {
