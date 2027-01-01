@@ -218,9 +218,8 @@ Plays every sound and piece of music in `.local/dev-data` once, without
 sending it to the speakers, and lists those that are silent or run into the
 limit of 10 minutes; many of them in one mod mean its files are read wrongly.
 All of them take over a minute, so name a few profiles while working on it.
-As of 2026-12-28 it can't read Keen Dreams Gold Edition and Operation Station
-Infiltration, and single silent pieces are left in Kube, Space Evaders, The
-Kreeg Crisis and Atroxian Realm.
+As of 2027-01-01 it reads all of them, and single silent pieces are left in
+Kube, Space Evaders, The Kreeg Crisis and Atroxian Realm.
 
 ### What's inside the installed games and mods
 

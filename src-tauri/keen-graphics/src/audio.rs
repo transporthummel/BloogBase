@@ -77,7 +77,9 @@ impl Audio {
         let head = match head {
             Some(head) => head,
             None => {
-                found = find_header(image, data.len())
+                // The exact size first: a shorter one is more of a guess.
+                found = (0..=TAIL.min(data.len()))
+                    .find_map(|tail| find_header(image, data.len() - tail))
                     .ok_or(Error::Format("AUDIOHED not found in the executable"))?;
                 &found
             }
@@ -157,6 +159,10 @@ impl Audio {
 
 /// How far past the end of the file an offset may lie.
 const PAST: usize = 4096;
+
+/// How many bytes tools may leave after the last chunk, which the offsets
+/// don't count; Keen Dreams Gold Edition has 6.
+const TAIL: usize = 8;
 
 /// The offsets in the executable `image`: from 0 to the size of the sound
 /// file. The digitized sounds, which there are none of, may lie past the
@@ -438,6 +444,11 @@ mod tests {
             assert_eq!(audio.sounds.len(), 2);
             assert_eq!(audio.sounds[1], sound(8));
             assert_eq!(audio.music, [&MUSIC[2..6]]);
+        }
+        // With a few bytes more than the offsets in the program say.
+        for (tail, found) in [(6, true), (TAIL + 1, false)] {
+            let data = [&*data, &vec![b'L'; tail]].concat();
+            assert_eq!(Audio::from_galaxy(&data, None, &exe).is_ok(), found);
         }
         // Each after its size, without a dictionary.
         let sized: Vec<Vec<u8>> = [pc(7), adlib(7), none(), MUSIC.to_vec()]

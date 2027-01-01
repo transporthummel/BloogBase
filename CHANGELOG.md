@@ -8,7 +8,7 @@
 - "What's inside?" shows small pictures of the levels, the whole one when you pick it, and the tiles the levels are built from.
 - "What's inside?" shows the characters, items and pictures a mod has of its own.
 - "What's inside?" counts the sounds and pieces of music, and how many of them are the mod's own.
-- "What's inside?" plays the music and sounds of a game or mod, also the music of Keen 1-3 mods and Operation Station Infiltration. Music repeats until stopped.
+- "What's inside?" plays the music and sounds of a game or mod, also the music of Keen 1-3 mods, Keen Dreams Gold Edition and Operation Station Infiltration. Music repeats until stopped.
 - "What's inside?" exports the music and sounds of a game or mod as WAV files to a folder.
 - "What's inside?" lists Keen, the enemies and items with their pictures, and how many there are in each level, in Keen 4-6 on the difficulty shown. Items that give the same but look different are listed one by one.
 - "What's inside?" shows the enemies and items of Atroxian Realm, Foray in the Forest, Keen Dreams Gold Edition, Return to the Shadowlands, Operation Station Infiltration and DarkAle's New Keen 5 Levelpack too, though they have programs of their own.
