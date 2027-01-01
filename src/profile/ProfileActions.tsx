@@ -48,7 +48,6 @@ import { useUpdatingMods } from "../jobs/queries";
 import { InstallRuntimeButton } from "../runtime/InstallRuntimeButton";
 import { useRuntimeStatus } from "../runtime/queries";
 import { Button } from "../ui/Button";
-import { buttonClass } from "../ui/buttonClass";
 import { Dialog } from "../ui/Dialog";
 import { Menu, type MenuItem } from "../ui/Menu";
 import { Notice } from "../ui/Notice";
@@ -277,15 +276,13 @@ export function ProfileActions({
         <Link
           to="/profiles/$profileId/inside"
           params={{ profileId: profile.id }}
-          // As wide as the column: a button, but one that says where it leads.
-          className={buttonClass("secondary", "w-full justify-start! gap-3! text-left")}
+          title={t("inside.what")}
+          // Small and without a fill: a button, but far behind Play.
+          className="inline-flex w-fit items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm font-semibold transition hover:border-muted hover:bg-surface-raised active:translate-y-px active:duration-0"
         >
-          <PackageOpen className="size-5 shrink-0" aria-hidden />
-          <span className="grid min-w-0 flex-1">
-            <span className="text-base">{t("inside.title")}</span>{" "}
-            <span className="font-normal text-muted">{t("inside.what")}</span>
-          </span>
-          <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
+          <PackageOpen className="size-4 text-muted" aria-hidden />
+          {t("inside.title")}
+          <ChevronRight className="-mr-1 size-4 text-muted" aria-hidden />
         </Link>
       )}
       {choices.split?.kind === "newLevels" && profile.newLevels && !blocked && (
