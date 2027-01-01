@@ -545,10 +545,13 @@ test("the arrow keys lead from level to level, unless they move the picture", as
   act(() => screen.getByRole("group", { name: "Picture of the level" }).focus());
   await userEvent.keyboard("{ArrowLeft}");
   expect(screen.getByRole("dialog", { name: "Level 2" })).toBeVisible();
-  // On the buttons they always do.
-  act(() => screen.getByRole("button", { name: "Next level" }).focus());
-  await userEvent.keyboard("{ArrowLeft}");
+  // Page Up and Page Down always do.
+  await userEvent.keyboard("{PageUp}");
   expect(screen.getByRole("dialog", { name: "Level 1" })).toBeVisible();
+  // Everywhere else they do too.
+  act(() => screen.getByRole("button", { name: "Original size" }).focus());
+  await userEvent.keyboard("{ArrowRight}");
+  expect(screen.getByRole("dialog", { name: "Level 2" })).toBeVisible();
 });
 
 test("the levels next to the one shown are drawn ahead", async () => {

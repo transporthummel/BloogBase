@@ -111,14 +111,25 @@ export function LevelMap({
   const which = levelTitle(t, { ...level, name: null });
   const zoomName = (z: (typeof ZOOMS)[number]) =>
     t(z === "fit" ? "inside.zoomFit" : z === 1 ? "inside.zoomOriginal" : "inside.zoomDouble");
-  const turn = (e: KeyboardEvent) => {
-    const to = index + ({ ArrowLeft: -1, ArrowRight: 1 }[e.key] ?? 0);
-    if (to === index || !levels[to] || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+  // Anywhere in the dialog the arrow keys turn to the next level, unless they
+  // move the picture or change a choice; Page Up and Page Down always do.
+  const turn = (e: KeyboardEvent<HTMLElement>) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1, PageUp: -1, PageDown: 1 }[e.key];
+    const to = index + (by ?? 0);
+    if (!by || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    const target = e.target as HTMLElement;
+    // Not in what playing asks, over this dialog.
+    if (target.closest("select") || e.currentTarget.querySelectorAll("[role=dialog]").length > 1)
+      return;
+    const picture = !!target.closest("[data-picture]");
+    // The controller's arrows move between the buttons.
+    if (picture ? zoom !== "fit" && e.key.startsWith("Arrow") : isPadKey(e.nativeEvent)) return;
+    if (!levels[to]) return;
     e.preventDefault();
     setIndex(to);
   };
   return (
-    <div className="select-text">
+    <div className="select-text" onKeyDown={turn}>
       <Dialog fill closeButton title={name} onClose={onClose}>
         <p className="-mt-3 text-sm text-muted">
           {[level.entry, t("inside.size", { width: level.width, height: level.height })]
@@ -130,8 +141,6 @@ export function LevelMap({
           level={level.number}
           movable={!!map.data && zoom !== "fit"}
           busy={drawing}
-          // Enlarged, the arrow keys move the picture.
-          onKeyDown={zoom === "fit" ? turn : undefined}
         >
           {map.isError ? (
             <Notice tone="error">{errorMessage(t, map.error)}</Notice>
@@ -156,7 +165,7 @@ export function LevelMap({
             icon={ChevronLeft}
             end={index === 0}
             onClick={() => setIndex(index - 1)}
-            onKeyDown={turn}
+            shortcut="PageUp"
           />
           {/* As wide for the longer ones, so the arrow beside it stays put. */}
           <span className="min-w-24 text-center text-sm text-muted">{which}</span>
@@ -165,7 +174,7 @@ export function LevelMap({
             icon={ChevronRight}
             end={index === levels.length - 1}
             onClick={() => setIndex(index + 1)}
-            onKeyDown={turn}
+            shortcut="PageDown"
           />
           <ViewChoice profile={profile} value={view} onChange={onView} />
           {level.playable && (
@@ -189,7 +198,7 @@ export function LevelMap({
 }
 
 /**
- * Leads to the level before or after, as the arrow keys do on it. At the `end` it does nothing but keeps
+ * Leads to the level before or after, as `shortcut` does. At the `end` it does nothing but keeps
  * the focus, which a disabled button would lose.
  */
 function Arrow({
@@ -197,23 +206,23 @@ function Arrow({
   icon: Icon,
   end,
   onClick,
-  onKeyDown,
+  shortcut,
 }: {
   label: string;
   icon: LucideIcon;
   end: boolean;
   onClick: () => void;
-  onKeyDown: (e: KeyboardEvent) => void;
+  shortcut: "PageUp" | "PageDown";
 }) {
+  const { t } = useTranslation();
   return (
     <Button
       variant="ghost"
       onClick={end ? undefined : onClick}
-      // The controller's move between the buttons.
-      onKeyDown={(e) => !isPadKey(e.nativeEvent) && onKeyDown(e)}
       aria-disabled={end}
       aria-label={label}
-      title={label}
+      aria-keyshortcuts={shortcut}
+      title={`${label} (${t(`inside.keys.${shortcut}`)})`}
       className={end ? "cursor-default opacity-50 hover:bg-transparent! hover:text-muted!" : ""}
     >
       <Icon className="size-4" aria-hidden />
@@ -280,7 +289,6 @@ function Pannable({
   level,
   movable,
   busy,
-  onKeyDown,
   children,
 }: {
   label: string;
@@ -288,7 +296,6 @@ function Pannable({
   movable: boolean;
   /** Shows that the next picture is on its way, over the last one. */
   busy: boolean;
-  onKeyDown?: (e: KeyboardEvent) => void;
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -312,7 +319,7 @@ function Pannable({
         aria-label={label}
         tabIndex={0}
         data-autofocus
-        onKeyDown={onKeyDown}
+        data-picture
         ref={box}
         className={`flex size-full overflow-auto overscroll-contain rounded bg-surface-raised ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
         onPointerDown={(e) => {

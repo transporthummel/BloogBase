@@ -714,6 +714,10 @@
     "zoomFit": "Whole level",
     "zoomOriginal": "Original size",
     "zoomDouble": "Double size",
+    "keys": {
+      "PageUp": "Page Up",
+      "PageDown": "Page Down"
+    },
     "playOn": {
       "easy": "Play on Easy",
       "normal": "Play on Normal",
