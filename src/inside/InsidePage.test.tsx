@@ -769,6 +769,9 @@ test("enemies and items in all levels and in one", async () => {
   const here = await screen.findByRole("list", { name: "In this level" });
   expect(within(here).getAllByRole("listitem")).toHaveLength(1);
   expect(here).toHaveTextContent(/^2$/);
+  // The name isn't just a tooltip, which needs a mouse.
+  await userEvent.click(screen.getByRole("button", { name: "Show names" }));
+  expect(here).toHaveTextContent(/^Lick2$/);
   await userEvent.click(screen.getByRole("button", { name: "Next level" }));
   expect(within(here).getByText("Raygun")).toBeVisible();
 });

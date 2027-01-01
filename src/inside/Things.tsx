@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Places, type Profile, type Thing } from "../bindings";
+import { Button } from "../ui/Button";
 import { thingName } from "./exportThings";
 import type { LevelView } from "./LevelMap";
 import { useThings } from "./useThings";
@@ -67,6 +69,8 @@ export function LevelThings({
   view: LevelView;
 }) {
   const { t } = useTranslation();
+  // Stays for the levels next to it.
+  const [named, setNamed] = useState(false);
   const things = useThings(profile);
   const { enemies = [], items = [] } = things.data ?? {};
   // Without Keen, who is in every level.
@@ -79,39 +83,49 @@ export function LevelThings({
   // Without pictures of the sprites there is no difficulty to choose.
   const difficulty = things.data?.sprites ? view : null;
   return (
-    // Two rows high in every level, so the arrows above stay put.
-    <ul
-      aria-label={t("inside.inLevel")}
-      className="flex h-14 shrink-0 flex-wrap content-start gap-x-4 gap-y-2 overflow-y-auto"
-    >
-      {here.map(({ thing, places }) => {
-        const { easy, hard } = places;
-        const name = thingName(t, thing);
-        return (
-          <li
-            key={`${thing.id} ${thing.look}`}
-            title={name}
-            className="flex items-center gap-1.5 text-sm"
-          >
-            {thing.image ? (
-              <img
-                src={thing.image}
-                alt={name}
-                className="size-6 object-contain [image-rendering:pixelated]"
-              />
-            ) : (
-              <span>{name}</span>
-            )}
-            <span className="text-muted">
-              {difficulty
-                ? places[difficulty]
-                : easy === hard
-                  ? hard
-                  : t("inside.fromTo", { from: easy, to: hard })}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+    // As high in every level, so the arrows above stay put.
+    <div className={`flex shrink-0 items-start gap-4 ${named ? "h-28" : "h-14"}`}>
+      <ul
+        aria-label={t("inside.inLevel")}
+        className="flex max-h-full min-w-0 flex-1 flex-wrap content-start gap-x-4 gap-y-2 overflow-y-auto"
+      >
+        {here.map(({ thing, places }) => {
+          const { easy, hard } = places;
+          const name = thingName(t, thing);
+          return (
+            <li
+              key={`${thing.id} ${thing.look}`}
+              title={name}
+              className="flex items-center gap-1.5 text-sm"
+            >
+              {thing.image && (
+                <img
+                  src={thing.image}
+                  alt={named ? "" : name}
+                  className="size-6 object-contain [image-rendering:pixelated]"
+                />
+              )}
+              {(named || !thing.image) && <span>{name}</span>}
+              <span className="text-muted">
+                {difficulty
+                  ? places[difficulty]
+                  : easy === hard
+                    ? hard
+                    : t("inside.fromTo", { from: easy, to: hard })}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {here.some(({ thing }) => thing.image) && (
+        <Button
+          variant={named ? "secondary" : "ghost"}
+          aria-pressed={named}
+          onClick={() => setNamed(!named)}
+        >
+          {t("inside.showNames")}
+        </Button>
+      )}
+    </div>
   );
 }

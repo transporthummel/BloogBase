@@ -797,6 +797,7 @@
     "thingLevels_one": "in {{count}} level",
     "thingLevels_other": "in {{count}} levels",
     "inLevel": "In this level",
+    "showNames": "Show names",
     "fromTo": "{{from}}–{{to}}",
     "things": {
       "points": "{{points}} points",
