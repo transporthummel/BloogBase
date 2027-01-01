@@ -276,6 +276,9 @@ test("exports the pictures of all levels into a folder named after the mod", asy
   await userEvent.click(button);
   expect(await screen.findByText(/Exported 3 levels to/)).toBeVisible();
   expect(screen.getByText(/can't draw 1 level,/)).toBeVisible();
+  vi.mocked(commands.openExportFolder).mockResolvedValue({ status: "ok", data: null });
+  await userEvent.click(screen.getByRole("button", { name: "Open folder" }));
+  expect(commands.openExportFolder).toHaveBeenCalledWith("D:\\Pictures\\Random");
   expect(commands.exportLevelPictures).toHaveBeenCalledWith(
     profile.id,
     "easy",

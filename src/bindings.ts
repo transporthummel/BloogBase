@@ -158,7 +158,10 @@ export const commands = {
 	 * folder's path. Not while it runs, and it can't start meanwhile.
 	 */
 	exportProfile: (profileId: string, dest: string, options: ExportOptions, _options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("export_profile", { profileId, dest, options }, _options)),
-	/** Opens a folder an export wrote, known by its manifest. */
+	/**
+	 * Opens a folder an export wrote, known by its manifest or from [`Written`];
+	 * no others, as the path comes from the frontend.
+	 */
 	openExportFolder: (path: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("open_export_folder", { path }, options)),
 	/**
 	 * Imports a folder BloogBase exported a game or mod to: the game if the

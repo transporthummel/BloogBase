@@ -1,11 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
 import { open } from "@tauri-apps/plugin-dialog";
-import { FolderOutput } from "lucide-react";
+import { FolderOpen, FolderOutput } from "lucide-react";
 import { type ReactNode, useContext } from "react";
 import { useTranslation } from "react-i18next";
-import type { Profile } from "../bindings";
+import { commands, type Profile } from "../bindings";
 import { useGames } from "../catalog";
 import { errorMessage } from "../errors";
+import { unwrap } from "../ipc";
 import { useMods } from "../library/queries";
 import { folderName } from "../profile/saves";
 import { variantName } from "../profile/variants";
@@ -45,6 +46,10 @@ export function useExport<T extends { folder: string }>(
     },
   });
 
+  const openFolder = useMutation({
+    mutationFn: (path: string) => unwrap(commands.openExportFolder(path)),
+  });
+
   const button = (
     <Button
       variant="secondary"
@@ -55,14 +60,22 @@ export function useExport<T extends { folder: string }>(
       {run.isPending ? t("export.exporting") : label}
     </Button>
   );
+  const written = run.data;
   const result = (
     <>
-      {run.data && (
-        <Notice>
-          {done(run.data)} <span className="break-all select-text">{run.data.folder}</span>
-          {more?.(run.data)}
-        </Notice>
+      {written && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Notice>
+            {done(written)} <span className="break-all select-text">{written.folder}</span>
+            {more?.(written)}
+          </Notice>
+          <Button variant="secondary" onClick={() => openFolder.mutate(written.folder)}>
+            <FolderOpen className="size-4" aria-hidden />
+            {t("export.openFolder")}
+          </Button>
+        </div>
       )}
+      {openFolder.error && <Notice tone="error">{errorMessage(t, openFolder.error)}</Notice>}
       {run.error && <Notice tone="error">{errorMessage(t, run.error)}</Notice>}
     </>
   );

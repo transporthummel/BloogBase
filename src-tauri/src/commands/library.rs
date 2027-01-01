@@ -26,6 +26,7 @@ use crate::paths::AppPaths;
 use crate::profiles::{self, Profile};
 use crate::stores::{self, Store, StoreInstall};
 
+use super::export::Written;
 use super::{blocking, warn_if_damaged};
 
 #[tauri::command]
@@ -177,14 +178,16 @@ pub async fn export_level_pictures(
     folder: String,
 ) -> CommandResult<pictures::ExportedLevels> {
     blocking(move || {
-        pictures::export(
+        let done = pictures::export(
             &app.state::<Db>(),
             &profile_id,
             variant.as_deref(),
             &levels,
             std::path::Path::new(&dest),
             &folder,
-        )
+        )?;
+        app.state::<Written>().add(&done.folder);
+        Ok(done)
     })
     .await
 }
@@ -241,14 +244,16 @@ pub async fn export_sounds(
     folder: String,
 ) -> CommandResult<sounds::ExportedSounds> {
     blocking(move || {
-        sounds::export(
+        let done = sounds::export(
             &app.state::<Db>(),
             &profile_id,
             variant.as_deref(),
             &sounds,
             std::path::Path::new(&dest),
             &folder,
-        )
+        )?;
+        app.state::<Written>().add(&done.folder);
+        Ok(done)
     })
     .await
 }
@@ -275,14 +280,16 @@ pub async fn export_things(
     folder: String,
 ) -> CommandResult<things::ExportedThings> {
     blocking(move || {
-        things::export(
+        let done = things::export(
             &app.state::<Db>(),
             &profile_id,
             variant.as_deref(),
             &things,
             std::path::Path::new(&dest),
             &folder,
-        )
+        )?;
+        app.state::<Written>().add(&done.folder);
+        Ok(done)
     })
     .await
 }

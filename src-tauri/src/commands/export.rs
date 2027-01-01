@@ -1,6 +1,8 @@
 //! Exporting a game or mod into a folder or ZIP, and importing such an export.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard};
 
 use serde::Serialize;
 use specta::Type;
@@ -81,7 +83,27 @@ pub async fn export_profile(
     Ok(folder.display().to_string())
 }
 
-/// Opens a folder an export wrote, known by its manifest.
+/// The folders with pictures and sounds written since the app started. They
+/// have no manifest to tell them by.
+#[derive(Default)]
+pub struct Written(Mutex<HashSet<PathBuf>>);
+
+impl Written {
+    pub fn add(&self, folder: &str) {
+        self.lock().insert(folder.into());
+    }
+
+    fn holds(&self, folder: &Path) -> bool {
+        self.lock().contains(folder) && folder.is_dir()
+    }
+
+    fn lock(&self) -> MutexGuard<'_, HashSet<PathBuf>> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+/// Opens a folder an export wrote, known by its manifest or from [`Written`];
+/// no others, as the path comes from the frontend.
 #[tauri::command]
 pub fn open_export_folder(app: AppHandle, path: String) -> CommandResult<()> {
     let at = Path::new(&path);
@@ -97,7 +119,7 @@ pub fn open_export_folder(app: AppHandle, path: String) -> CommandResult<()> {
             .map_err(|e| Error::from(std::io::Error::other(e.to_string())))?;
         return Ok(());
     }
-    if !at.join(export::MANIFEST).is_file() {
+    if !at.join(export::MANIFEST).is_file() && !app.state::<Written>().holds(at) {
         return Err(Error::NotFound(format!("export in {path}")).into());
     }
     open_path(&app, at)
@@ -324,4 +346,22 @@ async fn import_from_archive(
         let _ = std::fs::remove_file(path);
     }
     Ok(Some(installed?.profile_id))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_folders_written_and_still_there_are_opened() {
+        let dir = tempfile::tempdir().unwrap();
+        let written = Written::default();
+        assert!(!written.holds(dir.path()));
+        written.add(&dir.path().display().to_string());
+        assert!(written.holds(dir.path()));
+        assert!(!written.holds(dir.path().parent().unwrap()));
+        let gone = dir.path().join("gone");
+        written.add(&gone.display().to_string());
+        assert!(!written.holds(&gone));
+    }
 }

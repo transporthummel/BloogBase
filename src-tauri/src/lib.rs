@@ -347,6 +347,7 @@ pub fn run() {
             app.manage(Playing::default());
             app.manage(Starts::default());
             app.manage(Jobs::default());
+            app.manage(commands::Written::default());
             app.manage(location);
 
             check_index_regularly(app.handle().clone());
