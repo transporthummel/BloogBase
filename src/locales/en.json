@@ -1045,6 +1045,7 @@
       "heart": "Heart of the Mangling Machine",
       "gun": "Gun turret"
     },
+    "offMapCount": "{{count}} not on the world map",
     "offMap": "not on the world map",
     "thingNames": "These are the names of the original game. In the mod they may be something else."
   },

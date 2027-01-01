@@ -483,6 +483,7 @@ test("a level's map opens only when it's picked", async () => {
   // Its size only here; the list has no room for it.
   expect(within(dialog).getByText("Keen climbs up · 40 × 30 tiles")).toBeVisible();
   expect(screen.getAllByText(/40 × 30/)).toHaveLength(1);
+  expect(within(dialog).getByText("Level 1")).toBeVisible();
   expect(map).toHaveAttribute("src", "data:image/png;base64,x");
   expect(commands.insightMap).toHaveBeenCalledWith(profile.id, null, 1, "normal");
   expect(within(dialog).getByRole("group", { name: "The Attic" })).toHaveFocus();
@@ -503,19 +504,19 @@ test("arrows lead from level to level", async () => {
     "aria-disabled",
     "true",
   );
-  expect(screen.getByText("1 of 3")).toBeVisible();
   const next = screen.getByRole("button", { name: "Next level" });
   await userEvent.click(next);
   expect(screen.getByRole("dialog", { name: "Level 2" })).toBeVisible();
-  expect(screen.getByText("Level 2, 2 of 3")).toHaveAttribute("aria-live", "polite");
+  expect(screen.getByText("Level 2", { selector: "[aria-live]" })).toHaveAttribute(
+    "aria-live",
+    "polite",
+  );
   // One that can't be drawn doesn't end the way.
   expect(await screen.findByText(/can't draw this level/)).toBeVisible();
   expect(next).toHaveFocus();
   await userEvent.click(next);
   const map = await screen.findByRole("img", { name: "Level 4" });
   expect(map).toHaveAttribute("src", "data:image/png;base64,4");
-  // Counts the levels, not their numbers.
-  expect(screen.getByText("3 of 3")).toBeVisible();
   // At the end it keeps the focus and leads nowhere.
   expect(next).toHaveAttribute("aria-disabled", "true");
   await userEvent.click(next);
@@ -944,6 +945,7 @@ test("names of the mod's own aren't said to be the original game's", async () =>
 
 test("a level the world map doesn't lead to", async () => {
   open({ ...empty, levels: [level(1), level(2, { offMap: true })] });
+  expect(await screen.findByText(/2 levels.* \(1 not on the world map\)/)).toBeVisible();
   expect(await screen.findByRole("button", { name: /Level 2/ })).toHaveTextContent(
     "not on the world map",
   );

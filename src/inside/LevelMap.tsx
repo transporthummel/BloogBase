@@ -20,6 +20,7 @@ import { Dialog } from "../ui/Dialog";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
 import { PlayButton } from "../ui/PlayButton";
+import { levelTitle } from "./exportLevels";
 import { useShown } from "./part";
 import { LevelThings } from "./Things";
 import { useThings } from "./useThings";
@@ -98,6 +99,8 @@ export function LevelMap({
     }
   }, [client, profile, variant, levels, index, view, settled]);
   const name = title(level);
+  // Its number, or what it is, as the name doesn't say.
+  const which = levelTitle(t, { ...level, name: null });
   const zoomName = (z: (typeof ZOOMS)[number]) =>
     t(z === "fit" ? "inside.zoomFit" : z === 1 ? "inside.zoomOriginal" : "inside.zoomDouble");
   const turn = (e: KeyboardEvent) => {
@@ -136,7 +139,7 @@ export function LevelMap({
         </Pannable>
         {/* The focus stays on the arrow, so the new level has to be said. */}
         <p aria-live="polite" className="sr-only">
-          {`${name}, ${t("screenshots.position", { n: index + 1, count: levels.length })}`}
+          {level.name === null ? name : `${name}, ${which}`}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Arrow
@@ -146,9 +149,8 @@ export function LevelMap({
             onClick={() => setIndex(index - 1)}
             onKeyDown={turn}
           />
-          <span className="text-sm text-muted">
-            {t("screenshots.position", { n: index + 1, count: levels.length })}
-          </span>
+          {/* As wide for the longer ones, so the arrow beside it stays put. */}
+          <span className="min-w-24 text-center text-sm text-muted">{which}</span>
           <Arrow
             label={t("inside.nextLevel")}
             icon={ChevronRight}

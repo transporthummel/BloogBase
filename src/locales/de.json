@@ -1045,6 +1045,7 @@
       "heart": "Herz der Mangling Machine",
       "gun": "Geschütz"
     },
+    "offMapCount": "{{count}} nicht auf der Weltkarte",
     "offMap": "nicht auf der Weltkarte",
     "thingNames": "Die Namen stammen aus dem Originalspiel. In der Mod können sie etwas anderes sein."
   },

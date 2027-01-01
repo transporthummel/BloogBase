@@ -363,8 +363,15 @@ function Summary({
                 { count: levels.length, fresh, changed },
               )
       : t("inside.levelCount", { count: levels.length }));
+  // Leftovers and secrets among them, so they don't count as more to play.
+  const offMap = levels.filter((l) => l.offMap).length;
   const all: [LucideIcon, string | false][] = [
-    [MapIcon, levelCount],
+    [
+      MapIcon,
+      levelCount && offMap > 0
+        ? `${levelCount} (${t("inside.offMapCount", { count: offMap })})`
+        : levelCount,
+    ],
     [
       Globe,
       (worldMap?.change === "changed" || worldMap?.change === "new") && t("inside.newWorldMap"),
