@@ -720,11 +720,11 @@ test("music and sounds to listen to, the mod's own first", async () => {
 
   // Open from the start, as one is the mod's own. The AdLib card doesn't play
   // it, the PC speaker does.
-  expect(screen.getByRole("button", { name: "Play: Sound 7" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Play: Sound 7 (new)" })).toBeDisabled();
   await userEvent.click(screen.getByRole("button", { name: "Play: Sound 0" }));
   expect(commands.insightSound).toHaveBeenLastCalledWith(profile.id, null, "adlib", 0);
   await userEvent.click(screen.getByRole("button", { name: "PC speaker (in the computer)" }));
-  await userEvent.click(screen.getByRole("button", { name: "Play: Sound 7" }));
+  await userEvent.click(screen.getByRole("button", { name: "Play: Sound 7 (new)" }));
   expect(commands.insightSound).toHaveBeenLastCalledWith(profile.id, null, "speaker", 7);
 });
 

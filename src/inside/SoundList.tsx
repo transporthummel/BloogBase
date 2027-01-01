@@ -283,12 +283,14 @@ function SoundButton({
   const { t } = useTranslation();
   const name = soundTitle(t, sound);
   const fileName = soundFileName(sound);
+  const play = t("inside.playSound", { name });
   return (
     <button
       type="button"
       onClick={onPlay}
       disabled={silent}
-      aria-label={t("inside.playSound", { name })}
+      // Said too, as the label stands for all there is in the button.
+      aria-label={marked ? `${play} (${t("inside.new")})` : play}
       title={silent ? t("inside.silent") : undefined}
       className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-left text-sm transition hover:border-muted hover:bg-surface-raised disabled:pointer-events-none disabled:opacity-50"
     >
