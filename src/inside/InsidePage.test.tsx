@@ -887,6 +887,7 @@ test("a level starts on its own, on the difficulty picked", async () => {
   open({ ...empty, levels }, false, [], { gameId: "keen4", modId: null });
   const play = await screen.findByRole("button", { name: "Play level: Border Village" });
   await waitFor(() => expect(play).toBeEnabled());
+  expect(screen.getByText(/or play it right away/)).toBeVisible();
   expect(screen.queryByRole("button", { name: /Play level: Shadowlands/ })).toBeNull();
   // The high scores too, which then aren't called no level to play.
   expect(screen.getByRole("button", { name: "Play level: HighScores" })).toBeEnabled();

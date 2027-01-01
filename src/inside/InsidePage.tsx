@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useRouter } from "@tanstack/react-router";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { ArrowLeft, ExternalLink, Play } from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -31,6 +31,7 @@ import { Disclosure } from "../ui/Disclosure";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
+import { PlayButton } from "../ui/PlayButton";
 import { SectionNav } from "../ui/SectionNav";
 import { Tabs } from "../ui/Tabs";
 import { levelTitle, useExportLevels } from "./exportLevels";
@@ -357,7 +358,9 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">{t("inside.openLevel")}</p>
+        <p className="text-sm text-muted">
+          {t(levels.some((l) => l.playable) ? "inside.openOrPlay" : "inside.openLevel")}
+        </p>
         {/* Nothing to export where none can be drawn. */}
         {thumbnails && pictures.button}
       </div>
@@ -420,17 +423,15 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
               </button>
               {l.playable && (
                 // Beside the picture: playing it gives nothing away.
-                <button
-                  type="button"
+                <PlayButton
+                  variant="card"
                   aria-haspopup="dialog"
                   aria-label={t("inside.playLevel", { name: title(l) })}
                   title={t("inside.playThis")}
                   disabled={!playing.canPlay}
                   onClick={() => playing.play(l)}
-                  className="bb-pogo flex w-11 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-surface-raised hover:text-accent disabled:pointer-events-none disabled:opacity-50"
-                >
-                  <Play className="bb-pogo-icon size-4" aria-hidden />
-                </button>
+                  className="mr-2 size-10 shrink-0 self-center px-0! py-0!"
+                />
               )}
             </li>
           );

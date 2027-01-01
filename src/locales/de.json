@@ -690,6 +690,7 @@
     "sections": "Bereiche der Seite",
     "title": "Was steckt drin?",
     "openLevel": "Wähle ein Level, um es ganz zu sehen. Das kann Geheimnisse verraten.",
+    "openOrPlay": "Wähle ein Level, um es ganz zu sehen, oder starte es direkt. Die Bilder können Geheimnisse verraten.",
     "playThis": "Level spielen",
     "playLevel": "Level spielen: {{name}}",
     "withPogo": "Mit Pogo-Stab",

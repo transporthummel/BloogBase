@@ -690,6 +690,7 @@
     "sections": "Sections of this page",
     "title": "What's inside?",
     "openLevel": "Pick a level to see its map. It may give secrets away.",
+    "openOrPlay": "Pick a level to see its map, or play it right away. Maps may give secrets away.",
     "playThis": "Play level",
     "playLevel": "Play level: {{name}}",
     "withPogo": "With the pogo stick",
