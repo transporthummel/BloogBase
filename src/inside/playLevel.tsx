@@ -120,6 +120,8 @@ export function usePlayLevel(
 
   return {
     play,
+    /** Whether `play` opens a dialog. */
+    asks: !asksNothing,
     canPlay:
       !!runtime.data?.active &&
       profile.missingGame === null &&

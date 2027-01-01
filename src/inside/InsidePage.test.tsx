@@ -1115,6 +1115,7 @@ test("a Keen 3 level starts at once", async () => {
   });
   const play = await screen.findByRole("button", { name: "Play level: Level 5" });
   await waitFor(() => expect(play).toBeEnabled());
+  expect(play).not.toHaveAttribute("aria-haspopup");
   await userEvent.click(play);
   await waitFor(() =>
     expect(commands.launchProfile).toHaveBeenLastCalledWith(

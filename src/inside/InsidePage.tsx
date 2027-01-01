@@ -496,7 +496,7 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
                 // Beside the picture: playing it gives nothing away.
                 <PlayButton
                   variant="card"
-                  aria-haspopup="dialog"
+                  aria-haspopup={playing.asks ? "dialog" : undefined}
                   aria-label={t("inside.playLevel", { name: title(l) })}
                   title={t("inside.playThis")}
                   disabled={!playing.canPlay}
