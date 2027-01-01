@@ -45,9 +45,16 @@ export function ReportDialog({
       setCopied(true);
     }
   };
-  const report = async (url: string) => {
+  // Which of the two couldn't be opened; the report is copied all the same.
+  const [failed, setFailed] = useState<"issue" | "mail" | null>(null);
+  const report = async (to: "issue" | "mail") => {
+    setFailed(null);
     await copy();
-    await openUrl(url);
+    try {
+      await openUrl(to === "mail" ? mailUrl(mailSubject) : issueUrl);
+    } catch {
+      setFailed(to);
+    }
   };
   return (
     <Dialog wide title={title} onClose={onClose}>
@@ -56,7 +63,7 @@ export function ReportDialog({
       <ul className="grid gap-2 text-sm">
         <Way
           button={
-            <Button variant="secondary" disabled={!text.data} onClick={() => void report(issueUrl)}>
+            <Button variant="secondary" disabled={!text.data} onClick={() => void report("issue")}>
               <ExternalLink className="size-4" aria-hidden />
               {t("about.newIssue")}
             </Button>
@@ -66,11 +73,7 @@ export function ReportDialog({
         </Way>
         <Way
           button={
-            <Button
-              variant="secondary"
-              disabled={!text.data}
-              onClick={() => void report(mailUrl(mailSubject))}
-            >
+            <Button variant="secondary" disabled={!text.data} onClick={() => void report("mail")}>
               <Mail className="size-4" aria-hidden />
               {t("report.mailButton")}
             </Button>
@@ -83,6 +86,15 @@ export function ReportDialog({
           />
         </Way>
       </ul>
+      {failed && (
+        <Notice tone="error">
+          <span className="select-text">
+            {failed === "mail"
+              ? t("report.noMailApp", { address: FEEDBACK_MAIL })
+              : t("report.noBrowser", { url: issueUrl.split("?")[0] })}
+          </span>
+        </Notice>
+      )}
       <p className="max-w-prose text-sm">{paste}</p>
       {text.isPending && <Loading />}
       {text.isError && <Notice tone="error">{String(text.error)}</Notice>}

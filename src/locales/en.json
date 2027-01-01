@@ -1439,6 +1439,7 @@
     "copy": "Copy",
     "copied": "Copied",
     "newIssue": "Copy and open an issue",
+    "noMailApp": "No email program found. Copy the address and write from where you read your email.",
     "mailHint": "No GitHub account? Write to <mail>{{address}}</mail>.",
     "fanProject": "An unofficial fan project",
     "trademark": "Commander Keen is a trademark of id Software. BloogBase is an unofficial fan project and is not affiliated with or endorsed by id Software, ZeniMax Media, Apogee or Softdisk. All other names and trademarks belong to their owners.",
@@ -1510,6 +1511,8 @@
     "open": "With a GitHub account (free)",
     "mail": "Without one, to <mail>{{address}}</mail>",
     "mailButton": "Copy and write an email",
+    "noMailApp": "No email program found. The report is copied: paste it into an email to {{address}}.",
+    "noBrowser": "The browser could not be opened. The report is copied: paste it at {{url}}.",
     "show": "Show the report"
   },
   "quit": {

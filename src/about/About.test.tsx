@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { expect, test, vi } from "vitest";
 import { commands } from "../bindings";
 import { About } from "./About";
 
-vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
+vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn(() => Promise.resolve()) }));
 vi.mock("../bindings", () => ({
   commands: { appInfo: vi.fn(), runtimeStatus: vi.fn(), diagnostics: vi.fn() },
 }));
@@ -90,4 +90,17 @@ test("diagnostics can be taken to an email", async () => {
   expect(openUrl).toHaveBeenCalledWith(
     "mailto:bloogbase@transporthummel.de?subject=BloogBase%20problem%20report",
   );
+});
+
+test("without an email program it says what to do instead", async () => {
+  vi.mocked(openUrl).mockRejectedValue(new Error("no app"));
+  renderAbout();
+  await userEvent.click(screen.getByRole("button", { name: "bloogbase@transporthummel.de" }));
+  expect(await screen.findByText(/^No email program found\. Copy the address/)).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Diagnostics" }));
+  const write = await screen.findByRole("button", { name: "Copy and write an email" });
+  await waitFor(() => expect(write).toBeEnabled());
+  await userEvent.click(write);
+  expect(await screen.findByText(/The report is copied: paste it into an email to/)).toBeVisible();
+  vi.mocked(openUrl).mockResolvedValue();
 });

@@ -35,6 +35,7 @@ export function About() {
   const info = useQuery({ queryKey: ["appInfo"], queryFn: () => unwrap(commands.appInfo()) });
   const runtime = useRuntimeStatus();
   const [showLicenses, setShowLicenses] = useState(false);
+  const [noMailApp, setNoMailApp] = useState(false);
   const [showDiagnostics, setShowDiagnostics] = useState(false);
 
   // The source of the exact DOSBox version BloogBase downloads (GPL §3).
@@ -93,12 +94,16 @@ export function About() {
                       <button
                         type="button"
                         className="cursor-pointer font-semibold text-accent underline-offset-2 select-text hover:underline"
-                        onClick={() => openUrl(mailUrl("BloogBase feedback"))}
+                        onClick={() => {
+                          setNoMailApp(false);
+                          openUrl(mailUrl("BloogBase feedback")).catch(() => setNoMailApp(true));
+                        }}
                       />
                     ),
                   }}
                 />
               </p>
+              {noMailApp && <Notice tone="error">{t("about.noMailApp")}</Notice>}
             </div>
             <Bloog className="bb-hop size-10 shrink-0" />
           </div>
