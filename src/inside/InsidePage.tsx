@@ -14,8 +14,10 @@ import {
   type Sounds,
   type Things,
 } from "../bindings";
+import { useGames } from "../catalog";
 import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
+import { byVersion, gameVersionLabels } from "../library/gameVersions";
 import { useProfiles } from "../library/queries";
 import { scroller } from "../library/scroll";
 import { folderName } from "../profile/saves";
@@ -117,19 +119,35 @@ export function InsidePage({ profileId }: { profileId: string }) {
   );
 }
 
-/** The name, with the variant and the current world in brackets. */
+/** The name, with the variant and the current world in brackets, and what the page is. */
 function Header({ profile }: { profile: Profile }) {
   const { t, i18n } = useTranslation();
   const variant = profile.activeVariant;
   const world = useActiveWorld(profile);
+  const games = useGames();
+  const profiles = useProfiles();
   const details = [
     variant && variantName(variant, i18n.language),
     world && worldName(t, world),
   ].filter(Boolean);
+  // A game's version, which its name doesn't say.
+  const versions =
+    profile.modId === null
+      ? (profiles.data ?? []).filter((p) => p.modId === null && p.gameId === profile.gameId)
+      : [];
+  const game = games.data?.find((g) => g.id === profile.gameId);
+  const version =
+    games.data &&
+    gameVersionLabels([...versions].sort(byVersion(game)), game, t, i18n.language).get(profile.id);
   return (
-    <PageHeader
-      title={details.length > 0 ? `${profile.label} (${details.join(", ")})` : profile.label}
-    />
+    <>
+      <PageHeader
+        title={details.length > 0 ? `${profile.label} (${details.join(", ")})` : profile.label}
+      />
+      <p className="-mt-4 mb-6 text-sm text-muted">
+        {[t("inside.title"), version].filter(Boolean).join(" · ")}
+      </p>
+    </>
   );
 }
 

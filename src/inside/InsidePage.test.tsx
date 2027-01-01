@@ -165,6 +165,8 @@ test("whole games in folders are picked in tabs", async () => {
 test("texts stay folded away until asked for", async () => {
   open({ ...empty, levels: [level(1)], texts: ["Keen wins!"], patches: 3, tool: "Abiathar 2.9" });
   const button = await screen.findByRole("button", { name: /1 text/ });
+  // A mod's page doesn't name a game's version.
+  expect(screen.getByText("What's inside?")).toBeVisible();
   expect(screen.queryByText("Keen wins!")).toBeNull();
   await userEvent.click(button);
   expect(screen.getByText("Keen wins!")).toBeVisible();
@@ -346,6 +348,7 @@ test("a game's folder has its version", async () => {
     gameId: "keen4",
     versionId: "v14",
   });
+  expect(await screen.findByText("What's inside? · v1.4 EGA")).toBeVisible();
   const button = await screen.findByRole("button", { name: "Export level pictures…" });
   await waitFor(() => expect(button).toBeEnabled());
   await userEvent.click(button);
