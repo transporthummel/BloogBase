@@ -117,7 +117,7 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
               </Chip>
             </div>
           )}
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2">
             {ownFirst(soundList).map((sound) => (
               <li key={sound.number} className="grid content-start gap-1">
                 <SoundButton
@@ -296,7 +296,7 @@ function SoundButton({
       // Said too, as the label stands for all there is in the button.
       aria-label={marked ? `${play} (${t("inside.new")})` : play}
       title={silent ? t("inside.silent") : undefined}
-      className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-left text-sm transition hover:border-muted hover:bg-surface-raised disabled:pointer-events-none disabled:opacity-50"
+      className="flex h-full items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-left text-sm transition hover:border-muted hover:bg-surface-raised disabled:pointer-events-none disabled:opacity-50"
     >
       {playing ? (
         <Volume2 className="size-4 shrink-0 text-accent" aria-hidden />
@@ -304,9 +304,7 @@ function SoundButton({
         <Play className="size-4 shrink-0" aria-hidden />
       )}
       <span className="grid min-w-0 flex-1">
-        <span className="truncate" title={name}>
-          {name}
-        </span>
+        <span className="break-words">{name}</span>
         {fileName && <span className="truncate text-xs text-muted">{fileName}</span>}
       </span>
       {marked && <Badge>{t("inside.new")}</Badge>}
