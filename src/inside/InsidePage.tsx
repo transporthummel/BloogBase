@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "@tanstack/react-router";
+import { Link, useParams, useRouter } from "@tanstack/react-router";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ArrowLeft, ExternalLink, Play } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useState } from "react";
@@ -24,6 +24,7 @@ import { folderName } from "../profile/saves";
 import { variantName } from "../profile/variants";
 import { WorldDetails } from "../profile/WorldDetails";
 import { useActiveWorld, useWorlds, worldName } from "../profile/worlds";
+import { useBackPath } from "../shell/navSection";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
 import { Disclosure } from "../ui/Disclosure";
@@ -91,14 +92,7 @@ export function InsidePage({ profileId }: { profileId: string }) {
   );
   return (
     <>
-      <Link
-        to="/profiles/$profileId"
-        params={{ profileId }}
-        className="mb-2 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        {t("common.back")}
-      </Link>
+      <BackLink profileId={profileId} />
       <Header profile={profile} />
       {part && parts.length > 1 ? (
         <Tabs
@@ -116,6 +110,36 @@ export function InsidePage({ profileId }: { profileId: string }) {
         contents
       )}
     </>
+  );
+}
+
+/**
+ * To the game's or mod's page: back in the history where it was opened from
+ * there, so Back (B, Backspace) on that page doesn't lead here again.
+ */
+function BackLink({ profileId }: { profileId: string }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const from = useBackPath();
+  const className = "mb-2 inline-flex items-center gap-1 text-sm text-muted hover:text-ink";
+  const content = (
+    <>
+      <ArrowLeft className="size-4" aria-hidden />
+      {t("common.back")}
+    </>
+  );
+  return from === `/profiles/${profileId}` && router.history.canGoBack() ? (
+    <button
+      type="button"
+      onClick={() => router.history.back()}
+      className={`${className} cursor-pointer`}
+    >
+      {content}
+    </button>
+  ) : (
+    <Link to="/profiles/$profileId" params={{ profileId }} className={className}>
+      {content}
+    </Link>
   );
 }
 

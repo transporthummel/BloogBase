@@ -15,6 +15,8 @@ import {
 } from "../bindings";
 import i18n from "../i18n";
 import { profile } from "../profile/ProfileDetail.fixtures";
+import { routerInstance } from "../profile/ProfileDetail.mocks";
+import { notePage } from "../shell/navSection";
 import { InsidePage } from "./InsidePage";
 
 vi.mock(
@@ -167,6 +169,15 @@ test("whole games in folders are picked in tabs", async () => {
   expect(await screen.findByText("Craig's")).toBeVisible();
   expect(commands.profileInsight).toHaveBeenLastCalledWith(profile.id, "CRAIG");
   await waitFor(() => expect(commands.insightThings).toHaveBeenLastCalledWith(profile.id, "CRAIG"));
+});
+
+test("Back goes back to the page it was opened from", async () => {
+  notePage(0, `/profiles/${profile.id}`);
+  open({ ...empty, levels: [level(1)] });
+  await userEvent.click(await screen.findByRole("button", { name: "Back" }));
+  expect(routerInstance.history.back).toHaveBeenCalledOnce();
+  // Opened from elsewhere, a link leads there.
+  notePage(0, "/");
 });
 
 test("texts stay folded away until asked for", async () => {
