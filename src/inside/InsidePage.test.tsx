@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import {
@@ -441,6 +441,23 @@ test("arrows lead from level to level", async () => {
   expect(screen.getByRole("dialog", { name: "Level 4" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Previous level" }));
   expect(screen.getByRole("dialog", { name: "Level 2" })).toBeVisible();
+});
+
+test("the arrow keys lead from level to level, unless they move the picture", async () => {
+  vi.mocked(commands.insightMap).mockResolvedValue({ status: "ok", data: "data:x" });
+  open({ ...empty, levels: [level(1), level(2)] });
+  await userEvent.click(await screen.findByRole("button", { name: /Level 1/ }));
+  // The picture has the focus.
+  await userEvent.keyboard("{ArrowLeft}{ArrowRight}");
+  expect(await screen.findByRole("dialog", { name: "Level 2" })).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Original size" }));
+  act(() => screen.getByRole("group", { name: "Level 2" }).focus());
+  await userEvent.keyboard("{ArrowLeft}");
+  expect(screen.getByRole("dialog", { name: "Level 2" })).toBeVisible();
+  // On the buttons they always do.
+  act(() => screen.getByRole("button", { name: "Next level" }).focus());
+  await userEvent.keyboard("{ArrowLeft}");
+  expect(screen.getByRole("dialog", { name: "Level 1" })).toBeVisible();
 });
 
 test("the levels next to the one shown are drawn ahead", async () => {

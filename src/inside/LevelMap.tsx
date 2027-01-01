@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import {
+  type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
   useEffect,
@@ -12,6 +13,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { commands, type LevelDifficulty, type LevelInfo, type Profile } from "../bindings";
 import { errorMessage } from "../errors";
+import { isPadKey } from "../gamepad/actions";
 import { unwrap } from "../ipc";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
@@ -93,6 +95,12 @@ export function LevelMap({
     }
   }, [client, profile, variant, levels, index, view, settled]);
   const name = title(level);
+  const turn = (e: KeyboardEvent) => {
+    const to = index + ({ ArrowLeft: -1, ArrowRight: 1 }[e.key] ?? 0);
+    if (to === index || !levels[to] || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    setIndex(to);
+  };
   return (
     <div className="select-text">
       <Dialog fill closeButton title={name} onClose={onClose}>
@@ -106,6 +114,8 @@ export function LevelMap({
           level={level.number}
           movable={!!map.data && zoom !== "fit"}
           busy={drawing}
+          // Enlarged, the arrow keys move the picture.
+          onKeyDown={zoom === "fit" ? turn : undefined}
         >
           {map.isError ? (
             <Notice tone="error">{errorMessage(t, map.error)}</Notice>
@@ -129,6 +139,7 @@ export function LevelMap({
             icon={ChevronLeft}
             end={index === 0}
             onClick={() => setIndex(index - 1)}
+            onKeyDown={turn}
           />
           <span className="text-sm text-muted">
             {t("screenshots.position", { n: index + 1, count: levels.length })}
@@ -138,6 +149,7 @@ export function LevelMap({
             icon={ChevronRight}
             end={index === levels.length - 1}
             onClick={() => setIndex(index + 1)}
+            onKeyDown={turn}
           />
           <ViewChoice profile={profile} value={view} onChange={onView} />
           {level.playable && (
@@ -171,7 +183,7 @@ export function LevelMap({
 }
 
 /**
- * Leads to the level before or after. At the `end` it does nothing but keeps
+ * Leads to the level before or after, as the arrow keys do on it. At the `end` it does nothing but keeps
  * the focus, which a disabled button would lose.
  */
 function Arrow({
@@ -179,16 +191,20 @@ function Arrow({
   icon: Icon,
   end,
   onClick,
+  onKeyDown,
 }: {
   label: string;
   icon: LucideIcon;
   end: boolean;
   onClick: () => void;
+  onKeyDown: (e: KeyboardEvent) => void;
 }) {
   return (
     <Button
       variant="ghost"
       onClick={end ? undefined : onClick}
+      // The controller's move between the buttons.
+      onKeyDown={(e) => !isPadKey(e.nativeEvent) && onKeyDown(e)}
       aria-disabled={end}
       aria-label={label}
       title={label}
@@ -254,6 +270,7 @@ function Pannable({
   level,
   movable,
   busy,
+  onKeyDown,
   children,
 }: {
   label: string;
@@ -261,6 +278,7 @@ function Pannable({
   movable: boolean;
   /** Shows that the next picture is on its way, over the last one. */
   busy: boolean;
+  onKeyDown?: (e: KeyboardEvent) => void;
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -284,6 +302,7 @@ function Pannable({
         aria-label={label}
         tabIndex={0}
         data-autofocus
+        onKeyDown={onKeyDown}
         ref={box}
         className={`flex size-full overflow-auto overscroll-contain rounded bg-surface-raised ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
         onPointerDown={(e) => {
