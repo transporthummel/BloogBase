@@ -324,8 +324,9 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
   const playing = usePlayLevel(profile, title);
   const thumbnails = useThumbnails(profile);
   const pictures = useExportLevels(profile, levels);
-  // Where every one is the mod's own, the summary says so once.
-  const mixed = levels.some((l) => l.change === "same");
+  // Where every one is the mod's own, the summary says so once; like it, this
+  // leaves out the scenes.
+  const mixed = levels.some((l) => l.kind === "level" && l.change === "same");
   // Those of Keen 1-3 have no names: "Level 1" says it, and a scene's number
   // (81, 90) means nothing to players.
   const numbered = levels.some((l) => l.name !== null);

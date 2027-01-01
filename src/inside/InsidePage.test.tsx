@@ -124,7 +124,14 @@ test("a mod's levels, with what changed", async () => {
 });
 
 test("levels that are all the mod's own aren't marked one by one", async () => {
-  open({ ...empty, levels: [level(1, { change: "changed" }), level(2, { change: "new" })] });
+  open({
+    ...empty,
+    levels: [
+      level(1, { change: "changed" }),
+      level(2, { change: "new" }),
+      level(81, { kind: "scene", change: "same" }),
+    ],
+  });
   expect(await screen.findByText("2 levels, all its own")).toBeVisible();
   expect(screen.queryByText("changed")).toBeNull();
   expect(screen.queryByText("new")).toBeNull();
