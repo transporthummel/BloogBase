@@ -700,7 +700,7 @@
     "playAfterGame": "Levels kannst du erst starten, wenn das laufende Spiel beendet ist.",
     "playAfterUpdate": "Levels kannst du starten, sobald die Mod aktualisiert ist.",
     "withPogo": "Mit Pogo-Stab",
-    "playIntro": "Das Level startet für sich, ohne Spielstand; ist es geschafft, endet das Spiel.",
+    "playIntro": "Nur dieses Level startet, ohne Spielstand. Ist es geschafft, endet das Spiel.",
     "exportLevels": "Levelbilder…",
     "exported_one": "{{count}} Level exportiert nach:",
     "exported_other": "{{count}} Levels exportiert nach:",

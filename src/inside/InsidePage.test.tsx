@@ -1055,7 +1055,7 @@ test("a level starts on its own, on the difficulty picked", async () => {
   expect(screen.getByRole("button", { name: "Play level: HighScores" })).toBeEnabled();
   expect(screen.queryByText(/Not a level to play/)).toBeNull();
   await userEvent.click(play);
-  let dialog = await screen.findByRole("dialog", { name: "Border Village" });
+  let dialog = await screen.findByRole("dialog", { name: "Play level: Border Village" });
   expect(within(dialog).getByRole("radio", { name: "Normal" })).toBeChecked();
   await userEvent.click(within(dialog).getByRole("radio", { name: "Hard" }));
   await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));
@@ -1105,7 +1105,7 @@ test("a Keen 1 level starts with the pogo or without", async () => {
   await waitFor(() => expect(play).toBeEnabled());
   for (const pogo of [true, false]) {
     await userEvent.click(play);
-    const dialog = await screen.findByRole("dialog", { name: "Level 5" });
+    const dialog = await screen.findByRole("dialog", { name: "Play level: Level 5" });
     expect(within(dialog).queryByRole("radio")).toBeNull();
     const box = within(dialog).getByRole("checkbox", { name: "With the pogo stick" });
     expect(box).toBeChecked();
@@ -1141,7 +1141,7 @@ test("a level starts as the character picked, of those who can play it", async (
     const play = await screen.findByRole("button", { name: `Play level: Level ${n}` });
     await waitFor(() => expect(play).toBeEnabled());
     await userEvent.click(play);
-    const dialog = await screen.findByRole("dialog", { name: `Level ${n}` });
+    const dialog = await screen.findByRole("dialog", { name: `Play level: Level ${n}` });
     if (pick) await userEvent.click(within(dialog).getByRole("radio", { name: pick }));
     return dialog;
   };
@@ -1186,7 +1186,7 @@ test("a Keen Dreams level starts on the difficulty picked", async () => {
   const play = await screen.findByRole("button", { name: "Play level: Level 5" });
   await waitFor(() => expect(play).toBeEnabled());
   await userEvent.click(play);
-  const dialog = await screen.findByRole("dialog", { name: "Level 5" });
+  const dialog = await screen.findByRole("dialog", { name: "Play level: Level 5" });
   expect(within(dialog).queryByRole("checkbox")).toBeNull();
   await userEvent.click(within(dialog).getByRole("radio", { name: "Hard" }));
   await userEvent.click(within(dialog).getByRole("button", { name: "Play" }));

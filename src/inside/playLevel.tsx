@@ -141,7 +141,7 @@ export function usePlayLevel(
       <>
         {asking && (
           <Dialog
-            title={title(asking.level)}
+            title={t("inside.playLevel", { name: title(asking.level) })}
             onClose={() => setAsking(null)}
             footer={
               <div className="flex justify-end gap-3">

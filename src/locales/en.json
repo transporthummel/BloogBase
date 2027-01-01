@@ -700,7 +700,7 @@
     "playAfterGame": "You can play a level once the game that's running has ended.",
     "playAfterUpdate": "You can play a level once the mod is updated.",
     "withPogo": "With the pogo stick",
-    "playIntro": "The level starts on its own, without a save; when it's done, the game ends.",
+    "playIntro": "Only this level starts, without a save. When it's done, the game ends.",
     "exportLevels": "Level pictures…",
     "exported_one": "Exported {{count}} level to:",
     "exported_other": "Exported {{count}} levels to:",
