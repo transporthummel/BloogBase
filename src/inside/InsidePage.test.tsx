@@ -1280,6 +1280,11 @@ test("no level starts while the game runs", async () => {
   open({ ...empty, levels: [level(1, { playable: true })] }, false, [], { running: true });
   expect(await screen.findByRole("button", { name: "Play level: Level 1" })).toBeDisabled();
   expect(screen.getByText(/once the game that's running has ended/)).toBeVisible();
+  // Over the page too, where its button is.
+  await userEvent.click(screen.getByRole("button", { name: /^Level 1/ }));
+  const dialog = screen.getByRole("dialog", { name: "Level 1" });
+  expect(within(dialog).getByRole("button", { name: "Play level" })).toBeDisabled();
+  expect(within(dialog).getByText(/once the game that's running has ended/)).toBeVisible();
 });
 
 test("says that levels need DOSBox, with the button to get it", async () => {

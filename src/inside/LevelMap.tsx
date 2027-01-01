@@ -63,6 +63,7 @@ export function LevelMap({
   onView,
   onPlay,
   canPlay,
+  blocked,
   dialogs,
   onClose,
 }: {
@@ -75,6 +76,8 @@ export function LevelMap({
   onView: (view: LevelView) => void;
   onPlay: (level: LevelInfo) => void;
   canPlay: boolean;
+  /** Why none can start, which the page behind says too. */
+  blocked: ReactNode;
   /** What playing asks first, over this one: called off, the level is still there. */
   dialogs: ReactNode;
   onClose: () => void;
@@ -142,6 +145,7 @@ export function LevelMap({
         <p aria-live="polite" className="sr-only">
           {level.name === null ? name : `${name}, ${which}`}
         </p>
+        {level.playable && blocked}
         <div className="flex flex-wrap items-center gap-2">
           <Arrow
             label={t("inside.previousLevel")}
