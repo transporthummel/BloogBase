@@ -4,6 +4,7 @@ import {
   type PointerEvent,
   type ReactNode,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -212,26 +213,34 @@ function ViewChoice({
   onChange: (view: LevelView) => void;
 }) {
   const { t } = useTranslation();
+  const id = useId();
   // Not where they can't be told or have no known pictures.
   if (!useThings(profile).data?.sprites) return null;
   const difficulties: LevelDifficulty[] = /^keen[456]$/.test(profile.gameId)
     ? ["easy", "normal", "hard"]
     : [];
   return (
-    <select
-      aria-label={t("inside.levelView.label")}
-      className="rounded-lg border border-border bg-surface-raised px-2 py-1.5 text-sm"
-      value={value ?? ""}
-      onChange={(e) => onChange((e.target.value || null) as LevelView)}
-    >
-      <option value="">{t("inside.levelView.empty")}</option>
-      {difficulties.length === 0 && <option value="normal">{t("inside.levelView.sprites")}</option>}
-      {difficulties.map((d) => (
-        <option key={d} value={d}>
-          {t(`inside.levelView.${d}`)}
-        </option>
-      ))}
-    </select>
+    <div className="flex items-center gap-2 text-sm">
+      <label htmlFor={id} className="text-muted">
+        {t("inside.levelView.label")}
+      </label>
+      <select
+        id={id}
+        className="rounded-lg border border-border bg-surface-raised px-2 py-1.5 text-sm"
+        value={value ?? ""}
+        onChange={(e) => onChange((e.target.value || null) as LevelView)}
+      >
+        <option value="">{t("inside.levelView.empty")}</option>
+        {difficulties.length === 0 && (
+          <option value="normal">{t("inside.levelView.sprites")}</option>
+        )}
+        {difficulties.map((d) => (
+          <option key={d} value={d}>
+            {t(`inside.levelView.${d}`)}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
 
