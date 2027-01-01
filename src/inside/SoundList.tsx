@@ -1,6 +1,6 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { TFunction } from "i18next";
-import { LoaderCircle, Pause, Play, X } from "lucide-react";
+import { LoaderCircle, Pause, Play, Volume2, X } from "lucide-react";
 import { type ReactNode, useEffect, useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -292,7 +292,11 @@ function SoundButton({
       title={silent ? t("inside.silent") : undefined}
       className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-left text-sm transition hover:border-muted hover:bg-surface-raised disabled:pointer-events-none disabled:opacity-50"
     >
-      <Play className={`size-4 shrink-0 ${playing ? "text-accent" : ""}`} aria-hidden />
+      {playing ? (
+        <Volume2 className="size-4 shrink-0 text-accent" aria-hidden />
+      ) : (
+        <Play className="size-4 shrink-0" aria-hidden />
+      )}
       <span className="grid min-w-0 flex-1">
         <span className="truncate" title={name}>
           {name}
