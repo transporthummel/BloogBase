@@ -28,6 +28,7 @@ import { Disclosure } from "../ui/Disclosure";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
+import { SectionNav } from "../ui/SectionNav";
 import { Tabs } from "../ui/Tabs";
 import { levelTitle, useExportLevels } from "./exportLevels";
 import { useExportSounds } from "./exportSounds";
@@ -132,14 +133,43 @@ function Header({ profile }: { profile: Profile }) {
   );
 }
 
+/** The sections of the page, in order, for the bar that jumps to them. */
+const sectionIds = ["levels", "enemies", "items", "graphics", "sound", "texts", "program"] as const;
+type SectionId = (typeof sectionIds)[number];
+
 function Contents({ profile, insight }: { profile: Profile; insight: Insight }) {
   const { t } = useTranslation();
   const { contents, files, texts, patches, knownPatches, otherPatches, tool } = insight;
   const things = useThings(profile).data;
+  const titles: Record<SectionId, string> = {
+    levels: t("inside.levels"),
+    enemies: t("inside.enemies"),
+    items: t("inside.items"),
+    graphics: t("inside.graphics"),
+    sound: t("inside.sound"),
+    texts: t("inside.texts"),
+    program: t("inside.program"),
+  };
+  const shown: Record<SectionId, boolean> = {
+    levels: true,
+    enemies: !!things && things.enemies.length > 0,
+    items: !!things && things.items.length > 0,
+    graphics: !!contents?.graphics || insight.levels.length > 0,
+    sound: !!contents?.sound || !!insight.sounds,
+    texts: texts.length > 0 || files.texts.length > 0,
+    program: patches > 0 || files.program.length > 0,
+  };
+  const sections = sectionIds.filter((id) => shown[id]);
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-1 gap-8">
       <Summary profile={profile} insight={insight} />
-      <Section title={t("inside.levels")}>
+      {sections.length > 1 && (
+        <SectionNav
+          label={t("inside.sections")}
+          sections={sections.map((id) => ({ id: `inside-${id}`, title: titles[id] }))}
+        />
+      )}
+      <Section id="levels" title={t("inside.levels")}>
         {insight.levels.length > 0 ? (
           <Levels profile={profile} levels={insight.levels} />
         ) : (
@@ -147,8 +177,8 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
         )}
       </Section>
       {things && <ThingSections profile={profile} things={things} />}
-      {(!!contents?.graphics || insight.levels.length > 0) && (
-        <Section title={t("inside.graphics")}>
+      {shown.graphics && (
+        <Section id="graphics" title={t("inside.graphics")}>
           {!!contents?.graphics && (
             <>
               <p className="text-sm">{t("inside.graphicsText")}</p>
@@ -166,8 +196,8 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
           </Disclosure>
         </Section>
       )}
-      {(!!contents?.sound || insight.sounds) && (
-        <Section title={t("inside.sound")}>
+      {shown.sound && (
+        <Section id="sound" title={t("inside.sound")}>
           {insight.sounds ? (
             <SoundSummary profile={profile} sounds={insight.sounds} />
           ) : (
@@ -177,8 +207,8 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
           <Files names={files.sound} />
         </Section>
       )}
-      {(texts.length > 0 || files.texts.length > 0) && (
-        <Section title={t("inside.texts")}>
+      {shown.texts && (
+        <Section id="texts" title={t("inside.texts")}>
           <Files names={files.texts} />
           {texts.length > 0 && (
             // Folded away: they may tell how the story ends.
@@ -194,8 +224,8 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
           )}
         </Section>
       )}
-      {(patches > 0 || files.program.length > 0) && (
-        <Section title={t("inside.program")}>
+      {shown.program && (
+        <Section id="program" title={t("inside.program")}>
           {patches > 0 && <p className="text-sm">{t("inside.patches", { count: patches })}</p>}
           {knownPatches.length > 0 && <Patches known={knownPatches} others={otherPatches} />}
           {files.program.length > 0 && (
@@ -252,10 +282,16 @@ function Summary({ profile, insight }: { profile: Profile; insight: Insight }) {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ id, title, children }: { id: SectionId; title: string; children: ReactNode }) {
   return (
-    <section className="grid gap-3">
-      <h2 className="font-pixel text-sm leading-relaxed">{title}</h2>
+    <section id={`inside-${id}`} className="grid gap-3">
+      {/* Focused after a jump from the keyboard; the app's ring shows where. */}
+      <h2
+        tabIndex={-1}
+        className="w-fit rounded-sm font-pixel text-sm leading-relaxed focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      >
+        {title}
+      </h2>
       {children}
     </section>
   );
@@ -397,13 +433,13 @@ function ThingSections({ profile, things }: { profile: Profile; things: Things }
   return (
     <>
       {enemies.length > 0 && (
-        <Section title={t("inside.enemies")}>
+        <Section id="enemies" title={t("inside.enemies")}>
           {head}
           <ThingList things={enemies} />
         </Section>
       )}
       {items.length > 0 && (
-        <Section title={t("inside.items")}>
+        <Section id="items" title={t("inside.items")}>
           {enemies.length === 0 && head}
           <ThingList things={items} />
         </Section>

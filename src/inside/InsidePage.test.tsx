@@ -130,6 +130,21 @@ test("levels that are all the mod's own aren't marked one by one", async () => {
   expect(screen.queryByText("new")).toBeNull();
 });
 
+test("a bar jumps to the sections there are", async () => {
+  Element.prototype.scrollIntoView = vi.fn();
+  window.matchMedia ??= vi.fn(() => ({ matches: false })) as never;
+  open({ ...empty, levels: [level(1)], texts: ["Keen wins!"] });
+  const bar = await screen.findByRole("navigation", { name: "Sections of this page" });
+  const names = within(bar).getAllByRole("button");
+  expect(names.map((b) => b.textContent)).toEqual(["Levels", "Graphics", "Texts"]);
+  expect(names[0]).toHaveAttribute("aria-current", "location");
+  names[2].focus();
+  await userEvent.keyboard("{Enter}");
+  expect(names[2]).toHaveAttribute("aria-current", "location");
+  // Keyboards go on from there.
+  expect(screen.getByRole("heading", { name: "Texts" })).toHaveFocus();
+});
+
 test("whole games in folders are picked in tabs", async () => {
   const dir = (id: string, name: string) => ({ dir: id, name, oldRoot: false, translations: {} });
   open({ ...empty, levels: [level(1, { name: "Keen's" })], parts: ["KEEN", "CRAIG"] }, false, [], {

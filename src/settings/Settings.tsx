@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Eraser, Keyboard, RefreshCw, RotateCcw, Wand } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commands,
@@ -39,6 +39,7 @@ import { Card } from "../ui/Card";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
+import { SectionNav } from "../ui/SectionNav";
 import { ScoreBoxField, SoundSection } from "./GameSettings";
 import { KeysDialog } from "./KeysDialog";
 import { Check, Field, Group, selectClass } from "./parts";
@@ -79,7 +80,11 @@ export function Settings() {
       {/* Once for the page instead of under each card of game settings. */}
       <p className="-mt-3 mb-6 text-sm text-muted">{t("settings.nextStart")}</p>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,42rem)_12rem] lg:items-start">
-        <SectionNav titles={titles} />
+        <SectionNav
+          beside
+          label={t("settings.sections")}
+          sections={sectionIds.map((id) => ({ id: `settings-${id}`, title: titles[id] }))}
+        />
         <div className="grid min-w-0 gap-4 lg:order-first">
           <Section id="appearance" title={titles.appearance}>
             <Field label={t("settings.language")}>
@@ -185,137 +190,6 @@ export function Settings() {
         </div>
       </div>
     </>
-  );
-}
-
-/**
- * Jumps to the cards: beside them from 1024px, where it stays in view and
- * marks the card being read, above them on narrower windows.
- */
-function SectionNav({ titles }: { titles: Record<SectionId, string> }) {
-  const { t } = useTranslation();
-  const nav = useRef<HTMLElement>(null);
-  const [current, setCurrent] = useState<SectionId>(sectionIds[0]);
-  // The card jumped to stays marked, even when a short one can't reach the
-  // top, until the player scrolls on their own.
-  const jumped = useRef<SectionId | null>(null);
-
-  useEffect(() => {
-    const main = nav.current?.closest("main");
-    if (!main) return;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      if (jumped.current) {
-        setCurrent(jumped.current);
-        return;
-      }
-      const top = main.getBoundingClientRect().top;
-      let at: SectionId = sectionIds[0];
-      for (const id of sectionIds) {
-        const el = document.getElementById(`settings-${id}`);
-        if (el && el.getBoundingClientRect().top - top <= main.clientHeight * 0.3) at = id;
-      }
-      // At the bottom the last card can't reach the top: it counts anyway.
-      const atEnd =
-        main.scrollTop > 0 && main.scrollTop + main.clientHeight >= main.scrollHeight - 2;
-      setCurrent(atEnd ? sectionIds[sectionIds.length - 1] : at);
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    const ownScroll = () => {
-      jumped.current = null;
-    };
-    update();
-    main.addEventListener("scroll", onScroll, { passive: true });
-    main.addEventListener("wheel", ownScroll, { passive: true });
-    main.addEventListener("pointerdown", ownScroll);
-    main.addEventListener("keydown", ownScroll);
-    return () => {
-      main.removeEventListener("scroll", onScroll);
-      main.removeEventListener("wheel", ownScroll);
-      main.removeEventListener("pointerdown", ownScroll);
-      main.removeEventListener("keydown", ownScroll);
-      cancelAnimationFrame(frame);
-    };
-  }, []);
-
-  // As a bar on narrow windows the list may not fit: the marked item is
-  // scrolled into it, and a fade shows on the side where more items are.
-  const list = useRef<HTMLUListElement>(null);
-  const [more, setMore] = useState({ before: false, after: false });
-  const measure = useCallback(() => {
-    const ul = list.current;
-    if (!ul) return;
-    const before = ul.scrollLeft > 1;
-    const after = ul.scrollLeft + ul.clientWidth < ul.scrollWidth - 1;
-    setMore((m) => (m.before === before && m.after === after ? m : { before, after }));
-  }, []);
-
-  useEffect(() => {
-    const ul = list.current;
-    const item = ul?.querySelector<HTMLElement>("[aria-current]");
-    if (!ul || !item || ul.scrollWidth <= ul.clientWidth) {
-      measure();
-      return;
-    }
-    const box = ul.getBoundingClientRect();
-    const at = item.getBoundingClientRect();
-    if (at.left < box.left) ul.scrollLeft -= box.left - at.left + 24;
-    else if (at.right > box.right) ul.scrollLeft += at.right - box.right + 24;
-    measure();
-  }, [current, measure]);
-
-  useEffect(() => {
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [measure]);
-
-  const fade = [
-    more.before ? "transparent, black 1.5rem" : "black",
-    more.after ? "black calc(100% - 1.5rem), transparent" : "black",
-  ].join(", ");
-
-  function jump(id: SectionId, byKeyboard: boolean) {
-    const section = document.getElementById(`settings-${id}`);
-    if (!section) return;
-    jumped.current = id;
-    setCurrent(id);
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    section.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
-    // Keyboard users go on reading from there.
-    if (byKeyboard) section.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
-  }
-
-  return (
-    <nav
-      ref={nav}
-      aria-label={t("settings.sections")}
-      className="sticky top-0 z-10 -mx-6 border-b border-border bg-bg px-6 py-2 lg:top-6 lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0"
-    >
-      <ul
-        ref={list}
-        onScroll={measure}
-        style={{ maskImage: `linear-gradient(to right, ${fade})` }}
-        className="flex gap-0.5 overflow-x-auto [scrollbar-width:none] min-[900px]:gap-1 lg:grid lg:gap-0.5 lg:overflow-visible lg:[mask-image:none]!"
-      >
-        {sectionIds.map((id) => (
-          <li key={id}>
-            <button
-              type="button"
-              onClick={(e) => jump(id, e.detail === 0)}
-              aria-current={current === id ? "location" : undefined}
-              className={`flex min-h-9 w-full items-center rounded-lg px-2 py-1 text-left text-sm whitespace-nowrap lg:whitespace-normal min-[900px]:px-2.5 lg:px-3 transition hover:bg-surface-raised hover:text-ink ${
-                current === id ? "bg-surface-raised text-ink" : "text-muted"
-              }`}
-            >
-              {titles[id]}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </nav>
   );
 }
 
