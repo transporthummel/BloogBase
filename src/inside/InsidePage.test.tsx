@@ -1101,18 +1101,9 @@ test("a level starts on its own, on the difficulty picked", async () => {
   await userEvent.click(screen.getByRole("button", { name: /^1?\s*Border Village/ }));
   dialog = await screen.findByRole("dialog", { name: "Border Village" });
   await userEvent.selectOptions(await within(dialog).findByLabelText("Characters"), "easy");
-  const fromMap = within(dialog).getByRole("button", { name: "Play level" });
+  const fromMap = within(dialog).getByRole("button", { name: "Play on Easy" });
   await waitFor(() => expect(fromMap).toBeEnabled());
   await userEvent.click(fromMap);
-  expect(await screen.findByRole("radio", { name: "Easy" })).toBeChecked();
-  // Called off, the map is still there.
-  await userEvent.keyboard("{Escape}");
-  expect(screen.queryByRole("radio")).toBeNull();
-  expect(screen.getByRole("dialog", { name: "Border Village" })).toBe(dialog);
-  expect(fromMap).toHaveFocus();
-  await userEvent.click(fromMap);
-  await screen.findByRole("radio", { name: "Easy" });
-  await userEvent.keyboard("{Enter}");
   await waitFor(() => started("easy"));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
@@ -1194,6 +1185,19 @@ test("a level starts as the character picked, of those who can play it", async (
   expect(within(dialog).queryByRole("radio", { name: "Keen" })).toBeNull();
   expect(within(dialog).getByText("Keen plays this level.")).toBeInTheDocument();
   await started(dialog, 8, "Keen");
+  // From its map too, as only the difficulty is chosen there.
+  await userEvent.click(screen.getByRole("button", { name: /^Level 1/ }));
+  const map = await screen.findByRole("dialog", { name: "Level 1" });
+  const fromMap = within(map).getByRole("button", { name: /^Play/ });
+  await waitFor(() => expect(fromMap).toBeEnabled());
+  await userEvent.click(fromMap);
+  expect(await screen.findByRole("radio", { name: "Rick" })).toBeChecked();
+  // Called off, the map is still there.
+  await userEvent.keyboard("{Escape}");
+  expect(screen.queryByRole("radio")).toBeNull();
+  expect(screen.getByRole("dialog", { name: "Level 1" })).toBe(map);
+  expect(fromMap).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
   // Rick again where he can.
   dialog = await start(1);
   expect(within(dialog).getByRole("radio", { name: "Rick" })).toBeChecked();

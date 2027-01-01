@@ -77,22 +77,26 @@ export function usePlayLevel(
     launch.mutate(picked.current);
   });
 
-  /** Asks how; `shown`: the difficulty the level is looked at on. */
-  async function play(level: LevelInfo, shown?: LevelDifficulty | null) {
+  /**
+   * Asks how, unless the button said so: `on` is the difficulty on it, and
+   * who plays still has to be asked where there's a choice.
+   */
+  async function play(level: LevelInfo, on?: LevelDifficulty | null) {
     if (asksNothing) return start(level);
-    if (shown) setDifficulty(shown);
+    if (on) setDifficulty(on);
+    if (on && level.characters.length < 2) return start(level, on);
     setAsking({ level, more: await gate.asks(game) });
   }
   /** Who plays `level`: the one picked last if they can, else the first. */
   const playing = ({ characters }: LevelInfo) =>
     characters.find((c) => c === character) ?? characters[0];
-  function start(level: LevelInfo) {
+  function start(level: LevelInfo, on = difficulty) {
     const who = playing(level);
     setAsking(null);
     picked.current = {
       level: level.number,
       part,
-      ...(asksPogo ? { pogo } : asksNothing ? {} : { difficulty }),
+      ...(asksPogo ? { pogo } : asksNothing ? {} : { difficulty: on }),
       ...(who && { character: who }),
     };
     void gate.play(profile, game);

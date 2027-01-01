@@ -714,6 +714,11 @@
     "zoomFit": "Whole level",
     "zoomOriginal": "Original size",
     "zoomDouble": "Double size",
+    "playOn": {
+      "easy": "Play on Easy",
+      "normal": "Play on Normal",
+      "hard": "Play on Hard"
+    },
     "levelView": {
       "label": "Characters",
       "empty": "None",

@@ -579,7 +579,7 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
           onView={setView}
           canPlay={playing.canPlay}
           blocked={playing.blocked}
-          onPlay={(l) => void playing.play(l, view)}
+          onPlay={(l, on) => void playing.play(l, on)}
           dialogs={playing.dialogs}
           onClose={() => setOpen(null)}
         />
