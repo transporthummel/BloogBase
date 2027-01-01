@@ -118,7 +118,7 @@ export function LevelMap({
             .join(" · ")}
         </p>
         <Pannable
-          label={name}
+          label={t("inside.picture")}
           level={level.number}
           movable={!!map.data && zoom !== "fit"}
           busy={drawing}
@@ -128,7 +128,7 @@ export function LevelMap({
           {map.isError ? (
             <Notice tone="error">{errorMessage(t, map.error)}</Notice>
           ) : map.data ? (
-            <Picture src={map.data} label={name} zoom={zoom} stale={map.isPlaceholderData} />
+            <Picture src={map.data} zoom={zoom} stale={map.isPlaceholderData} />
           ) : map.isFetching ? (
             <div className="m-auto">
               <Loading />
@@ -332,17 +332,8 @@ function Pannable({
   );
 }
 
-function Picture({
-  src,
-  label,
-  zoom,
-  stale,
-}: {
-  src: string;
-  label: string;
-  zoom: Zoom;
-  stale: boolean;
-}) {
+/** Without a name of its own: the dialog has it already. */
+function Picture({ src, zoom, stale }: { src: string; zoom: Zoom; stale: boolean }) {
   const [width, setWidth] = useState(0);
   const image = useRef<HTMLImageElement>(null);
   // Sharp pixels when enlarged; made smaller, they'd drop out.
@@ -362,7 +353,7 @@ function Picture({
     <img
       ref={image}
       src={src}
-      alt={label}
+      alt=""
       draggable={false}
       onLoad={(e) => {
         setWidth(e.currentTarget.naturalWidth);

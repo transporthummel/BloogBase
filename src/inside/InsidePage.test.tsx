@@ -101,6 +101,14 @@ function open(
   );
 }
 
+/** The picture in the level dialog, once it's there. */
+const picture = () =>
+  waitFor(() => {
+    const img = screen.getByRole("group", { name: "Picture of the level" }).querySelector("img");
+    if (!img) throw new Error("no picture");
+    return img;
+  });
+
 /** Picks an entry of the export menu, once its folder's name is known. */
 async function exportFrom(entry: string, menu = "Export") {
   await userEvent.click(await screen.findByRole("button", { name: menu }));
@@ -479,14 +487,14 @@ test("a level's map opens only when it's picked", async () => {
   expect(commands.insightMap).not.toHaveBeenCalled();
   await userEvent.click(card);
   const dialog = screen.getByRole("dialog", { name: "The Attic" });
-  const map = await within(dialog).findByRole("img", { name: "The Attic" });
+  const map = await picture();
   // Its size only here; the list has no room for it.
   expect(within(dialog).getByText("Keen climbs up · 40 × 30 tiles")).toBeVisible();
   expect(screen.getAllByText(/40 × 30/)).toHaveLength(1);
   expect(within(dialog).getByText("Level 1")).toBeVisible();
   expect(map).toHaveAttribute("src", "data:image/png;base64,x");
   expect(commands.insightMap).toHaveBeenCalledWith(profile.id, null, 1, "normal");
-  expect(within(dialog).getByRole("group", { name: "The Attic" })).toHaveFocus();
+  expect(within(dialog).getByRole("group", { name: "Picture of the level" })).toHaveFocus();
   const twice = within(dialog).getByRole("button", { name: "Double size" });
   await userEvent.click(twice);
   expect(twice).toHaveAttribute("aria-pressed", "true");
@@ -515,7 +523,7 @@ test("arrows lead from level to level", async () => {
   expect(await screen.findByText(/can't draw this level/)).toBeVisible();
   expect(next).toHaveFocus();
   await userEvent.click(next);
-  const map = await screen.findByRole("img", { name: "Level 4" });
+  const map = await picture();
   expect(map).toHaveAttribute("src", "data:image/png;base64,4");
   // At the end it keeps the focus and leads nowhere.
   expect(next).toHaveAttribute("aria-disabled", "true");
@@ -534,7 +542,7 @@ test("the arrow keys lead from level to level, unless they move the picture", as
   await userEvent.keyboard("{ArrowLeft}{ArrowRight}");
   expect(await screen.findByRole("dialog", { name: "Level 2" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Original size" }));
-  act(() => screen.getByRole("group", { name: "Level 2" }).focus());
+  act(() => screen.getByRole("group", { name: "Picture of the level" }).focus());
   await userEvent.keyboard("{ArrowLeft}");
   expect(screen.getByRole("dialog", { name: "Level 2" })).toBeVisible();
   // On the buttons they always do.
@@ -559,19 +567,13 @@ test("the levels next to the one shown are drawn ahead", async () => {
   expect(commands.insightMap).toHaveBeenCalledTimes(2);
   const next = screen.getByRole("button", { name: "Next level" });
   await userEvent.click(next);
-  expect(screen.getByRole("img", { name: "Level 2" })).toHaveAttribute(
-    "src",
-    "data:image/png;base64,2",
-  );
+  expect(await picture()).toHaveAttribute("src", "data:image/png;base64,2");
   const dialog = screen.getByRole("dialog");
   expect(within(dialog).queryByRole("status")).toBeNull();
   await userEvent.click(next);
   // Not there yet: the last one stays, with a sign that it loads.
   expect(within(dialog).getByRole("status")).toBeVisible();
-  expect(screen.getByRole("img", { name: "Level 3" })).toHaveAttribute(
-    "src",
-    "data:image/png;base64,2",
-  );
+  expect(await picture()).toHaveAttribute("src", "data:image/png;base64,2");
   draw();
   await waitFor(() => expect(within(dialog).queryByRole("status")).toBeNull());
 });
@@ -983,13 +985,12 @@ test("a level on a difficulty in Keen 4-6, at first on normal", async () => {
       .getAllByRole("option")
       .map((o) => o.textContent),
   ).toEqual(["None", "On Easy", "On Normal", "On Hard"]);
-  expect(await screen.findByRole("img", { name: "Level 1" })).toHaveAttribute(
-    "src",
-    "data:1-normal",
-  );
+  expect(await picture()).toHaveAttribute("src", "data:1-normal");
   await userEvent.selectOptions(choice, "On Hard");
-  const shows = (name: string, src: string) =>
-    waitFor(() => expect(screen.getByRole("img", { name })).toHaveAttribute("src", src));
+  const shows = async (name: string, src: string) => {
+    expect(screen.getByRole("dialog", { name })).toBeVisible();
+    await waitFor(async () => expect(await picture()).toHaveAttribute("src", src));
+  };
   await shows("Level 1", "data:1-hard");
   const here = screen.getByRole("list", { name: "In this level" });
   expect(here).toHaveTextContent("Lick3");

@@ -706,6 +706,7 @@
     "exported_other": "{{count}} Levels exportiert nach:",
     "exportMissing_one": "{{count}} Level fehlt, weil BloogBase es nicht zeichnen kann.",
     "exportMissing_other": "{{count}} Levels fehlen, weil BloogBase sie nicht zeichnen kann.",
+    "picture": "Bild des Levels",
     "noMap": "BloogBase kann dieses Level nicht zeichnen.",
     "previousLevel": "Voriges Level",
     "nextLevel": "Nächstes Level",
