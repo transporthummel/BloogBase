@@ -205,7 +205,7 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
   const sections = sectionIds.filter((id) => shown[id]);
   return (
     <div className="grid grid-cols-1 gap-8">
-      <Summary profile={profile} insight={insight} />
+      <Summary profile={profile} insight={insight} things={things} />
       {sections.length > 1 && (
         <SectionNav
           label={t("inside.sections")}
@@ -285,7 +285,15 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
 }
 
 /** What matters most, at a glance. */
-function Summary({ profile, insight }: { profile: Profile; insight: Insight }) {
+function Summary({
+  profile,
+  insight,
+  things,
+}: {
+  profile: Profile;
+  insight: Insight;
+  things?: Things;
+}) {
   const { t } = useTranslation();
   const definition = useWorlds(profile).data?.definition;
   const world = useActiveWorld(profile);
@@ -293,6 +301,13 @@ function Summary({ profile, insight }: { profile: Profile; insight: Insight }) {
   const own = levels.filter((l) => l.change === "new" || l.change === "changed").length;
   const compared = levels.some((l) => l.change !== null);
   const worldMap = insight.levels.find((l) => l.kind === "worldMap");
+  // A game has nothing new to tell of, so it's how much there is of each.
+  const counts = [
+    ["inside.enemyCount", things?.enemies.length],
+    ["inside.itemCount", things?.items.length],
+    ["inside.soundCount", insight.sounds?.sounds.total],
+    ["inside.musicCount", insight.sounds?.music.total],
+  ] as const;
   const facts = [
     levels.length > 0 &&
       (compared
@@ -306,6 +321,7 @@ function Summary({ profile, insight }: { profile: Profile; insight: Insight }) {
     insight.newTitle && t("inside.newTitle"),
     !!insight.contents?.graphics && t("inside.newGraphics"),
     (!!insight.contents?.sound || !!insight.sounds?.music.own) && t("inside.newSound"),
+    ...(profile.modId === null ? counts.map(([key, count]) => !!count && t(key, { count })) : []),
   ].filter((f): f is string => !!f);
   if (facts.length === 0) return null;
   return (

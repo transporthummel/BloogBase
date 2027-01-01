@@ -294,6 +294,27 @@ test("exports the pictures of all levels into a folder named after the mod", asy
   );
 });
 
+test("a game's summary counts what there is", async () => {
+  const thing = { look: 0, image: null, points: null, levels: [] };
+  vi.mocked(commands.insightThings).mockResolvedValue({
+    status: "ok",
+    data: { enemies: [{ ...thing, id: "Lick" }], items: [], sprites: true, ownNames: false },
+  });
+  const sounds = { sounds: { total: 63, own: null }, music: { total: 0, own: null } };
+  open(
+    { ...empty, levels: [level(1)], sounds: { ...sounds, soundList: [], musicList: [] } },
+    false,
+    [],
+    { modId: null },
+  );
+  const list = (await screen.findByText("1 enemy or character")).closest("ul")!;
+  expect(
+    within(list)
+      .getAllByRole("listitem")
+      .map((l) => l.textContent),
+  ).toEqual(["1 level", "1 enemy or character", "63 sounds"]);
+});
+
 test("exports have English names in the German app too", async () => {
   await i18n.changeLanguage("de");
   try {
