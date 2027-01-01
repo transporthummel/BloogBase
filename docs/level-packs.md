@@ -173,8 +173,9 @@ so a mod started by one gets no "New levels".
 
 "What's inside?" starts the levels of every Keen 4-6 game and mod the same
 way, not only a level pack's new ones: a Play button beside each level in the
-list and below its map opens a dialog with the difficulty (Normal at first;
-from the map, the one shown). `new_levels::any_level` says which: every level
+list opens a dialog with the difficulty (Normal at first); the one below its
+map starts it on the difficulty shown there, and asks only where several
+characters can play it or the map shows none. `new_levels::any_level` says which: every level
 that the program has a name and entry text for, whether changed or not. Level
 0 is one in mods without a world map (docs/saves.md); a world map isn't
 offered, as the run would end on going into its first level. Nor is a level
