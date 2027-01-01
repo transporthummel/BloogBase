@@ -940,17 +940,17 @@ async function openLevel(more: Partial<Profile>, sprites = true) {
 
 test("a level on a difficulty in Keen 4-6, at first on normal", async () => {
   await openLevel({ gameId: "keen4" });
-  const choice = screen.getByRole("combobox", { name: "View" });
+  const choice = screen.getByRole("combobox", { name: "Characters" });
   expect(
     within(choice)
       .getAllByRole("option")
       .map((o) => o.textContent),
-  ).toEqual(["Empty", "Easy", "Normal", "Hard"]);
+  ).toEqual(["None", "On Easy", "On Normal", "On Hard"]);
   expect(await screen.findByRole("img", { name: "Level 1" })).toHaveAttribute(
     "src",
     "data:1-normal",
   );
-  await userEvent.selectOptions(choice, "Hard");
+  await userEvent.selectOptions(choice, "On Hard");
   const shows = (name: string, src: string) =>
     waitFor(() => expect(screen.getByRole("img", { name })).toHaveAttribute("src", src));
   await shows("Level 1", "data:1-hard");
@@ -962,15 +962,17 @@ test("a level on a difficulty in Keen 4-6, at first on normal", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Close" }));
   await userEvent.click(screen.getByRole("button", { name: /Level 1/ }));
   await shows("Level 1", "data:1-hard");
-  await userEvent.selectOptions(screen.getByRole("combobox"), "Empty");
+  await userEvent.selectOptions(screen.getByRole("combobox"), "None");
   await shows("Level 1", "data:1-null");
   expect(screen.getByRole("list", { name: "In this level" })).toHaveTextContent("Lick1–3");
 });
 
 test("Keen 1-3 are the same on every difficulty", async () => {
   await openLevel({ gameId: "keen1" });
-  const options = within(screen.getByRole("combobox", { name: "View" })).getAllByRole("option");
-  expect(options.map((o) => o.textContent)).toEqual(["Empty", "With sprites"]);
+  const options = within(screen.getByRole("combobox", { name: "Characters" })).getAllByRole(
+    "option",
+  );
+  expect(options.map((o) => o.textContent)).toEqual(["None", "All"]);
 });
 
 test("no choice where there are no known sprites", async () => {
@@ -1041,7 +1043,7 @@ test("a level starts on its own, on the difficulty picked", async () => {
   // From its map: as hard as it's shown there.
   await userEvent.click(screen.getByRole("button", { name: /^1?\s*Border Village/ }));
   dialog = await screen.findByRole("dialog", { name: "Border Village" });
-  await userEvent.selectOptions(await within(dialog).findByLabelText("View"), "easy");
+  await userEvent.selectOptions(await within(dialog).findByLabelText("Characters"), "easy");
   const fromMap = within(dialog).getByRole("button", { name: "Play level" });
   await waitFor(() => expect(fromMap).toBeEnabled());
   await userEvent.click(fromMap);

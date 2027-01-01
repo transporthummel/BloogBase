@@ -713,12 +713,12 @@
     "zoomOriginal": "Originalgröße",
     "zoomDouble": "Doppelte Größe",
     "levelView": {
-      "label": "Ansicht",
-      "empty": "Leer",
-      "sprites": "Mit Sprites",
-      "easy": "Leicht",
-      "normal": "Normal",
-      "hard": "Schwer"
+      "label": "Figuren",
+      "empty": "Keine",
+      "sprites": "Alle",
+      "easy": "Auf Leicht",
+      "normal": "Auf Normal",
+      "hard": "Auf Schwer"
     },
     "sprites": "Keen, Gegner und Gegenstände",
     "pictures": "Bilder und Menüs",
