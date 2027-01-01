@@ -47,7 +47,6 @@ import { useUpdatingMods } from "../jobs/queries";
 import { InstallRuntimeButton } from "../runtime/InstallRuntimeButton";
 import { useRuntimeStatus } from "../runtime/queries";
 import { Button } from "../ui/Button";
-import { buttonClass } from "../ui/buttonClass";
 import { Dialog } from "../ui/Dialog";
 import { Menu, type MenuItem } from "../ui/Menu";
 import { Notice } from "../ui/Notice";
@@ -271,17 +270,22 @@ export function ProfileActions({
           className="px-4 text-base"
           items={actions}
         />
-        {profile.missingGame === null && (
-          <Link
-            to="/profiles/$profileId/inside"
-            params={{ profileId: profile.id }}
-            className={buttonClass("secondary", "text-base")}
-          >
-            <PackageOpen className="size-4" aria-hidden />
-            {t("inside.title")}
-          </Link>
-        )}
       </div>
+      {profile.missingGame === null && (
+        <Link
+          to="/profiles/$profileId/inside"
+          params={{ profileId: profile.id }}
+          className="group flex w-fit gap-1.5 rounded-sm text-sm"
+        >
+          <PackageOpen className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
+          <span className="flex flex-wrap gap-x-2">
+            <span className="font-semibold underline-offset-2 group-hover:underline">
+              {t("inside.title")}
+            </span>{" "}
+            <span className="text-muted">{t("inside.what")}</span>
+          </span>
+        </Link>
+      )}
       {choices.split?.kind === "newLevels" && profile.newLevels && !blocked && (
         <p className="text-sm text-muted">
           {/* Keen 4-6 mark nothing done: one level plays on its own. */}
