@@ -23,14 +23,15 @@ import { useRuntimeStatus } from "../runtime/queries";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Notice } from "../ui/Notice";
+import { InView } from "./InView";
 import { PartShown } from "./part";
 
 /**
  * Starts one level of a game or mod on its own, once the player has said
  * how: Keen 4-6 and Keen Dreams how hard, as a level pack's new ones start,
  * and as whom, where a mod has several characters; Keen 1 with the pogo or without. Keen 2 and 3 have nothing to ask and start at
- * once. `dialogs`, `error` and
- * `blocked` (why none can start) go on the page.
+ * once. `dialogs` and `blocked` (why none can
+ * start) go on the page, `error` with its level.
  */
 export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => string) {
   const { t, i18n } = useTranslation();
@@ -119,7 +120,14 @@ export function usePlayLevel(profile: Profile, title: (level: LevelInfo) => stri
       !updating &&
       !launch.isPending,
     blocked,
-    error: launch.error && <Notice tone="error">{errorMessage(t, launch.error)}</Notice>,
+    /** What kept level `number` from starting, if it was the last one tried. */
+    error: (number: number) =>
+      launch.error &&
+      launch.variables?.level === number && (
+        <InView>
+          <Notice tone="error">{errorMessage(t, launch.error)}</Notice>
+        </InView>
+      ),
     dialogs: (
       <>
         {asking && (

@@ -1060,6 +1060,25 @@ test("a Keen 3 level starts at once", async () => {
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+test("says beside a level why it didn't start", async () => {
+  vi.mocked(commands.listGames).mockResolvedValue([]);
+  vi.mocked(commands.runtimeStatus).mockResolvedValue({
+    status: "ok",
+    data: { active: { version: "0.83" } },
+  } as never);
+  vi.mocked(commands.launchProfile).mockResolvedValue({
+    status: "error",
+    error: { code: "levelNotPlayable", message: "" },
+  } as never);
+  const levels = [level(5, { playable: true }), level(6, { playable: true })];
+  open({ ...empty, levels }, false, [], { gameId: "keen3", modId: null });
+  const play = await screen.findByRole("button", { name: "Play level: Level 6" });
+  await waitFor(() => expect(play).toBeEnabled());
+  await userEvent.click(play);
+  const error = await screen.findByRole("alert");
+  expect(error.closest("li")).toBe(play.closest("li"));
+});
+
 test("no level starts while the game runs", async () => {
   open({ ...empty, levels: [level(1, { playable: true })] }, false, [], { running: true });
   expect(await screen.findByRole("button", { name: "Play level: Level 1" })).toBeDisabled();

@@ -366,7 +366,6 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
       </div>
       {pictures.result}
       {levels.some((l) => l.playable) && playing.blocked}
-      {playing.error}
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-2">
         {levels.map((l, i) => {
           const kept = l.change === "same";
@@ -376,10 +375,11 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
             kept && t("inside.same"),
             l.offMap && t("inside.offMap"),
           ].filter(Boolean);
+          const error = playing.error(l.number);
           return (
             <li
               key={l.number}
-              className="flex rounded-lg border border-border bg-surface transition hover:border-muted"
+              className="flex flex-wrap rounded-lg border border-border bg-surface transition hover:border-muted"
             >
               <button
                 type="button"
@@ -434,6 +434,7 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
                   className="mr-2 size-10 shrink-0 self-center px-0! py-0!"
                 />
               )}
+              {error && <div className="basis-full p-2 pt-0">{error}</div>}
             </li>
           );
         })}
