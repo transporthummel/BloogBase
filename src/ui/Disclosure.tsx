@@ -22,7 +22,8 @@ export function Disclosure({
   const Heading = level === 3 ? "h3" : "h2";
   return (
     <section className="grid gap-2">
-      <Heading className="font-semibold">
+      {/* Not bigger than the heading of the section it is in. */}
+      <Heading className={`font-semibold ${level === 3 ? "text-sm" : ""}`}>
         <button
           type="button"
           aria-expanded={open}
