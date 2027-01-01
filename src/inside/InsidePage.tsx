@@ -237,12 +237,7 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
         ))}
       {shown.graphics && (
         <Section id="graphics" title={t("inside.graphics")}>
-          {!!contents?.graphics && (
-            <>
-              <p className="text-sm">{t("inside.graphicsText")}</p>
-              <Files names={files.graphics} />
-            </>
-          )}
+          {!!contents?.graphics && <p className="text-sm">{t("inside.graphicsText")}</p>}
           <Disclosure title={t("inside.sprites")} level={3}>
             <GraphicsSheets profile={profile} kind="sprites" label={t("inside.sprites")} />
           </Disclosure>
@@ -252,6 +247,7 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
           <Disclosure title={t("inside.showTiles")} level={3}>
             <TileSheets profile={profile} />
           </Disclosure>
+          {!!contents?.graphics && <Files names={files.graphics} />}
         </Section>
       )}
       {shown.sound && (
@@ -267,7 +263,6 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
       )}
       {shown.texts && (
         <Section id="texts" title={t("inside.texts")}>
-          <Files names={files.texts} />
           {texts.length > 0 && (
             // Folded away: they may tell how the story ends.
             <Disclosure title={t("inside.gameTexts", { count: texts.length })} level={3}>
@@ -280,19 +275,16 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
               </ul>
             </Disclosure>
           )}
+          <Files names={files.texts} />
         </Section>
       )}
       {shown.program && (
         <Section id="program" title={t("inside.program")}>
           {patches > 0 && <p className="text-sm">{t("inside.patches", { count: patches })}</p>}
           {knownPatches.length > 0 && <Patches known={knownPatches} others={otherPatches} />}
-          {files.program.length > 0 && (
-            <>
-              <p className="text-sm">{t("inside.programFiles")}</p>
-              <Files names={files.program} />
-            </>
-          )}
+          {files.program.length > 0 && <p className="text-sm">{t("inside.programText")}</p>}
           {tool && <p className="text-sm text-muted">{t("inside.tool", { tool })}</p>}
+          <Files names={files.program} />
         </Section>
       )}
     </div>
@@ -625,8 +617,13 @@ function Patches({ known, others }: { known: KnownPatch[]; others: number }) {
   );
 }
 
-/** File names, for those who know them. */
+/** File names, for those who know them: last in their section. */
 function Files({ names }: { names: string[] }) {
+  const { t } = useTranslation();
   if (names.length === 0) return null;
-  return <p className="text-xs break-words text-muted select-text">{names.join(", ")}</p>;
+  return (
+    <p className="text-xs break-words text-muted select-text">
+      {t("inside.files", { names: names.join(", ") })}
+    </p>
+  );
 }
