@@ -6,10 +6,13 @@ import { useShown } from "./part";
 const NONE_YET: ReadonlyMap<number, string> = new Map();
 
 /**
- * Small pictures of the levels by number, empty until they're drawn; `null`
- * where none can be.
+ * Small pictures of the levels by number, empty while they're `drawing`;
+ * `null` where none can be.
  */
-export function useThumbnails(profile: Profile): ReadonlyMap<number, string> | null {
+export function useThumbnails(profile: Profile): {
+  thumbnails: ReadonlyMap<number, string> | null;
+  drawing: boolean;
+} {
   const variant = useShown(profile);
   const { data, isError } = useQuery({
     queryKey: ["insightThumbnails", profile.id, profile.installId, variant, profile.activeWorld],
@@ -20,6 +23,6 @@ export function useThumbnails(profile: Profile): ReadonlyMap<number, string> | n
     staleTime: 60_000,
     retry: false,
   });
-  if (isError || data?.size === 0) return null;
-  return data ?? NONE_YET;
+  if (isError || data?.size === 0) return { thumbnails: null, drawing: false };
+  return { thumbnails: data ?? NONE_YET, drawing: !data };
 }

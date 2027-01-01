@@ -347,7 +347,7 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
   const [view, setView] = useState<LevelView>("normal");
   const title = (l: LevelInfo) => levelTitle(t, l);
   const playing = usePlayLevel(profile, title);
-  const thumbnails = useThumbnails(profile);
+  const { thumbnails, drawing } = useThumbnails(profile);
   const pictures = useExportLevels(profile, levels);
   // Where every one is the mod's own, the summary says so once; like it, this
   // leaves out the scenes.
@@ -397,7 +397,9 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
                 )}
                 {thumbnails && (
                   // Holds its place until the picture is there.
-                  <span className="flex h-15 w-24 shrink-0 items-center justify-center overflow-hidden rounded bg-surface-raised">
+                  <span
+                    className={`flex h-15 w-24 shrink-0 items-center justify-center overflow-hidden rounded bg-surface-raised ${drawing ? "animate-pulse motion-reduce:animate-none" : ""}`}
+                  >
                     {thumbnails.has(l.number) && (
                       <img
                         src={thumbnails.get(l.number)}
