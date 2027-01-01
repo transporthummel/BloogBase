@@ -676,6 +676,10 @@ test("music and sounds to listen to, the mod's own first", async () => {
   await userEvent.click(within(bar).getByRole("button", { name: "Stop the music" }));
   expect(screen.queryByRole("region", { name: "Now playing" })).toBeNull();
 
+  // A failure shows with the piece, not above the list.
+  await userEvent.click(screen.getByRole("button", { name: "Play: Shadowlands" }));
+  expect((await screen.findByRole("alert")).closest("li")).toBe(rows[1]);
+
   // Open from the start, as one is the mod's own. The AdLib card doesn't play
   // it, the PC speaker does.
   expect(screen.getByRole("button", { name: "Play: Sound 7" })).toBeDisabled();

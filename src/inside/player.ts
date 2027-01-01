@@ -15,6 +15,8 @@ export class SoundPlayer {
   playing = false;
   duration = 0;
   error: unknown = null;
+  /** What `error` is about. */
+  failed: string | null = null;
   private context: AudioContext | null = null;
   private buffer: AudioBuffer | null = null;
   private source: AudioBufferSourceNode | null = null;
@@ -70,6 +72,7 @@ export class SoundPlayer {
       if (request !== this.request) return;
       this.stop();
       this.error = err;
+      this.failed = name;
     }
     this.onChange();
   }
@@ -102,6 +105,7 @@ export class SoundPlayer {
     this.pausedAt = 0;
     this.duration = 0;
     this.error = null;
+    this.failed = null;
     this.onChange();
   }
 

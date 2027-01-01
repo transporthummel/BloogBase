@@ -1,7 +1,7 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { TFunction } from "i18next";
 import { LoaderCircle, Pause, Play, X } from "lucide-react";
-import { useEffect, useReducer, useState } from "react";
+import { type ReactNode, useEffect, useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commands,
@@ -73,11 +73,13 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
     list.some((l) => l.own) && list.some((l) => !l.own);
   // Folded only where a mod has none of its own.
   const open = !profile.modId || soundList.some((s) => s.own);
+  // Beside what was to be played.
+  const error = (name: string) =>
+    player.failed === name && <Notice tone="error">{errorMessage(t, player.error)}</Notice>;
   const song = musicList.find((piece) => player.current === `music ${piece.number}`);
   return (
     <>
       {song && <NowPlaying title={pieceTitle(t, song)} seconds={song.seconds} player={player} />}
-      {!!player.error && <Notice tone="error">{errorMessage(t, player.error)}</Notice>}
       {musicList.length > 0 && (
         <ul className="grid gap-2" aria-label={t("settings.music")}>
           {ownFirst(musicList).map((piece) => (
@@ -87,6 +89,7 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
               marked={!!piece.own && mixed(musicList)}
               player={player}
               onPlay={() => play("music", piece.number)}
+              error={error(`music ${piece.number}`)}
             />
           ))}
         </ul>
@@ -112,7 +115,7 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
           )}
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2">
             {ownFirst(soundList).map((sound) => (
-              <li key={sound.number} className="grid">
+              <li key={sound.number} className="grid content-start gap-1">
                 <SoundButton
                   sound={sound}
                   marked={!!sound.own && mixed(soundList)}
@@ -120,6 +123,7 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
                   silent={!sound[kind]}
                   onPlay={() => play(kind, sound.number)}
                 />
+                {error(`${kind} ${sound.number}`)}
               </li>
             ))}
           </ul>
@@ -154,11 +158,13 @@ function MusicRow({
   marked,
   player,
   onPlay,
+  error,
 }: {
   piece: Piece;
   marked: boolean;
   player: SoundPlayer;
   onPlay: () => void;
+  error: ReactNode;
 }) {
   const { t } = useTranslation();
   const title = pieceTitle(t, piece);
@@ -167,7 +173,7 @@ function MusicRow({
   const Icon = current && player.loading ? LoaderCircle : playing ? Pause : Play;
   const levels = levelsOf(t, piece);
   return (
-    <li className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2">
+    <li className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2">
       <button
         type="button"
         aria-label={t(playing ? "inside.pauseSound" : "inside.playSound", { name: title })}
@@ -202,6 +208,7 @@ function MusicRow({
         {current && !player.loading && `${formatDuration(Math.floor(player.time))} / `}
         {formatDuration(piece.seconds)}
       </span>
+      {error && <div className="basis-full">{error}</div>}
     </li>
   );
 }
