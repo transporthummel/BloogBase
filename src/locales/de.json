@@ -718,11 +718,6 @@
       "PageUp": "Bild auf",
       "PageDown": "Bild ab"
     },
-    "playOn": {
-      "easy": "Auf Leicht spielen",
-      "normal": "Auf Normal spielen",
-      "hard": "Auf Schwer spielen"
-    },
     "levelView": {
       "label": "Figuren",
       "empty": "Keine",

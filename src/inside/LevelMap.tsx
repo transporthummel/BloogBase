@@ -78,8 +78,8 @@ export function LevelMap({
   title: (level: LevelInfo) => string;
   view: LevelView;
   onView: (view: LevelView) => void;
-  /** `on`: the difficulty to play it on, where one is chosen here. */
-  onPlay: (level: LevelInfo, on: LevelDifficulty | null) => void;
+  /** Apart from `view`, which is only about the picture. */
+  onPlay: (level: LevelInfo) => void;
   canPlay: boolean;
   /** Why none can start, which the page behind says too. */
   blocked: ReactNode;
@@ -107,8 +107,6 @@ export function LevelMap({
       if (near) void client.prefetchQuery(mapOf(profile, variant, near.number, view));
     }
   }, [client, profile, variant, levels, index, view, settled]);
-  // Without the choice here, playing asks for it.
-  const on = useDifficulties(profile).length > 0 ? view : null;
   const name = title(level);
   // Its number, or what it is, as the name doesn't say.
   const which = levelTitle(t, { ...level, name: null });
@@ -183,8 +181,8 @@ export function LevelMap({
           />
           <ViewChoice profile={profile} value={view} onChange={onView} />
           {level.playable && (
-            <PlayButton onClick={() => onPlay(level, on)} disabled={!canPlay}>
-              {t(on ? `inside.playOn.${on}` : "inside.playThis")}
+            <PlayButton onClick={() => onPlay(level)} disabled={!canPlay}>
+              {t("inside.playThis")}
             </PlayButton>
           )}
           <div role="group" aria-label={t("inside.zoom")} className="ml-auto flex flex-wrap gap-2">
@@ -235,12 +233,6 @@ function Arrow({
   );
 }
 
-/** The difficulties a level can be shown on; none where they make no difference to see. */
-function useDifficulties(profile: Profile): readonly LevelDifficulty[] {
-  const { sprites } = useThings(profile).data ?? {};
-  return sprites && /^keen[456]$/.test(profile.gameId) ? DIFFICULTIES : [];
-}
-
 /**
  * Whether to show Keen, enemies and platforms: in Keen 4-6, which there are
  * depends on the difficulty.
@@ -256,7 +248,7 @@ function ViewChoice({
 }) {
   const { t } = useTranslation();
   const id = useId();
-  const difficulties = useDifficulties(profile);
+  const difficulties = /^keen[456]$/.test(profile.gameId) ? DIFFICULTIES : [];
   // Not where they can't be told or have no known pictures.
   if (!useThings(profile).data?.sprites) return null;
   return (

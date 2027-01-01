@@ -718,11 +718,6 @@
       "PageUp": "Page Up",
       "PageDown": "Page Down"
     },
-    "playOn": {
-      "easy": "Play on Easy",
-      "normal": "Play on Normal",
-      "hard": "Play on Hard"
-    },
     "levelView": {
       "label": "Characters",
       "empty": "None",
