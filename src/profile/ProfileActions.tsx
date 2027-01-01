@@ -329,22 +329,15 @@ export function ProfileActions({
           <SuggestToIndex modId={mod.id} />
         </p>
       )}
-      <FiringNote
+      <KeyNotes
         profileId={profile.id}
         mod={profile.modId !== null}
         game={game}
         versions={versions}
         onPickVersion={firingInstall && !profile.running ? () => setOpen("picking") : undefined}
+        // Nothing to press yet while the game is missing.
+        quickSave={profile.missingGame === null}
       />
-      {/* Nothing to press yet while the game is missing. */}
-      {profile.missingGame === null && (
-        <QuickSaveNote
-          profileId={profile.id}
-          mod={profile.modId !== null}
-          game={game}
-          versions={versions}
-        />
-      )}
       <MachineNote profileId={profile.id} />
       {openFolder.error && <Notice tone="error">{errorMessage(t, openFolder.error)}</Notice>}
 
@@ -565,11 +558,23 @@ function useWorkingVersion<S>({
 const noteLink = "cursor-pointer text-ink underline underline-offset-2";
 
 /** "It works in v1.31.", after a note that something doesn't work here; `link` goes there. */
-function WorksIn({ version, link }: { version: string; link: ReactElement }) {
+function WorksIn({
+  version,
+  link,
+  both = false,
+}: {
+  version: string;
+  link: ReactElement;
+  both?: boolean;
+}) {
   return (
     <>
       {" "}
-      <Trans i18nKey="profile.worksIn" values={{ version }} components={{ v: link }} />
+      <Trans
+        i18nKey={both ? "profile.bothWorkIn" : "profile.worksIn"}
+        values={{ version }}
+        components={{ v: link }}
+      />
     </>
   );
 }
@@ -594,6 +599,75 @@ const firingQuery = (profileId: string) => ({
 
 const firingAvailable = (s: Firing | null | undefined) => s === "patchable" || s === "builtIn";
 
+/**
+ * What the keys do here: one-button firing and quicksave, in one line for a
+ * version that has neither where another has both.
+ */
+function KeyNotes({
+  quickSave,
+  onPickVersion,
+  ...of
+}: {
+  profileId: string;
+  mod: boolean;
+  game?: Game;
+  versions?: PageVersions;
+  onPickVersion?: () => void;
+  quickSave: boolean;
+}) {
+  const { t } = useTranslation();
+  const firing = useFiringElsewhere(of);
+  const saving = useQuickSaveElsewhere(of);
+  if (quickSave && firing && firing.id === saving?.id)
+    return (
+      <p className="flex items-start gap-1.5 text-sm text-muted">
+        <Keyboard className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>
+          {t("profile.firing.neitherGame")}
+          <WorksIn version={firing.label} link={<VersionLink profileId={firing.id} />} both />
+        </span>
+      </p>
+    );
+  return (
+    <>
+      <FiringNote {...of} onPickVersion={onPickVersion} />
+      {quickSave && <QuickSaveNote {...of} />}
+    </>
+  );
+}
+
+type NoteOf = { profileId: string; mod: boolean; game?: Game; versions?: PageVersions };
+
+/** The version of a game in the library that has one-button firing, where this one doesn't. */
+function useFiringElsewhere({ profileId, mod, game, versions }: NoteOf) {
+  const enabled = useQuery({
+    queryKey: oneButtonFiringKey,
+    queryFn: () => unwrap(commands.oneButtonFiring()),
+  });
+  const s = useQuery(firingQuery(profileId)).data;
+  return useWorkingVersion({
+    profileId,
+    game,
+    versions,
+    enabled: s === "otherVersion" && !mod && !!enabled.data,
+    statusQuery: firingQuery,
+    works: firingAvailable,
+  });
+}
+
+/** The same for quicksave. */
+function useQuickSaveElsewhere({ profileId, mod, game, versions }: NoteOf) {
+  const s = useQuery(quickSaveQuery(profileId)).data;
+  return useWorkingVersion({
+    profileId,
+    game,
+    versions,
+    enabled: s === "otherVersion" && !mod,
+    statusQuery: quickSaveQuery,
+    works: quickSaveAvailable,
+  });
+}
+
 /** How Keen 1-3 shoot here, where it isn't the usual Ctrl and Alt or can't be changed. */
 function FiringNote({
   profileId,
@@ -615,14 +689,7 @@ function FiringNote({
     queryFn: () => unwrap(commands.oneButtonFiring()),
   });
   const s = useQuery(firingQuery(profileId)).data;
-  const working = useWorkingVersion({
-    profileId,
-    game,
-    versions,
-    enabled: s === "otherVersion" && !mod && !!enabled.data,
-    statusQuery: firingQuery,
-    works: firingAvailable,
-  });
+  const working = useFiringElsewhere({ profileId, mod, game, versions });
   // A mod's own one-button firing is worth knowing even with the setting off.
   if (!s || (s !== "builtIn" && !enabled.data)) return null;
   return (
@@ -682,14 +749,7 @@ function QuickSaveNote({
   const [why, setWhy] = useState(false);
   const reasonId = useId();
   const s = useQuery(quickSaveQuery(profileId)).data;
-  const working = useWorkingVersion({
-    profileId,
-    game,
-    versions,
-    enabled: s === "otherVersion" && !mod,
-    statusQuery: quickSaveQuery,
-    works: quickSaveAvailable,
-  });
+  const working = useQuickSaveElsewhere({ profileId, mod, game, versions });
   if (!s) return null;
   if (quickSaveAvailable(s)) {
     // A mod's own QuickSave has its own rules on where it works.

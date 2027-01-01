@@ -318,6 +318,21 @@ test("without another version that has QuickSave, the note leads nowhere", async
   expect(screen.queryByText(/It works in/)).toBeNull();
 });
 
+test("a version with neither one-button firing nor QuickSave says so in one line", async () => {
+  withVersions();
+  vi.mocked(commands.oneButtonFiring).mockResolvedValue(ok(true));
+  const elsewhere = (id: string) =>
+    Promise.resolve(ok(id === v14.id ? ("otherVersion" as const) : ("patchable" as const)));
+  vi.mocked(commands.profileFiring).mockImplementation(elsewhere);
+  vi.mocked(commands.profileQuicksave).mockImplementation(elsewhere);
+  renderDetail();
+  const link = await screen.findByText("v1.0 EGA", { selector: "p a" });
+  expect(link.closest("p")).toHaveTextContent(
+    "One-button firing and quicksave (F6/F9) don’t work in this version. Both work in v1.0 EGA.",
+  );
+  expect(screen.queryByText(/It works in/)).toBeNull();
+});
+
 test("one-button firing leads to a version that has it in the same words", async () => {
   withVersions();
   vi.mocked(commands.oneButtonFiring).mockResolvedValue(ok(true));

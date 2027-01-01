@@ -1100,6 +1100,7 @@
     "removeEllipsis": "Entfernen…",
     "renameMod": "Umbenennen…",
     "replaceMod": "Durch lokale Kopie ersetzen…",
+    "bothWorkIn": "In <v>{{version}}</v> geht beides.",
     "worksIn": "In <v>{{version}}</v> geht es.",
     "firing": {
       "on": "Die Leertaste schießt, Enter öffnet das Statusfenster.",
@@ -1108,6 +1109,7 @@
       "unavailableMod": "Diese Mod ändert die Steuerung selbst, darum bleibt Schießen mit einer Taste hier aus.",
       "unavailableGame": "Schießen mit einer Taste geht mit dieser Kopie des Spiels nicht.",
       "otherVersionGame": "Schießen mit einer Taste geht in dieser Version nicht.",
+      "neitherGame": "Schießen mit einer Taste und Schnellspeichern (F6/F9) gehen in dieser Version nicht.",
       "otherVersionMod": "Schießen mit einer Taste geht in der Spielversion dieser Mod nicht."
     },
     "quicksave": {

@@ -119,6 +119,8 @@ export function renderDetail(
 
 /** The commands every page asks for, answered for `keen4-1`. */
 export function stubDetail() {
+  vi.mocked(commands.profileQuicksave).mockResolvedValue(ok(null));
+  vi.mocked(commands.profileFiring).mockResolvedValue(ok(null));
   vi.clearAllMocks();
   vi.mocked(commands.listGames).mockResolvedValue([keen4]);
   vi.mocked(commands.listProfiles).mockResolvedValue(ok([profile]));

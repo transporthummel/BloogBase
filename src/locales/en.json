@@ -1100,6 +1100,7 @@
     "removeEllipsis": "Remove…",
     "renameMod": "Rename…",
     "replaceMod": "Replace with a local copy…",
+    "bothWorkIn": "Both work in <v>{{version}}</v>.",
     "worksIn": "It works in <v>{{version}}</v>.",
     "firing": {
       "on": "Space shoots, Enter opens the status window.",
@@ -1108,6 +1109,7 @@
       "unavailableMod": "This mod changes the controls itself, so one-button firing stays off here.",
       "unavailableGame": "One-button firing doesn’t work with this copy of the game.",
       "otherVersionGame": "One-button firing doesn’t work in this version.",
+      "neitherGame": "One-button firing and quicksave (F6/F9) don’t work in this version.",
       "otherVersionMod": "One-button firing doesn’t work in this mod’s version of the game."
     },
     "quicksave": {
