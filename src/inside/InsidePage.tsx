@@ -443,7 +443,11 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
       <p className="text-sm text-muted">
         {t(levels.some((l) => l.playable) ? "inside.openOrPlay" : "inside.openLevel")}
       </p>
-      {levels.some((l) => l.playable) && playing.blocked}
+      {levels.some((l) => l.playable)
+        ? playing.blocked
+        : levels.some((l) => l.kind === "level") && (
+            <p className="text-sm text-muted">{t("inside.notPlayable")}</p>
+          )}
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-2">
         {levels.map((l, i) => {
           const kept = l.change === "same";

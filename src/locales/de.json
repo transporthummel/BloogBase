@@ -693,6 +693,7 @@
     "export": "Exportieren",
     "spoilers": "Hier siehst du alle Levels, Gegner und Gegenstände. Das kann Geheimnisse und das Ende verraten.",
     "openLevel": "Wähle ein Level, um es ganz zu sehen.",
+    "notPlayable": "Einzelne Levels lassen sich hier nicht starten.",
     "openOrPlay": "Wähle ein Level, um es ganz zu sehen, oder starte es direkt.",
     "playThis": "Level spielen",
     "playLevel": "Level spielen: {{name}}",

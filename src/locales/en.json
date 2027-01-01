@@ -693,6 +693,7 @@
     "export": "Export",
     "spoilers": "You see all levels, enemies and items here. That may give secrets and the ending away.",
     "openLevel": "Pick a level to see its map.",
+    "notPlayable": "Single levels can't be started here.",
     "openOrPlay": "Pick a level to see its map, or play it right away.",
     "playThis": "Play level",
     "playLevel": "Play level: {{name}}",

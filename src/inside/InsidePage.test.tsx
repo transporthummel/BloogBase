@@ -999,6 +999,15 @@ test("the known patches lead to KeenWiki, the others are counted", async () => {
   expect(screen.getByText(/^Plus 4 changes/)).toBeInTheDocument();
 });
 
+test("says that levels can't be started where none can", async () => {
+  const { unmount } = open({ ...empty, levels: [level(1)] });
+  expect(await screen.findByText("Single levels can't be started here.")).toBeVisible();
+  unmount();
+  open({ ...empty, levels: [level(1), level(2, { playable: true })] });
+  await screen.findByText("Level 2");
+  expect(screen.queryByText("Single levels can't be started here.")).toBeNull();
+});
+
 test("a level starts on its own, on the difficulty picked", async () => {
   vi.mocked(commands.listGames).mockResolvedValue([]);
   vi.mocked(commands.runtimeStatus).mockResolvedValue({
