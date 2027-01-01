@@ -771,6 +771,7 @@
     "worldMap": "World map",
     "scene": "Not a level to play",
     "ending": "Ending",
+    "otherScene": "Another scene {{number}}",
     "titleAndMenus": "Title and menus",
     "size": "{{width}} × {{height}} tiles",
     "new": "new",

@@ -9,13 +9,21 @@ import { useExport } from "./useExport";
 /** The scenes of Keen 1-3, whose levels have no names of their own. */
 const SCENES = { 81: "inside.ending", 90: "inside.titleAndMenus" } as const;
 
+/** Keen 1-3 mods have further scenes from 82 on. */
+const sceneTitle = (t: TFunction, n: number) =>
+  n in SCENES
+    ? t(SCENES[n as keyof typeof SCENES])
+    : n > 81 && n < 90
+      ? t("inside.otherScene", { number: n - 81 })
+      : t("inside.scene");
+
 export const levelTitle = (t: TFunction, l: LevelInfo): string =>
   l.name ??
   (l.kind === "worldMap"
     ? t("inside.worldMap")
     : // The high scores of Keen 4-6 can be played.
       l.kind === "scene" && !l.playable
-      ? t(SCENES[l.number as keyof typeof SCENES] ?? "inside.scene")
+      ? sceneTitle(t, l.number)
       : t("inside.level", { number: l.number }));
 
 /**

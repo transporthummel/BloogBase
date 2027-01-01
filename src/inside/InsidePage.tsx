@@ -499,7 +499,10 @@ function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) 
           const kept = l.change === "same";
           const facts = [
             l.name !== null && l.kind === "worldMap" && t("inside.worldMap"),
-            l.name !== null && l.kind === "scene" && !l.playable && t("inside.scene"),
+            (l.name !== null || (l.number > 81 && l.number < 90)) &&
+              l.kind === "scene" &&
+              !l.playable &&
+              t("inside.scene"),
             kept && t("inside.same"),
             l.offMap && t("inside.offMap"),
           ].filter(Boolean);

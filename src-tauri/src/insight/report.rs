@@ -864,6 +864,7 @@ fn read(
                     false => LevelKind::Level,
                 },
                 (LevelKind::Level, None) if Some(n) == scores => LevelKind::Scene,
+                (LevelKind::Level, _) if is_more_scenes(game, &entrances, n) => LevelKind::Scene,
                 (kind, _) => kind,
             },
             name: run.name_of(n, name, world_map),
@@ -965,6 +966,16 @@ fn is_off_map(game: &Game, entrances: &BTreeSet<u8>, n: u8) -> bool {
         && !entrances.contains(&n)
         // From 80 on Keen 1-3 have maps for other things.
         && !(game.engine == Engine::Vorticons && n >= 80)
+}
+
+/// Whether level `n` of a Keen 1-3 mod is a further scene after the ending
+/// (81), as Keen Q has: from 80 on they're maps for other things, unless the
+/// world map leads there.
+fn is_more_scenes(game: &Game, entrances: &BTreeSet<u8>, n: u8) -> bool {
+    game.engine == Engine::Vorticons
+        && (82..90).contains(&n)
+        && !entrances.is_empty()
+        && !entrances.contains(&n)
 }
 
 /// Whether a mod only has level `n` because the game does: nothing leads
@@ -1886,6 +1897,16 @@ mod tests {
             LevelChange::New
         );
         assert_eq!(change(&below, 4, &game), LevelChange::New);
+    }
+
+    #[test]
+    fn vorticons_maps_after_the_ending_are_scenes_unless_the_world_map_leads_there() {
+        let game = catalog::game("keen2").unwrap();
+        let entrances = BTreeSet::from([1, 2, 83]);
+        let scenes = (80..=90).filter(|&n| is_more_scenes(game, &entrances, n));
+        assert!(scenes.eq([82, 84, 85, 86, 87, 88, 89]));
+        // Where nothing says what they are.
+        assert!(!is_more_scenes(game, &BTreeSet::new(), 82));
     }
 
     #[test]

@@ -249,6 +249,15 @@ test("only levels with a name show their number beside it", async () => {
   expect(screen.getByText("Ending").closest("li")).not.toHaveTextContent("81");
 });
 
+test("further scenes of a Keen 1-3 mod aren't called levels", async () => {
+  const scene = { kind: "scene" as const };
+  open({ ...empty, levels: [level(1), level(81, scene), level(82, scene), level(83, scene)] });
+  const second = await screen.findByText("Another scene 2");
+  expect(second.closest("li")).toHaveTextContent("Not a level to play");
+  expect(screen.getByText("Another scene 1")).toBeVisible();
+  expect(screen.queryByText(/Level 8/)).toBeNull();
+});
+
 test("levels show a small picture once it's drawn", async () => {
   const image = "data:image/png;base64,small";
   open({ ...empty, levels: [level(1), level(2)] }, false, [{ number: 2, image }]);
