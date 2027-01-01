@@ -983,6 +983,7 @@
     "program": "Program",
     "patches_one": "The mod changes the game's program in {{count}} place.",
     "patches_other": "The mod changes the game's program in {{count}} places.",
+    "patched": "The mod changes the game's program. BloogBase knows these changes:",
     "knownPatches": "Known changes to the program",
     "otherPatches_one": "Plus {{count}} change BloogBase doesn't know.",
     "otherPatches_other": "Plus {{count}} changes BloogBase doesn't know.",

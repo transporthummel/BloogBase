@@ -294,7 +294,12 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
       )}
       {shown.program && (
         <Section id="program" title={t("inside.program")}>
-          {patches > 0 && <p className="text-sm">{t("inside.patches", { count: patches })}</p>}
+          {knownPatches.length > 0 ? (
+            // No number: the two below would seem not to add up to it.
+            <p className="text-sm">{t("inside.patched")}</p>
+          ) : (
+            patches > 0 && <p className="text-sm">{t("inside.patches", { count: patches })}</p>
+          )}
           {knownPatches.length > 0 && <Patches known={knownPatches} others={otherPatches} />}
           {files.program.length > 0 && <p className="text-sm">{t("inside.programText")}</p>}
           {tool && <p className="text-sm text-muted">{t("inside.tool", { tool })}</p>}

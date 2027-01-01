@@ -1018,6 +1018,7 @@ test("the known patches lead to KeenWiki, the others are counted", async () => {
   );
   expect(openUrl).toHaveBeenCalledWith(url);
   expect(screen.getByText(/^Plus 4 changes/)).toBeInTheDocument();
+  expect(screen.queryByText(/in 7 places/)).toBeNull();
 });
 
 test("says that levels can't be started where none can", async () => {
