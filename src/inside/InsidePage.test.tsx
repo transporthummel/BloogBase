@@ -952,7 +952,10 @@ test("a level the world map doesn't lead to", async () => {
 
 /** A level dialog whose levels have a Lick, as `more` says of the profile. */
 async function openLevel(more: Partial<Profile>, sprites = true) {
-  const places = [{ level: 1, easy: 1, normal: 2, hard: 3 }];
+  const places = [
+    { level: 1, easy: 1, normal: 2, hard: 3 },
+    { level: 2, easy: 0, normal: 0, hard: 1 },
+  ];
   vi.mocked(commands.insightThings).mockResolvedValue({
     status: "ok",
     data: {
@@ -997,6 +1000,15 @@ test("a level on a difficulty in Keen 4-6, at first on normal", async () => {
   await userEvent.selectOptions(screen.getByRole("combobox"), "None");
   await shows("Level 1", "data:1-null");
   expect(screen.getByRole("list", { name: "In this level" })).toHaveTextContent("Lick1–3");
+});
+
+test("an enemy that isn't there on a difficulty isn't listed for it", async () => {
+  await openLevel({ gameId: "keen4" });
+  await userEvent.click(screen.getByRole("button", { name: "Next level" }));
+  const here = screen.getByRole("list", { name: "In this level" });
+  expect(here).not.toHaveTextContent("Lick");
+  await userEvent.selectOptions(screen.getByRole("combobox"), "On Hard");
+  expect(here).toHaveTextContent("Lick1");
 });
 
 test("Keen 1-3 are the same on every difficulty", async () => {

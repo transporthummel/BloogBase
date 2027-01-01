@@ -78,13 +78,14 @@ export function LevelThings({
   const { enemies = [], items = [] } = things.data ?? {};
   // Without Keen, who is in every level.
   const all = [...enemies, ...items].filter((thing) => thing.levels.length > 0);
-  const here = all.flatMap((thing) => {
-    const places = thing.levels.find((l) => l.level === level);
-    return places ? [{ thing, places }] : [];
-  });
-  if (all.length === 0) return null;
   // Without pictures of the sprites there is no difficulty to choose.
   const difficulty = things.data?.sprites ? view : null;
+  const here = all.flatMap((thing) => {
+    const places = thing.levels.find((l) => l.level === level);
+    // One that isn't there on this difficulty isn't "in this level".
+    return places && (!difficulty || places[difficulty] > 0) ? [{ thing, places }] : [];
+  });
+  if (all.length === 0) return null;
   return (
     // As high in every level, so the arrows above stay put. In a low window the
     // named ones take the room they need and the dialog scrolls, not the list.
