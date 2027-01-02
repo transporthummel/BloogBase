@@ -3,7 +3,9 @@
 A profile's cover is the title screen of its game or mod, drawn from the
 player's own files. Nothing is shipped: a profile whose title can't be read
 keeps the placeholder. The files are read in `src-tauri/src/covers.rs`; the
-decoders are in the `keen-graphics` crate (`src-tauri/keen-graphics`).
+decoders are in the `keen-graphics` crate (`src-tauri/keen-graphics`). The
+pictures under "What's inside?" use the same files
+([whats-inside.md](whats-inside.md)).
 
 ## Caching
 

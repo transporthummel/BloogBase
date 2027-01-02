@@ -24,7 +24,7 @@ They are old DOS programs that don't change any more; nothing to update.
 ### Rust
 
 `src-tauri/` is a Cargo workspace: the app plus `keen-saves` (reading saved
-games) and `keen-graphics` (title screens for the covers). The main crates:
+games) and `keen-graphics` (title screens, levels, sprites and sounds). The main crates:
 
 - `tauri` 2 with its plugins (`opener`, `dialog`, `log`, `updater`,
   `window-state`) and `tauri-build`.

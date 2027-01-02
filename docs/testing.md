@@ -241,11 +241,10 @@ and foreground tiles the levels use don't exist. More than a few mean the
 tiles are read from the wrong place (`tile_layouts` in `covers.rs`), and the
 maps come out scrambled; look at one in the app. The first numbers of a line
 are the sounds and pieces of music, how many are the mod's own and how many
-there are; `None` where they can't be read: as of 2026-12-28 Operation Station
-Infiltration and Keen Dreams Gold Edition. Then come the
-enemies and items there are, and how many of them have no picture. None at all
-means they can't be told: source mods number them their own way (those that
-are known name their tables in `new_levels/source_mods.rs`), and some patches
+there are; `None` where they can't be read: as of 2027-01-02 there are none.
+Then come the enemies and items there are, and how many of them have no picture. None at all
+means they can't be told: source mods number them their own way (the known ones
+have tables in `insight/tables/`, [whats-inside.md](whats-inside.md)), and some patches
 bring all enemies anew. The demos number their sprites otherwise and
 have no pictures.
 
@@ -305,7 +304,7 @@ START.EXE's menus, the sixth that a level of those Keen 1-3 releases starts, the
 Keen 4-6 (`new_levels/galaxy.rs`: the exit patch's spot, the map header
 linked in, the level names, the places that end a level like a game)
 against the executables in
-`.local/games/versions`; run them after adding a release. The sixth prints
+`.local/games/versions`; run them after adding a release. The seventh prints
 the entry for a release it doesn't know. The eighth checks the same for
 the source mods that start levels (`new_levels/source_mods.rs`), the last that
 The Prisoner's Dilemma gets the patch file its menu puts together, for Keen and
