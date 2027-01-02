@@ -1,0 +1,80 @@
+id: keen-2-gold-edition
+name: "Keen 2 Gold Edition"
+game: keen2
+requires: [keen2-1.31]
+authors: ["szemi"]
+authorLinks:
+  "szemi": https://keenwiki.shikadi.net/wiki/User:Szemigi
+released: 2017-12-24
+added: 2027-01-02
+type: episode
+description: 'Szemigi''s tribute to Keen 2, a "version 1.33" with bug fixes, touched-up graphics and a new robot. Sixteen new levels join the corrected originals.'
+translations:
+  de:
+    description: "Szemigis Hommage an Keen 2, eine „Version 1.33“ mit Fehlerkorrekturen, aufgefrischter Grafik und einem neuen Roboter. Zu den korrigierten Originallevels kommen sechzehn neue."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Keen_2_Gold_Edition
+  pckf: https://pckf.com/viewtopic.php?f=4&t=4208
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen2/m.szemigi.keen_2_gold_edition.k2.2017-12-24.zip
+    sha256: 4d25d5f8c4ef1260e3ddbf28ef42b3faa5136b1dd1fcbd7390053155ec3eb86b
+    size: 122440
+    fingerprint:
+      sha256: 8aed561d80af10c5867bb8ac7370e9162b944de4b1a8525a4fd9b7711b94b0eb
+      files:
+        [
+          CK2GOLD.BAT,
+          CK2GOLD.BIN,
+          CK2GOLD.PAT,
+          CK2GOLD.TLI,
+          CK2PATCH.EXE,
+          EGAHEAD.CK2,
+          EGALATCH.CK2,
+          EGASPRIT.CK2,
+          ENDTEXT.CK2,
+          FINALE.CK2,
+          HELPTEXT.CK2,
+          INITSCR.CK2,
+          LEVEL01.CK2,
+          LEVEL02.CK2,
+          LEVEL03.CK2,
+          LEVEL04.CK2,
+          LEVEL05.CK2,
+          LEVEL06.CK2,
+          LEVEL07.CK2,
+          LEVEL08.CK2,
+          LEVEL09.CK2,
+          LEVEL10.CK2,
+          LEVEL11.CK2,
+          LEVEL12.CK2,
+          LEVEL13.CK2,
+          LEVEL14.CK2,
+          LEVEL15.CK2,
+          LEVEL16.CK2,
+          LEVEL17.CK2,
+          LEVEL18.CK2,
+          LEVEL19.CK2,
+          LEVEL20.CK2,
+          LEVEL21.CK2,
+          LEVEL22.CK2,
+          LEVEL23.CK2,
+          LEVEL24.CK2,
+          LEVEL25.CK2,
+          LEVEL26.CK2,
+          LEVEL27.CK2,
+          LEVEL28.CK2,
+          LEVEL29.CK2,
+          LEVEL30.CK2,
+          LEVEL31.CK2,
+          LEVEL32.CK2,
+          LEVEL80.CK2,
+          LEVEL81.CK2,
+          LEVEL90.CK2,
+          PREVIEWS.CK2,
+          STORYTXT.CK2,
+          UNLZEXE.EXE,
+        ]
+recipe:
+  type: patch
+  patcher: CK2PATCH.EXE
+  patch: CK2GOLD.PAT
