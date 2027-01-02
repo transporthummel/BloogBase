@@ -1,0 +1,47 @@
+id: marta-0
+name: "Marta 0: Marta's Moon Adventure"
+game: keen1
+requires: [keen1-1.31]
+authors: ["VikingBoyBilly"]
+authorLinks:
+  "VikingBoyBilly": https://keenwiki.shikadi.net/wiki/User:VikingBoyBilly
+released: 2010-08-29
+added: 2027-01-02
+type: episode
+description: "Seven-year-old genius Marta flies to the moon in her pink rocket to collect cheese. VikingBoyBilly's first mod, a single level made for a modding competition."
+translations:
+  de:
+    description: "Marta, sieben Jahre alt und ein Genie, fliegt mit ihrer rosa Rakete zum Mond, um Käse zu sammeln. VikingBoyBillys erste Mod, ein einzelnes Level für einen Modding-Wettbewerb."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Marta_0
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen1/m.vikingboybilly.marta_0.k1.2010-08-29.zip
+    sha256: 7ef7bf99d0cc8f40f3821887e3d6e3e53022995fcf492287088ae12865e1ac80
+    size: 112653
+    fingerprint:
+      sha256: 15b885bb0ac79ff6d299c6fc2181aa1b48300504d7ba43cf3063ef4e382601c5
+      files:
+        [
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGALATCH.CK1,
+          EGASPRIT.CK1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          HELPTEXT.CK1,
+          LEVEL01.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          MARTA0.bat,
+          marta0.pat,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          SOUNDS.CK1,
+          STORYTXT.CK1,
+        ]
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: marta0.pat

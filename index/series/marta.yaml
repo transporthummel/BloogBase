@@ -1,0 +1,13 @@
+name: "Marta"
+description: "Marta McLeran, seven years old and a genius, is Keen's neighbour. She flies her pink rocket to the cheese moon twice and, in Keen Rescue, to Vorticon V to break Keen out of prison."
+translations:
+  de:
+    name: "Marta"
+    description: "Marta McLeran, sieben Jahre alt und ein Genie, ist Keens Nachbarin. Mit ihrer rosa Rakete fliegt sie zweimal zum Käsemond und in Keen Rescue nach Vorticon V, um Keen aus dem Gefängnis zu holen."
+episodes:
+  - mod: marta-0
+    number: "0"
+    title: "Marta's Moon Adventure"
+  - mod: marta-1
+    title: "Lunar Quest"
+  - mod: keen-rescue
