@@ -1,0 +1,9 @@
+name: "Commander Keen in Cataclysmic Conquest"
+description: "Keen sets out to save the four moons of Ghyrock and is frozen by the wraith Zynois. In the sequel, which never got past a demo, his sister Becky comes to his rescue."
+translations:
+  de:
+    name: "Commander Keen in Cataclysmic Conquest"
+    description: "Keen will die vier Monde von Ghyrock retten und wird vom Geist Zynois eingefroren. In der Fortsetzung, die nur als Demo erschien, kommt ihm seine Schwester Becky zu Hilfe."
+episodes:
+  - mod: the-last-moon
+  - mod: keen-redemption

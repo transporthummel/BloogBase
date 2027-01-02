@@ -1,0 +1,59 @@
+id: keen-redemption
+name: "Keen: Redemption"
+game: keen1
+authors: ["Allstories"]
+authorLinks:
+  "Allstories": https://keenwiki.shikadi.net/wiki/User:Allstories
+released: 2005-07-08
+added: 2027-01-02
+type: episode
+status: abandoned
+description: "Becky Blaze lands at a factory on Tyriin to free her brother Billy, who is frozen in its cryogenic wing. The sequel to The Last Moon only got as far as this demo with two levels."
+translations:
+  de:
+    description: "Becky Blaze landet an einer Fabrik auf Tyriin, um ihren Bruder Billy zu befreien, der dort tiefgefroren liegt. Die Fortsetzung von The Last Moon kam über diese Demo mit zwei Levels nicht hinaus."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Keen:_Redemption
+downloads:
+  - url: https://files.shikadi.net/keenwiki/mods/Keen1/m.allstories.keen_redemption.k1.2005-07-08.zip
+    sha256: 24d7879a4ea82e2a36d64f2bca7ca72044e67846e67d4c7bf811d25c9dad6902
+    size: 287012
+    fingerprint:
+      sha256: 12a477c7157aa85d099e1396758131b3f4b182b4d6062113326dbde6fb7969c4
+      files:
+        [
+          CK1PATCH.EXE,
+          EGAHEAD.CK1,
+          EGAHEAD.~K1,
+          EGALATCH.CK1,
+          EGALATCH.~K1,
+          EGASPRIT.CK1,
+          EGASPRIT.~K1,
+          ENDTEXT.CK1,
+          FINALE.CK1,
+          HELPTEXT.CK1,
+          keen1.bat,
+          KEEN1.EXE,
+          KEEN1.OLZ,
+          LEVEL01.CK1,
+          LEVEL02.CK1,
+          LEVEL80.CK1,
+          LEVEL81.CK1,
+          LEVEL90.CK1,
+          MODKEEN.EXE,
+          patch.pat,
+          PREVIEW2.CK1,
+          PREVIEW3.CK1,
+          PREVIEWS.CK1,
+          SOUNDS.CK1,
+          STORYTXT.CK1,
+          tileinfo.pat,
+          tileinfo.tli,
+          UNLZEXE.EXE,
+        ]
+# keen1.bat runs `ck1patch patch.pat`. The patch names no version; the mod
+# brings its own KEEN1.EXE, so it runs on any version of the game.
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: patch.pat
