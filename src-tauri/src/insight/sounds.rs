@@ -10,14 +10,16 @@ use keen_graphics::synth;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::report::Opened;
-use super::sound_names;
+use super::export::{ExportedFiles, into_new_folder};
+use super::maps::episode;
+use super::opened::Opened;
+use super::tables::{Tables, tables};
 use crate::catalog::{Engine, Game};
 use crate::db::Db;
 use crate::detect::sha256_hex;
 use crate::error::{Error, Result};
 use crate::patchfile::{Files, tokens};
-use crate::paths::{AppPaths, free_folder_name, safe_name};
+use crate::paths::{AppPaths, safe_name};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -88,49 +90,6 @@ pub enum SoundKind {
     Speaker,
 }
 
-/// The music of Keen 4-6 as fans call it
-/// (<https://keenwiki.shikadi.net/wiki/Patch:Music>), by number.
-fn titles(game: &Game) -> &'static [&'static str] {
-    match game.id.as_str() {
-        "keen4" => &[
-            "Shadowlands",
-            "Eat Your Veggies",
-            "Too Hot",
-            "Slug Village",
-            "Kick in the Pants",
-            "Ancients",
-        ],
-        "keen5" => &[
-            "Came In",
-            "Armageddon Machine",
-            "High Scores",
-            "Snooping",
-            "Bagpipes",
-            "Wednesday on the Beach",
-            "Unknown",
-            "Security Center",
-            "Help",
-            "Be Sphereful With My Diamonds",
-            "Make It Tighter",
-            "Omegamatic",
-            "Fanfare",
-            "Quantum Explosion Dynamo",
-        ],
-        "keen6" => &[
-            "A World of Wonderment",
-            "Brer Tar",
-            "To the Future",
-            "Faster",
-            "Space Funk",
-            "Aliens Ate My Babysitter",
-            "Ominous",
-            "Metal",
-            "Mamba Snake",
-        ],
-        _ => &[],
-    }
-}
-
 /// Where a piece of music of a Keen 1-3 mod comes from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Song {
@@ -164,7 +123,7 @@ pub(super) fn read(
             songs: Vec::new(),
         });
     }
-    let number = game.id.trim_start_matches("keen");
+    let number = episode(game);
     let sounds = own
         .iter()
         .cloned()
@@ -263,7 +222,7 @@ fn read_galaxy(
     own: &[String],
 ) -> Option<Audio> {
     let read = |name: &str| fs::read(files.find(name)?).ok();
-    let number = game.id.trim_start_matches("keen");
+    let number = episode(game);
     let part = |name: &str| {
         let upper = name.to_ascii_uppercase();
         let is = |stem: &str| upper.contains(stem);
@@ -333,7 +292,7 @@ pub(super) fn list(game: &Game, found: &Found, below: Option<&Found>) -> Sounds 
         .collect();
     // The demos have fewer pieces, numbered otherwise.
     let released = below.unwrap_or(own);
-    let titles = titles(game);
+    let titles = tables(&game.id).map_or(&[][..], |t| t.music);
     let title = |music: &Vec<u8>| {
         let n = released.music.iter().position(|m| m == music)?;
         (released.music.len() == titles.len()).then(|| titles[n].to_string())
@@ -363,9 +322,8 @@ pub(super) fn list(game: &Game, found: &Found, below: Option<&Found>) -> Sounds 
 
 impl Sounds {
     /// Says what each is for, of the `found` ones they were listed from.
-    /// `tables`: as [`super::report::Program::tables`].
-    pub(super) fn identify(mut self, tables: &str, found: &Found) -> Self {
-        let ids = sound_names::ids(tables, found.audio.sounds.len());
+    pub(super) fn identify(mut self, tables: &Tables, found: &Found) -> Self {
+        let ids = tables.sound_ids(found.audio.sounds.len());
         for sound in &mut self.sound_list {
             let id = ids.get(sound.number as usize).copied().flatten();
             sound.id = id.map(Into::into);
@@ -445,17 +403,8 @@ pub struct SoundName {
     pub folder: String,
 }
 
-/// What [`export`] wrote.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct ExportedSounds {
-    pub folder: String,
-    pub files: u32,
-}
-
 /// Writes `names` as WAV files into a new folder `folder` in `dest`, each as
-/// "Music/01 - Name.wav". A folder of that name that is there already stays as
-/// it is; the new one gets a number.
+/// "Music/01 - Name.wav".
 pub fn export(
     db: &Db,
     profile_id: &str,
@@ -463,7 +412,7 @@ pub fn export(
     names: &[SoundName],
     dest: &Path,
     folder: &str,
-) -> Result<ExportedSounds> {
+) -> Result<ExportedFiles> {
     let opened = Opened::new(db, profile_id, variant)?;
     let found = opened
         .sounds()
@@ -478,7 +427,7 @@ fn write_sounds(
     names: &[SoundName],
     dest: &Path,
     folder: &str,
-) -> Result<ExportedSounds> {
+) -> Result<ExportedFiles> {
     let sounds: Vec<(&SoundName, Playable)> = names
         .iter()
         .filter_map(|n| Some((n, pick(game, found, n.kind, n.number)?)))
@@ -486,19 +435,31 @@ fn write_sounds(
     if sounds.is_empty() {
         return Err(Error::NotFound("sounds to export".into()));
     }
-    let dir = dest.join(free_folder_name(folder, |n| dest.join(n).exists()));
-    fs::create_dir(&dir)?;
-    let write = |(name, sound): &(&SoundName, Playable)| {
-        let dir = dir.join(safe_name(&name.folder, "Sounds"));
-        fs::create_dir_all(&dir)?;
-        let file = safe_name(&format!("{:02} - {}", name.number, name.name), "");
-        fs::write(dir.join(format!("{file}.wav")), wav(&sound.samples()))
-    };
-    // Computing the samples takes most of the time. Some of the processors
-    // stay free.
+    let (folder, ()) = into_new_folder(dest, folder, |dir| {
+        let write = |(name, sound): &(&SoundName, Playable)| {
+            let dir = dir.join(safe_name(&name.folder, "Sounds"));
+            fs::create_dir_all(&dir)?;
+            let file = safe_name(&format!("{:02} - {}", name.number, name.name), "");
+            fs::write(dir.join(format!("{file}.wav")), wav(&sound.samples()))
+        };
+        Ok(for_each_in_threads(&sounds, write)?)
+    })?;
+    tracing::info!("exported {} sounds to {folder}", sounds.len());
+    Ok(ExportedFiles {
+        folder,
+        files: sounds.len() as u32,
+    })
+}
+
+/// Runs `write` for all `sounds`, several at once: computing the samples takes
+/// most of the time. Some of the processors stay free.
+fn for_each_in_threads<T: Sync>(
+    sounds: &[T],
+    write: impl Fn(&T) -> std::io::Result<()> + Sync,
+) -> std::io::Result<()> {
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get() / 2 + 1);
     let next = AtomicUsize::new(0);
-    let written: std::io::Result<()> = std::thread::scope(|scope| {
+    std::thread::scope(|scope| {
         let threads: Vec<_> = (0..threads)
             .map(|_| {
                 scope.spawn(|| {
@@ -515,16 +476,6 @@ fn write_sounds(
         results
             .into_iter()
             .try_for_each(|r| r.unwrap_or_else(|e| std::panic::resume_unwind(e)))
-    });
-    if let Err(e) = written {
-        // Half an export is of no use, e.g. on a full disk.
-        let _ = fs::remove_dir_all(&dir);
-        return Err(e.into());
-    }
-    tracing::info!("exported {} sounds to {}", sounds.len(), dir.display());
-    Ok(ExportedSounds {
-        folder: dir.display().to_string(),
-        files: sounds.len() as u32,
     })
 }
 
@@ -642,8 +593,8 @@ mod tests {
         all[2].adlib = vec![1; 30];
         all[42].adlib = vec![1; 30];
         let found = found(&all, &[]);
-        let ids = |tables| -> Vec<(u32, Option<String>)> {
-            let sounds = list(keen4, &found, None).identify(tables, &found);
+        let ids = |id| -> Vec<(u32, Option<String>)> {
+            let sounds = list(keen4, &found, None).identify(tables(id).unwrap(), &found);
             sounds
                 .sound_list
                 .into_iter()
@@ -827,14 +778,7 @@ mod tests {
         use std::time::Instant;
 
         let (_tmp, db) = crate::insight::stored::tests::dev_data();
-        let ids: Vec<String> = db
-            .conn()
-            .prepare("SELECT id FROM profiles ORDER BY id")
-            .unwrap()
-            .query_map([], |r| r.get(0))
-            .unwrap()
-            .collect::<rusqlite::Result<_>>()
-            .unwrap();
+        let ids = crate::insight::stored::tests::profile_ids(&db);
         let only = std::env::var("BLOOGBASE_PROFILES").ok();
         let asked = |id: &str| only.as_ref().is_none_or(|o| o.split(',').any(|p| p == id));
         let opened: Vec<_> = ids

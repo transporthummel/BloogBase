@@ -15,19 +15,16 @@ use keen_graphics::tiles::{TRANSPARENT, Tiles, sheet};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::report::{Drawn, Opened};
+use super::export::into_new_folder;
+use super::maps::tile_columns;
+use super::opened::{Drawn, Opened};
 use super::sprites::LevelSprites;
 use crate::catalog::Engine;
 use crate::covers::Colors;
 use crate::db::Db;
 use crate::error::{Error, Result};
 use crate::new_levels::LevelDifficulty;
-use crate::paths::{free_folder_name, safe_name};
-
-/// Tiles side by side in a sheet, as level editors for Keen 4-6 have them.
-const COLUMNS: usize = 18;
-/// The same for Keen 1-3.
-const VORTICONS_COLUMNS: usize = 13;
+use crate::paths::safe_name;
 
 /// All 16x16 tiles, as `data:` URLs of PNGs.
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Type)]
@@ -137,8 +134,7 @@ pub struct ExportedLevels {
 /// `folder` in `dest`, each as "01 - Name.png", with nothing but items in it.
 /// One with Keen, enemies or platforms is there with them too: as "01 - Name
 /// (easy).png", normal and hard, or as "01 - Name (sprites).png" where that
-/// makes no difference, as in all but Keen 4-6. A folder of that name that is
-/// there already stays as it is; the new one gets a number.
+/// makes no difference, as in all but Keen 4-6.
 pub fn export(
     db: &Db,
     profile_id: &str,
@@ -190,64 +186,59 @@ fn write_levels(
     draw: impl FnOnce(&mut Show),
 ) -> Result<ExportedLevels> {
     let names: BTreeMap<u8, &str> = levels.iter().map(|l| (l.number, &*l.name)).collect();
-    let dir = dest.join(free_folder_name(folder, |n| dest.join(n).exists()));
-    fs::create_dir(&dir)?;
-    let mut written_levels = 0;
-    let mut failed: Option<Error> = None;
-    draw(&mut |number, pictures, colors| {
-        let (Some(name), None) = (names.get(&number), &failed) else {
-            return;
-        };
-        let write = |suffix: &str, image: &Image| {
-            let file = safe_name(&format!("{number:02} - {name}{suffix}"), "");
-            // To keep, so rather small than fast.
-            let png = png(image, colors, png::Compression::Balanced)?;
-            fs::write(dir.join(format!("{file}.png")), png)
-        };
-        // Packing takes most of the time: those of a level all at once.
-        let written: std::io::Result<()> = std::thread::scope(|scope| {
-            let threads: Vec<_> = pictures
-                .iter()
-                .map(|(suffix, image)| scope.spawn(|| write(suffix, image)))
-                .collect();
-            let mut results = threads.into_iter().map(|t| t.join());
-            results.try_for_each(|r| r.unwrap_or_else(|e| std::panic::resume_unwind(e)))
+    let (folder, written) = into_new_folder(dest, folder, |dir| {
+        let mut written_levels = 0;
+        let mut failed: Option<Error> = None;
+        draw(&mut |number, pictures, colors| {
+            let (Some(name), None) = (names.get(&number), &failed) else {
+                return;
+            };
+            let write = |suffix: &str, image: &Image| {
+                let file = safe_name(&format!("{number:02} - {name}{suffix}"), "");
+                // To keep, so rather small than fast.
+                let png = png(image, colors, png::Compression::Balanced)?;
+                fs::write(dir.join(format!("{file}.png")), png)
+            };
+            // Packing takes most of the time: those of a level all at once.
+            let written: std::io::Result<()> = std::thread::scope(|scope| {
+                let threads: Vec<_> = pictures
+                    .iter()
+                    .map(|(suffix, image)| scope.spawn(|| write(suffix, image)))
+                    .collect();
+                let mut results = threads.into_iter().map(|t| t.join());
+                results.try_for_each(|r| r.unwrap_or_else(|e| std::panic::resume_unwind(e)))
+            });
+            match written {
+                Ok(()) => written_levels += 1,
+                Err(e) => failed = Some(e.into()),
+            }
         });
-        match written {
-            Ok(()) => written_levels += 1,
-            Err(e) => failed = Some(e.into()),
+        match failed {
+            Some(e) => Err(e),
+            None if written_levels == 0 => Err(Error::NotFound("levels that can be drawn".into())),
+            None => Ok(written_levels),
         }
-    });
-    if let Some(e) = failed {
-        // Half an export is of no use, e.g. on a full disk.
-        let _ = fs::remove_dir_all(&dir);
-        return Err(e);
-    }
-    if written_levels == 0 {
-        fs::remove_dir(&dir)?;
-        return Err(Error::NotFound("levels that can be drawn".into()));
-    }
-    tracing::info!("exported {written_levels} levels to {}", dir.display());
+    })?;
+    tracing::info!("exported {written} levels to {folder}");
     Ok(ExportedLevels {
-        folder: dir.display().to_string(),
-        levels: written_levels,
-        missing: names.len() as u32 - written_levels,
+        folder,
+        levels: written,
+        missing: names.len() as u32 - written,
     })
 }
 
 /// The tiles of the profile's game or mod; none where they can't be read.
 pub fn tiles(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<TileSheets> {
     let opened = Opened::new(db, profile_id, variant)?;
-    let url = |tiles: &[_], columns, colors: &Colors| data_url(&sheet(tiles, columns)?, colors);
+    let columns = tile_columns(opened.game.engine).into();
+    let url = |tiles: &[_], colors: &Colors| data_url(&sheet(tiles, columns)?, colors);
     if opened.game.engine != Engine::Vorticons {
         let Ok((tiles, colors)) = opened.tiles(None) else {
             return Ok(TileSheets::default());
         };
         return Ok(TileSheets {
-            background: url(&tiles.background, COLUMNS, &colors)
-                .into_iter()
-                .collect(),
-            foreground: url(&tiles.foreground, COLUMNS, &colors),
+            background: url(&tiles.background, &colors).into_iter().collect(),
+            foreground: url(&tiles.foreground, &colors),
         });
     }
     let mut sets: Vec<(Tiles, Colors)> = Vec::new();
@@ -261,7 +252,7 @@ pub fn tiles(db: &Db, profile_id: &str, variant: Option<&str>) -> Result<TileShe
     Ok(TileSheets {
         background: sets
             .iter()
-            .filter_map(|(t, colors)| url(&t.background, VORTICONS_COLUMNS, colors))
+            .filter_map(|(t, colors)| url(&t.background, colors))
             .collect(),
         foreground: None,
     })

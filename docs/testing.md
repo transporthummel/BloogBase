@@ -266,7 +266,7 @@ does. How Bleen Saved Kwanzaa misses 100 %, as only its level 2 was made.
 To look at the levels as "Export level pictures…" writes them, empty and with
 sprites, name profile ids and a folder. Keen and enemies must stand on the
 ground, not in it, and behind what is in front of them, such as Keen 2's window
-bars; their places are in `insight/sprites.rs`:
+bars; their places are in `insight/tables/`:
 
 ```sh
 BLOOGBASE_EXPORT=keen4-1 BLOOGBASE_EXPORT_TO=../.local/tmp \

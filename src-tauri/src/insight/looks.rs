@@ -6,6 +6,10 @@ use std::collections::BTreeMap;
 
 use keen_graphics::tiles::{TRANSPARENT, Tile};
 
+use super::maps::{Map, has_things, tile_columns, tile_set};
+use super::opened::TileSets;
+use crate::catalog::{Engine, Game};
+
 /// A tile that is an item, as it's in the levels.
 #[derive(Default)]
 pub(super) struct ItemTile {
@@ -24,6 +28,74 @@ pub(super) struct ItemTile {
 const SAME: usize = 70;
 /// How many pixels an item has at least; one with less is hidden.
 const VISIBLE: usize = 12;
+
+/// The tiles in the levels that are items, with their pictures from the
+/// first level that has them.
+pub(super) fn item_tiles(
+    game: &Game,
+    levels: &BTreeMap<u8, Map>,
+    tile_items: &BTreeMap<u16, &'static str>,
+    sets: &mut TileSets,
+) -> BTreeMap<u16, ItemTile> {
+    let engine = game.engine;
+    let columns = tile_columns(engine);
+    // With the first level, and how often each other tile is next to it.
+    let mut items: BTreeMap<u16, (u8, ItemTile, BTreeMap<u16, u32>)> = BTreeMap::new();
+    for (&level, map) in levels.iter().filter(|(n, _)| has_things(game, **n)) {
+        let width = usize::from(map.width);
+        let plane = map.tiles(engine).unwrap_or_default();
+        for (at, tile) in plane.iter().enumerate() {
+            let Some(&id) = tile_items.get(tile) else {
+                continue;
+            };
+            let (_, item, around) = items.entry(*tile).or_insert_with(|| {
+                let item = ItemTile {
+                    id,
+                    ..ItemTile::default()
+                };
+                (level, item, BTreeMap::new())
+            });
+            item.count += 1;
+            let there = |at: Option<usize>| at.and_then(|at| plane.get(at)).copied();
+            let (right, below) = (there(Some(at + 1)), there(Some(at + width)));
+            item.continued[0] += u32::from(right == Some(tile + 1));
+            item.continued[1] += u32::from(below == Some(tile + columns));
+            let (left, above) = (there(at.checked_sub(1)), there(at.checked_sub(width)));
+            for other in [left, right, above].into_iter().flatten() {
+                if !tile_items.contains_key(&other) {
+                    *around.entry(other).or_default() += 1;
+                }
+            }
+        }
+    }
+    items
+        .into_iter()
+        .map(|(n, (level, mut item, around))| {
+            if let Some((tiles, _)) = sets.of(level) {
+                let set = tile_set(engine, tiles);
+                let picture = |n: u16| set.get(usize::from(n)).copied().flatten();
+                item.pixels = set.get(usize::from(n)).copied().flatten();
+                if let Some(pixels) = item.pixels.filter(|_| engine == Engine::Vorticons) {
+                    item.background = background_of(&pixels, &around, picture);
+                }
+            }
+            (n, item)
+        })
+        .collect()
+}
+
+/// What is behind an item: of the tiles often found `around` it, by how
+/// often, the one it has most in common with.
+fn background_of(
+    item: &Tile,
+    around: &BTreeMap<u16, u32>,
+    picture: impl Fn(u16) -> Option<Tile>,
+) -> Option<Tile> {
+    let all: u32 = around.values().sum();
+    let often = around.iter().filter(|&(_, count)| count * 20 >= all);
+    let same = |tile: &Tile| item.iter().zip(tile).filter(|(a, b)| a == b).count();
+    often.filter_map(|(&n, _)| picture(n)).max_by_key(same)
+}
 
 /// The look of each of `items`, by tile number: 0 for the one there is most
 /// of with its id, then 1 and so on. `next`: the tile that follows each in

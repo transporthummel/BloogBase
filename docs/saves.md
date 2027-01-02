@@ -161,7 +161,7 @@ Map 0 is the world map, except in mods for Keen 4-6 that have none: their
 levels follow each other (Skater Squirrel), or there is only one. Level 0
 counts as a level if the mod's maps hold it and none has an entrance to a
 level. A source mod's own program may mark entrances otherwise, so there it
-stays the world map (`has_world_map` in `insight/report.rs`, which "What's inside?" uses
+stays the world map (`has_world_map` in `insight/maps.rs`, which "What's inside?" uses
 too). `cargo test --lib insight::report::tests::installed_without --
 --ignored --nocapture` lists those in the development data.
 

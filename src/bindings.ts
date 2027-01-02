@@ -102,7 +102,7 @@ export const commands = {
 	 * Writes pictures of `things`, enemies and items of the profile's game or
 	 * mod, into a new folder `folder` in `dest`.
 	 */
-	exportThings: (profileId: string, variant: string | null, things: ThingName[], dest: string, folder: string, options?: InvokeOptions) => typedError<ExportedThings, CommandError>(__TAURI_INVOKE("export_things", { profileId, variant, things, dest, folder }, options)),
+	exportThings: (profileId: string, variant: string | null, things: ThingName[], dest: string, folder: string, options?: InvokeOptions) => typedError<ExportedFiles, CommandError>(__TAURI_INVOKE("export_things", { profileId, variant, things, dest, folder }, options)),
 	/**
 	 * Sound or piece of music `number` of the profile's game or mod as a WAV
 	 * file; the page plays it through the asset protocol.
@@ -112,7 +112,7 @@ export const commands = {
 	 * Writes `sounds` of the profile's game or mod as WAV files into a new
 	 * folder `folder` in `dest`.
 	 */
-	exportSounds: (profileId: string, variant: string | null, sounds: SoundName[], dest: string, folder: string, options?: InvokeOptions) => typedError<ExportedSounds, CommandError>(__TAURI_INVOKE("export_sounds", { profileId, variant, sounds, dest, folder }, options)),
+	exportSounds: (profileId: string, variant: string | null, sounds: SoundName[], dest: string, folder: string, options?: InvokeOptions) => typedError<ExportedFiles, CommandError>(__TAURI_INVOKE("export_sounds", { profileId, variant, sounds, dest, folder }, options)),
 	/**
 	 * Where the mods played on `install_id` go when it is removed without
 	 * them: the removal dialog of one of several versions names it.
@@ -835,6 +835,12 @@ export type ExportSummary = {
 	changed: number,
 };
 
+/**  What was exported, and where to. */
+export type ExportedFiles = {
+	folder: string,
+	files: number,
+};
+
 /**  What [`export`] wrote. */
 export type ExportedLevels = {
 	folder: string,
@@ -842,18 +848,6 @@ export type ExportedLevels = {
 	levels: number,
 	/**  Levels that can't be drawn. */
 	missing: number,
-};
-
-/**  What [`export`] wrote. */
-export type ExportedSounds = {
-	folder: string,
-	files: number,
-};
-
-/**  What [`export`] wrote. */
-export type ExportedThings = {
-	folder: string,
-	files: number,
 };
 
 /**

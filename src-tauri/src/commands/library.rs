@@ -12,6 +12,7 @@ use crate::covers;
 use crate::db::Db;
 use crate::error::CommandResult;
 use crate::free_games::{self, FreeGame};
+use crate::insight::export::ExportedFiles;
 use crate::insight::pictures::{self, GraphicsSheets, TileSheets};
 use crate::insight::sounds::{self, SoundKind};
 use crate::insight::things::{self, Things};
@@ -249,7 +250,7 @@ pub async fn export_sounds(
     sounds: Vec<sounds::SoundName>,
     dest: String,
     folder: String,
-) -> CommandResult<sounds::ExportedSounds> {
+) -> CommandResult<ExportedFiles> {
     blocking(move || {
         let done = sounds::export(
             &app.state::<Db>(),
@@ -285,7 +286,7 @@ pub async fn export_things(
     things: Vec<things::ThingName>,
     dest: String,
     folder: String,
-) -> CommandResult<things::ExportedThings> {
+) -> CommandResult<ExportedFiles> {
     blocking(move || {
         let done = things::export(
             &app.state::<Db>(),

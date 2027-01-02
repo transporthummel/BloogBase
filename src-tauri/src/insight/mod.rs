@@ -2,18 +2,30 @@
 //! (`.local/plans/mod-insight.md`): the file categories, which tell level
 //! packs from other mods, and what the "What's inside" page shows.
 
+mod cutout;
+pub mod export;
 pub mod files;
+mod keens;
 mod looks;
+mod maps;
+mod opened;
+mod parts;
 mod patches;
 pub mod pictures;
+mod program;
 mod report;
-mod sound_names;
+mod run;
+mod save_names;
 pub mod sounds;
 mod sprites;
 mod stored;
+mod tables;
 pub mod things;
+mod tile_info;
 
-pub use report::{Insight, SaveLevelName, any_level_in, insight, level_names};
+pub use parts::any_level_in;
+pub use report::{Insight, insight};
+pub use save_names::{SaveLevelName, level_names};
 #[cfg(test)]
 pub(crate) use stored::declared_level_pack;
 pub use stored::{

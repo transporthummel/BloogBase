@@ -149,17 +149,9 @@ pub fn refresh(db: &Db, mod_id: &str) -> Result<()> {
 /// where it isn't offered. `own_files`: the mod plays without the copy's
 /// files.
 pub fn plan(game: &catalog::Game, layers: &Layers, own_files: bool) -> Option<new_levels::Run> {
-    let m = layers.mod_layer.as_ref()?;
-    new_levels::plan(
-        game,
-        &m.recipe,
-        &new_levels::Stack {
-            own: &m.files,
-            base: m.base.as_deref(),
-            install: layers.lower.as_deref(),
-            own_files,
-        },
-    )
+    layers.mod_layer.as_ref()?;
+    let (recipe, stack) = stack(layers, own_files)?;
+    new_levels::plan(game, recipe, &stack)
 }
 
 /// How any one level of the game or mod in `layers` is started on
@@ -169,27 +161,34 @@ pub fn any_level(
     layers: &Layers,
     own_files: bool,
 ) -> Option<new_levels::Run> {
-    let (recipe, stack) = match &layers.mod_layer {
+    let (recipe, stack) = stack(layers, own_files)?;
+    Some(new_levels::any_level(game, recipe, &stack)?.with_state(&layers.upper))
+}
+
+/// What the game or mod in `layers` runs, and from where; `None` for a game
+/// without its files.
+fn stack(layers: &Layers, own_files: bool) -> Option<(&Recipe, new_levels::Stack<'_>)> {
+    let install = layers.lower.as_deref();
+    Some(match &layers.mod_layer {
         Some(m) => (
             &m.recipe,
             new_levels::Stack {
                 own: &m.files,
                 base: m.base.as_deref(),
-                install: layers.lower.as_deref(),
+                install,
                 own_files,
             },
         ),
         None => (
             &Recipe::Episode,
             new_levels::Stack {
-                own: layers.lower.as_deref()?,
+                own: install?,
                 base: None,
                 install: None,
                 own_files: false,
             },
         ),
-    };
-    Some(new_levels::any_level(game, recipe, &stack)?.with_state(&layers.upper))
+    })
 }
 
 /// [`refresh`], and the mods played over it, whose layers below changed
@@ -304,6 +303,17 @@ pub(super) mod tests {
         }
         let db = Db::open_copy(&tmp.path().join("bloogbase.db"), &root).unwrap();
         (tmp, db)
+    }
+
+    /// The ids of all profiles there.
+    pub(crate) fn profile_ids(db: &Db) -> Vec<String> {
+        db.conn()
+            .prepare("SELECT id FROM profiles ORDER BY id")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
     }
 
     /// Lists what "Play new levels" offers in each Keen 1-6 level pack
