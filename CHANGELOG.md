@@ -20,6 +20,7 @@
 - Saves of Keen 4-6, Keen Dreams and their mods say which level they are in.
 - One-button firing works in Keen 1 v1.32 and v1.34 and in Keen 2 and 3 v1.32 too.
 - A version without one-button firing or quicksaves leads to one that has them.
+- Quicksaves work in Keen Dreams Gold Edition of 2027-01-02 too.
 
 ### Bug Fixes
 

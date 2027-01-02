@@ -141,7 +141,7 @@ error, never a panic, and the save is listed without details.
     Mortimer) beyond Hard. The ammo is the flower powers, except on maps
     23-46, where the score box shows the gun's. It doesn't say whether it
     was saved on the world map. Checked against real saves of the
-    2026-05-31 release.
+    2026-05-31 release; that of 2027-01-02 keeps the same layout in its source.
 - **Keen Dreams:** the same idea with `KDR\0`, 17 level slots (slot 0 is the
   world map, which the game marks as done on entering a level, so it isn't
   counted) and flower power seeds as ammo. Normal difficulty is stored as 0.

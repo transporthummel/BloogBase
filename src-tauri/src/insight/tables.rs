@@ -26,7 +26,7 @@ use crate::catalog::Engine;
 
 /// By the game's id, or the name `new_levels::own_things` has for a source
 /// mod's.
-static ALL: [(&str, Tables); 12] = [
+static ALL: [(&str, Tables); 13] = [
     ("keen1", keen1::TABLES),
     ("keen2", keen2::TABLES),
     ("keen3", keen3::TABLES),
@@ -39,6 +39,7 @@ static ALL: [(&str, Tables); 12] = [
     ("atroxian", atroxian::TABLES),
     ("foray", foray::TABLES),
     ("gold", gold::TABLES),
+    ("gold-2027", gold::TABLES_2027),
 ];
 
 /// The tables named `id`; there are some for every game.
@@ -527,6 +528,17 @@ mod tests {
         assert_eq!(there(18, 61), None);
         assert_eq!(there(26, 65), Some(("Rover", 0)));
         assert_eq!(there(7, 65), None);
+    }
+
+    #[test]
+    fn keen_dreams_gold_has_a_note_in_place_of_the_kid() {
+        let kid = |id| by_value(of(id).kinds()).contains_key(&1062);
+        assert!(kid("gold"));
+        assert!(!kid("gold-2027"));
+        assert_eq!(
+            of("gold").kinds().count(),
+            of("gold-2027").kinds().count() + 1
+        );
     }
 
     #[test]

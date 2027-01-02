@@ -8,8 +8,8 @@
 //! so far, and for source mods whose addresses are known, as their source
 //! rebuilds to the executable they ship or that has its symbols: Return to
 //! the Shadowlands v1.8, Atroxian Realm v1.4, Keen Dreams Gold Edition of
-//! 2026-05-31, Operation Station Infiltration v1.4 and DarkAle's New Keen 5
-//! Levelpack v1.1. Foray in the Forest has QuickSave of its own and only gets
+//! 2026-05-31 and 2027-01-02, Operation Station Infiltration v1.4 and
+//! DarkAle's New Keen 5 Levelpack v1.1. Foray in the Forest has QuickSave of its own and only gets
 //! F6 as another key for it. Keen 1-3 save and load only on the world map, as
 //! their own menus do. The code was written against the reconstructed sources
 //! of the games and the mods' own (docs/patching.md).

@@ -893,6 +893,13 @@ fn source_mods() {
             QuickSave::BuiltIn,
         ),
         (
+            "keen4",
+            "d67f2287f0195b0c1d6b604dd7d27f70d229d71bef73d45766eda5d96aee6bda",
+            "KDGOLD.EXE",
+            &["KDGOLD.EXE"],
+            QuickSave::BuiltIn,
+        ),
+        (
             "keen5",
             "0a9ea1216d956a5d9c547fd06a4f7632837378a113eee66b50d8a2d09e6620d4",
             "OSI.EXE",
@@ -1023,6 +1030,7 @@ fn the_games_name_their_layout() {
         p::SHADOWLANDS.as_ptr(),
         p::ATROXIAN_REALM.as_ptr(),
         p::DREAMS_GOLD.as_ptr(),
+        p::DREAMS_GOLD_2027.as_ptr(),
         p::FORAY.as_ptr(),
         p::STATION_INFILTRATION.as_ptr(),
         p::DARKALE_LEVELPACK.as_ptr(),

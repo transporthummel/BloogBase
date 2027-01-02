@@ -291,8 +291,8 @@ DOSBox Staging has no save states, so this is the way there.
   starts five bytes earlier; the test `source_mods` compares both with what
   the executables of source mods work out themselves. BloogBase 1.7.0 took
   it for 42 ([saves.md](saves.md#quicksaves-with-a-wrong-header)).
-- **Keen Dreams Gold Edition of 2026-05-31**, a source mod too: the same
-  code at its own addresses, its source rebuilt with Borland C++ 3.0. F6
+- **Keen Dreams Gold Edition of 2026-05-31 and 2027-01-02**, a source mod
+  too: the same code at each one's own addresses, its source rebuilt with Borland C++ 3.0. F6
   writes slot 6, `KDGOLD5.SAV`. Only Esc opens its control panel, so the
   hook is just that compare. F9 was its boss key (a fake DOS prompt), which
   the patch switches off. Its other versions count as `ownExe`.

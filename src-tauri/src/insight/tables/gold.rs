@@ -1,13 +1,14 @@
-//! Keen Dreams Gold Edition of 2026-05-31, a source mod made from Keen Dreams
-//! that is played in place of Keen 4.
+//! Keen Dreams Gold Edition of 2026-05-31 and 2027-01-02, a source mod made
+//! from Keen Dreams that is played in place of Keen 4.
 
 use super::*;
 
+/// The version of 2026-05-31.
 pub const TABLES: Tables = Tables {
     engine: Engine::Dreams,
-    enemies: &[ENEMIES],
+    enemies: &[ENEMIES, KID],
     items: ITEMS,
-    places: &[PLACES],
+    places: &[PLACES, KID_PLACE],
     item_places: &[
         // flower pot, and what is in its place at night
         place(&[30], 308, [0, -128], 2),
@@ -20,6 +21,14 @@ pub const TABLES: Tables = Tables {
     own_names: true,
     meaning,
     ..SOURCE_MOD
+};
+
+/// The version of 2027-01-02, which has a note with a message in place of the
+/// kid. Nothing else the levels hold has changed.
+pub const TABLES_2027: Tables = Tables {
+    enemies: &[ENEMIES],
+    places: &[PLACES, NOTE_PLACE],
+    ..TABLES
 };
 
 /// It has other things in the levels at night, and some of the values depend
@@ -89,8 +98,9 @@ const ENEMIES: &[Kind] = &[
     one("Dave", 719, &[2008]),
     one("Rover", 721, &[759, 2026]),
     one("Pink Owl", 709, &[760]),
-    one("Kid", 723, &[1062]),
 ];
+
+const KID: &[Kind] = &[one("Kid", 723, &[1062])];
 
 const ITEMS: &[Kind] = &[
     one("points100", 267, &[21]),
@@ -228,9 +238,10 @@ const PLACES: &[Place] = &[
     place(&[759], 721, [0, -256], 1),
     // Pink Owl
     place(&[760], 709, [0, -288], 1),
-    // Kid
-    place(&[1062], 723, [0, -256], 1),
 ];
+
+const KID_PLACE: &[Place] = &[place(&[1062], 723, [0, -256], 1)];
+const NOTE_PLACE: &[Place] = &[place(&[1062], 723, [0, 0], 1)];
 
 const SOUNDS: &str = "- keenScreams keenjumpsnd keenlandsnd throw pogojumpsnd flowerPower gotbonussnd \
      boobusBomb flowered unflowered wldentersnd wakeUp lvldonesnd wldblocksnd \

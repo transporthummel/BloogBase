@@ -235,7 +235,7 @@ their older ones start no levels:
 - **Return to the Shadowlands v1.8** has Keen 4's code, so it takes the same
   arguments and the same writes as Keen 4, at its own addresses. Levels 1 to
   20, 19 being the high scores.
-- **Keen Dreams Gold Edition of 2026-05-31** reads no level from its command.
+- **Keen Dreams Gold Edition of 2026-05-31 and 2027-01-02** reads no level from its command.
   Level and difficulty are written into its title loop, much as in Keen
   Dreams, and the two waits for a key at the start are skipped. A level
   done, and "Exit to the Land of Tuberia" after a lost one, lead to the high

@@ -78,7 +78,7 @@ enum Command {
     Nothing,
 }
 
-const MODS: [SourceMod; 6] = [
+const MODS: [SourceMod; 7] = [
     SourceMod {
         name: "Atroxian Realm v1.4",
         images: &["b35ada7a7086d7a47a979cb27c0a2ade551e3b8f49faf2a2a1edc939c651ffb6"],
@@ -111,7 +111,19 @@ const MODS: [SourceMod; 6] = [
         scenes: Some(&[47]),
         things: Some("gold"),
         command: Command::Nothing,
-        writes: dreams_gold,
+        writes: |level, difficulty| dreams_gold(&GOLD_2026, level, difficulty),
+    },
+    SourceMod {
+        name: "Keen Dreams Gold Edition of 2027-01-02",
+        images: &["89e0b923a41fe728a06fe020cd752ffa6476c7d53391ecb0be7cda4b08e2ab8e"],
+        menu: None,
+        // 23 on are those of the night mode, 47 the title.
+        levels: 1..=46,
+        // 19, Keen 4's high scores, is Castle Tuberia.
+        scenes: Some(&[47]),
+        things: Some("gold-2027"),
+        command: Command::Nothing,
+        writes: |level, difficulty| dreams_gold(&GOLD_2027, level, difficulty),
     },
     SourceMod {
         name: "Foray in the Forest v2.0 and v2.0a",
@@ -267,41 +279,103 @@ fn station_infiltration(_: u8, difficulty: LevelDifficulty) -> Writes {
     ]
 }
 
+/// Where the places [`dreams_gold`] writes are in one version of the Gold
+/// Edition. Segments are offsets into the load image, the others are in them.
+struct Gold {
+    play: usize,
+    user: usize,
+    /// `gamestate.mapon`, which `gamestate.lives` follows, and `greenball`.
+    mapon: u16,
+    greenball: u16,
+    /// `DemoLoop`: `restartgame = gd_Continue`, after `NewGame`, `GameLoop();`
+    restart: usize,
+    new_game: usize,
+    game_loop: usize,
+    /// `HandleDeath`: `gamestate.mapon = 0`
+    death: usize,
+    /// `GameLoop`: a level done, `done`, and the code turning the night mode
+    /// off with what follows it
+    level_done: usize,
+    done: usize,
+    night_off: usize,
+    after_night_off: usize,
+    /// `US_FinishTextScreen`: the jump past the wait for a key
+    wait: usize,
+}
+
+const GOLD_2026: Gold = Gold {
+    play: 0x75E0,
+    user: 0x1CAA0,
+    mapon: 0x923B,
+    greenball: 0x71BA,
+    restart: 0x10AB,
+    new_game: 0x1502,
+    game_loop: 0x15A6,
+    death: 0x374F,
+    level_done: 0x3A43,
+    done: 0x3C6A,
+    night_off: 0x3D1A,
+    after_night_off: 0x3D72,
+    wait: 0xB93,
+};
+
+const GOLD_2027: Gold = Gold {
+    play: 0x7600,
+    user: 0x1CAD0,
+    mapon: 0x92B9,
+    greenball: 0x7238,
+    restart: 0x107A,
+    new_game: 0x1522,
+    game_loop: 0x15C6,
+    death: 0x3734,
+    level_done: 0x3A13,
+    done: 0x3BBB,
+    night_off: 0x3C6B,
+    after_night_off: 0x3CC3,
+    wait: 0xB97,
+};
+
 /// The Gold Edition reads no level from its command. `DemoLoop`
 /// (`KDG_DEMO.C`) finds a new game asked for, which skips the title, and gets
 /// the level's number after `NewGame`; when the game is over, it returns to
 /// `main`, which quits. In `GameLoop` (`KDG_PLAY.C`), a level done leads to
 /// the high scores, and "Exit to the Land of Tuberia" after a lost one ends
 /// the game. The two waits for a key at the start go too.
-fn dreams_gold(level: u8, difficulty: LevelDifficulty) -> Writes {
+fn dreams_gold(at: &Gold, level: u8, difficulty: LevelDifficulty) -> Writes {
     const MAIN: usize = 0x4F00;
     const DEMO: usize = 0x6030;
-    const PLAY: usize = 0x75E0;
-    const USER: usize = 0x1CAA0;
 
-    let mut enter = vec![0xC6, 0x06, 0x3B, 0x92, level]; // [gamestate.mapon]
+    // mov byte [at], value
+    let set = |at: u16, value: u8| {
+        let [a, b] = at.to_le_bytes();
+        vec![0xC6, 0x06, a, b, value]
+    };
+    let mut enter = set(at.mapon, level);
     // greenball, as the menu sets it on Easy
     let green = u8::from(difficulty == LevelDifficulty::Easy);
-    enter.extend([0xC7, 0x06, 0xBA, 0x71, green, 0]);
-    enter.extend(jump(0x1502 + enter.len(), 0x15A6));
+    let [a, b] = at.greenball.to_le_bytes();
+    enter.extend([0xC7, 0x06, a, b, green, 0]);
+    enter.extend(jump(at.new_game + enter.len(), at.game_loop));
+    // The jump back after GameLoop, and the return after that
+    let back = at.game_loop + 5;
     vec![
         // InitGame: past the wait for Enter
         (MAIN + 0xFB7, vec![0xEB, 0x12]),
         // Quit(NULL) in place of "Demo loop exited???"
         (MAIN + 0x1126, vec![0, 0]),
-        // restartgame = gd_Continue
-        (DEMO + 0x10AF, vec![value(difficulty)]),
-        (DEMO + 0x1502, enter),
-        // After GameLoop: the return
-        (DEMO + 0x15AB, jump(0x15AB, 0x15AE)),
-        // HandleDeath: gamestate.lives = -1 in place of mapon = 0
-        (PLAY + 0x374F, vec![0xC6, 0x06, 0x3C, 0x92, 0xFF]),
+        (DEMO + at.restart + 4, vec![value(difficulty)]),
+        (DEMO + at.new_game, enter),
+        (DEMO + back, jump(back, back + 3)),
+        // gamestate.lives = -1 in place of mapon = 0
+        (at.play + at.death, set(at.mapon + 1, 0xFF)),
         // A level done: to `done`
-        (PLAY + 0x3A43, jump(0x3A43, 0x3C6A)),
+        (at.play + at.level_done, jump(at.level_done, at.done)),
         // Past what turns the night mode off, which the settings keep
-        (PLAY + 0x3D1A, jump(0x3D1A, 0x3D72)),
-        // US_FinishTextScreen: past the wait for a key
-        (USER + 0xB93, vec![0xEB]),
+        (
+            at.play + at.night_off,
+            jump(at.night_off, at.after_night_off),
+        ),
+        (at.user + at.wait, vec![0xEB]),
     ]
 }
 
@@ -778,7 +852,7 @@ mod tests {
     ];
     const FORAY_20A: &str = "f3b22297d1723a27f357e0e27dbf7de4cff851723aaf42ae94a88ac634dc9649";
     const FORAY_20: &str = "8b494d04881768e984eace5439a65d945eb0dc7bb2428b01442622ca8092a27d";
-    const SHIPPED: [Shipped; 9] = [
+    const SHIPPED: [Shipped; 10] = [
         (
             "Atroxian",
             "b806be54748e8719b4e81ec34e4118dd5215659445cc5170cbeff5690300d5c0",
@@ -819,7 +893,7 @@ mod tests {
             ],
         ),
         (
-            "Keen Dreams",
+            "Keen Dreams Gold Edition of 2026",
             "349d430301a975905ca3ec4af9bd35a38ec5c0fc7b0c0581bc1a6edcfdf2399e",
             "KDGOLD.EXE",
             &[
@@ -852,6 +926,45 @@ mod tests {
                 (0xB352, &[0x83, 0x3E, 0x92, 0x5B, 0]),
                 // cmp [tedlevel], 0; jne past the wait
                 (0x1D62E, &[0x83, 0x3E, 0x2E, 0x72, 0, 0x75, 10]),
+            ],
+        ),
+        (
+            "Keen Dreams Gold Edition of 2027",
+            "d67f2287f0195b0c1d6b604dd7d27f70d229d71bef73d45766eda5d96aee6bda",
+            "KDGOLD.EXE",
+            &[
+                // while ((bioskey(0) >> 8) != sc_Return)
+                (0x5EB7, &[0x33, 0xC0, 0x50, 0x9A]),
+                (0x5EC6, &[0x3D, 0x1C, 0x00, 0x75, 0xEC]),
+                // Quit("Demo loop exited???")
+                (0x6025, &[0xB8, 0x03, 0x04, 0x50, 0x0E, 0xE8]),
+                // mov [restartgame], 0
+                (0x70AA, &[0xC7, 0x06, 0x4E, 0x63, 0x00, 0x00]),
+                // NewGame; cmp [loadedgame], 0; jne; jmp 15C6h
+                (0x754E, &[0x0E, 0xE8, 0xC4, 0xEB, 0x83, 0x3E, 0xBE, 0xE7]),
+                (0x7559, &[0xE9, 0x9A, 0x00]),
+                // GameLoop; jmp back; mov sp, bp; pop bp; retf
+                (
+                    0x75F6,
+                    &[
+                        0x9A, 0xBA, 0x37, 0x60, 0x07, 0xE9, 0x38, 0xFF, 0x8B, 0xE5, 0x5D, 0xCB,
+                    ],
+                ),
+                // mov [mapon], 0
+                (0xAD34, &[0xC6, 0x06, 0xB9, 0x92, 0x00]),
+                // jne; jmp for the world map; cmp [gamestate.mapon], 23
+                (
+                    0xB00E,
+                    &[0x75, 0x03, 0xE9, 0x84, 0x00, 0x80, 0x3E, 0xB9, 0x92, 0x17],
+                ),
+                // done: cmp [mapon], 23
+                (0xB1BB, &[0x83, 0x3E, 0x3C, 0xB0, 0x17]),
+                // cmp [enternightmodecode], 0; je
+                (0xB26B, &[0x83, 0x3E, 0xBC, 0xE7, 0x00, 0x74, 0x23]),
+                // cmp [storedemo], 0, after it
+                (0xB2C3, &[0x83, 0x3E, 0x10, 0x5C, 0x00]),
+                // cmp [tedlevel], 0; jne past the wait
+                (0x1D662, &[0x83, 0x3E, 0xAC, 0x72, 0x00, 0x75, 0x0A]),
             ],
         ),
         ("Foray", FORAY_20A, "FITF-X.EXE", FORAY),

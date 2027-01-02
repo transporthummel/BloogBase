@@ -5,7 +5,8 @@
 ; Source mods, at the addresses of their own builds: /dEP=4 /dRTTS=1 for Return
 ; to the Shadowlands v1.8, /dEP=4 /dAREALM=1 for Atroxian Realm v1.4 (both
 ; Borland C++ 3.1), /dEP=4 /dKDGOLD=1 for Keen Dreams Gold Edition of
-; 2026-05-31 (Borland C++ 3.0 with its own library), /dEP=5 /dOSI=1 for
+; 2026-05-31 and /dKDGOLD=2 for that of 2027-01-02 (Borland C++ 3.0 with its
+; own library), /dEP=5 /dOSI=1 for
 ; Operation Station Infiltration v1.4 (from the debug information in its
 ; OSI.EXE, there's no source for that one), /dEP=5 /dDARKALE=1 for DarkAle's
 ; New Keen 5 Levelpack v1.1 (the same way, from its RCK5.EXE).
@@ -222,6 +223,33 @@ O_OPEN      equ 2F17h
 O_WRITE     equ 3B4Dh
 O_READ      equ 3526h
 O_CLOSE     equ 2B7Bh
+O_BOSS      equ 0363h       ; CheckKeys: the jump over the boss key (F9)
+O_HOOK      equ 03F7h       ; CheckKeys: the Esc test, the panel's only key
+O_PANELCALL equ 040Bh
+IF KDGOLD EQ 2
+LASTSCAN    equ 0E124h
+GAME5       equ 0E736h      ; Games (E664h) + 5 * 42
+PRINTX      equ 0E780h
+SAVEHOOK    equ 0E768h
+LOADHOOK    equ 0E764h
+LOADEDGAME  equ 0E7BEh
+ABORTGAME   equ 0E7C0h
+S_US1       equ 1CADh
+O_QCOND     equ 1190h
+O_US1LIMIT  equ 124Dh
+O_GIVESAVE  equ 0146h
+S_IN        equ 1AB1h
+S_QPANEL    equ 1735h
+O_QPANEL    equ 0390h
+O_INLIMIT   equ 043Ch
+O_CLEARKEYS equ 0746h
+S_PANEL     equ 1E14h
+O_PANEL     equ 2FA0h
+S_CA        equ 1611h
+O_UPLEVEL   equ 0CC4h
+O_DOWNLEVEL equ 0CE0h
+S_PLAY      equ 0760h
+ELSE
 LASTSCAN    equ 0E0A6h
 GAME5       equ 0E6B8h      ; Games (E5E6h) + 5 * 42
 PRINTX      equ 0E702h
@@ -244,9 +272,7 @@ S_CA        equ 160Eh
 O_UPLEVEL   equ 0CC0h
 O_DOWNLEVEL equ 0CDCh
 S_PLAY      equ 075Eh
-O_BOSS      equ 0363h       ; CheckKeys: the jump over the boss key (F9)
-O_HOOK      equ 03F7h       ; CheckKeys: the Esc test, the panel's only key
-O_PANELCALL equ 040Bh
+ENDIF
 ELSE
 IFDEF AREALM
 O_OPEN      equ 259Dh
