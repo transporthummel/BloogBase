@@ -25,7 +25,7 @@ in `cache/composed/<profile>/`.
 3. **Up to date?** A hash of every input's path, size, modification time
    and source, the recipe, whether firing is on, QuickSave, the custom patches, a run
    of only a level pack's new levels or a single one ([level-packs.md](level-packs.md)),
-   and a version string (`composed v7`) is stored with the profile. Files are never changed in
+   and a version string (`composed v9`) is stored with the profile. Files are never changed in
    place, so that identifies them without reading them. If the hash matches
    and the folder exists, it's used as it is.
 4. **Building.** The files are copied into a temporary folder, the steps

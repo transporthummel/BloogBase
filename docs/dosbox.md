@@ -220,7 +220,9 @@ end of the last played profile's log, next to the end of `logs/bloogbase.log`.
 - **Startup.** The app shows the launch until DOSBox's log reports the
   first video mode it presents (`DISPLAY: … mode … scaled to …`). Then, on
   Windows, the DOSBox window gets BloogBase's terminal icon, so the taskbar
-  tells it apart from the app.
+  tells it apart from the app. Until then Esc, or B on the controller, calls
+  the start off (`launcher::Starts`): the game is stopped as soon as it runs,
+  and it doesn't count as a session.
 - **Play time.** A session starts at launch and ends when DOSBox exits,
   with its exit code.
 - **Backups.** Saves are backed up before the launch and compared after the
