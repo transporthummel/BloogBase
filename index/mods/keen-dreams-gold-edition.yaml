@@ -5,9 +5,9 @@ game: keen4
 authors: ["Szemigi"]
 authorLinks:
   "Szemigi": https://keenwiki.shikadi.net/wiki/User:Szemigi
-version: "2026-05-31"
+version: "2027-01-02"
 released: 2024-05-10
-updated: 2026-05-31
+updated: 2027-01-02
 added: 2026-11-08
 type: episode
 description: "Keen Dreams Gold Edition significantly expands the original game with 46 levels, new enemies, bosses, difficulty settings, gameplay mechanics like the pogo stick, and additional music and graphics. The newly updated version uses a completely new control panel interface, involving many features as well from Keen 4-6."
@@ -18,6 +18,16 @@ links:
   keenwiki: https://keenwiki.shikadi.net/wiki/Keen_Dreams_Gold_Edition
   pckf: https://pckf.com/viewtopic.php?t=16072
 downloads:
+  - version: "2027-01-02"
+    url: https://www.dropbox.com/scl/fi/9w5jqcilcxozsk4eackkq/KDGOLD.ZIP?rlkey=2fjkqeoovi52fp8blxsj5bwye&dl=1
+    sha256: d67f2287f0195b0c1d6b604dd7d27f70d229d71bef73d45766eda5d96aee6bda
+    size: 916656
+    fingerprint:
+      sha256: e84dfeed3ff28ec33f2a66d6c214eb73b0c8b39cab5305e52ce278821f7c8e3f
+      files: [KDGOLD.AUD, KDGOLD.EGA, KDGOLD.EXE, KDGOLD.MAP]
+    programs:
+      KDGOLD.EXE: c5bfa6b576352095d3375a59600ba03435bde51db0793b025d38814c3f858168
+  # Its link holds the newest version now. Kept so the app knows copies of it.
   - version: "2026-05-31"
     url: https://www.dropbox.com/scl/fi/9w5jqcilcxozsk4eackkq/KDGOLD.ZIP?rlkey=2fjkqeoovi52fp8blxsj5bwye&dl=1
     sha256: 349d430301a975905ca3ec4af9bd35a38ec5c0fc7b0c0581bc1a6edcfdf2399e
