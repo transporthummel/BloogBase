@@ -1,0 +1,9 @@
+name: "Lego Keen"
+description: "Keen explores a kingdom built entirely from LEGO bricks in Ilsoap's Christmas mod. Years later, seven modders from the community added a level each."
+translations:
+  de:
+    name: "Lego Keen"
+    description: "In Ilsoaps Weihnachtsmod erkundet Keen ein Königreich ganz aus Legosteinen. Jahre später steuerten sieben Modder aus der Community je ein Level bei."
+episodes:
+  - mod: lego-keen
+  - mod: lego-levels

@@ -1,0 +1,49 @@
+id: lego-levels
+name: "Lego Levels"
+game: keen1
+authors: ["KeenRush", "Entropicdecay", "Tulip", "Xky Rauh", "Levellass", "Mink", "Shikadi"]
+authorLinks:
+  "KeenRush": https://keenwiki.shikadi.net/wiki/User:KeenRush
+  "Entropicdecay": https://keenwiki.shikadi.net/wiki/User:Entropicdecay
+  "Tulip": https://keenwiki.shikadi.net/wiki/User:Tulip
+  "Xky Rauh": https://keenwiki.shikadi.net/wiki/User:XkyRauh
+  "Levellass": https://keenwiki.shikadi.net/wiki/User:Levellass
+  "Mink": https://keenwiki.shikadi.net/wiki/User:Mink
+  "Shikadi": https://keenwiki.shikadi.net/wiki/User:Shikadi
+released: 2010-02-10
+added: 2027-01-02
+type: levelpack
+description: "Seven new levels for Lego Keen from the Keen community, on a new world map. Keen loses his ammo and pogo stick whenever he leaves a level, but never runs out of lives."
+translations:
+  de:
+    description: "Sieben neue Levels für Lego Keen aus der Keen-Community, auf einer neuen Weltkarte. Keen verliert Munition und Pogo-Stick, sobald er ein Level verlässt, dafür gehen ihm die Leben nie aus."
+links:
+  keenwiki: https://keenwiki.shikadi.net/wiki/Lego_Levels
+  pckf: https://pckf.com/viewtopic.php?t=1040
+downloads:
+  - url: https://files.shikadi.net/keenwiki/Packs/ModPacks/l.keen_community.lego_keen.2012-02-10.zip
+    sha256: 4f5cfe050c1a4e88199b741a7950b431c9744c4e91c870575b3f924856655635
+    size: 15402
+    fingerprint:
+      sha256: ff04ad1e659f5a62c87984589a89279285e565994531d1c29327a351a57124c9
+      files:
+        [
+          lego.pat,
+          LEVEL01.CK1,
+          LEVEL02.CK1,
+          LEVEL03.CK1,
+          LEVEL04.CK1,
+          LEVEL05.CK1,
+          LEVEL06.CK1,
+          LEVEL07.CK1,
+          LEVEL80.CK1,
+        ]
+# The readme says to copy the pack over Lego Keen and run its lego.bat; the
+# pack's own lego.pat replaces Lego Keen's. Plays without a copy of Keen 1,
+# like Lego Keen.
+extends: lego-keen
+recipe:
+  type: patch
+  patcher: CK1PATCH.EXE
+  patch: lego.pat
+minAppVersion: 1.5.0
