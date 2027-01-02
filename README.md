@@ -53,7 +53,8 @@ certificates; your system will ask once before the first start:
 
 - **Windows:** `BloogBase_…_x64-setup.zip`. Open the ZIP and start the installer
   in it. If "Windows protected your PC" appears, click _More info_ →
-  _Run anyway_.
+  _Run anyway_. Or install it with winget:
+  `winget install transporthummel.BloogBase`.
 - **macOS:** `BloogBase_…_aarch64.dmg` (Apple Silicon) or `…_x64.dmg` (Intel).
   Move BloogBase to Applications and start it. When macOS blocks it, open
   _System Settings → Privacy & Security_ and click _Open Anyway_.

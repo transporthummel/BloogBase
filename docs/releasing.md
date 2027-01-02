@@ -81,6 +81,12 @@ show it).
    start again from the new commit.
 5. `git pull`, so your `main` has the "Prepare version" commit.
 6. Download the draft's installers, try them, publish the draft.
+7. Submit the version to winget, as a pull request to
+   [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs/tree/master/manifests/t/transporthummel/BloogBase):
+   copy the last version's manifest folder and change the version, the URL and
+   SHA-256 of the bare `-setup.exe`, the release date and the release notes
+   link. Check it with `winget validate --manifest <folder>`. Until it's
+   merged, winget installs the version before, which then updates itself.
 
 If a build fails, "Re-run failed jobs" builds the same tag again; so does a
 job GitHub gave up on before it started ("not acquired by Runner", most
