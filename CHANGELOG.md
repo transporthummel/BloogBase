@@ -5,29 +5,28 @@
 ### Features
 
 - The new page "What's inside?" shows the levels, enemies and items of a game or mod.
-- "What's inside?" shows what a mod changes: new levels, its own pictures and sounds, and patches.
-- "What's inside?" shows each level as a picture with its enemies and items, in Keen 4-6 by difficulty.
+- "What's inside?" shows each level as a picture with its enemies and items.
 - "What's inside?" plays the music and sounds of a game or mod.
-- "What's inside?" starts single levels of Keen 1-6, Keen Dreams and most of their mods.
-- "What's inside?" exports levels, characters and items as pictures, and music and sounds as WAV files.
-- The page of a game or mod has a Notes tab for your own notes.
-- Feedback and bug reports can go by email, without a GitHub account.
-- Esc or B/Circle on the controller calls off a game's start.
+- "What's inside?" can be used to start single levels of most games and mods.
+- "What's inside?" can export levels, characters and items as pictures, and music and sounds as WAV files.
+- The page of a game or mod now has a Notes tab for your own notes.
+- Feedback and bug reports can now be sent by email, without a GitHub account.
+- Esc or B/Circle on the controller can be used to cancel a game's start.
 - Moving through BloogBase with a controller plays short retro bleeps (can be turned off in the settings).
 
 ### Improvements
 
 - Saves of Keen 4-6, Keen Dreams and their mods say which level they are in.
-- One-button firing works in Keen 1 v1.32 and v1.34 and in Keen 2 and 3 v1.32 too.
-- A version without one-button firing or quicksaves leads to one that has them.
-- Quicksaves work in Keen Dreams Gold Edition of 2027-01-02 too.
+- One-button firing now works in Keen 1 v1.32 and v1.34 and in Keen 2 and 3 v1.32 as well.
+- A version without one-button firing or quicksaves links to one that has them.
+- Fixed Quicksaves to work in the latest Keen Dreams Gold Edition version from 2027-01-02.
 
 ### Bug Fixes
 
 - While a game starts, the notice window over it no longer takes the keyboard from BloogBase's window.
-- Custom patches and the pogo from "New levels" work in mods with an old patcher too.
-- Quicksaves and one-button firing work in The Last Moon.
-- Quicksaves of Return to the Shadowlands load from the game's menu too.
+- Custom patches and the pogo from "New levels" now work in mods with an old patcher.
+- Fixed Quicksaves and one-button firing to work in The Last Moon.
+- Quicksaves of Return to the Shadowlands now correctly load from the game's menu.
 - Some Keen Dreams mods no longer quit with an error message about LOADSCN.EXE.
 - Keen Dreams Gold Edition no longer has Foray in the Forest's title as its cover.
 
