@@ -1,30 +1,22 @@
 {
   "unreleased": {
     "en": [
-      "“What's inside?” shows the levels, enemies and items of a game or mod, and what a mod changes.",
-      "You can listen to the music and sounds of a game or mod, and export them.",
-      "All levels, characters and items of a game or mod can be exported as pictures.",
-      "Pictures of levels show Keen, enemies, platforms and items.",
-      "Single levels of Keen 1-6, Keen Dreams and most of their mods can be started from “What's inside?”.",
-      "Saves of Keen 4-6 and Keen Dreams say which level they are in.",
-      "One-button firing works in more versions of Keen 1-3.",
-      "Esc or B/Circle on the controller calls off a game's start.",
-      "BloogBase bleeps along as you move through it with a controller.",
+      "“What's inside?” shows a game's or mod's levels, enemies and items.",
+      "Listen to the music and sounds of a game or mod.",
+      "Start single levels of Keen 1-6, Keen Dreams and most mods.",
+      "Levels, characters, items, music and sounds can be exported.",
       "Every game and mod has a tab for your own notes.",
-      "Feedback and bug reports can go by email, no GitHub account needed."
+      "Saves of Keen 4-6 and Keen Dreams say which level they are in.",
+      "BloogBase bleeps along as you move through it with a controller."
     ],
     "de": [
-      "„Was steckt drin?“ zeigt Levels, Gegner und Gegenstände eines Spiels oder einer Mod und was die Mod ändert.",
-      "Musik und Geräusche eines Spiels oder einer Mod kannst du dir anhören und exportieren.",
-      "Alle Levels, Figuren und Gegenstände eines Spiels oder einer Mod lassen sich als Bilder exportieren.",
-      "Levelbilder zeigen Keen, Gegner, Plattformen und Gegenstände.",
-      "Einzelne Levels von Keen 1-6, Keen Dreams und den meisten Mods dafür lassen sich aus „Was steckt drin?“ starten.",
-      "Spielstände von Keen 4-6 und Keen Dreams zeigen, in welchem Level sie sind.",
-      "Schießen mit einer Taste geht in mehr Versionen von Keen 1-3.",
-      "Esc oder B/Kreis am Controller bricht den Start eines Spiels ab.",
-      "BloogBase piept mit, wenn du es mit dem Controller bedienst.",
+      "„Was steckt drin?“ zeigt Levels, Gegner und Gegenstände eines Spiels oder einer Mod.",
+      "Hör dir die Musik und Geräusche eines Spiels oder einer Mod an.",
+      "Starte einzelne Levels von Keen 1-6, Keen Dreams und den meisten Mods.",
+      "Levels, Figuren, Gegenstände, Musik und Geräusche lassen sich exportieren.",
       "Jedes Spiel und jede Mod hat einen Tab für deine eigenen Notizen.",
-      "Feedback und Fehlerberichte gehen auch per E-Mail, ohne GitHub-Konto."
+      "Spielstände von Keen 4-6 und Keen Dreams zeigen, in welchem Level sie sind.",
+      "BloogBase piept mit, wenn du es mit dem Controller bedienst."
     ]
   },
   "releases": [

@@ -4,40 +4,30 @@
 
 ### Features
 
-- The page of a game or mod leads to "What's inside?": its levels and, for a mod, which are new and what else it changes.
-- "What's inside?" shows small pictures of the levels, the whole one when you pick it, and the tiles the levels are built from.
-- "What's inside?" shows the characters, items and pictures a mod has of its own.
-- "What's inside?" counts the sounds and pieces of music, and how many of them are the mod's own.
-- "What's inside?" plays the music and sounds of a game or mod, also the music of Keen 1-3 mods, Keen Dreams Gold Edition and Operation Station Infiltration. Music repeats until stopped.
-- "What's inside?" exports the music and sounds of a game or mod as WAV files to a folder.
-- "What's inside?" lists Keen, the enemies and items with their pictures, and how many there are in each level, in Keen 4-6 on the difficulty shown. Items that give the same but look different are listed one by one.
-- "What's inside?" shows the enemies and items of Atroxian Realm, Foray in the Forest, Keen Dreams Gold Edition, Return to the Shadowlands, Operation Station Infiltration and DarkAle's New Keen 5 Levelpack too, though they have programs of their own.
-- "What's inside?" marks a mod's levels that aren't on its world map, and leaves out those left over of the original game.
-- "What's inside?" shows the levels of the current world in mods that generate them, with its name or seed.
-- "What's inside?" names the common patches a mod makes to the game's program, with links to KeenWiki.
-- "What's inside?" exports pictures of all levels in original size to a folder.
-- "What's inside?" exports pictures of the characters and items of a game or mod to a folder.
-- "What's inside?" shows the levels with Keen, enemies, platforms and items, in Keen 4-6 for each difficulty, and exports pictures with them too.
-- "What's inside?" starts single levels of Keen 1-6 (in Keen 4-6 even the high scores), Keen Dreams and most of their mods on their own, in Keen 1 with the pogo if you like, in Keen 4-6 and Keen Dreams on the difficulty you pick.
-- The page of a game or mod has a Notes tab for your own notes, shared by all its versions, variants and worlds.
-- Players without a GitHub account can write an email to bloogbase@transporthummel.de, from About and with a bug report.
-- Esc or B/Circle on the controller calls off a game's start while BloogBase waits for DOSBox.
-- Moving through BloogBase with a controller plays short retro bleeps, and a jingle when a game starts; Settings > Controls sets their volume or turns them off.
+- The new page "What's inside?" shows the levels, enemies and items of a game or mod.
+- "What's inside?" shows what a mod changes: new levels, its own pictures and sounds, and patches.
+- "What's inside?" shows each level as a picture with its enemies and items, in Keen 4-6 by difficulty.
+- "What's inside?" plays the music and sounds of a game or mod.
+- "What's inside?" starts single levels of Keen 1-6, Keen Dreams and most of their mods.
+- "What's inside?" exports levels, characters and items as pictures, and music and sounds as WAV files.
+- The page of a game or mod has a Notes tab for your own notes.
+- Feedback and bug reports can go by email, without a GitHub account.
+- Esc or B/Circle on the controller calls off a game's start.
+- Moving through BloogBase with a controller plays short retro bleeps (can be turned off in the settings).
 
 ### Improvements
 
 - Saves of Keen 4-6, Keen Dreams and their mods say which level they are in.
 - One-button firing works in Keen 1 v1.32 and v1.34 and in Keen 2 and 3 v1.32 too.
-- The notes that one-button firing or quicksaves don't work in a version are shorter, worded alike and lead to a version where they do.
+- A version without one-button firing or quicksaves leads to one that has them.
 
 ### Bug Fixes
 
 - While a game starts, the notice window over it no longer takes the keyboard from BloogBase's window.
-- "New levels" gives Keen the pogo in Keen 1 level packs with an old patcher too.
-- Custom patches work in mods with an old patcher too.
+- Custom patches and the pogo from "New levels" work in mods with an old patcher too.
 - Quicksaves and one-button firing work in The Last Moon.
-- Quicksaves of Return to the Shadowlands load from the game's menu too, and F9 loads a save made there in slot 6. Older quicksaves are repaired at the next start.
-- Commander Keen Xmas 2010, Keen Dreams Plus and Keen Dreams Modette quit without an error message about LOADSCN.EXE.
+- Quicksaves of Return to the Shadowlands load from the game's menu too.
+- Some Keen Dreams mods no longer quit with an error message about LOADSCN.EXE.
 
 ### Misc
 
