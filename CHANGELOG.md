@@ -28,6 +28,7 @@
 - Quicksaves and one-button firing work in The Last Moon.
 - Quicksaves of Return to the Shadowlands load from the game's menu too.
 - Some Keen Dreams mods no longer quit with an error message about LOADSCN.EXE.
+- Keen Dreams Gold Edition no longer has Foray in the Forest's title as its cover.
 
 ### Misc
 

@@ -27,7 +27,7 @@ use crate::profiles;
 use crate::recipe::{self, Recipe, has_ext};
 
 /// Bump to extract all covers again, e.g. after an extraction fix.
-const VERSION: &str = "covers v21";
+const VERSION: &str = "covers v22";
 
 /// A profile's cover.
 #[derive(Debug, PartialEq, Eq)]

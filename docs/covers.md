@@ -120,10 +120,11 @@ table of where they sit in each version, they're searched for:
    picture 0.
 5. **Title.** The original title picture's number, if the picture count says
    which game it is and that picture is still full-screen: mods change
-   pictures, not their numbers. Otherwise the full-screen (320×200) picture
-   with the most colors, the first of equals (Keen Dreams Gold Edition's
-   story screen has as many as its title). In the original games the title
-   is the only one using all 16.
+   pictures, not their numbers. Keen Dreams Gold Edition counts as a game
+   here, as most of its versions also hold Foray in the Forest's title, with
+   more colors. Otherwise the full-screen (320×200) picture with the most
+   colors, the first of equals. In the original games the title is the only
+   one using all 16.
 6. **Other graphics files.** Renamed graphics files named in the patch go
    before `EGAGRAPH.CKn`.
 

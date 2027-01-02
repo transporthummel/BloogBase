@@ -241,10 +241,15 @@ impl<'a> EgaGraph<'a> {
             (false, 115) => Some(103), // Keen 4 shareware
             (false, 93) => Some(82),   // Keen 5
             (false, 37) => Some(28),   // Keen 6
-            (true, 108) => Some(96),   // Keen 4 1.0-1.1
-            (true, 116) => Some(104),  // Keen 4 1.4
-            (true, 94) => Some(83),    // Keen 5
-            (true, 34) => Some(25),    // Keen 6
+            // Keen Dreams Gold Edition of 2025-01-18, 2025-05-16 and later;
+            // most also have Foray in the Forest's title, with more colors
+            (false, 105) => Some(71),
+            (false, 110) => Some(73),
+            (false, 87) => Some(34),
+            (true, 108) => Some(96),  // Keen 4 1.0-1.1
+            (true, 116) => Some(104), // Keen 4 1.4
+            (true, 94) => Some(83),   // Keen 5
+            (true, 34) => Some(25),   // Keen 6
             _ => None,
         };
         if let Some(index) = known
@@ -261,8 +266,8 @@ impl<'a> EgaGraph<'a> {
         {
             return self.picture(index);
         }
-        // On a tie the first: Keen Dreams Gold Edition's story screen uses as
-        // many colors as its title, which comes before it.
+        // On a tie the first: the story screen of older versions of Keen
+        // Dreams Gold Edition uses as many colors as the title before it.
         let mut best: Option<(usize, Image)> = None;
         for index in full_screen {
             let image = self.picture(index)?;
