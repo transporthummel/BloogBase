@@ -425,6 +425,13 @@ game the same game in any version. Restoring moves the backup, and the
 other backups of the removed profile, to the new one. Either answer is
 remembered for that profile; a profile added again later is asked again.
 
+## Notes
+
+The Notes tab keeps one text per game, shared by all its versions, and one
+per mod, shared by its variants and worlds (`notes.rs`, table `notes`). It
+saves as the player types. Notes stay when the game or mod is removed and are
+there again when it's added again; they are in no backup or export.
+
 ## Exporting a game or mod
 
 "Export…" in a game's or mod's Options (`src-tauri/src/export.rs`) writes a
