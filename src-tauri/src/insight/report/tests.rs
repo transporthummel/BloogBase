@@ -433,6 +433,9 @@ fn installed() {
             Err(e) => return Err(format!("{label}: {e}")),
         };
         let count = |c| i.levels.iter().filter(|l| l.change == Some(c)).count();
+        for l in i.levels.iter().filter(|l| l.kind != LevelKind::Level) {
+            assert!(!l.off_map, "{label}: {} is no level", l.number);
+        }
         Ok((
             i.levels.len(),
             format!(

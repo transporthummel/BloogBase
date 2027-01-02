@@ -181,7 +181,8 @@ fn levels(opened: &Opened) -> Vec<LevelInfo> {
     maps.into_iter()
         .filter(|(_, (name, map))| !is_blank(game, name.as_deref(), map))
         .map(|(n, (name, map))| LevelInfo {
-            off_map: Some(n) != scores && is_off_map(game, &entrances, n),
+            // No world map leads to the high scores, a source mod's own either.
+            off_map: kind(n) == LevelKind::Level && is_off_map(game, &entrances, n),
             number: n,
             kind: kind(n),
             name: run.name_of(n, name, world_map),
