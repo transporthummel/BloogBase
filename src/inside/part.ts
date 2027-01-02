@@ -15,3 +15,15 @@ export function useShown(profile: Profile): string | null {
   const part = useContext(PartShown);
   return profile.activeVariant?.id ?? part;
 }
+
+/**
+ * The key of what `what` reads of the game or mod shown, as `variant`: read
+ * again for another variant, world or copy of the game.
+ */
+export const insideKey = (what: string, profile: Profile, variant: string | null) => [
+  what,
+  profile.id,
+  profile.installId,
+  variant,
+  profile.activeWorld,
+];

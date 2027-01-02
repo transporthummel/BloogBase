@@ -29,10 +29,10 @@ import { PartShown } from "./part";
 /**
  * Starts one level of a game or mod on its own, once the player has said
  * how: Keen 4-6 and Keen Dreams how hard, as a level pack's new ones start,
- * and as whom, where a mod has several characters; Keen 1 with the pogo or without. Keen 2 and 3 have nothing to ask and start at
- * once. `dialogs` and `blocked` (why none can
- * start) go on the page, `error` with its level. `onLaunch` runs once all is
- * said, not when the player calls it off.
+ * and as whom, where a mod has several characters; Keen 1 with the pogo or
+ * without. Keen 2 and 3 have nothing to ask and start at once. `dialogs` and
+ * `blocked` (why none can start) go on the page, `error` with its level.
+ * `onLaunch` runs once all is said, not when the player calls it off.
  */
 export function usePlayLevel(
   profile: Profile,

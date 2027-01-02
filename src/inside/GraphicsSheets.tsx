@@ -5,7 +5,7 @@ import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
-import { useShown } from "./part";
+import { insideKey, useShown } from "./part";
 import { SheetImage } from "./TileSheets";
 
 /** The sprites or pictures of a game, or those a mod has of its own. */
@@ -21,7 +21,7 @@ export function GraphicsSheets({
   const { t } = useTranslation();
   const variant = useShown(profile);
   const graphics = useQuery({
-    queryKey: ["insightGraphics", profile.id, profile.installId, variant, profile.activeWorld],
+    queryKey: insideKey("insightGraphics", profile, variant),
     queryFn: () => unwrap(commands.insightGraphics(profile.id, variant)),
     retry: false,
   });

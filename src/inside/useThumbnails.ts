@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Channel } from "@tauri-apps/api/core";
 import { commands, type LevelThumbnail, type Profile } from "../bindings";
 import { unwrap } from "../ipc";
-import { useShown } from "./part";
+import { insideKey, useShown } from "./part";
 
 type Thumbnails = ReadonlyMap<number, string>;
 
@@ -42,13 +42,7 @@ export function useThumbnails(profile: Profile): {
 } {
   const variant = useShown(profile);
   const client = useQueryClient();
-  const queryKey = [
-    "insightThumbnails",
-    profile.id,
-    profile.installId,
-    variant,
-    profile.activeWorld,
-  ];
+  const queryKey = insideKey("insightThumbnails", profile, variant);
   const { data, isError, isFetching } = useQuery({
     queryKey,
     queryFn: () =>

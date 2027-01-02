@@ -5,14 +5,14 @@ import { errorMessage } from "../errors";
 import { unwrap } from "../ipc";
 import { Loading } from "../ui/Loading";
 import { Notice } from "../ui/Notice";
-import { useShown } from "./part";
+import { insideKey, useShown } from "./part";
 
 /** All tiles the levels are built from, background and foreground apart. */
 export function TileSheets({ profile }: { profile: Profile }) {
   const { t } = useTranslation();
   const variant = useShown(profile);
   const tiles = useQuery({
-    queryKey: ["insightTiles", profile.id, profile.installId, variant, profile.activeWorld],
+    queryKey: insideKey("insightTiles", profile, variant),
     queryFn: () => unwrap(commands.insightTiles(profile.id, variant)),
     retry: false,
   });

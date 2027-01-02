@@ -21,6 +21,7 @@ import { Button } from "../ui/Button";
 import { Disclosure } from "../ui/Disclosure";
 import { Notice } from "../ui/Notice";
 import { anyNamed, pieceTitle, soundFileName, soundTitle } from "./exportSounds";
+import { mapTitle } from "./levelTitle";
 import { useShown } from "./part";
 import { SoundPlayer } from "./player";
 
@@ -174,21 +175,43 @@ export function SoundList({ profile, sounds }: { profile: Profile; sounds: Sound
 function levelsOf(t: TFunction, { levels }: Piece) {
   return levels
     .map(({ level, note }) => {
-      const name =
-        level === 80
-          ? t("inside.worldMap")
-          : level === 81
-            ? t("inside.ending")
-            : level === 90
-              ? t("inside.titleAndMenus")
-              : t("inside.level", { number: level });
+      const name = mapTitle(t, level);
       return note ? `${name} (${note})` : name;
     })
     .join(" · ");
 }
 
-const playClass =
-  "flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-raised shadow-key transition hover:border-muted active:translate-y-px active:shadow-key-down active:duration-0";
+/** Plays the piece named `title`, or pauses it. */
+function PlayPause({
+  title,
+  playing,
+  loading,
+  disabled,
+  onClick,
+}: {
+  title: string;
+  playing: boolean;
+  loading: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  const { t } = useTranslation();
+  const Icon = loading ? LoaderCircle : playing ? Pause : Play;
+  return (
+    <button
+      type="button"
+      aria-label={t(playing ? "inside.pauseSound" : "inside.playSound", { name: title })}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-raised shadow-key transition hover:border-muted active:translate-y-px active:shadow-key-down active:duration-0"
+    >
+      <Icon
+        className={`size-4 ${loading ? "animate-spin motion-reduce:animate-none" : ""}`}
+        aria-hidden
+      />
+    </button>
+  );
+}
 
 function MusicRow({
   piece,
@@ -204,22 +227,15 @@ function MusicRow({
   const { t } = useTranslation();
   const title = pieceTitle(t, piece);
   const current = player.current === `music ${piece.number}`;
-  const playing = current && player.playing;
-  const Icon = current && player.loading ? LoaderCircle : playing ? Pause : Play;
   const levels = levelsOf(t, piece);
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2">
-      <button
-        type="button"
-        aria-label={t(playing ? "inside.pauseSound" : "inside.playSound", { name: title })}
+      <PlayPause
+        title={title}
+        playing={current && player.playing}
+        loading={current && player.loading}
         onClick={() => (current && !player.loading ? player.toggle() : onPlay())}
-        className={playClass}
-      >
-        <Icon
-          className={`size-4 ${Icon === LoaderCircle ? "animate-spin motion-reduce:animate-none" : ""}`}
-          aria-hidden
-        />
-      </button>
+      />
       <span className="grid min-w-0 flex-1">
         <span className="text-sm font-semibold break-words">{title}</span>
         {levels && <span className="text-xs text-muted">{levels}</span>}
@@ -259,26 +275,18 @@ function NowPlaying({
   player: SoundPlayer;
 }) {
   const { t } = useTranslation();
-  const Icon = player.loading ? LoaderCircle : player.playing ? Pause : Play;
   return (
     <PageFooter>
       <section aria-label={t("inside.nowPlaying")} className="border-t border-border bg-surface">
         {/* Lined up with the page content above. */}
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-6 py-2 xl:px-8">
-          <button
-            type="button"
-            aria-label={t(player.playing ? "inside.pauseSound" : "inside.playSound", {
-              name: title,
-            })}
+          <PlayPause
+            title={title}
+            playing={player.playing}
+            loading={player.loading}
             disabled={player.loading}
             onClick={() => player.toggle()}
-            className={playClass}
-          >
-            <Icon
-              className={`size-4 ${player.loading ? "animate-spin motion-reduce:animate-none" : ""}`}
-              aria-hidden
-            />
-          </button>
+          />
           <span className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</span>
           <span className="text-sm text-muted tabular-nums">
             {formatDuration(Math.floor(player.time))} / {formatDuration(seconds)}

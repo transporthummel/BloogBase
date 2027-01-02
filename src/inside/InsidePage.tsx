@@ -1,21 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useRouter } from "@tanstack/react-router";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import {
-  ArrowLeft,
-  ChevronDown,
-  ExternalLink,
-  FolderOutput,
-  Gem,
-  Ghost,
-  Globe,
-  Image,
-  type LucideIcon,
-  Map as MapIcon,
-  Music,
-  Palette,
-  Volume2,
-} from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -23,7 +9,6 @@ import {
   commands,
   type Insight,
   type KnownPatch,
-  type LevelInfo,
   type Profile,
   type Sounds,
   type Things,
@@ -36,32 +21,24 @@ import { useProfiles } from "../library/queries";
 import { scroller } from "../library/scroll";
 import { folderName } from "../profile/saves";
 import { variantName } from "../profile/variants";
-import { WorldDetails } from "../profile/WorldDetails";
-import { useActiveWorld, useWorlds, worldName } from "../profile/worlds";
+import { useActiveWorld, worldName } from "../profile/worlds";
 import { useBackPath } from "../shell/navSection";
-import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
-import { Card } from "../ui/Card";
 import { Disclosure } from "../ui/Disclosure";
 import { Loading } from "../ui/Loading";
-import { Menu } from "../ui/Menu";
 import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
-import { PlayButton } from "../ui/PlayButton";
 import { SectionNav } from "../ui/SectionNav";
 import { Tabs } from "../ui/Tabs";
-import { levelTitle, useExportLevels } from "./exportLevels";
-import { useExportSounds } from "./exportSounds";
-import { useExportThings } from "./exportThings";
+import { Exports } from "./Exports";
 import { GraphicsSheets } from "./GraphicsSheets";
-import { LevelMap, type LevelView } from "./LevelMap";
+import { Levels } from "./Levels";
 import { PartShown } from "./part";
-import { usePlayLevel } from "./playLevel";
 import { SoundList } from "./SoundList";
+import { Summary } from "./Summary";
 import { ThingList } from "./Things";
 import { TileSheets } from "./TileSheets";
 import { useThings } from "./useThings";
-import { useThumbnails } from "./useThumbnails";
 
 export function InsideRoute() {
   const { profileId } = useParams({ from: "/profiles/$profileId/inside" });
@@ -320,141 +297,6 @@ function Contents({ profile, insight }: { profile: Profile; insight: Insight }) 
   );
 }
 
-/** What matters most, at a glance. */
-function Summary({
-  profile,
-  insight,
-  things,
-}: {
-  profile: Profile;
-  insight: Insight;
-  things?: Things;
-}) {
-  const { t } = useTranslation();
-  const definition = useWorlds(profile).data?.definition;
-  const world = useActiveWorld(profile);
-  const levels = insight.levels.filter((l) => l.kind === "level");
-  const fresh = levels.filter((l) => l.change === "new").length;
-  const changed = levels.filter((l) => l.change === "changed").length;
-  const compared = levels.some((l) => l.change !== null);
-  const worldMap = insight.levels.find((l) => l.kind === "worldMap");
-  // A game has nothing new to tell of, so it's how much there is of each.
-  const counts = [
-    [Ghost, "inside.enemyCount", things?.enemies.length],
-    [Gem, "inside.itemCount", things?.items.length],
-    [Volume2, "inside.soundCount", insight.sounds?.sounds.total],
-    [Music, "inside.musicCount", insight.sounds?.music.total],
-  ] as const;
-  const levelCount =
-    levels.length > 0 &&
-    (compared
-      ? fresh + changed === 0
-        ? t("inside.noneNew", { count: levels.length })
-        : fresh === levels.length
-          ? t("inside.allNew", { count: fresh })
-          : changed === levels.length
-            ? t("inside.allChanged", { count: changed })
-            : t(
-                changed === 0
-                  ? "inside.someNew"
-                  : fresh === 0
-                    ? "inside.someChanged"
-                    : "inside.newAndChanged",
-                { count: levels.length, fresh, changed },
-              )
-      : t("inside.levelCount", { count: levels.length }));
-  // Leftovers and secrets among them, so they don't count as more to play.
-  const offMap = levels.filter((l) => l.offMap).length;
-  const all: [LucideIcon, string | false][] = [
-    [
-      MapIcon,
-      levelCount && offMap > 0
-        ? `${levelCount} (${t("inside.offMapCount", { count: offMap })})`
-        : levelCount,
-    ],
-    [
-      Globe,
-      (worldMap?.change === "changed" || worldMap?.change === "new") && t("inside.newWorldMap"),
-    ],
-    [Image, !!insight.newTitle && t("inside.newTitle")],
-    [Palette, !!insight.contents?.graphics && t("inside.newGraphics")],
-    [Volume2, (!!insight.contents?.sound || !!insight.sounds?.music.own) && t("inside.newSound")],
-  ];
-  if (profile.modId === null)
-    for (const [icon, key, count] of counts) all.push([icon, !!count && t(key, { count })]);
-  const facts = all.filter(([, fact]) => !!fact);
-  if (facts.length === 0) return null;
-  return (
-    <Card className="flex flex-wrap items-center gap-x-6 gap-y-2 p-5">
-      {profile.levelPack && <Badge>{t("discover.kind.levelpack")}</Badge>}
-      <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold">
-        {facts.map(([Icon, fact]) => (
-          <li key={String(fact)} className="flex items-center gap-2">
-            <Icon className="size-4 shrink-0" aria-hidden />
-            {fact}
-          </li>
-        ))}
-      </ul>
-      {definition && world && (
-        // Takes no room where a world has no details.
-        <div className="w-full empty:hidden">
-          <WorldDetails definition={definition} world={world} />
-        </div>
-      )}
-    </Card>
-  );
-}
-
-/** One menu for all that can be exported, beside `children`; below, what came of it. */
-function Exports({
-  profile,
-  insight,
-  things,
-  children,
-}: {
-  profile: Profile;
-  insight: Insight;
-  things?: Things;
-  children: ReactNode;
-}) {
-  const { t } = useTranslation();
-  const { thumbnails } = useThumbnails(profile);
-  const levels = useExportLevels(profile, insight.levels);
-  const pictures = useExportThings(profile, things);
-  const sounds = useExportSounds(profile, insight.sounds ?? undefined);
-  const items = [
-    // Not where none can be drawn.
-    insight.levels.length > 0 && thumbnails ? levels.item : null,
-    pictures.item,
-    sounds.item,
-  ].filter((item) => item !== null);
-  const exporting = levels.exporting || pictures.exporting || sounds.exporting;
-  const label = t(exporting ? "export.exporting" : "inside.export");
-  return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {children}
-        {items.length > 0 && (
-          <Menu
-            label={label}
-            items={items}
-            trigger={
-              <>
-                <FolderOutput className="size-4" aria-hidden />
-                {label}
-                <ChevronDown className="size-4" aria-hidden />
-              </>
-            }
-          />
-        )}
-      </div>
-      {levels.result}
-      {pictures.result}
-      {sounds.result}
-    </>
-  );
-}
-
 function Section({ id, title, children }: { id: SectionId; title: string; children: ReactNode }) {
   return (
     <section id={`inside-${id}`} className="grid gap-3">
@@ -467,128 +309,6 @@ function Section({ id, title, children }: { id: SectionId; title: string; childr
       </h2>
       {children}
     </section>
-  );
-}
-
-function Levels({ profile, levels }: { profile: Profile; levels: LevelInfo[] }) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState<number | null>(null);
-  // Stays for the next level opened.
-  const [view, setView] = useState<LevelView>("normal");
-  const title = (l: LevelInfo) => levelTitle(t, l);
-  const playing = usePlayLevel(profile, title, () => setOpen(null));
-  const { thumbnails, drawing } = useThumbnails(profile);
-  // Where all are new or all changed, the summary says so once; like it, this
-  // leaves out the scenes.
-  const mixed = new Set(levels.flatMap((l) => (l.kind === "level" ? l.change : []))).size > 1;
-  // Those of Keen 1-3 have no names: "Level 1" says it, and a scene's number
-  // (81, 90) means nothing to players.
-  const numbered = levels.some((l) => l.name !== null);
-  return (
-    <>
-      <p className="text-sm text-muted">
-        {t(levels.some((l) => l.playable) ? "inside.openOrPlay" : "inside.openLevel")}
-      </p>
-      {levels.some((l) => l.playable)
-        ? playing.blocked
-        : levels.some((l) => l.kind === "level") && (
-            <p className="text-sm text-muted">{t("inside.notPlayable")}</p>
-          )}
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-2">
-        {levels.map((l, i) => {
-          const kept = l.change === "same";
-          const facts = [
-            l.name !== null && l.kind === "worldMap" && t("inside.worldMap"),
-            (l.name !== null || (l.number > 81 && l.number < 90)) &&
-              l.kind === "scene" &&
-              !l.playable &&
-              t("inside.scene"),
-            kept && t("inside.same"),
-            l.offMap && t("inside.offMap"),
-          ].filter(Boolean);
-          const error = playing.error(l.number);
-          return (
-            <li
-              key={l.number}
-              className="flex flex-wrap rounded-lg border border-border bg-surface transition hover:border-muted"
-            >
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                onClick={() => setOpen(i)}
-                className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-surface-raised"
-              >
-                {numbered && (
-                  <span
-                    className="w-6 shrink-0 text-right font-pixel text-[0.6rem] text-muted"
-                    aria-hidden
-                  >
-                    {l.name !== null && l.number}
-                  </span>
-                )}
-                {thumbnails && (
-                  // Holds its place until the picture is there.
-                  <span
-                    className={`flex h-15 w-24 shrink-0 items-center justify-center overflow-hidden rounded bg-surface-raised ${drawing && !thumbnails.has(l.number) ? "animate-pulse motion-reduce:animate-none" : ""}`}
-                  >
-                    {thumbnails.has(l.number) && (
-                      <img
-                        src={thumbnails.get(l.number)}
-                        alt=""
-                        className="bb-appear max-h-full max-w-full"
-                      />
-                    )}
-                  </span>
-                )}
-                <span className="grid min-w-0 flex-1">
-                  <span className={`text-sm font-semibold ${kept ? "text-muted" : ""}`}>
-                    {title(l)}
-                  </span>
-                  {l.entry && <span className="text-sm text-muted">{l.entry}</span>}
-                  {facts.length > 0 && (
-                    <span className="text-xs text-muted">{facts.join(" · ")}</span>
-                  )}
-                  {mixed && (l.change === "new" || l.change === "changed") && (
-                    <span className="mt-1 justify-self-start">
-                      <Badge>{t(l.change === "new" ? "inside.new" : "inside.changed")}</Badge>
-                    </span>
-                  )}
-                </span>
-              </button>
-              {l.playable && (
-                // Beside the picture: playing it gives nothing away.
-                <PlayButton
-                  variant="card"
-                  aria-haspopup={playing.asks ? "dialog" : undefined}
-                  aria-label={t("inside.playLevel", { name: title(l) })}
-                  title={t("inside.playThis")}
-                  disabled={!playing.canPlay}
-                  onClick={() => playing.play(l)}
-                  className="mr-2 size-10 shrink-0 self-center px-0! py-0!"
-                />
-              )}
-              {error && <div className="basis-full p-2 pt-0">{error}</div>}
-            </li>
-          );
-        })}
-      </ul>
-      {open !== null && (
-        <LevelMap
-          profile={profile}
-          levels={levels}
-          initial={open}
-          title={title}
-          view={view}
-          onView={setView}
-          canPlay={playing.canPlay}
-          blocked={playing.blocked}
-          onPlay={(l) => void playing.play(l)}
-          dialogs={playing.dialogs}
-          onClose={() => setOpen(null)}
-        />
-      )}
-      {open === null && playing.dialogs}
-    </>
   );
 }
 
