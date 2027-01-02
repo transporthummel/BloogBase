@@ -137,8 +137,9 @@
     },
     {
       "name": "saves",
-      "description": "Your saves are safe: Keen 6's saves tab with save details and a backup.",
+      "description": "Your saves are safe: Keen 6's saves tab with save details and a backup, scrolled to the tab row.",
       "route": "/profiles/{profile:keen6}",
+      "height": 660,
       "steps": [
         {
           "clickText": {
@@ -146,6 +147,15 @@
             "de": "Spielstände"
           },
           "selector": "[role=tab]"
+        },
+        {
+          "eval": "document.querySelector('[role=tablist]').scrollIntoView({ block: 'start' })"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "eval": "document.body.style.pointerEvents = 'none'"
         }
       ],
       "languages": ["en", "de"]
@@ -241,6 +251,34 @@
       ],
       "clip": "[role=tabpanel]",
       "clipPadding": 14,
+      "languages": ["en", "de"]
+    },
+    {
+      "name": "inside",
+      "description": "What's inside: the page of The Keys of Krodacia with its summary and the levels as small pictures with a Play button each.",
+      "route": "/profiles/{profile:the-keys-of-krodacia}/inside",
+      "height": 1000,
+      "steps": [
+        { "waitFor": "#inside-levels li img", "timeout": 30000 },
+        { "waitFor": "#inside-enemies img", "timeout": 30000 },
+        { "eval": "document.body.style.pointerEvents = 'none'" },
+        { "wait": 3000 }
+      ],
+      "languages": ["en", "de"]
+    },
+    {
+      "name": "level",
+      "description": "What's inside: a level of The Keys of Krodacia in its dialog, drawn with its enemies and items, listed below.",
+      "route": "/profiles/{profile:the-keys-of-krodacia}/inside",
+      "height": 1000,
+      "steps": [
+        { "waitFor": "#inside-levels li img", "timeout": 30000 },
+        { "waitFor": "#inside-enemies img", "timeout": 30000 },
+        { "click": "#inside-levels li:nth-child(3) button" },
+        { "waitFor": "[role=dialog] img", "timeout": 30000 },
+        { "wait": 2000 },
+        { "eval": "document.activeElement.blur()" }
+      ],
       "languages": ["en", "de"]
     }
   ]
