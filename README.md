@@ -143,6 +143,16 @@ KeenWiki and the forums, and shows its readme. BloogBase tracks your play
 time, keeps the screenshots and videos you take in DOSBox (and plays them
 back), and greets you with a made-up Commander Keen fact.
 
+### What's inside?
+
+<img src="docs/screenshots/inside.png" alt="What's inside The Keys of Krodacia: what the mod changes, and its levels as small pictures with a Play button each" width="900">
+
+"What's inside?" on the page of a game or mod shows its levels, enemies and
+items, and what a mod changes: new levels, its own graphics and sounds, and
+patches to the program. Each level is drawn in full from the installed files,
+with its enemies and items; most can be played right away. Listen to the
+music and sounds, or export them as WAV files and the pictures as PNG.
+
 ### Two themes
 
 <img src="docs/screenshots/library-light.png" alt="The library in the Vintage Beige theme" width="900">
@@ -160,6 +170,7 @@ Midnight Galaxy; above it is in Vintage Beige. In English and German.
   Windows a short notice over the game says the game was saved.
 - One-button firing in Keen 1-3, on unless switched off: Space shoots
   instead of Ctrl+Alt, also in mods.
+- Esc, or B on the controller, calls off a start.
 - A controls cheat sheet for each series on every game's page, for the
   keyboard and the controller, shown before its first start, with the known
   cheat codes folded away.
@@ -226,10 +237,12 @@ Midnight Galaxy; above it is in Vintage Beige. In English and German.
 **Everything else**
 
 - "What's new" on start: changes in BloogBase, new mods, updates for yours.
+- A Notes tab on every game's and mod's page for your own notes.
 - Library searchable, sorted or grouped your way, with play time, saves and disk space at
   a glance.
 - Keyboard and controller friendly, with screen reader labels, and respects
-  reduced motion.
+  reduced motion. Short retro bleeps go with the controller, unless switched
+  off.
 - No telemetry. You copy diagnostics for bug reports yourself, with personal
   paths taken out.
 
@@ -311,7 +324,7 @@ myself.
 src/              interface: React 19, TanStack Router and Query, Tailwind CSS
 src-tauri/
   src/            Rust core: library, profiles, launcher, mods, saves, index
-  keen-graphics/  title screen extraction (EGA/CGA graphics, LZEXE, Huffman)
+  keen-graphics/  title screens, levels, sprites and sounds from the game files
   keen-saves/     reading saved games of all seven games
   catalog/        known game releases and the free downloads
   assets/         CKPatch, KDrPatch and CWSDPMI, unmodified
@@ -356,6 +369,8 @@ How BloogBase works inside:
   playing only their new levels
 - [docs/readmes.md](docs/readmes.md): finding and showing mod documents
 - [docs/covers.md](docs/covers.md): drawing covers from the title screens
+- [docs/whats-inside.md](docs/whats-inside.md): showing a game's or mod's
+  levels, enemies, graphics and sounds
 - [docs/dosbox.md](docs/dosbox.md): setting up and running DOSBox Staging
 - [docs/captures.md](docs/captures.md): reading and playing DOSBox's screenshots
   and videos
