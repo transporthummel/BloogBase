@@ -1,7 +1,7 @@
 name: Mod index and website
 
 # Checks the mod index (index/mods/*.yaml) on every change, and weekly for
-# dead links. Publishing to GitHub Pages is off until the repository
+# dead links and replaced files. Publishing to GitHub Pages is off until the repository
 # variable INDEX_PUBLISH is "true" (see index/README.md). The website
 # (site/, docs/website.md) goes out in the same Pages artifact: a repository
 # has one Pages site, and the index lives at its index/ path.
@@ -77,7 +77,8 @@ jobs:
 
       - name: Entries and downloads
         working-directory: index/tool
-        # The weekly run also asks the servers whether cached files are still there.
+        # The weekly run also asks the servers whether cached files are still
+        # there, and compares those outside files.shikadi.net.
         run: >-
           cargo run --release -- check --download --cache "$GITHUB_WORKSPACE/index-cache"
           ${{ github.event_name == 'schedule' && '--links' || '' }}

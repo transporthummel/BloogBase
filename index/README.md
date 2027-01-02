@@ -162,6 +162,11 @@ By hand:
          osidos32.exe: f8b4…
    ```
 
+   When an author replaces the file under the same link (Dropbox), the weekly
+   check says so. The new version then goes in as the newest download, and the
+   old one stays below it with the same `url`: it can't be downloaded any
+   more, but the app still knows copies of it and offers the update.
+
    Every download has a `fingerprint`: the files right in the mod's root
    that make the version (documents, archives, saves and settings aside)
    and one SHA-256 over them, a line `NAME sha256` per file, names upper

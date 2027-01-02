@@ -52,22 +52,73 @@ fn client() -> Result<reqwest::blocking::Client, String> {
 }
 
 /// Whether the server still has the file, without downloading it.
-pub fn reachable(download: &Download) -> Result<(), String> {
+fn reachable(url: &str) -> Result<(), String> {
     let client = client()?;
-    let mut resp = client.head(&download.url).send();
+    let mut resp = client.head(url).send();
     // Some servers don't do HEAD; one byte is just as good.
     if resp.as_ref().is_ok_and(|r| !r.status().is_success()) {
         resp = client
-            .get(&download.url)
+            .get(url)
             .header(reqwest::header::RANGE, "bytes=0-0")
             .send();
     }
-    let resp = resp.map_err(|e| format!("{}: {e}", download.url))?;
+    let resp = resp.map_err(|e| format!("{url}: {e}"))?;
     std::thread::sleep(Duration::from_secs(1));
     match resp.status().is_success() {
         true => Ok(()),
-        false => Err(format!("{}: HTTP {}", download.url, resp.status())),
+        false => Err(format!("{url}: HTTP {}", resp.status())),
     }
+}
+
+/// KeenWiki's file server. It names files by version and doesn't replace them.
+const KEENWIKI_FILES: &str = "https://files.shikadi.net/";
+
+/// Whether the server still has the file at `url`, and the same one: outside
+/// KeenWiki's server another version may have taken its place (Dropbox keeps
+/// the link), so those files are downloaded and compared.
+pub fn link_problem(url: &str, sha256: &str) -> Result<(), String> {
+    if url.starts_with(KEENWIKI_FILES) {
+        reachable(url)
+    } else {
+        unchanged(url, sha256)
+    }
+}
+
+fn unchanged(url: &str, sha256: &str) -> Result<(), String> {
+    let resp = client()?
+        .get(url)
+        .send()
+        .map_err(|e| format!("{url}: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("{url}: HTTP {}", resp.status()));
+    }
+    let hash = sha256_hex(&resp.bytes().map_err(|e| format!("{url}: {e}"))?);
+    std::thread::sleep(Duration::from_secs(1));
+    if hash.eq_ignore_ascii_case(sha256) {
+        Ok(())
+    } else {
+        Err(format!(
+            "{url}: the file was replaced, its sha256 is {hash} now"
+        ))
+    }
+}
+
+/// Whether the link of the `i`th download is that of a newer one too: its
+/// file was replaced there and can't be had any more. It stays in the entry
+/// so the app knows copies of it.
+pub fn superseded(entry: &Entry, i: usize) -> bool {
+    entry.downloads[..i]
+        .iter()
+        .any(|d| d.url == entry.downloads[i].url)
+}
+
+/// Whether `download` is in the cache.
+pub fn is_cached(download: &Download, cache: &Path) -> bool {
+    cached_path(&download.sha256, cache).is_file()
+}
+
+fn cached_path(sha256: &str, cache: &Path) -> PathBuf {
+    cache.join(format!("{}.zip", sha256.to_ascii_lowercase()))
 }
 
 /// The cached file for `download`, fetched first if missing. Cached files
@@ -81,22 +132,8 @@ pub fn fetch_part(part: &Part, cache: &Path) -> Result<PathBuf, String> {
     fetch_file(&part.url, &part.sha256, cache)
 }
 
-/// Whether the server still has a further archive.
-pub fn reachable_part(part: &Part) -> Result<(), String> {
-    reachable(&Download {
-        version: None,
-        url: part.url.clone(),
-        sha256: part.sha256.clone(),
-        size: part.size,
-        recipe: None,
-        programs: BTreeMap::new(),
-        fingerprint: None,
-        parts: BTreeMap::new(),
-    })
-}
-
 fn fetch_file(url: &str, sha256: &str, cache: &Path) -> Result<PathBuf, String> {
-    let path = cache.join(format!("{}.zip", sha256.to_ascii_lowercase()));
+    let path = cached_path(sha256, cache);
     if path.is_file() {
         return Ok(path);
     }
@@ -563,6 +600,48 @@ mod tests {
             data.len()
         ))
         .unwrap()
+    }
+
+    /// A server that answers one request with `status` and `body`.
+    fn serve(status: &'static str, body: &'static [u8]) -> String {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/X.ZIP?dl=1", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let (mut s, _) = listener.accept().unwrap();
+            let _ = s.read(&mut [0; 4096]);
+            write!(
+                s,
+                "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            )
+            .unwrap();
+            s.write_all(body).unwrap();
+        });
+        url
+    }
+
+    #[test]
+    fn a_file_replaced_under_the_same_link_is_a_problem() {
+        let hash = sha256_hex(b"old");
+        assert_eq!(link_problem(&serve("200 OK", b"old"), &hash), Ok(()));
+
+        let err = link_problem(&serve("200 OK", b"new"), &hash).unwrap_err();
+        assert!(err.contains("was replaced"), "{err}");
+        assert!(err.contains(&sha256_hex(b"new")), "{err}");
+
+        let err = link_problem(&serve("404 Not Found", b"old"), &hash).unwrap_err();
+        assert!(err.contains("HTTP 404"), "{err}");
+    }
+
+    #[test]
+    fn an_older_download_with_a_newer_ones_link_is_superseded() {
+        let mut e = entry_for(b"new");
+        e.downloads.push(e.downloads[0].clone());
+        let mut other = e.downloads[0].clone();
+        other.url = "https://example.com/other.zip".into();
+        e.downloads.push(other);
+        let found: Vec<bool> = (0..3).map(|i| superseded(&e, i)).collect();
+        assert_eq!(found, [false, true, false]);
     }
 
     #[test]

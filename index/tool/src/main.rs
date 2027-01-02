@@ -172,7 +172,8 @@ fn load_series(
 
 fn check(mut args: Args) -> Result<(), String> {
     let download = args.flag("--download");
-    // Also ask the servers about files that are cached already.
+    // Also ask the servers about files that are cached already, and download
+    // those outside KeenWiki's again, to see whether they were replaced.
     let links = args.flag("--links");
     let cache = args.path("--cache", "../../.local/mods/index-cache")?;
     // Downloads of this entry alone; all entries are still validated.
@@ -199,8 +200,16 @@ fn check(mut args: Args) -> Result<(), String> {
         .filter(|e| only.as_ref().is_none_or(|id| e.id == *id))
     {
         eprintln!("{}", e.id);
-        for d in &e.downloads {
-            if links && let Err(err) = archive::reachable(d) {
+        for (i, d) in e.downloads.iter().enumerate() {
+            let superseded = archive::superseded(e, i);
+            if superseded && !archive::is_cached(d, &cache) {
+                eprintln!("  not checked, its link has a newer version: {}", d.sha256);
+                continue;
+            }
+            if links
+                && !superseded
+                && let Err(err) = archive::link_problem(&d.url, &d.sha256)
+            {
                 problems.push(format!("{}: {err}", e.id));
             }
             let found = archive::fetch(d, &cache).and_then(|path| {
@@ -257,7 +266,7 @@ fn fetch_parts(
 ) -> std::collections::BTreeMap<String, Vec<u8>> {
     let mut out = std::collections::BTreeMap::new();
     for (key, part) in &d.parts {
-        if links && let Err(err) = archive::reachable_part(part) {
+        if links && let Err(err) = archive::link_problem(&part.url, &part.sha256) {
             problems.push(format!("{}: {err}", e.id));
         }
         let data = archive::fetch_part(part, cache).and_then(|path| {

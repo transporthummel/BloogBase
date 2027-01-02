@@ -335,8 +335,10 @@ being a level pack; it fails only on archives it can't read. The list is for
 correcting the entries by hand.
 
 CI (`.github/workflows/index.yml`) runs both on every change to `index/` and
-weekly, then also asking the servers whether each download still exists. The
-app side (signature, cache, ETag, install from the index) is covered by the
+weekly, then also asking the servers whether each download still exists
+(`--links`). Files outside `files.shikadi.net` are downloaded again and
+compared then, as their authors may replace them under the same link (Dropbox).
+The app side (signature, cache, ETag, install from the index) is covered by the
 unit tests in `src-tauri/src/mod_index/` and `src-tauri/src/mods/`.
 
 ## Dependency audit
