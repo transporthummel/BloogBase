@@ -5,10 +5,9 @@ graphics and sounds, and what a mod changes against its game. The code is in
 `src-tauri/src/insight/` and `src/inside/`; the decoders are in the
 `keen-graphics` crate.
 
-Everything is read from the installed files when the page opens, so it is
-always what is played now: the variant played and the current world. Nothing
-is kept but the WAV files of sounds listened to, in `cache/sounds/`, which go
-at the next start. A mod is compared with the layers below it, its game copy
+Everything is read from the installed files when the page opens, so it matches
+the variant and world played now. Only the WAV files of sounds listened to are
+kept, in `cache/sounds/`, until the next start. A mod is compared with the layers below it, its game copy
 and the mod it's played over. What kinds of files it changes is found once
 and stored, as it also tells level packs ([level-packs.md](level-packs.md)).
 

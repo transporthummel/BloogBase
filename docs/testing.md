@@ -242,11 +242,11 @@ tiles are read from the wrong place (`tile_layouts` in `covers.rs`), and the
 maps come out scrambled; look at one in the app. The first numbers of a line
 are the sounds and pieces of music, how many are the mod's own and how many
 there are; `None` where they can't be read: as of 2027-01-02 there are none.
-Then come the enemies and items there are, and how many of them have no picture. None at all
-means they can't be told: source mods number them their own way (the known ones
-have tables in `insight/tables/`, [whats-inside.md](whats-inside.md)), and some patches
-bring all enemies anew. The demos number their sprites otherwise and
-have no pictures.
+Then come the enemies and items there are, and how many of them have no
+picture. None at all means they can't be told: source mods number them their
+own way (the known ones have tables in `insight/tables/`,
+[whats-inside.md](whats-inside.md)), and some patches bring all enemies anew.
+The demos number their sprites otherwise and have no pictures.
 
 The patches of `src-tauri/catalog/known-patches.json` a mod makes are named
 after the number of places its patch file changes, with how many of those

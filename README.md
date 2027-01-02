@@ -241,8 +241,8 @@ Midnight Galaxy; above it is in Vintage Beige. In English and German.
 - Library searchable, sorted or grouped your way, with play time, saves and disk space at
   a glance.
 - Keyboard and controller friendly, with screen reader labels, and respects
-  reduced motion. Short retro bleeps go with the controller, unless switched
-  off.
+  reduced motion. With a controller, BloogBase plays short retro bleeps; the
+  settings turn them off.
 - No telemetry. You copy diagnostics for bug reports yourself, with personal
   paths taken out.
 
