@@ -1,0 +1,9 @@
+name: "Yorphius II"
+description: "Keen searches the ancient home planet of the Yorps for his pet Spot. KeenRush's mod was possibly the first of all Keen mods; five years later, three modders built a level pack in its honour."
+translations:
+  de:
+    name: "Yorphius II"
+    description: "Keen sucht auf dem uralten Heimatplaneten der Yorps nach seinem Haustier Spot. KeenRushs Mod war womöglich die allererste Keen-Mod; fünf Jahre später bauten drei Modder ihr zu Ehren ein Levelpack."
+episodes:
+  - mod: yorphius-ii-deluxe
+  - mod: yorphius-ii-level-pack
