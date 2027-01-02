@@ -246,6 +246,10 @@
             <h3>{{press.angles.quicksave.title}}</h3>
             <p>{{press.angles.quicksave.text}}</p>
           </div>
+          <div class="detail-group">
+            <h3>{{press.angles.inside.title}}</h3>
+            <p>{{press.angles.inside.text}}</p>
+          </div>
         </div>
       </section>
 
@@ -342,6 +346,29 @@
             <figcaption>
               <span>{{press.pictures.modPage}}</span>
               <a class="asset" href="{{shot:mod-page}}" download><code>{{png:mod-page}}</code></a>
+            </figcaption>
+          </figure>
+          <figure class="picture">
+            <a class="frame" href="{{shot:inside}}" download>
+              <img src="{{shot:inside}}" {{size:inside}} alt="{{s10.alt}}" loading="lazy" />
+            </a>
+            <figcaption>
+              <span>{{press.pictures.inside}}</span>
+              <a class="asset" href="{{shot:inside}}" download><code>{{png:inside}}</code></a>
+            </figcaption>
+          </figure>
+          <figure class="picture">
+            <a class="frame" href="{{shot:level}}" download>
+              <img
+                src="{{shot:level}}"
+                {{size:level}}
+                alt="{{press.pictures.levelAlt}}"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <span>{{press.pictures.level}}</span>
+              <a class="asset" href="{{shot:level}}" download><code>{{png:level}}</code></a>
             </figcaption>
           </figure>
           <figure class="picture">

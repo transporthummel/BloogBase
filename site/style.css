@@ -1571,12 +1571,13 @@ html:not(.js) .walker,
 }
 
 /* Every frame has the screenshots' 16:10, so the rows line up; taller
-   pictures show their top, the download is the whole picture. */
+   pictures show their top, wider ones their left side; the download is the
+   whole picture. */
 .frame img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: top;
+  object-position: left top;
 }
 
 .picture .frame {
